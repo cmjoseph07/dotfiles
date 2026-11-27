@@ -10,6 +10,7 @@ Checkpoint A's review step run 2026-11-25, approved 2026-11-26: no critical find
 The pointer checks run again 2026-11-26 with the changed `drive.sh`, approved the same day: 1 to 4 and 9 to 13 pass, 14 is not run, 15 fails as before (spec decisions log).
 Checkpoint A shipped 2026-11-26 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high, and their lower findings wait on the owner's answer.
 The owner's answer came the same day: the test gaps and the slow stubs are closed in a second commit, tests only, and three changes to `drive.sh` are added to Task 10 (spec decisions log).
+That commit and Task 10's additions approved 2026-11-26, and the spec now names `shellcheck` where the plan runs it (owner's answer; spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview

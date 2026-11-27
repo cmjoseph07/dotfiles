@@ -55,6 +55,7 @@ Build the second round for the same single user on the same Mac:
 - Herdr mods: JavaScript on gpui-kit, API in `herdr-app/herdr.d.ts` and `herdr-app/gpui-kit.d.ts`.
 - Unit tests: `node --test` (Node 26, built in, no dependencies).
 - Pointer and keys: `cliclick` (Homebrew) and `osascript` (System Events), wrapped by one tracked shell script.
+- Shell lint: `shellcheck` (Homebrew), on that script.
 
 ## Commands
 
@@ -74,6 +75,9 @@ done)
 # Load check, after every edit
 for m in spaces-cards agents-context; do herdr-app check "herdr-app/mods/$m" || break; done
 
+# Lint of the driver, after every edit of it (must print nothing)
+shellcheck herdr-app/e2e/drive.sh
+
 # Errors from files and mods (must list none)
 herdr-app status
 find herdr-app -name '*.error'
@@ -87,7 +91,7 @@ herdr-app do layout.resize '{"id":"sidebar","px":76}'
 herdr-app do layout.resize '{"id":"sidebar","px":268}'
 
 # Once on each Mac, with the go-ahead of the owner (here: 2026-11-25)
-brew install cliclick
+brew install cliclick shellcheck
 
 # Pointer and keys. Coordinates are points relative to the top left of the Herdr window.
 herdr-app/e2e/drive.sh probe              # fails, naming the grant, until macOS lets the events through
@@ -321,7 +325,7 @@ Never:
 8. Under 160px the spaces rail still numbers every space with a group folded, and the agents rail is as it was.
 9. `layouts/cards.json` is unchanged (`git diff` on it is empty), and the sidebar shows the spaces list above the agents list as before.
 10. The pointer and key checks and both restart checks pass, run by `drive.sh`, but for check 14, which cannot be driven, and check 15, an app limit (decisions log, 2026-11-25).
-11. The unit test run passes for all four folders, the two mods pass `herdr-app check`, `herdr-app status` reports no errors, no `*.error` file exists.
+11. The unit test run passes for all four folders, the two mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, no `*.error` file exists.
 12. All seven end to end states are captured and show no clipped text, misaligned rows or theme-foreign colors other than the two context band colors.
 13. The card sidebar documents carry the changes below.
 14. Commits on `main`, not pushed.
@@ -420,6 +424,8 @@ Never:
   The front check comes about three tenths of a second before a press, not one: the window's position and the displays are asked for in between.
   The window's position and the displays' frames are whole numbers of any length, so a long one could wrap the sum as a long coordinate could.
   Herdr in front does not mean Herdr gets the keys: a panel that takes the keyboard without coming to the front, as a launcher's does, would get what `key` and `type` send; this is reasoned, not yet seen.
+- 2026-11-26 (Checkpoint A ship): the tech stack, the Commands section and success criterion 11 name `shellcheck` (owner's answer).
+  The plan has run it on `drive.sh` since its approval, and the spec had not said so.
 
 ## Open questions
 
