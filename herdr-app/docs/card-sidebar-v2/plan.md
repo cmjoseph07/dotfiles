@@ -9,6 +9,7 @@ The owner's answers there add Task 10 and one line to Task 3.
 Checkpoint A's review step run 2026-11-25, approved 2026-11-26: no critical finding, three required and nine optional ones fixed or answered (spec decisions log), and the owner asked for the pointer checks to be run again before the ship.
 The pointer checks run again 2026-11-26 with the changed `drive.sh`, approved the same day: 1 to 4 and 9 to 13 pass, 14 is not run, 15 fails as before (spec decisions log).
 Checkpoint A shipped 2026-11-26 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high, and their lower findings wait on the owner's answer.
+The owner's answer came the same day: the test gaps and the slow stubs are closed in a second commit, tests only, and three changes to `drive.sh` are added to Task 10 (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -42,7 +43,7 @@ T1 drive.sh and its tests ──> T2 owner: cliclick, Accessibility
                      ── Checkpoint A: driver ──
 
 T3 two-line card content ──> T4 one height, shrink order
-T10 drive.sh enter and esc
+T10 drive.sh enter and esc, the ship's findings
 
                      ── Checkpoint B: two-line cards ──
 
@@ -147,20 +148,29 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Dependencies: Task 3.
   - Files: `mods/spaces-cards/main.js`.
 
-- [ ] **Task 10: `drive.sh` presses enter and esc** (XS)
+- [ ] **Task 10: `drive.sh` presses enter and esc, and takes the ship's three findings** (S)
   - Description: Give `drive.sh key` the two named keys `enter` and `esc`, sent with no key held, tests first in `e2e/drive.test.js`.
     Checkpoint A's test step confirmed the New worktree dialog with `drive.sh type $'\r'`, as the dialog has no button and the driver had no enter (spec decisions log).
     They follow `key`'s rule: nothing is sent unless Herdr is in front, and a run sends them only to an open dialog or menu, seen in `herdr-app status` first.
     The spec's Commands section gets a line for each.
     Numbered 10 so that Tasks 3 to 9 keep their numbers.
+    Three findings of Checkpoint A's ship are closed here too, tests first (spec decisions log, 2026-11-26).
+    `click`, `rclick` and `drag` check that Herdr is in front once more, as the last thing before the press; the first check stays, so a run with another app in front still stops at once and names it.
+    The window's position and each number of a display's frame have six digits at most, as a coordinate has five.
+    One live check with a text that does no harm, a launcher's panel open over Herdr, shows whether the panel gets what `type` sends; if it does, `key` and `type` also ask which app holds the keyboard and send only when it is Herdr.
+    Whichever way that goes, the risks table gets a row for it.
   - Acceptance:
     - `drive.sh key enter` and `drive.sh key esc` call the stub `osascript` as the test expects, and call nothing when another app is in front.
     - Any other name, or a name with a held key, exits non-zero with the usage line and calls neither stub.
     - In a scratch copy, breaking the name check fails a test.
     - Live: `key enter` confirms an open dialog and `key esc` closes one, seen in `herdr-app status`.
+    - A stub that answers Herdr to the first front check and another app to the second stops `click`, `rclick` and `drag` with no call to `cliclick`.
+    - A window position or a display frame with a number of seven digits stops a pointer subcommand with no call to `cliclick`, and stops `probe`.
+    - The live check's result is in the spec's decisions log, and the risks table has its row.
+    - In a scratch copy, dropping the second front check or either six digit limit fails a test.
   - Verify: unit test loop; `shellcheck herdr-app/e2e/drive.sh` with no finding.
   - Dependencies: Checkpoint A.
-  - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `docs/card-sidebar-v2/SPEC.md`.
+  - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
 
 ### Checkpoint B: Two-line cards
 

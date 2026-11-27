@@ -410,6 +410,16 @@ Never:
   With Finder in front, `click`, `rclick`, `drag`, `key` and `type` each stopped, naming Finder, and `hover` stopped as its point was on no display.
   A `click` that jumped onto the `+N` chip from the terminal opened nothing; after a `hover` on the chip the same `click` opened Open worktree.
   A run moves onto a small target with `hover` before it presses it, and `click` stays a press alone (owner's answer).
+- 2026-11-26 (Checkpoint A ship): the ship's three reviews (code, security, tests) found nothing critical or high.
+  Breaking a scratch copy of `drive.sh` 111 ways left ten breaks no test saw, and `drive.test.js` now sees eight of them.
+  A coordinate of five digits is taken; `probe` does not blame the grant when Herdr runs with no window, which macOS reports under the refusal's own number, -1719; `probe` names both refusals when both tools refuse; a window position or a line of the displays list with more on it than its whole numbers is refused; a failed displays call stops the run whatever it printed; a key outside ASCII is refused; and `drive.sh` is run once as a command, by its own first line.
+  The two left are in the script AppKit runs for the displays, which no stub runs (the entry of 2026-11-25 on the displays).
+  The stubs are written once for the test file, not for every run, which takes the folder's tests from 15 seconds to 6.
+  `drive.sh` itself is unchanged, so the pointer checks of the entry above stand.
+- 2026-11-26 (Checkpoint A ship): three changes to `drive.sh` wait for Task 10 (owner's answer), as Checkpoint B runs the pointer checks again after it.
+  The front check comes about three tenths of a second before a press, not one: the window's position and the displays are asked for in between.
+  The window's position and the displays' frames are whole numbers of any length, so a long one could wrap the sum as a long coordinate could.
+  Herdr in front does not mean Herdr gets the keys: a panel that takes the keyboard without coming to the front, as a launcher's does, would get what `key` and `type` send; this is reasoned, not yet seen.
 
 ## Open questions
 
