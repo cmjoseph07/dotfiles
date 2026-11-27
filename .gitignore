@@ -11,8 +11,8 @@ fish/conf.d/99-local.fish
 raycast/
 
 # herdr-app: the app rewrites its shipped layouts, mods, type files and state on
-# every start, so only the personal clones, settings, their docs and the
-# upstream snapshots are tracked
+# every start, so only the personal clones, settings, their docs, the upstream
+# snapshots and the pointer driver are tracked
 herdr-app/*
 !herdr-app/docs/
 herdr-app/docs/**
@@ -51,6 +51,12 @@ herdr-app/upstream/mods/*/*
 !herdr-app/upstream/layouts/
 herdr-app/upstream/layouts/*
 !herdr-app/upstream/layouts/main.json
+# e2e: the pointer and key driver for checks against the live window, and its
+# test (docs/card-sidebar-v2/SPEC.md). Only those two, whatever else lands there
+!herdr-app/e2e/
+herdr-app/e2e/*
+!herdr-app/e2e/drive.sh
+!herdr-app/e2e/drive.test.js
 
 # retired: not cross-platform, kept locally but no longer pushed
 ghostty/

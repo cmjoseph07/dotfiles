@@ -45,8 +45,9 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
 - `atuin/` - shell history settings: compact inline UI, background daemon (autostarts on demand); the history db and sync key stay in `~/.local/share/atuin`
 - `fish/` - shell config, see [fish/README.md](fish/README.md)
 - `git/` - identity, behavior defaults, and global ignore, at git's XDG default paths so no absolute paths are needed
-- `herdr-app/` - Herdr desktop app: only the personal `cards` layout, its two cloned sidebar mods, `upstream/` (the shipped files the clones last took, and the drift test that compares them), `settings.json`, and `docs/` are tracked; shipped layouts, mods, type files, and app state are rewritten by the app
+- `herdr-app/` - Herdr desktop app: only the personal `cards` layout, its two cloned sidebar mods, `upstream/` (the shipped files the clones last took, and the drift test that compares them), `e2e/` (the pointer and key driver for checks against the live window, and its test), `settings.json`, and `docs/` are tracked; shipped layouts, mods, type files, and app state are rewritten by the app
   - The clones do not follow Herdr updates; the [card sidebar spec](herdr-app/docs/card-sidebar/SPEC.md) covers the design and the [clone upkeep spec](herdr-app/docs/clone-upkeep/SPEC.md) how to take a newer release into them
+  - The [card sidebar v2 spec](herdr-app/docs/card-sidebar-v2/SPEC.md) covers the two-line cards, the worktree groups and the driver's commands
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `wezterm/` - terminal config, platform-aware
 - `bootstrap.fish` - new machine setup
