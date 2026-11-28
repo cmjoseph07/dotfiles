@@ -1,15 +1,15 @@
-// Workspace spaces as cards: the repo its first terminal is in now behind a stable
-// colored avatar and its most urgent state, what the space is about, then its branch,
-// ahead/behind and uncommitted changes beside its agents and their fullest context.
+// Workspace spaces as cards of two lines: what the space is about and its most urgent state,
+// then the repo its first terminal is in now, its branch, uncommitted changes and
+// ahead/behind beside its agents' fullest context.
 // Worktrees sit under their checkout and spaces outside any repo come last, grouped by
 // machine when more than one is known. A repo with checkouts no space is in says how many
 // (+N): click that to open one. The card under the pointer offers a new worktree with
 // Claude Code in it (+). Click to switch, right-click for its menu, drag to reorder.
 
-import { View, div, image, svg } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, readTextFile, knownAgents, checking } from "herdr";
-import { afterLook, agentPrograms, avatarLetter, cardHead, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, gitInfo, highestContext, plannedMoves, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, gitInfo, highestContext, overlayShown, plannedMoves, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { Looks } from "./looks.js";
 import { bandColor, describe, feedPath, parseFeed } from "./context.js";
 
@@ -32,9 +32,18 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 const RAIL_CELL = 32;
-const AVATAR = 18;
-// A title takes two lines at most: this build has no line clamp, so the rest is cut off.
-const TITLE_LINE = 18;
+// Every card is this tall, whatever it holds and however wide it is: two lines of a height
+// of their own, on which nothing wraps.
+const CARD = 44;
+const LINE_ONE = 18;
+const LINE_TWO = 16;
+// Line 2 gives way in an order as the sidebar narrows: the branch first, down to its glyph
+// and an ellipsis, and only then the directory, down to an ellipsis. Flex knows shares, not
+// an order, so the branch's share is YIELD times the directory's: what the directory gives
+// meanwhile is too small a part of a pixel to cut its name, which is whole until the branch
+// is at its LEAST.
+const YIELD = 10000;
+const LEAST = 12;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
@@ -57,6 +66,9 @@ const LIST_LIMIT = 5000;
 // learned: the answer can come from a login shell, and a dialog that opens seconds after
 // its click opens over something else.
 const ASK_LIMIT = 1500;
+// How long the app has to say whether the space menu is open (see `menuGone`): it answers
+// in milliseconds, and no card has a tooltip while the answer is awaited.
+const STATUS_LIMIT = 2000;
 
 // Git as this mod asks it: never in a bare repo it was not pointed at. A folder laid out as
 // one can sit inside any clone, and reading its status would run the programs its own
@@ -72,10 +84,6 @@ async function finished(...runs) {
   return done.map((d) => d.value);
 }
 
-// What a stored color name looks like on an avatar (the same in every mod
-// that draws space avatars): one strong color per hue, light and dark alike.
-const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
-
 // A space speaks up only when something in it needs you.
 export function glyph(status) {
   return status === "blocked" || status === "done" ? "●" : "·";
@@ -83,11 +91,6 @@ export function glyph(status) {
 
 export function tone(t, status) {
   return t[status] ?? t.unknown;
-}
-
-// An agent's icon from the app's program table: a one-color glyph or a picture.
-function icon(p, size, color) {
-  return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
 }
 
 export default class Spaces extends View {
@@ -137,6 +140,8 @@ export default class Spaces extends View {
     this.starts = null; // the agent a card's + starts in a new worktree, learned with them
     this.agentsAsked = 0;
     this.asking = false; // a + was clicked and its dialog is not open yet
+    this.menuOpen = null; // the space menu opened from a card, until the app says it is gone (see `menu`)
+    this.menuAsked = false; // the app is being asked whether it is
   }
 
   // The times the cards show now, as one string. The rail shows none.
@@ -400,9 +405,40 @@ export default class Spaces extends View {
     });
   }
 
-  menu(w) {
+  // The space menu opens at the pointer, which is still on the card it was opened from, and
+  // a card's tooltip draws over the menu's items for as long as the pointer is within the
+  // card, under the menu too. So no card has a tooltip while the menu is open.
+  menu(w, cx) {
     // A popup is as tall as its items; height is only the most.
-    openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
+    this.menuOpen = this.openFromCard({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } }, cx);
+  }
+
+  // An overlay a card opens comes up over a pointer that is still within the card's box, so
+  // the card would draw its + beside the overlay until the pointer left that box. So no card
+  // has the pointer once one opens an overlay; the first move a card hears gives it back.
+  openFromCard(overlay, cx) {
+    this.hovered = null;
+    cx.notify();
+    return openOverlay(overlay);
+  }
+
+  // Whether the menu is still open is the app's to say, and it tells a mod nothing of the
+  // overlays it opened: asked as a shell asks, when a card hears the pointer while the menu
+  // is thought open. One ask at a time. A menu opened meanwhile is not the one asked about.
+  menuGone(cx) {
+    if (this.menuAsked) return;
+    this.menuAsked = true;
+    const asked = this.menuOpen;
+    cx.spawn(async (cx) => {
+      try {
+        const status = await exec("herdr-app", ["status"], { timeout: STATUS_LIMIT }).catch(() => null);
+        if (this.menuOpen !== asked || overlayShown(status, "menu")) return;
+        this.menuOpen = null;
+        cx.notify();
+      } finally {
+        this.menuAsked = false;
+      }
+    });
   }
 
   orderingDue(now) {
@@ -525,28 +561,31 @@ export default class Spaces extends View {
     if (status === "done") return h_flex().flex_none().gap(5).items_center().text_size(11).text_color(t.done)
       .child(div().size(7).flex_none().rounded(4).bg(t.done))
       .child("Done");
-    const time = text && div().text_size(11).text_color(t.dim).child(text);
+    const time = text && div().flex_none().text_size(11).text_color(t.dim).child(text);
     if (status === "working") return h_flex().flex_none().gap(5).items_center()
       .child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900))
       .when(Boolean(time), (el) => el.child(time));
     return time;
   }
 
-  // Line 3: where the space is in git, then its agents and their fullest context. A long
-  // branch gives way in its middle, so both ends stay readable; master and main are shown
-  // too, or the line would be empty.
-  detailLine(g, programs, reading, t) {
+  // Line 2: where the space is (model.js `cardLineTwo`), then its agents' fullest context.
+  // A long branch gives way in its middle, so both ends stay readable.
+  lineTwo({ directory, branch, ahead, behind, dirty }, reading, t) {
     return h_flex()
+      .h(LINE_TWO)
+      .flex_none()
       .gap(6)
       .items_center()
       .text_size(11.5)
       .text_color(t.dim)
-      .child(h_flex().flex_1().min_w(0).gap(5).items_center().when(Boolean(g), (el) => el
-        .child(div().min_w(0).truncate().text_ellipsis_middle().child(g.branch ?? "detached"))
-        .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
-        .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)))
-        .when(g.dirty, (el) => el.child(div().flex_none().text_size(8).text_color(t.ansi3).child("\u25cf")))))
-      .children(programs.map((p) => icon(p, 12, t.muted)))
+      .child(h_flex().flex_1().min_w(0).gap(5).items_center()
+        .when(Boolean(directory), (el) => el.child(div().min_w(LEAST).truncate().text_color(t.muted).child(directory)))
+        .when(branch !== null, (el) => el
+          .child(svg("mods/workspace-chrome/branch.svg").size(11).flex_none())
+          .child(div().min_w(LEAST).flex_shrink(YIELD).truncate().text_ellipsis_middle().child(branch))
+          .when(dirty, (el) => el.child(div().flex_none().text_size(8).text_color(t.ansi3).child("\u25cf")))
+          .when(ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${ahead}`)))
+          .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))))
       .when(Boolean(reading), (el) => el.child(div().flex_none().text_size(11).text_color(bandColor(reading.percent) ?? t.dim).child(`${reading.percent}%`)));
   }
 
@@ -560,7 +599,7 @@ export default class Spaces extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => {
         cx.stop_propagation();
-        openOverlay({ mod: "worktree", kind: "dialog", width: 560, height: 480, props: { space: w.id, action: "open" } });
+        this.openFromCard({ mod: "worktree", kind: "dialog", width: 560, height: 480, props: { space: w.id, action: "open" } }, cx);
       })
       .child(`+${more}`);
   }
@@ -572,7 +611,7 @@ export default class Spaces extends View {
     return h_flex().id(`space-worktree-${w.id}`).flex_none().size(16).rounded(4).items_center().justify_center()
       .text_color(t.muted).cursor_pointer()
       .hover((s) => s.bg(t.selected).text_color(t.foreground))
-      .tooltip(`New worktree with ${agent.name}`)
+      .when(this.menuOpen === null, (el) => el.tooltip(`New worktree with ${agent.name}`))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => {
         cx.stop_propagation();
@@ -593,7 +632,7 @@ export default class Spaces extends View {
       try {
         const agent = await Promise.race([this.askAgents().catch(() => learned), cx.sleep(ASK_LIMIT).then(() => learned)]);
         // A space closed meanwhile has no repo to say: the dialog would go by the home folder.
-        if (agent && spaces().some((s) => s.id === w.id)) openOverlay({ mod: "worktree", kind: "dialog", width: 460, height: 280, props: { space: w.id, action: "new", argv: agent.run } });
+        if (agent && spaces().some((s) => s.id === w.id)) this.openFromCard({ mod: "worktree", kind: "dialog", width: 460, height: 280, props: { space: w.id, action: "new", argv: agent.run } }, cx);
         cx.notify();
       } finally {
         this.asking = false;
@@ -603,15 +642,10 @@ export default class Spaces extends View {
 
   card({ w, i, g, nested, folder, agents: mine, more }, t) {
     const on = w.active;
-    const head = cardHead({ space: w, repo: g?.name ?? null, folder });
     const title = cardTitle({ space: w, agents: mine, branch: g?.branch ?? null, folder, menuNames: this.menuNames });
     const state = this.stateSlot(cardState({ space: w, now: Date.now() }), t);
-    const programs = agentPrograms(mine);
     const reading = highestContext(mine, this.context);
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
-    const colors = shared("space.colors") ?? {};
-    const color = colors[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     // Only a card with a + to offer draws differently under the pointer. Not while a card
     // is dragged: every card it passes would offer one.
     const has = Boolean(g && this.starts);
@@ -619,13 +653,14 @@ export default class Spaces extends View {
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
+      .h(CARD)
       .px(8)
-      .py(7)
       .gap(2)
+      .justify_center()
       .flex_none()
       .rounded(8)
       .when(nested, (el) => el.ml(16))
-      .tooltip(cardTooltip({ title, branch: g?.branch, folder, context: reading && describe(reading) }))
+      .when(this.menuOpen === null, (el) => el.tooltip(cardTooltip({ title, folder, branch: g?.branch, agents: mine, context: reading && describe(reading) })))
       .when(on, (el) => el.bg(t.raised))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
@@ -643,6 +678,7 @@ export default class Spaces extends View {
         // The pointer is on this card, whether or not an entry was heard, or the last
         // card's exit (the list scrolled or reordered under it, the window came back to
         // the front, the sidebar was hidden).
+        if (this.menuOpen !== null) this.menuGone(cx);
         if (this.hovered !== w.id) {
           const was = this.hovered;
           this.hovered = w.id;
@@ -666,27 +702,29 @@ export default class Spaces extends View {
         } else if (from === w.id) run("space.select", { id: w.id });
         cx.notify();
       })
-      .on_mouse_down("right", () => this.menu(w))
+      .on_mouse_down("right", (_e, cx) => this.menu(w, cx))
+      // Only an exit is taken from here. An entry is told again after a drawing of the mod,
+      // with no move, and so just after a card opened an overlay over the pointer: the move
+      // handler above says when the pointer is on a card.
       .on_hover((hovered, cx) => {
-        if (hovered) this.hovered = w.id;
-        else if (this.hovered === w.id) this.hovered = null;
+        if (hovered || this.hovered !== w.id) return;
+        this.hovered = null;
         if (has) cx.notify();
       })
-      .child(
-        h_flex()
-          .gap(8)
-          .items_center()
-          .when(nested, el => el.child(h_flex().size(AVATAR).flex_none().items_center().justify_center().child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim))))
-          .when(!nested, el => el.child(h_flex().size(AVATAR).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(avatarLetter(head))))
-          .child(h_flex().flex_1().min_w(0).gap(6).items_center()
-            .child(div().min_w(0).truncate().text_size(12).text_color(t.muted).child(head))
-            .when(more > 0, (el) => el.child(this.moreChip(w, more, t))))
-          .when(offers, (el) => el.child(this.worktreeButton(w, this.starts, t)))
-          .when(Boolean(state), (el) => el.child(state)),
-      )
-      // A space with nothing to say beyond its folder's name says it once, on line 1.
-      .when(title !== head, (el) => el.child(div().max_h(2 * TITLE_LINE).overflow_hidden().line_height(`${TITLE_LINE}px`).font_semibold().text_color(t.foreground).child(title)))
-      .when(Boolean(g) || programs.length > 0 || Boolean(reading), (el) => el.child(this.detailLine(g, programs, reading, t)));
+      // No exit is told under a dialog, nor after one, so the card that offers a + hears every
+      // move in the window and gives the pointer up at the first one outside its box.
+      .when(has && this.hovered === w.id, (el) => el.on_window_mouse_move((e, cx) => {
+        const { x, y } = e.local_position;
+        if (x >= 0 && y >= 0 && x < e.bounds.width && y < e.bounds.height) return;
+        this.hovered = null;
+        cx.notify();
+      }))
+      .child(h_flex().h(LINE_ONE).flex_none().gap(6).items_center()
+        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(title))
+        .when(more > 0, (el) => el.child(this.moreChip(w, more, t)))
+        .when(offers, (el) => el.child(this.worktreeButton(w, this.starts, t)))
+        .when(Boolean(state), (el) => el.child(state)))
+      .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), reading, t));
   }
 
   compact({ w, i }, t) {
@@ -720,6 +758,9 @@ export default class Spaces extends View {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
+    // A closed space is forgotten here too, or both would hold every space the app has shown.
+    for (const id of this.shown) if (!ids.has(id)) this.shown.delete(id);
+    for (const id of Object.keys(this.born)) if (!ids.has(id)) delete this.born[id];
     this.drawnTimes = this.times();
     const list = this.grouped(t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.

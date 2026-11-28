@@ -304,6 +304,8 @@ Before step 1:
    - `herdr-app status` lists `"errors": []`, and no `*.error` file exists.
    - The window, on the `cards` layout, shows each taken change that draws: captured again with `herdr-app shot` and compared with its "before" at full size.
      The scratch repos, spaces and terminals made for it are removed afterwards, each with "Remove a capture"; the shots stay until the commit.
+   - The space menu, opened with a right-click on a card by `drive.sh`, shows every item with no tooltip of the card over it, and the card's tooltip is back once the menu has closed: the menu half of pointer check 2 in the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#testing-strategy).
+     The cards learn that the menu is open from `overlays` in `herdr-app status`, read as a list of mod names: no type file gives that shape, so a release that changes it fails no test and shows only here.
 7. **Commit.**
    Add the decisions log entry first: the version, what was taken, what was skipped and why, what was carried elsewhere, and each conflict resolved by hand.
    One commit then holds the clone files, `model.js` and its tests, the snapshots, the three versions, any `.gitignore` change, and this spec's edits, so the tree never holds a clone ahead of or behind its snapshot.
@@ -754,6 +756,8 @@ Never:
   Two were green at first: with the folder check in `realway` taken out the write checks stop the same trees, so each stop asserts its whole message; and with no `|| exit 1` on the `cd` the path checks stop the move, so the wrong folder has to stop at the `cd`.
   Found in its review and fixed: the test kept its own copy of the file list; its walk of a tree went through a link to a folder, which `readdirSync` with `recursive` does; a move that wrote more than the snapshots, or a line on stderr, passed; `cd herdr-app` passed in zsh, which looks in `.` before `CDPATH`; a block ended at a line it named rather than at the blank line after it; and the link put after the checks went in after `mktemp`, not before the renames, and with no `|| exit 9`.
   `.gitignore` tracks the file.
+- 2026-11-28 (card sidebar v2, Checkpoint B review, owner's answer): the Prove step drives the space menu again after every uptake.
+  The cards read `overlays` in `herdr-app status` as a list of mod names, which `herdr.d.ts` and `AGENTS.md` do not describe, so a release could change it with every test still passing and the card's tooltip back over the menu.
 
 ## Open questions
 

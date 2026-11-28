@@ -101,9 +101,15 @@ herdr-app/e2e/drive.sh click 40 61        # this and each line below but away: o
 herdr-app/e2e/drive.sh rclick 120 110
 herdr-app/e2e/drive.sh drag 120 110 120 200
 herdr-app/e2e/drive.sh key ctrl 3
+herdr-app/e2e/drive.sh key enter          # return, no key held: only to an open dialog, seen in herdr-app status first
+herdr-app/e2e/drive.sh key esc            # escape, no key held: only to an open dialog or menu, seen there first
 herdr-app/e2e/drive.sh type test/v2-check
 herdr-app/e2e/drive.sh away               # another app to the front
 ```
+
+`key` and `type` also send nothing while an app with a window in front of Herdr's has a focused window, or does not say: a launcher's panel takes the keys with Herdr still the app in front (decisions log, 2026-11-27).
+A run that meets that stop looks again, and sends the key again once the window is gone.
+`click`, `rclick` and `drag` send no press unless the element at each of their points is Herdr's, by the accessibility hit test: a window of another app over the point takes the press with Herdr still the app in front (decisions log, 2026-11-28).
 
 Scratch repos and spaces for captures are staged and removed with the "Stage a capture" and "Remove a capture" lines of the [clone upkeep spec](../clone-upkeep/SPEC.md#commands).
 
@@ -174,6 +180,7 @@ Line 2 by kind of card:
 - The shown space's card has the raised background.
 - Click selects, right-click opens the shipped space menu, drag reorders within a machine, as in the first round.
 - The card's tooltip does not draw over the space menu opened from the card.
+- A card that opens the space menu, Open worktree or New worktree gives up its `+` as the overlay opens; the `+` is back at the first move a card hears.
 - Order rules are the first round's (`visualOrder`, `plannedMoves`): worktree spaces under their repo's, spaces outside a repo after the repo spaces of their machine.
 - `space.colors` upkeep stays: the cards no longer draw the color, but the shipped `spaces` and `picker` mods read it.
 
@@ -426,6 +433,113 @@ Never:
   Herdr in front does not mean Herdr gets the keys: a panel that takes the keyboard without coming to the front, as a launcher's does, would get what `key` and `type` send; this is reasoned, not yet seen.
 - 2026-11-26 (Checkpoint A ship): the tech stack, the Commands section and success criterion 11 name `shellcheck` (owner's answer).
   The plan has run it on `drive.sh` since its approval, and the spec had not said so.
+- 2026-11-27 (Phase B build): a card's tooltip came up over the space menu after one more move of the pointer, not at rest, and the cards have none while the menu is open.
+  The menu opens with its corner at the pointer, which is still on the card: on the cards as shipped at Checkpoint A, a right-click and two seconds of rest showed no tooltip, a move of one point beside the corner brought it up over Rename and New worktree, and it stayed with the pointer moved in under the menu.
+  The app tells a mod nothing of the overlays it opened, so the mod asks as a shell does: when a card hears the pointer while the menu is thought open, it runs `herdr-app status` and reads `overlays`, one ask at a time.
+  A status that cannot be run or read gives the tooltips back.
+  Two simpler rules were tried in thought and dropped: tooltips back at the first move a card hears, which is the very move that brought the tooltip up, and tooltips back once the pointer has left the card, which a hand resting on the menu's corner does at once.
+  With the fix, the same right-click, rest and two moves beside the corner show every item and no tooltip, and the tooltip is back after the menu closes.
+- 2026-11-27 (Phase B build): line 2 gives way in order by shares, with no measuring.
+  Flex has no order of shrinking, so the branch's share is 10,000 times the directory's, and the directory has one pixel of spare room for the fraction it gives meanwhile.
+  At 165px a card with a 60 character branch, a dirty mark and ahead/behind read `captur…`, the branch glyph and an ellipsis, with every mark whole; at 268px its directory was whole and its branch kept both ends.
+  The plan's other way, line 2 measuring itself, was not needed.
+- 2026-11-27 (Phase B build): the `+N` chip sits at the right of line 1 with the `+` and the state slot, as the Space card table has it, where the first round drew it against the repo name.
+  The directory on line 2 is drawn a step brighter than the branch, so the two read apart.
+- 2026-11-27 (Task 10): a launcher's panel open over Herdr gets what `type` sends.
+  With the Rename dialog open and Raycast's panel over it, System Events still named Herdr as the app in front, and `drive.sh type` put its text in the panel's field, not the dialog's.
+  macOS does not say which app holds the keyboard: the app in front, the state of the Herdr window and the focused app of the system-wide accessibility element (error -25204 with or without the panel) all read the same with the panel open.
+  What does change is the list of windows on screen, where the panel is in front of Herdr's window, and the panel's app, which then has a focused window.
+  So `key` and `type` list the windows on screen, ask each app with a window in front of Herdr's for its focused window, and send nothing when one has one or does not say.
+  The menu bar and its status items, on levels 24 and 25, are passed over.
+  A first cut stopped on any window in front of Herdr's, and stopped at once on a note of Raycast's that an update was ready, which takes no key: hence the question to the app.
+  With the note over Herdr the keys went to the dialog; with the panel open `type`, `key enter`, `key esc` and `key ctrl 3` each stopped, naming Raycast, and the panel's field stayed empty.
+  Not seen: a panel on the menu bar's two levels, and a panel of an app that reports no focused window.
+  A run that opens a launcher's panel can no longer close it through `drive.sh`, which is the point.
+- 2026-11-27 (Task 10): `key enter` and `key esc` are key codes 36 and 53 with no key held.
+  Live, `key esc` closed the space menu and the Rename dialog with its typed text dropped, and `key enter` confirmed the dialog, renaming the capture's space.
+  A press looks at the app in front twice, a window position and a display's frame have six digits at most, and breaking a scratch copy of `drive.sh` 32 ways failed a test each time.
+- 2026-11-27 (Phase B build): two things seen and left as they are.
+  With Herdr's AeroSpace workspace not shown, System Events listed no Herdr window at all, where on 2026-11-25 it gave the parked one's place; `drive.sh` stopped as it should, and `front` brought the window back.
+  Two worktree spaces of one repo changed places after a reload of the mod: `visualOrder` nests a worktree as soon as its own place has answered, so a later one that answers first is moved ahead of an earlier one still unanswered, and stays there.
+  That is the first round's order rule, not this phase's, and is the owner's to decide.
+- 2026-11-27 (Phase B build, owner's answers): the build is approved as built.
+  `key` and `type` keep their look at the windows in front of Herdr's, in place of asking which app holds the keyboard, which macOS does not answer.
+  The cards keep asking `herdr-app status` whether the space menu is still open.
+  The order of worktree spaces after a reload of the mod is left as it is.
+- 2026-11-27 (Checkpoint B test): the test step ran against the two-line cards with three capture repos and a scratch Claude Code agent.
+  The unit test loop, `herdr-app check` on both mods, `shellcheck` and `herdr-app status` were clean, and no `*.error` file existed.
+  Checks 1 to 4 and 9 to 13 pass, and 15 fails as before: with the pointer outside the window the card kept its `+`, its hover fill and its tooltip 2.5 seconds later.
+  States 1, 2, 3, 5 and 6 were captured: every card measured 88 physical pixels, 44px, by its selected fill at 268px, 480px and 200px, and its text sat on the same rows at 232px and 165px.
+  At 232px the 70 character branch was down to `f` and an ellipsis with the directory whole, at 200px the directory had started to shrink, and at 165px the card read `c`, an ellipsis, the glyph and an ellipsis, with `+2`, "Needs you", the dirty mark, ahead/behind and 95% whole.
+  Blocked, working, done and idle were each seen in the state slot, the bands at 50, 75 and 95, and the tooltip's five lines in order.
+  The pointer was first knocked off its card by the owner's own hand: a pointer run needs the mouse and keyboard to itself, and the checks were run again after the owner's go-ahead.
+- 2026-11-27 (Checkpoint B test): a card kept its `+` after an overlay it opened, and is fixed before the review (owner's answer).
+  After Open worktree, New worktree or the space menu had closed, the card that opened it still drew its `+` with the pointer on a terminal, until the pointer next crossed a card.
+  The hover handling was the first round's, not this phase's.
+  A probe written into the mod for the test, and taken out again, showed the order of events.
+  A card is told the pointer left only after an entry since the app last drew the mod, and under a dialog it is told nothing, so no exit ever came.
+  It is also told of an entry again just after it opens an overlay, with no move, which undid a first cut that only forgot the pointer as the overlay opened: one run drew the `+` beside the open dialog where others had not, and the menu drew it every time.
+  So a card takes only exits from the hover event and learns that the pointer is on it from its move handler alone, and no card has the pointer once one opens an overlay.
+  With the fix out, the `+` stayed through the chip's dialog, a move into it, its close and a move away; with it in, the `+` went as each overlay opened and stayed away, and a plain hover and leave drew and dropped it as before.
+  Check 13 now reads as it is written: the `+` is back at the first move over the card, no longer as the window comes back under a resting pointer.
+  One path is left, seen only with the driver: the menu open, the pointer moved back onto the card beside it, the menu closed with esc, and the pointer then jumped off the card with no move heard on it.
+  A hand's first move is heard on the card, and the exit follows: with one driven move on the card after the esc, the `+` went as the pointer left.
+- 2026-11-27 (Checkpoint B test): the room a shortened branch can leave before the dirty mark is accepted (owner's answer).
+  The branch's box takes the width flex gives it and the app cuts the text to whole characters, so up to about 20px stay empty between the branch's end and the mark, at 480px and at 268px with no context reading.
+  Closing it would take measuring the text, which the build decided against.
+- 2026-11-27 (Checkpoint B test): two things seen and left as they are.
+  `drive.sh key esc` stopped twice, naming a window of the Window Server in front of Herdr's, a second or so after New worktree took the keyboard; the window was gone at the next look and the next `key esc` went through.
+  The stop is the one Task 10 built, and a run that meets it waits and sends the key again.
+  `herdr-app check` warns of timers a reload stranded for both mods, and for the shipped `spaces` mod too.
+- 2026-11-27 (Checkpoint B test, owner's answer): the `+` fix is approved as built.
+  The `+` comes back at the first move over the card when the window returns under a resting pointer, as check 13 is written.
+  The one path left, the menu closed with esc and the pointer then jumped off the card, stays as it is: it was seen with the driver only.
+  It has no unit test: it is event handling in the view, proven by `drive.sh`.
+  Checks 1 to 4, 9 and 11 were not driven again after it; 10, 13, the menu half of 2 and the no-select half of 12 were.
+- 2026-11-27 (Checkpoint B review): a fresh reviewer went over the checkpoint's diff on five axes and found nothing critical, one required change, nine optional ones and a handful of smaller ones.
+  It broke scratch copies of `model.js` 26 ways and of `drive.sh` 45 ways: every break of `model.js` failed a test, and three of `drive.sh` did not.
+  The required one waits on the owner, as it needs a pointer run: the `+` fix forgets the pointer only for an overlay a card opens, so a dialog opened another way with the pointer resting on a card, Settings by its key, should leave that card its `+` once the pointer has moved off under the dialog.
+  It is reasoned from the order of events above, not seen.
+  The reviewer's cure is one rule for every case: the card that has the pointer listens to every move in the window, and gives the pointer up at the first one outside its box.
+- 2026-11-27 (Checkpoint B review): what was changed, tests first where a test can show it.
+  A window position or a display's frame with a leading zero, or `-0`, stops `drive.sh`: System Events and AppKit print neither, and bash reads `0100` as octal, 64, so a click went to the wrong point.
+  `key` and `type` ask an app for its focused window once, however many windows it has in front of Herdr's, at the first of them off the menu bar's two levels: each ask takes a tenth of a second between the look and the key.
+  An answer that only holds the words `missing value` stops the key, which no test had shown.
+  The stubs of `e2e/drive.test.js` are one bash script, written once and linked under each tool's name: node took 40 ms to start for each of 544 calls, and macOS takes up to a second over the first run of a program it has not seen.
+  The folder's tests took about 20 seconds and take about 5.
+  On line 2, a space with a typed name at the home folder reads `~`, as Herdr names the folder, where it read the home folder's own name.
+  The flag that one ask of `herdr-app status` is running is dropped on every way out of the ask, the idle age in the state slot no longer shrinks, and the helper a card opens an overlay through is `openFromCard`.
+  Commands says when `key` and `type` stop for a window over Herdr.
+  The changes in `main.js` are proven by `herdr-app check` and a shot: no pointer check was driven again after them.
+- 2026-11-27 (Checkpoint B review): what was answered and left.
+  The ask of `herdr-app status` keeps the app's limit of 30 seconds: a status that hangs costs the cards their tooltips for that long and nothing else.
+  `2>/dev/null` on the ask for a focused window has no test: it keeps System Events' own error out of the message, and the stop is the same with or without it.
+  The spaces the cards have shown and when each was made are kept until the mod reloads, an id a space: not this phase's, and too small to prune.
+  `herdr-app check` warns of stranded timers for the mods as they were at Checkpoint A too.
+  Four wait on the owner with the required one: whether a press should look for a panel under its point as a key looks for one over Herdr, whether an update of Herdr has the menu's check driven again since no type file gives the shape of `overlays`, whether the directory's one pixel of spare room does anything, and the two smaller paths of the `+` that the reviewer's cure would close.
+- 2026-11-28 (Checkpoint B review, owner's answer): the required finding is driven and cured, with the pointer and keyboard given over to the run.
+  Seen first with the cure out: the pointer on a card, Settings opened by its command, the pointer moved onto a terminal, Settings closed, and two more moves there, and the card still drew its `+`.
+  The cure is the reviewer's: the card that has the pointer and a `+` to offer hears every move in the window, and gives the pointer up at the first one outside its box.
+  Moves are told under a dialog too: with the cure in, the `+` went at the move onto the terminal with Settings still open, and at a move onto the brand header above the card, which shows the positions are counted from the card's own corner.
+  The one path left on 2026-11-27 is closed by it: the menu open, the pointer back on the card beside it, the menu closed and the pointer jumped onto a terminal, and the `+` went.
+  A card still forgets the pointer as it opens an overlay, as the pointer is within its box then, and still takes exits from the hover event, for one that comes with no move.
+  Driven again with the cure in: the menu half of check 2, with every item shown, no tooltip and no `+`; its click half, both ways between two cards; check 10, with the `+`, its own tooltip and its going on leave; check 13; and the `+` passing from one card to the next.
+  The reviewer's other path does not happen: with the `+` on a card and the two cards changed places by `space.move` under the resting pointer, the `+` left the moved card at once, as its exit is told, and came to the card now under the pointer at the first move.
+- 2026-11-28 (Checkpoint B review): the directory's one pixel of spare room is taken out, as it did nothing.
+  With a capture on a 67 character branch, the directory's drawn name was the same pixel for pixel with the spare room and without it, on the capture's card at 31 widths from 268px down to 164px and on a second card at 14 of them; at 150px, where the name is cut, the same measure told the cut.
+  What the directory gives while the branch shrinks is its width over 10,000, under a hundredth of a pixel, and the app draws on whole pixels.
+  The capture's space and repo were removed by the printed line, the sidebar is back at 268px, and `herdr-app ls`, `hc ls` and `git worktree list` show the one space, its one terminal and the one checkout.
+- 2026-11-28 (Checkpoint B review, owner's answer): the review is approved, and everything it left is closed too.
+  A press is sent only when the element at its point is Herdr's, and a drag asks at its press point and at its release point.
+  The reviewer's way, the bounds of the windows on screen, cannot tell: Notification Center keeps a window over the whole screen in front of every app's, which lets presses through.
+  The accessibility hit test passes through it and names the app a press would reach, in a tenth of a second or two a point; a failed test, an error or an empty answer stops the press.
+  Seen live with a dialog of another program over the Herdr window and Herdr still the app in front: `click`, `rclick` and `drag` onto it each stopped, naming it, and a click beside it went through.
+  The clone upkeep's Prove step drives the space menu again after every uptake, as no type file gives the shape of `overlays` (its decisions log).
+  The ask of `herdr-app status` has two seconds, a space that is closed is forgotten by the cards as its color is, and two tests show what `2>/dev/null` and `</dev/null` on the ask for a focused window are for: breaking either now fails one.
+  `herdr-app check`'s warning of stranded timers is the check ending the mod, as the clone upkeep spec says, and is left.
+  Driven on the final code: the menu half of check 2 and its click half; check 3, a card dragged above another and back, and a drag let go on a terminal; the chip of check 9 and the `+` of check 11 as far as their dialogs, closed with nothing chosen; checks 10, 12 and 13.
+  Not driven again: checks 1 and 4, and the choosing of a checkout and the making of a worktree in 9 and 11, none of which the review's changes reach.
+  The capture, its worktree and its space were removed, and `herdr-app ls`, `hc ls` and `git worktree list` show the one space, its one terminal and the one checkout.
 
 ## Open questions
 

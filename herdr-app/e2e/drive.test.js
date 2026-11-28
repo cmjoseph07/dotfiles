@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,67 +25,125 @@ const NO_WINDOW = "40:48: execution error: System Events got an error: Can’t g
 // the bottom turned into a top.
 const MAIN = "0 0 1728 1117";
 
-// The window at 100, 50 on the one display of a 14 inch MacBook Pro, Herdr in front, both
-// tools let through, and a terminal macOS holds Herdr Core, process 501, responsible for.
+// The windows on screen, front first, each as its level, its owner's process and its owner's
+// name: copied from this Mac with Herdr in front. The menu bar and its status items are on
+// levels 24 and 25, and the windows of the apps AeroSpace has parked come after Herdr's.
+// Over Herdr's, as seen here: the panel of a launcher, Raycast, which takes the keyboard and
+// leaves Herdr in front, and a note of Raycast's that takes nothing.
+const BAR = ["25 713 Control Center", "25 713 Control Center", "24 152 Window Server"];
+const BEHIND = ["0 4410 Messages", "0 47788 Zen", "-2147483602 152 Window Server", "-2147483624 690 Dock"];
+const HERDR = "0 93492 Herdr";
+const over = (...windows) => ({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, ...windows, HERDR, ...BEHIND].join("\n") });
+const PANEL = "8 31059 Raycast";
+const NOTE = "3 31059 Raycast";
+// What System Events says of an app's focused window: the window, or that it has none.
+const focus = (pid, out = `window 1 of application process ${pid}`) => ({ tool: "osascript", when: `AXFocusedWindow" of (first application process whose unix id is ${pid})`, out });
+const FOCUS_OF = (pid) => EVENTS(`get value of attribute "AXFocusedWindow" of (first application process whose unix id is ${pid})`);
+
+// What the accessibility hit test says of a screen point: the name of the app whose element
+// is there. `at` narrows the answer to one point, as "-- 220 160".
+const HIT_TEST = "AXUIElementCopyElementAtPosition";
+const hit = (out, at = HIT_TEST) => ({ tool: "osascript", when: at, out });
+
+// The window at 100, 50 on the one display of a 14 inch MacBook Pro, Herdr in front with no
+// window of another app over it and its own element at every point, both tools let through,
+// and a terminal macOS holds Herdr Core, process 501, responsible for.
 const ANSWERS = [
   { tool: "osascript", when: "position of window 1", out: "100, 50" },
   { tool: "osascript", when: "NSScreen", out: MAIN },
   { tool: "osascript", when: "whose frontmost is true", out: "Herdr" },
+  over(),
+  { tool: "osascript", when: "AXFocusedWindow", out: "missing value" },
+  hit("Herdr"),
   { tool: "cliclick", when: "p", out: "640,400" },
   { tool: "osascript", when: "responsibility_get_pid_responsible_for_pid", out: "501" },
   { tool: "ps", when: "-o comm= -p 501", out: "/Users/me/.local/share/herdr-core/active/Herdr Core.app/Contents/MacOS/herdr-core" },
 ];
 const instead = (...answers) => [...answers, ...ANSWERS];
 
-// Each stub writes its name and arguments to the log as one JSON line, then gives the first
-// answer whose `when` is among its arguments. PATH holds the stubs only, so no test can reach
-// the real cliclick or osascript, even one that leaves a stub out.
-const STUB = (name) => `#!${process.execPath}
-const args = process.argv.slice(2);
-require("node:fs").appendFileSync(process.env.STUB_LOG, JSON.stringify([${JSON.stringify(name)}, ...args]) + "\\n");
-const hit = JSON.parse(process.env.STUB_ANSWERS).find((a) => a.tool === ${JSON.stringify(name)} && args.join(" ").includes(a.when));
-if (hit?.out) console.log(hit.out);
-if (hit?.err) console.error(hit.err);
-process.exit(hit?.exit ?? 0);
+// Each tool is a bash stub: a run calls two or three, and node takes 40 ms to start. A stub
+// writes its argument count, its name and its arguments to the run's log, a NUL after each as
+// no argument can hold one, then gives the first answer whose `when` is among its arguments.
+// The answers reach it as STUB_<n>_<field> in its environment. An answer with `after` is
+// given only once that many earlier calls of the run asked the same, so a tool can answer one
+// way and then another: each answer has a tally of the calls that asked it. An answer with
+// `reads` is given once the stub has read its standard input to the end, as a tool that takes
+// what it is fed does. PATH holds the stubs only, so no test can reach the real cliclick or
+// osascript, even one that leaves a stub out.
+const STUB = `#!/bin/bash
+name=\${0##*/} hit=
+printf '%s\\0' "$#" "$name" "$@" >>"$STUB_DIR/calls"
+for ((n = 0; n < STUB_ANSWERS; n++)); do
+  tool=STUB_\${n}_tool when=STUB_\${n}_when after=STUB_\${n}_after earlier=
+  [ "\${!tool}" = "$name" ] && [[ "$*" == *"\${!when}"* ]] || continue
+  [ -f "$STUB_DIR/$n" ] && read -r earlier <"$STUB_DIR/$n"
+  printf . >>"$STUB_DIR/$n"
+  [ -z "$hit" ] && [ "\${!after:-0}" -le \${#earlier} ] && hit=STUB_$n
+done
+out=\${hit}_out err=\${hit}_err status=\${hit}_exit reads=\${hit}_reads
+[ -n "\${!reads}" ] && read -r -d '' _
+[ -n "\${!out}" ] && printf '%s\\n' "\${!out}"
+[ -n "\${!err}" ] && printf '%s\\n' "\${!err}" >&2
+exit "\${!status:-0}"
 `;
 
-// The stubs are written once for the file, a folder for each set of tools: macOS takes a
-// tenth of a second or more over the first run of a program it has not seen before.
+// The stub is written once for the file and each tool is a link to it, a folder for each set
+// of tools: macOS takes from a tenth of a second to a second over the first run of a program
+// it has not seen before, and a link is one it has.
 const ROOT = mkdtempSync(join(tmpdir(), "drive-"));
 after(() => rmSync(ROOT, { recursive: true, force: true }));
+writeFileSync(join(ROOT, "stub"), STUB, { mode: 0o755 });
 const TOOLS = ["cliclick", "osascript", "ps"];
 const stubs = (tools) => {
   const dir = join(ROOT, tools.join("+"));
   if (!existsSync(dir)) {
     mkdirSync(dir);
-    for (const name of tools) {
-      writeFileSync(join(dir, name), STUB(name));
-      chmodSync(join(dir, name), 0o755);
-    }
+    for (const name of tools) linkSync(join(ROOT, "stub"), join(dir, name));
   }
   return dir;
 };
 
 // drive.sh run against the stubs, by the bash macOS ships, 3.2, unless `by` says otherwise.
-let runs = 0;
+// Each run has a folder of its own for its log and tallies, gone once the log is read.
 const drive = (args, answers = ANSWERS, { tools = TOOLS, by = ["/bin/bash", DRIVE] } = {}) => {
-  const log = join(ROOT, `calls-${runs++}.log`);
-  const run = spawnSync(by[0], [...by.slice(1), ...args], {
-    encoding: "utf8",
-    env: { PATH: stubs(tools), STUB_LOG: log, STUB_ANSWERS: JSON.stringify(answers) },
-  });
-  const calls = existsSync(log) ? readFileSync(log, "utf8").trimEnd().split("\n").map((line) => JSON.parse(line)) : [];
+  const dir = mkdtempSync(join(ROOT, "run-"));
+  const env = { PATH: stubs(tools), STUB_DIR: dir, STUB_ANSWERS: String(answers.length) };
+  for (const [n, answer] of answers.entries()) for (const [field, value] of Object.entries(answer)) env[`STUB_${n}_${field}`] = String(value);
+  const run = spawnSync(by[0], [...by.slice(1), ...args], { encoding: "utf8", env });
+  const fields = existsSync(join(dir, "calls")) ? readFileSync(join(dir, "calls"), "utf8").split("\0") : [];
+  rmSync(dir, { recursive: true });
+  const calls = [];
+  for (let at = 0; at < fields.length - 1; at += 2 + Number(fields[at])) calls.push(fields.slice(at + 1, at + 2 + Number(fields[at])));
   return { status: run.status, stdout: run.stdout, stderr: run.stderr, calls, of: (tool) => calls.filter(([name]) => name === tool).map(([, ...rest]) => rest) };
 };
 
 const EVENTS = (ask) => ["-e", `tell application "System Events" to ${ask}`];
 const POSITION = EVENTS('get position of window 1 of process "Herdr"');
 const FRONT_APP = EVENTS("get name of first application process whose frontmost is true");
-// What goes to the front app: a key, a text, and each press of the pointer.
-const SENDS = [["key", "ctrl", "3"], ["type", "test/v2-check"], ["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]];
+// What goes to whichever window holds the keyboard, the presses of the pointer, the two
+// together, which is what goes to the front app, and the pointer subcommands.
+const KEYS = [["key", "ctrl", "3"], ["key", "enter"], ["key", "esc"], ["type", "test/v2-check"]];
+const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]];
+const SENDS = [...KEYS, ...PRESSES];
+const POINTER = [["hover", "120", "110"], ...PRESSES];
 // A position that is no two whole numbers, one read from its tail and one from its head included.
 const NO_POSITION = ["missing value", "100.5, 50", "100, 50 x"];
+// A number of seven digits where the window's position or a display's frame has one: summed
+// with a coordinate, a long enough one would wrap round to a point on a display.
+const LONG_POSITION = ["1000000, 50", "100, 1000000", "-1000000, 50", "100, -1000000"];
+const LONG_FRAME = ["1000000 0 1728 1117", "0 1000000 1728 1117", "0 0 1000000 1117", "0 0 1728 1000000", "-1000000 0 1728 1117", `${MAIN}\n1728 -1000000 1920 1080`];
+// A number with a leading zero, or a zero with a sign. System Events and AppKit print
+// neither, and bash's arithmetic reads the first as octal: 0100 as 64.
+const PADDED_POSITION = ["0100, 050", "08, 09", "0100, 50", "100, 050", "-0100, 50", "100, -050", "00, 50", "-0, 50", "100, -0"];
+const PADDED_FRAME = ["00 0 1728 1117", "0 00 1728 1117", "0 0 01728 1117", "0 0 1728 01117", "-0 0 1728 1117", "0 -0 1728 1117", `${MAIN}\n-01920 337 1920 1080`, `${MAIN}\n1728 -037 1920 1080`];
 const asksForDisplays = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && /NSScreen/.test(script);
+const asksForWindows = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && /CGWindowListCopyWindowInfo/.test(script);
+const asksWhatIsAt = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && new RegExp(HIT_TEST).test(script);
+// The points the hit test was asked about, each as the arguments after its script.
+const hitTests = (run) => run.of("osascript").filter(asksWhatIsAt).map((call) => call.slice(4));
+const AT = (x, y) => ["--", String(x), String(y)];
+const focusAsks = (run) => run.of("osascript").filter((call) => /AXFocusedWindow/.test(call.join(" ")));
+const sent = (run) => run.of("osascript").filter((call) => /keystroke|key code/.test(call.join(" ")));
 
 test("hover moves the pointer to the window point, turned into a screen point, whichever app is in front", () => {
   const run = drive(["hover", "120", "110"], instead({ tool: "osascript", when: "whose frontmost is true", out: "Mail" }));
@@ -101,6 +159,7 @@ test("click clicks at the screen point, once Herdr is seen in front", () => {
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.of("osascript")[0], FRONT_APP);
   assert.deepEqual(run.of("cliclick"), [["c:140,111"]]);
+  assert.deepEqual(run.calls.at(-1), ["cliclick", "c:140,111"]);
 });
 
 test("rclick right-clicks at the screen point, once Herdr is seen in front", () => {
@@ -114,14 +173,161 @@ test("drag presses at the first point, moves to the second and lets go there, on
   const run = drive(["drag", "120", "110", "120", "200"]);
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.of("osascript")[0], FRONT_APP);
-  assert.equal(run.of("osascript").length, 3);
   assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"]]);
+});
+
+// The window's position and the displays are asked for between the first look and the press,
+// about three tenths of a second in which another app can come to the front. What is at each
+// point of the press is asked after that, as the look nearest the press.
+test("a press asks which app is in front once more, then what is at its points, as the last things before it", () => {
+  for (const args of PRESSES) {
+    const run = drive(args);
+    assert.equal(run.status, 0, run.stderr);
+    const asked = run.calls.slice(0, -1);
+    assert.deepEqual(asked[0], ["osascript", ...FRONT_APP]);
+    assert.deepEqual(asked[1], ["osascript", ...POSITION]);
+    assert.ok(asksForDisplays(asked[2].slice(1)), "the displays were not asked for");
+    assert.deepEqual(asked[3], ["osascript", ...FRONT_APP]);
+    assert.ok(asked.slice(4).every((call) => asksWhatIsAt(call.slice(1))), "something other than the hit test came after the last look at the front app");
+    assert.equal(asked.length, args[0] === "drag" ? 6 : 5);
+    assert.equal(run.calls.at(-1)[0], "cliclick");
+  }
+});
+
+test("a press is not made when another app has come to the front since the first look", () => {
+  const since = instead({ tool: "osascript", when: "whose frontmost is true", out: "Mail", after: 1 });
+  for (const args of PRESSES) {
+    const run = drive(args, since);
+    assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with Mail in front at the press`);
+    assert.match(run.stderr, /Mail is in front, not Herdr/);
+    assert.match(run.stderr, /drive\.sh front/);
+    assert.equal(run.of("osascript").filter((call) => call.join() === FRONT_APP.join()).length, 2);
+    assert.deepEqual(run.of("cliclick"), []);
+  }
+});
+
+test("a press is not made when System Events does not say which app is in front the second time", () => {
+  const silent = instead({ tool: "osascript", when: "whose frontmost is true", err: REFUSED_EVENTS, exit: 1, after: 1 });
+  for (const args of PRESSES) {
+    const run = drive(args, silent);
+    assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
+    assert.match(run.stderr, /drive\.sh probe/);
+    assert.deepEqual(run.of("cliclick"), []);
+  }
+});
+
+// Herdr in front is not Herdr under the pointer: a panel, a note or a picture in picture of
+// another app over the point takes the press and leaves Herdr in front.
+test("a press is not made when the element at its point is another app's, one whose name only holds Herdr's included", () => {
+  for (const owner of ["Mail", "Herdr Core", "Not Herdr", "herdr"]) {
+    for (const args of PRESSES) {
+      const run = drive(args, instead(hit(owner)));
+      assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with ${owner} at its point`);
+      assert.equal(run.stderr, `drive.sh: ${owner} is at window point ${args[1]},${args[2]}, over Herdr, so no press is sent; close or move it\n`);
+      assert.deepEqual(run.of("cliclick"), []);
+    }
+  }
+});
+
+test("a press is not made when the hit test fails, whatever was printed, or names no app", () => {
+  for (const says of [{ out: "Herdr", err: "execution error", exit: 1 }, { out: "" }, { out: " " }, { out: "\n\t " }]) {
+    for (const args of PRESSES) {
+      const run = drive(args, instead({ ...hit(), ...says }));
+      assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed on ${JSON.stringify(says)}`);
+      assert.ok(run.stderr.endsWith(`drive.sh: the hit test did not say which app is at window point ${args[1]},${args[2]}, so no press is sent\n`), run.stderr);
+      assert.deepEqual(run.of("cliclick"), []);
+    }
+  }
+});
+
+test("the hit test is given the screen point as two plain numbers after --, negative ones on a display left of or above the main one", () => {
+  const run = drive(["click", "40", "61"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(hitTests(run), [AT(140, 111)]);
+  const left = drive(
+    ["rclick", "40", "61"],
+    instead({ tool: "osascript", when: "position of window 1", out: "-1500, -200" }, { tool: "osascript", when: "NSScreen", out: `${MAIN}\n-1920 337 1920 1080` }),
+  );
+  assert.equal(left.status, 0, left.stderr);
+  assert.deepEqual(hitTests(left), [AT(-1460, -139)]);
+  assert.deepEqual(left.of("cliclick"), [["rc:=-1460,=-139"]]);
+});
+
+test("drag asks what is at its press point and then at its release point", () => {
+  const run = drive(["drag", "120", "110", "130", "200"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(hitTests(run), [AT(220, 160), AT(230, 250)]);
+});
+
+test("a drag is not made when another app's element is at its press point only, or at its release point only", () => {
+  const pressed = drive(["drag", "120", "110", "130", "200"], instead(hit("Mail", "-- 220 160")));
+  assert.notEqual(pressed.status, 0);
+  assert.match(pressed.stderr, /^drive\.sh: Mail is at window point 120,110, over Herdr, so no press is sent/m);
+  assert.deepEqual(pressed.of("cliclick"), []);
+  const released = drive(["drag", "120", "110", "130", "200"], instead(hit("Mail", "-- 230 250")));
+  assert.notEqual(released.status, 0);
+  assert.match(released.stderr, /^drive\.sh: Mail is at window point 130,200, over Herdr, so no press is sent/m);
+  assert.deepEqual(hitTests(released), [AT(220, 160), AT(230, 250)]);
+  assert.deepEqual(released.of("cliclick"), []);
+});
+
+test("a move makes no hit test, whatever is at its point", () => {
+  const run = drive(["hover", "120", "110"], instead({ ...hit("Mail"), err: "execution error", exit: 1 }));
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(hitTests(run), []);
+  assert.deepEqual(run.of("cliclick"), [["m:220,160"]]);
+});
+
+test("a move asks for no app in front, before it or after", () => {
+  const run = drive(["hover", "120", "110"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.of("osascript").filter((call) => call.join() === FRONT_APP.join()), []);
 });
 
 test("a coordinate with a leading zero is still a decimal number", () => {
   const run = drive(["click", "040", "09"]);
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.of("cliclick"), [["c:140,59"]]);
+});
+
+test("a window position and a display's frame of six digits are taken", () => {
+  const far = instead({ tool: "osascript", when: "position of window 1", out: "100000, 50" }, { tool: "osascript", when: "NSScreen", out: `${MAIN}\n1728 0 200000 1117` });
+  const run = drive(["click", "40", "61"], far);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.of("cliclick"), [["c:100040,111"]]);
+  const left = instead({ tool: "osascript", when: "position of window 1", out: "-100000, 50" }, { tool: "osascript", when: "NSScreen", out: `${MAIN}\n-200000 0 200000 1117` });
+  assert.deepEqual(drive(["click", "40", "61"], left).of("cliclick"), [["c:=-99960,111"]]);
+  const probe = drive(["probe"], far);
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.match(probe.stdout, /window at 100000, 50/);
+});
+
+test("a window position with a number of seven digits, or one with a leading zero, stops a pointer subcommand, and probe", () => {
+  for (const out of [...LONG_POSITION, ...PADDED_POSITION]) {
+    const there = instead({ tool: "osascript", when: "position of window 1", out });
+    for (const args of POINTER) {
+      const run = drive(args, there);
+      assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with the window at ${out}`);
+      assert.ok(run.stderr.includes(`reads "${out}", not two whole numbers of at most six digits with no leading zero`), run.stderr);
+      assert.deepEqual(run.of("cliclick"), []);
+    }
+    const probe = drive(["probe"], there);
+    assert.notEqual(probe.status, 0, `probe passed with the window at ${out}`);
+    assert.ok(probe.stderr.includes(`reads "${out}", not two whole numbers of at most six digits with no leading zero`), probe.stderr);
+    assert.equal(probe.stdout, "");
+  }
+});
+
+test("a display's frame with a number of seven digits, or one with a leading zero, stops a pointer subcommand", () => {
+  for (const out of [...LONG_FRAME, ...PADDED_FRAME]) {
+    const framed = instead({ tool: "osascript", when: "NSScreen", out });
+    for (const args of POINTER) {
+      const run = drive(args, framed);
+      assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with the displays at ${out}`);
+      assert.match(run.stderr, /not four whole numbers of at most six digits with no leading zero a line$/m);
+      assert.deepEqual(run.of("cliclick"), []);
+    }
+  }
 });
 
 test("a coordinate of five digits is taken", () => {
@@ -159,7 +365,7 @@ test("a window on a display right of or below the main one is reached past the m
 // the screen: this is where it had Herdr's on this Mac.
 test("a point on no display, as in a window parked by a window manager, stops before the pointer moves", () => {
   const parked = instead({ tool: "osascript", when: "position of window 1", out: "1727, 1089" });
-  for (const args of [["hover", "120", "110"], ["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]]) {
+  for (const args of POINTER) {
     const run = drive(args, parked);
     assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
     assert.match(run.stderr, /on no display/);
@@ -205,10 +411,10 @@ test("a pointer subcommand stops when the displays are not told, whatever was pr
 });
 
 test("a pointer subcommand stops when the list of displays is not four whole numbers a line", () => {
-  for (const out of ["", "0 0 1728.5 1117", `${MAIN}\nmissing value`, `${MAIN} 2`, `main ${MAIN}`]) {
+  for (const out of ["", "0 0 1728.5 1117", "0 0 -1728 1117", "0 0 1728 -1117", `${MAIN}\nmissing value`, `${MAIN} 2`, `main ${MAIN}`]) {
     const run = drive(["click", "40", "61"], instead({ tool: "osascript", when: "NSScreen", out }));
     assert.notEqual(run.status, 0, `a list reading "${out}" passed`);
-    assert.match(run.stderr, /^drive\.sh: AppKit's list of displays reads .*not four whole numbers a line$/ms);
+    assert.match(run.stderr, /^drive\.sh: AppKit's list of displays reads .*not four whole numbers of at most six digits with no leading zero a line$/ms);
     assert.deepEqual(run.of("cliclick"), []);
   }
 });
@@ -225,25 +431,37 @@ test("front brings Herdr to the front and away brings Finder", () => {
 test("key presses the key with its modifier held, once Herdr is seen in front", () => {
   const run = drive(["key", "ctrl", "3"]);
   assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(run.calls, [
-    ["osascript", ...FRONT_APP],
+  assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
+  assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
+  assert.deepEqual(run.calls.slice(2), [
     ["osascript", "-e", "on run argv", ...EVENTS("keystroke (item 1 of argv) using control down"), "-e", "end run", "--", "3"],
   ]);
+});
+
+test("key enter presses return and key esc presses escape, with no key held, once Herdr is seen in front", () => {
+  for (const [name, code] of [["enter", 36], ["esc", 53]]) {
+    const run = drive(["key", name]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
+    assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
+    assert.deepEqual(run.calls.slice(2), [["osascript", ...EVENTS(`key code ${code}`)]]);
+  }
 });
 
 test("key knows the four modifiers by the names cliclick and Herdr's key files use", () => {
   for (const [name, held] of [["ctrl", "control"], ["cmd", "command"], ["alt", "option"], ["shift", "shift"]]) {
     const run = drive(["key", name, "k"]);
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(run.of("osascript")[1].slice(2, 4), EVENTS(`keystroke (item 1 of argv) using ${held} down`));
+    assert.deepEqual(sent(run)[0].slice(2, 4), EVENTS(`keystroke (item 1 of argv) using ${held} down`));
   }
 });
 
 test("type sends the text as one argument, once Herdr is seen in front", () => {
   const run = drive(["type", "test/v2-check"]);
   assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(run.calls, [
-    ["osascript", ...FRONT_APP],
+  assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
+  assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
+  assert.deepEqual(run.calls.slice(2), [
     ["osascript", "-e", "on run argv", ...EVENTS("keystroke (item 1 of argv)"), "-e", "end run", "--", "test/v2-check"],
   ]);
 });
@@ -252,7 +470,7 @@ test("type passes spaces, quotes, a leading dash, a return and text outside ASCI
   for (const text of [`-e "it's" $(id) \\ two  spaces`, "\r", "naïve ✓"]) {
     const run = drive(["type", text]);
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(run.of("osascript")[1].at(-1), text);
+    assert.equal(sent(run)[0].at(-1), text);
   }
 });
 
@@ -266,6 +484,160 @@ test("nothing is sent while another app is in front, one whose name starts with 
       assert.match(run.stderr, /drive\.sh front/);
       assert.deepEqual(run.calls, [["osascript", ...FRONT_APP]]);
     }
+  }
+});
+
+// Herdr in front is not Herdr at the keyboard: a launcher's panel takes the keys and leaves
+// the app under it in front. Seen on this Mac: the panel got what type sent.
+test("no key is sent while an app with a window in front of Herdr's has the keyboard's focus, as a launcher with its panel open", () => {
+  const open = instead(over(PANEL), focus(31059));
+  for (const args of KEYS) {
+    const run = drive(args, open);
+    assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with a panel open`);
+    assert.match(run.stderr, /^drive\.sh: Raycast has a window in front of Herdr's and the keyboard's focus/m);
+    assert.deepEqual(sent(run), []);
+    assert.deepEqual(run.calls.at(-1), ["osascript", ...FOCUS_OF(31059)]);
+    assert.equal(run.calls.length, 3);
+  }
+});
+
+// Seen on this Mac too: a note that an update is ready, kept over every window for minutes.
+test("a window in front of Herdr's stops no key when its app has no focused window, as a note shown over every app", () => {
+  for (const args of KEYS) {
+    const run = drive(args, instead(over(NOTE)));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(focusAsks(run), [FOCUS_OF(31059)]);
+    assert.equal(sent(run).length, 1);
+    assert.deepEqual(run.calls.at(-1), ["osascript", ...sent(run)[0]]);
+  }
+});
+
+test("each app with a window in front of Herdr's is asked, and one with the focus is enough", () => {
+  const run = drive(["type", "x"], instead(over(NOTE, "3 777 Clock", PANEL, "101 888 Menu"), focus(777, "missing value"), focus(888)));
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /^drive\.sh: Menu has a window in front of Herdr's and the keyboard's focus/m);
+  assert.deepEqual(sent(run), []);
+  const both = drive(["type", "x"], instead(over(NOTE, PANEL), focus(31059)));
+  assert.notEqual(both.status, 0);
+  assert.deepEqual(sent(both), []);
+});
+
+// Each ask takes a tenth of a second, in which the windows looked at can change.
+test("an app with several windows in front of Herdr's is asked once, at the first of them that is off the menu bar", () => {
+  const quiet = drive(["type", "x"], instead(over(NOTE, NOTE, PANEL)));
+  assert.equal(quiet.status, 0, quiet.stderr);
+  assert.deepEqual(focusAsks(quiet), [FOCUS_OF(31059)]);
+  assert.equal(sent(quiet).length, 1);
+  const open = drive(["type", "x"], instead(over(NOTE, PANEL, NOTE), focus(31059)));
+  assert.notEqual(open.status, 0);
+  assert.match(open.stderr, /^drive\.sh: Raycast has a window in front of Herdr's and the keyboard's focus/m);
+  assert.deepEqual(focusAsks(open), [FOCUS_OF(31059)]);
+  assert.deepEqual(sent(open), []);
+  // 77 is another process than 777, and each is asked where its first window is.
+  const mixed = drive(["type", "x"], instead(over(NOTE, "3 777 Clock", PANEL, "8 777 Clock", "3 77 Menu", NOTE)));
+  assert.equal(mixed.status, 0, mixed.stderr);
+  assert.deepEqual(focusAsks(mixed), [FOCUS_OF(31059), FOCUS_OF(777), FOCUS_OF(77)]);
+  assert.equal(sent(mixed).length, 1);
+  const barred = drive(["type", "x"], instead(over("25 777 Some App", "3 777 Some App"), focus(777)));
+  assert.notEqual(barred.status, 0);
+  assert.deepEqual(focusAsks(barred), [FOCUS_OF(777)]);
+  assert.deepEqual(sent(barred), []);
+});
+
+test("no key is sent when what an app in front of Herdr's says only holds the words for no focused window", () => {
+  for (const out of ['window "missing value" of application process "Some App"', "missing values", "missing value\nwindow 1 of application process 777"]) {
+    const run = drive(["type", "x"], instead(over("8 777 Some App"), focus(777, out)));
+    assert.notEqual(run.status, 0, `passed on "${out}"`);
+    assert.match(run.stderr, /^drive\.sh: Some App has a window in front of Herdr's and the keyboard's focus/m);
+    assert.deepEqual(sent(run), []);
+  }
+});
+
+test("an app in front of Herdr's is asked whatever the level of its window, but for the menu bar's two", () => {
+  for (const level of ["1", "3", "8", "23", "26", "101", "1000", "2147483630", "-1", "0", "240", "250"]) {
+    const run = drive(["type", "x"], instead(over(`${level} 777 Some App`), focus(777)));
+    assert.notEqual(run.status, 0, `a window on level ${level} was passed over`);
+    assert.ok(run.stderr.includes("Some App has a window in front of Herdr's and the keyboard's focus"), run.stderr);
+    assert.deepEqual(sent(run), []);
+  }
+  for (const level of ["24", "25"]) {
+    const run = drive(["type", "x"], instead(over(`${level} 777 Some App`), focus(777)));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(focusAsks(run), []);
+    assert.equal(sent(run).length, 1);
+  }
+});
+
+test("a window in front of Herdr's is another app's when its owner only starts or ends with Herdr's name", () => {
+  for (const owner of ["Herdr Core", "Not Herdr", "herdr"]) {
+    const run = drive(["key", "enter"], instead(over(`8 777 ${owner}`), focus(777)));
+    assert.notEqual(run.status, 0, `a window of ${owner} was taken for Herdr's`);
+    assert.ok(run.stderr.includes(`${owner} has a window in front of Herdr's`), run.stderr);
+    assert.deepEqual(sent(run), []);
+  }
+});
+
+test("no key is sent when an app in front of Herdr's does not say whether it has the focus", () => {
+  for (const says of [{ out: "", err: REFUSED_EVENTS, exit: 1 }, { out: "window 1 of application process 777", exit: 1 }, { out: "" }]) {
+    const run = drive(["type", "x"], instead(over("8 777 Some App"), { ...focus(777), ...says }));
+    assert.notEqual(run.status, 0, `passed on ${JSON.stringify(says)}`);
+    assert.match(run.stderr, /^drive\.sh: Some App has a window in front of Herdr's and did not say/m);
+    assert.deepEqual(sent(run), []);
+  }
+});
+
+test("an app that does not say whether it has the focus is not heard: stderr holds drive.sh's own line only", () => {
+  const run = drive(["type", "x"], instead(over("8 777 Some App"), { ...focus(777), out: "", err: REFUSED_EVENTS, exit: 1 }));
+  assert.notEqual(run.status, 0);
+  assert.equal(run.stderr, "drive.sh: Some App has a window in front of Herdr's and did not say whether it has the keyboard's focus, so no key is sent\n");
+});
+
+// The windows are read a line at a time from the list, and an ask that read from the list too
+// would take every window after its own: the panel here, and Herdr's.
+test("an app asked for its focus is not fed the rest of the windows: the app after it is asked too", () => {
+  const run = drive(["type", "x"], instead(over("3 777 Clock", "8 888 Menu"), { ...focus(777, "missing value"), reads: 1 }, focus(888)));
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /^drive\.sh: Menu has a window in front of Herdr's and the keyboard's focus/m);
+  assert.deepEqual(focusAsks(run), [FOCUS_OF(777), FOCUS_OF(888)]);
+  assert.deepEqual(sent(run), []);
+});
+
+test("an app behind Herdr's window is not asked, and Herdr's own window in front of another's stops no key", () => {
+  const run = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, "3 93492 Herdr", HERDR, PANEL, ...BEHIND].join("\n") }, focus(31059)));
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(focusAsks(run), []);
+  assert.equal(sent(run).length, 1);
+});
+
+test("no key is sent when Herdr has no window on screen, or the windows are not told as a level, a process and an owner a line", () => {
+  const lists = ["", "Herdr", "0", "0 93492", "x 93492 Herdr", "0.5 93492 Herdr", "0 x Herdr", "0 -1 Herdr", "missing value", " 24 152 Window Server\n0 93492 Herdr", `${BAR[0]}\nRaycast\n${HERDR}`, `8 31059\n${HERDR}`];
+  for (const out of lists) {
+    const run = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out }, focus(31059)));
+    assert.notEqual(run.status, 0, `a list reading "${out}" passed`);
+    assert.match(run.stderr, /^drive\.sh: the list of windows on screen reads .*not a level, a process and an owner a line$/ms);
+    assert.deepEqual(sent(run), []);
+  }
+  const none = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, ...BEHIND].join("\n") }));
+  assert.notEqual(none.status, 0);
+  assert.match(none.stderr, /Herdr has no window on screen/);
+  assert.match(none.stderr, /drive\.sh front/);
+  assert.deepEqual(sent(none), []);
+});
+
+test("no key is sent when the windows on screen are not told, whatever was printed", () => {
+  for (const args of KEYS) {
+    const run = drive(args, instead({ ...over(), err: "execution error", exit: 1 }));
+    assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
+    assert.match(run.stderr, /did not tell the windows on screen/);
+    assert.deepEqual(sent(run), []);
+  }
+});
+
+test("a move and a press ask for no windows: what is at a press's point is the hit test's to say", () => {
+  for (const args of POINTER) {
+    const run = drive(args, instead(over(PANEL), focus(31059)));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual([...run.of("osascript").filter(asksForWindows), ...focusAsks(run)], []);
   }
 });
 
@@ -299,7 +671,18 @@ test("a missing, extra, non-numeric or overlong argument, or an unknown subcomma
     ["drag", "120", "110", "z", "200"],
     ["drag", "120", "110", "120", "2oo"],
     ["drag", "120", "110", "120", "200", "7"],
+    ["key"],
     ["key", "ctrl"],
+    ["key", "tab"],
+    ["key", "return"],
+    ["key", "escape"],
+    ["key", "ENTER"],
+    ["key", ""],
+    ["key", "36"],
+    ["key", "enter", "esc"],
+    ["key", "ctrl", "enter"],
+    ["key", "cmd", "esc"],
+    ["key", "enter", "ctrl"],
     ["key", "hyper", "3"],
     ["key", "ctrl", "33"],
     ["key", "ctrl", ""],
@@ -449,6 +832,10 @@ test("a tool's failure is the script's failure", () => {
   }
   for (const args of [["key", "ctrl", "3"], ["type", "x"]]) {
     const run = drive(args, instead({ tool: "osascript", when: "keystroke", err: REFUSED_EVENTS, exit: 1 }));
+    assert.equal(run.status, 1, `drive.sh ${args.join(" ")} passed`);
+  }
+  for (const args of [["key", "enter"], ["key", "esc"]]) {
+    const run = drive(args, instead({ tool: "osascript", when: "key code", err: REFUSED_EVENTS, exit: 1 }));
     assert.equal(run.status, 1, `drive.sh ${args.join(" ")} passed`);
   }
   for (const [subcommand, app] of [["front", "Herdr"], ["away", "Finder"]]) {

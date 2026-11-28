@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLEAN, PATH, PATH_GLYPH, afterLook, age, agentPrograms, avatarLetter, base, cardHead, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, elapsed, gitInfo, highestContext, plannedMoves, readableBranch, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { CLEAN, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, elapsed, gitInfo, highestContext, overlayShown, plannedMoves, readableBranch, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -223,10 +223,12 @@ test("cardTitle is one line of plain text, whichever rule gives it", () => {
   assert.equal(cardTitle({ space: space({ name: odd }), agents: [], branch: null, folder: "" }), "a b");
 });
 
-test("a space with nothing to say beyond its folder has a title equal to its first line, which the card then draws once", () => {
+test("a space outside a repo with no agent and no typed name is titled by its folder on both lines", () => {
   for (const [name, folder] of [["notes", "/Users/me/notes"], ["out-a", "/tmp/out-a/"]]) {
     const unnamed = space({ name });
-    assert.equal(cardTitle({ space: unnamed, agents: [], branch: null, folder }), cardHead({ space: unnamed, repo: null, folder }));
+    const title = cardTitle({ space: unnamed, agents: [], branch: null, folder });
+    assert.equal(title, name);
+    assert.equal(cardLineTwo({ space: unnamed, git: null, nested: false, folder }).directory, title);
   }
 });
 
@@ -281,58 +283,59 @@ test("title rule 4 falls back to the space's name when it has no folder", () => 
   assert.equal(cardTitle({ space: space({ name: "~" }), agents: [], branch: null, folder: "" }), "~");
 });
 
-test("avatarLetter is the first letter or digit of a card's first line, in upper case", () => {
-  assert.equal(avatarLetter("lanternhall"), "L");
-  assert.equal(avatarLetter("9lives"), "9");
-  assert.equal(avatarLetter("\u00e9mile"), "\u00c9");
+const codex = { name: "Codex", key: "codex" };
+const tooltip = (extra = {}) => cardTooltip({
+  title: "Build the card sidebar",
+  folder: "/Users/me/lanternhall",
+  branch: "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle",
+  agents: [agent("a"), agent("b", { program: codex })],
+  context: "Context 82% - 164k of 200k tokens",
+  ...extra,
 });
 
-test("avatarLetter skips the punctuation a name starts with", () => {
-  assert.equal(avatarLetter(".config"), "C");
-  assert.equal(avatarLetter("_scratch"), "S");
+test("cardTooltip lists the full title, the folder, the full branch, the agents' programs and the context reading, in that order", () => {
+  assert.equal(tooltip(), [
+    "Build the card sidebar",
+    "/Users/me/lanternhall",
+    "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle",
+    "Claude Code, Codex",
+    "Context 82% - 164k of 200k tokens",
+  ].join("\n"));
 });
 
-test("avatarLetter keeps the first character of a name with no letter or digit", () => {
-  assert.equal(avatarLetter("~"), "~");
-  assert.equal(avatarLetter("..."), ".");
+test("cardTooltip leaves out each line with nothing to say, and keeps the order of the rest", () => {
+  assert.equal(tooltip({ title: "" }).split("\n")[0], "/Users/me/lanternhall");
+  assert.equal(tooltip({ folder: "" }).split("\n")[1], "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle");
+  assert.equal(tooltip({ branch: null }).split("\n")[2], "Claude Code, Codex");
+  assert.equal(tooltip({ agents: [] }).split("\n")[3], "Context 82% - 164k of 200k tokens");
+  assert.equal(tooltip({ context: null }).split("\n").at(-1), "Claude Code, Codex");
+  for (const gone of ["title", "folder", "branch", "agents", "context"]) assert.equal(tooltip({ [gone]: undefined }).split("\n").length, 4, gone);
+  assert.equal(cardTooltip({ title: "notes", folder: "/Users/me/notes" }), "notes\n/Users/me/notes");
+  assert.equal(cardTooltip({}), "");
 });
 
-test("avatarLetter of an empty name is a question mark", () => {
-  assert.equal(avatarLetter(""), "?");
+test("cardTooltip names each agent program once, in the agents' order", () => {
+  const agents = [agent("a", { program: codex }), agent("b"), agent("c", { program: codex }), agent("d")];
+  assert.equal(cardTooltip({ agents }), "Codex, Claude Code");
 });
 
-test("cardHead is the repo, whatever the space is called", () => {
-  assert.equal(cardHead({ space: space(), repo: "lanternhall", folder: "/Users/me/lanternhall" }), "lanternhall");
-  assert.equal(cardHead({ space: space({ name: "Billing rewrite", named: true }), repo: "lanternhall", folder: "/Users/me/worktrees/lanternhall/billing" }), "lanternhall");
-});
-
-test("cardHead outside a repo is Herdr's own name for the space", () => {
-  assert.equal(cardHead({ space: space({ name: "~" }), repo: null, folder: "/Users/me" }), "~");
-  assert.equal(cardHead({ space: space({ name: "notes" }), repo: null, folder: "/Users/me/notes" }), "notes");
-});
-
-test("cardHead outside a repo is the folder once the space has a typed name, which is the title", () => {
-  assert.equal(cardHead({ space: space({ name: "Scratch pad", named: true }), repo: null, folder: "/Users/me/notes" }), "notes");
-  assert.equal(cardHead({ space: space({ name: "Scratch pad", named: true }), repo: null, folder: "" }), "Scratch pad");
-});
-
-test("cardHead is one line of plain text", () => {
-  assert.equal(cardHead({ space: space(), repo: odd, folder: "/Users/me/lanternhall" }), "a b");
-  assert.equal(cardHead({ space: space({ name: odd }), repo: null, folder: "/Users/me/x" }), "a b");
-});
-
-test("cardTooltip lists the full title, branch and folder", () => {
-  assert.equal(
-    cardTooltip({ title: "Build the card sidebar", branch: "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle", folder: "/Users/me/lanternhall" }),
-    "Build the card sidebar\nfeat/a-very-long-branch-name-that-the-card-cuts-in-the-middle\n/Users/me/lanternhall",
-  );
+test("cardTooltip leaves out an agent whose program has no name to say", () => {
+  assert.equal(cardTooltip({ agents: [agent("a", { program: undefined }), agent("b", { program: { key: "agent", name: " \n" } }), agent("c")] }), "Claude Code");
 });
 
 test("cardTooltip keeps each part on its own line: a line break inside one cannot add a line", () => {
   assert.equal(
-    cardTooltip({ title: "notes", branch: "main\nContext 3%", folder: "/tmp/a\nb" }),
-    "notes\nmain Context 3%\n/tmp/a b",
+    cardTooltip({ title: "no\ntes", folder: "/tmp/a\nb", branch: "main\nContext 3%", agents: [agent("a", { program: { key: "x", name: "Co\ndex" } })], context: "Context 3%\nmore" }),
+    "no tes\n/tmp/a b\nmain Context 3%\nCo dex\nContext 3% more",
   );
+});
+
+test("cardTooltip keeps every line to 200 characters, whatever each part holds", () => {
+  const long = "x".repeat(300);
+  const many = Array.from({ length: 60 }, (_, i) => agent("a", { program: { key: `p${i}`, name: `Program ${i}` } }));
+  const lines = cardTooltip({ title: long, folder: `/Users/me/${long}`, branch: long, agents: many, context: long }).split("\n");
+  assert.equal(lines.length, 5);
+  for (const line of lines) assert.equal([...line].length, 200, line);
 });
 
 test("cardTooltip flattens its title too, and keeps the end of a folder too long to show whole", () => {
@@ -343,15 +346,27 @@ test("cardTooltip flattens its title too, and keeps the end of a folder too long
   assert.ok(shown.startsWith("…") && shown.endsWith("deep/leaf"), shown);
 });
 
-test("cardTooltip leaves out what the space does not have", () => {
-  assert.equal(cardTooltip({ title: "notes", branch: null, folder: "/Users/me/notes" }), "notes\n/Users/me/notes");
+// `herdr-app status` as the app prints it, cut to what is read.
+const status = (overlays) => ran(JSON.stringify({ layout: "cards", overlays, errors: [] }));
+
+test("overlayShown: the app shows the mod's overlay when its status lists it", () => {
+  assert.equal(overlayShown(status(["menu"]), "menu"), true);
+  assert.equal(overlayShown(status(["toast", "menu"]), "menu"), true);
 });
 
-test("cardTooltip adds the context reading when the card shows one", () => {
-  assert.equal(
-    cardTooltip({ title: "notes", branch: "main", folder: "/Users/me/notes", context: "Context 82% - 164k of 200k tokens" }),
-    "notes\nmain\n/Users/me/notes\nContext 82% - 164k of 200k tokens",
-  );
+test("overlayShown: an overlay of another mod, or none, is not the mod's", () => {
+  assert.equal(overlayShown(status([]), "menu"), false);
+  assert.equal(overlayShown(status(["new-menu", "prompt"]), "menu"), false);
+});
+
+test("overlayShown: a status that failed, could not run or cannot be read shows nothing", () => {
+  assert.equal(overlayShown(failed("herdr-app: no running window\n", 1), "menu"), false);
+  assert.equal(overlayShown({ code: 1, stdout: JSON.stringify({ overlays: ["menu"] }), stderr: "" }, "menu"), false);
+  assert.equal(overlayShown(null, "menu"), false);
+  assert.equal(overlayShown(ran("not json"), "menu"), false);
+  assert.equal(overlayShown(ran("{}"), "menu"), false);
+  assert.equal(overlayShown(ran(JSON.stringify({ overlays: "menu" })), "menu"), false);
+  assert.equal(overlayShown(ran("null"), "menu"), false);
 });
 
 test("age is just now under a minute", () => {
@@ -471,17 +486,6 @@ test("highestContext of two equally full readings is the first agent's", () => {
   const first = { percent: 40, tokens: 80_000, window: 200_000 }, second = { percent: 40, tokens: 400_000, window: 1_000_000 };
   const agents = [agent("a", { address: "t1" }), agent("b", { address: "t2" })];
   assert.deepEqual(highestContext(agents, new Map([["t1", first], ["t2", second]])), first);
-});
-
-test("agentPrograms lists each program once, in the agents' order", () => {
-  const codex = { name: "Codex", key: "codex", icon: "icons/codex.svg" };
-  const claudeIcon = { ...claude, icon: "icons/claude.svg" };
-  const agents = [agent("a", { program: claudeIcon }), agent("b", { program: codex }), agent("c", { program: claudeIcon })];
-  assert.deepEqual(agentPrograms(agents), [claudeIcon, codex]);
-});
-
-test("agentPrograms leaves out a program that has no icon to draw", () => {
-  assert.deepEqual(agentPrograms([agent("a", { program: { name: "Mystery", key: "agent", icon: null } }), agent("b", { program: undefined })]), []);
 });
 
 // Rows as main.js hands them over, in the real space order.
@@ -646,6 +650,84 @@ test("gitInfo draws the repo's name and the branch as one plain line each", () =
 
 test("gitInfo cuts a branch too long to draw after its refs/heads/ is gone", () => {
   assert.equal(gitInfo(refs({ branch: ran(`refs/heads/${"b".repeat(300)}\n`) })).branch, "b".repeat(200));
+});
+
+const none = { branch: null, ahead: 0, behind: 0, dirty: false };
+
+test("line 2 of a repo card in its own checkout: the repo, its branch, and how the checkout stands", () => {
+  assert.deepEqual(
+    cardLineTwo({ space: space(), git: gitInfo(refs({ dirty: true })), nested: false, folder: "/code/lanternhall" }),
+    { directory: "lanternhall", branch: "feat/cards", ahead: 2, behind: 3, dirty: true },
+  );
+});
+
+test("line 2 of a worktree space whose repo's own checkout is not open: the repo too", () => {
+  const git = gitInfo(refs({ top: "/code/worktrees/lanternhall/cards" }));
+  assert.equal(git.linked, true);
+  assert.equal(cardLineTwo({ space: space(), git, nested: false, folder: "/code/worktrees/lanternhall/cards" }).directory, "lanternhall");
+});
+
+test("line 2 of a nested card: the branch and how the checkout stands, with no directory", () => {
+  assert.deepEqual(
+    cardLineTwo({ space: space(), git: gitInfo(refs({ top: "/code/worktrees/lanternhall/cards" })), nested: true, folder: "/code/worktrees/lanternhall/cards" }),
+    { directory: null, branch: "feat/cards", ahead: 2, behind: 3, dirty: false },
+  );
+});
+
+test("line 2 of a repo card names the repo, whatever the space is called", () => {
+  const named = space({ name: "Billing rewrite", named: true });
+  assert.equal(cardLineTwo({ space: named, git: gitInfo(refs()), nested: false, folder: "/code/lanternhall/docs" }).directory, "lanternhall");
+});
+
+test("line 2 reads a hidden bare repo as the project holding it", () => {
+  const git = gitInfo(refs({ top: "/x/proj/main", repo: "/x/proj/.bare" }));
+  assert.equal(cardLineTwo({ space: space(), git, nested: false, folder: "/x/proj/main" }).directory, "proj");
+});
+
+test("line 2 shows main and master like any branch", () => {
+  for (const branch of ["main", "master"]) {
+    const git = gitInfo(refs({ branch: ran(`refs/heads/${branch}\n`) }));
+    assert.equal(cardLineTwo({ space: space(), git, nested: false, folder: "/code/lanternhall" }).branch, branch);
+    assert.equal(cardLineTwo({ space: space(), git, nested: true, folder: "/code/lanternhall" }).branch, branch);
+  }
+});
+
+test("line 2 reads a detached head as detached", () => {
+  const git = gitInfo(refs({ branch: failed("", 1) }));
+  assert.equal(cardLineTwo({ space: space(), git, nested: false, folder: "/code/lanternhall" }).branch, "detached");
+  assert.equal(cardLineTwo({ space: space(), git, nested: true, folder: "/code/lanternhall" }).branch, "detached");
+});
+
+test("line 2 of a space outside any repo: its folder only, by Herdr's own name for it", () => {
+  assert.deepEqual(cardLineTwo({ space: space({ name: "~" }), git: null, nested: false, folder: "/Users/me" }), { directory: "~", ...none });
+  assert.deepEqual(cardLineTwo({ space: space({ name: "notes" }), git: null, nested: false, folder: "/Users/me/notes" }), { directory: "notes", ...none });
+});
+
+test("line 2 outside a repo is the folder once the space has a typed name, which is the title", () => {
+  const named = space({ name: "Scratch pad", named: true });
+  assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder: "/Users/me/notes" }).directory, "notes");
+  assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder: "" }).directory, "Scratch pad");
+});
+
+test("line 2 outside a repo reads a typed name's home folder as Herdr names it", () => {
+  const named = space({ name: "Scratch pad", named: true });
+  for (const folder of ["/Users/me", "/Users/me/"]) {
+    assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder, home: "/Users/me" }).directory, "~");
+  }
+  assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder: "/Users/me/me", home: "/Users/me" }).directory, "me");
+  assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder: "/Users/other", home: "/Users/me" }).directory, "other");
+});
+
+test("line 2 of a place git has not answered for: its folder only, until git answers", () => {
+  // Not looked at yet, and looked at with no answer (model.js `afterLook`).
+  for (const git of [undefined, false]) {
+    assert.deepEqual(cardLineTwo({ space: space({ name: "lanternhall" }), git, nested: false, folder: "/code/lanternhall" }), { directory: "lanternhall", ...none });
+  }
+});
+
+test("line 2's directory is one line of plain text", () => {
+  assert.equal(cardLineTwo({ space: space(), git: gitInfo(refs({ repo: `/code/${odd}/.git` })), nested: false, folder: "/code/x" }).directory, "a b");
+  assert.equal(cardLineTwo({ space: space({ name: odd }), git: null, nested: false, folder: "/Users/me/x" }).directory, "a b");
 });
 
 test("gitInfo keeps the place's own checkout and every checkout of its repo", () => {

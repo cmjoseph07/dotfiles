@@ -8,7 +8,7 @@ set -u
 APP=Herdr
 
 usage() {
-  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY | type TEXT" >&2
+  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY | key enter|esc | type TEXT" >&2
   exit 2
 }
 
@@ -41,22 +41,28 @@ displays() {
       .map((f) => [f.origin.x, f.origin.y, f.size.width, f.size.height].map(Math.round).join(" ")).join("\n");'
 }
 
+# A number as System Events and AppKit print one, where it can be negative and where not. Six
+# digits at most, for the reason a coordinate has five: they are summed. No leading zero and
+# no -0: neither is ever printed, and bash's arithmetic reads 0100 as octal, 64.
+SIGNED='(0|-?[1-9][0-9]{0,5})'
+UNSIGNED='(0|[1-9][0-9]{0,5})'
+
 # Sets WX and WY from a window's position as System Events words it, "100, 50".
 place() {
-  local two='^(-?[0-9]+), (-?[0-9]+)$'
-  [[ $1 =~ $two ]] || die "the $APP window's position reads \"$1\", not two whole numbers"
+  local two="^$SIGNED, $SIGNED\$"
+  [[ $1 =~ $two ]] || die "the $APP window's position reads \"$1\", not two whole numbers of at most six digits with no leading zero"
   WX=${BASH_REMATCH[1]}
   WY=${BASH_REMATCH[2]}
 }
 
 # Sets WX and WY to the window's top left on the screen, and DISPLAYS.
 origin() {
-  local at line frame='^-?[0-9]+ -?[0-9]+ [0-9]+ [0-9]+$'
+  local at line frame="^$SIGNED $SIGNED $UNSIGNED $UNSIGNED\$"
   at=$(window_position) || die "System Events did not give the $APP window's position; run drive.sh probe"
   place "$at"
   DISPLAYS=$(displays) || die "AppKit did not tell the displays"
   while read -r line; do
-    [[ $line =~ $frame ]] || die "AppKit's list of displays reads \"$DISPLAYS\", not four whole numbers a line"
+    [[ $line =~ $frame ]] || die "AppKit's list of displays reads \"$DISPLAYS\", not four whole numbers of at most six digits with no leading zero a line"
   done <<<"$DISPLAYS"
 }
 
@@ -82,7 +88,8 @@ point() {
 }
 
 # Keys go to whichever app is in front, and a press to whichever window is on top, so neither
-# is sent unless that app is Herdr.
+# is sent unless that app is Herdr. That is half of it: see `on_top_at` for a press and
+# `unveiled` for keys.
 in_front() {
   local front
   front=$(events "get name of first application process whose frontmost is true") \
@@ -90,10 +97,79 @@ in_front() {
   [ "$front" = "$APP" ] || die "$front is in front, not $APP, so nothing is sent; run drive.sh front"
 }
 
+# The name of the app whose element is at a screen point, as the accessibility hit test finds
+# it. The list of windows cannot tell: a window of Notification Center that lets presses
+# through covers the whole screen in front of every app's, and the hit test passes through it.
+owner_at() {
+  osascript -l JavaScript -e 'ObjC.import("AppKit"); ObjC.import("ApplicationServices");
+    function run(argv) {
+      const element = Ref(), pid = Ref();
+      const error = $.AXUIElementCopyElementAtPosition($.AXUIElementCreateSystemWide(), Number(argv[0]), Number(argv[1]), element)
+        || $.AXUIElementGetPid(element[0], pid);
+      if (error) throw new Error("the accessibility hit test gave error " + error);
+      return $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid[0]).localizedName.js;
+    }' -- "$1" "$2"
+}
+
+# Herdr in front is not Herdr under the pointer: a panel, a note or a picture in picture of
+# another app that covers the point takes the press and leaves Herdr in front. So no press is
+# sent unless the element at its point is Herdr's, or when the hit test does not say. $1 and
+# $2 are the window point, for the message, and $3 the point as `point` sets it: the hit test
+# takes the same numbers as cliclick, without the = that marks a negative one.
+on_top_at() {
+  local at=${3//=/} owner
+  owner=$(owner_at "${at%,*}" "${at#*,}") && [[ $owner =~ [^[:space:]] ]] \
+    || die "the hit test did not say which app is at window point $1,$2, so no press is sent"
+  [ "$owner" = "$APP" ] || die "$owner is at window point $1,$2, over $APP, so no press is sent; close or move it"
+}
+
+# One line for each window on screen, the one on top first: its level, its owner's process
+# and its owner's name.
+windows() {
+  osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
+    ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)))
+      .map((w) => [w.kCGWindowLayer, w.kCGWindowOwnerPID, w.kCGWindowOwnerName].join(" ")).join("\n");'
+}
+
+# Herdr in front is not Herdr at the keyboard: a panel that takes the keys without bringing
+# its app to the front, as a launcher's does, gets what is sent. macOS does not say which app
+# holds the keyboard, and names the app in front for it. A panel is on screen in front of
+# the window it covers, though, and its app then has a focused window. So each app with a
+# window in front of Herdr's is asked, and no key is sent when one has, or does not say. An
+# app that only shows a note there has none. The menu bar and its status items are in front
+# of every window: their two levels are passed over. An app is asked once, however many
+# windows it has there: an ask takes a tenth of a second, and the look has to be near the key.
+unveiled() {
+  local list line level pid owner focused asked=" " shape='^(-?[0-9]+) ([0-9]+) (.+)$'
+  list=$(windows) || die "the window server did not tell the windows on screen"
+  while IFS= read -r line; do
+    [[ $line =~ $shape ]] || die "the list of windows on screen reads \"$list\", not a level, a process and an owner a line"
+    level=${BASH_REMATCH[1]} pid=${BASH_REMATCH[2]} owner=${BASH_REMATCH[3]}
+    [ "$owner" = "$APP" ] && return
+    case $level in
+      24 | 25) continue ;;
+    esac
+    [[ $asked == *" $pid "* ]] && continue
+    asked+="$pid "
+    focused=$(events "get value of attribute \"AXFocusedWindow\" of (first application process whose unix id is $pid)" 2>/dev/null </dev/null) && [ -n "$focused" ] \
+      || die "$owner has a window in front of $APP's and did not say whether it has the keyboard's focus, so no key is sent"
+    [ "$focused" = "missing value" ] || die "$owner has a window in front of $APP's and the keyboard's focus, so no key is sent; close it"
+  done <<<"$list"
+  die "$APP has no window on screen, so no key is sent; run drive.sh front"
+}
+
 keystroke() {
   local text=$1 held=${2:+ using $2 down}
   in_front
+  unveiled
   osascript -e "on run argv" -e "tell application \"System Events\" to keystroke (item 1 of argv)$held" -e "end run" -- "$text"
+}
+
+# A key with a name, pressed by its code with no key held: a keystroke types characters.
+named_key() {
+  in_front
+  unveiled
+  events "key code $1"
 }
 
 # The app macOS holds responsible for what runs in this terminal, which is the one the grant
@@ -148,10 +224,15 @@ case ${1:-} in
       click) action=c ;;
       rclick) action=rc ;;
     esac
-    # A move may go anywhere, off the window too; a press may not.
+    # A move may go anywhere, off the window too; a press may not. The app in front is looked
+    # at twice: at once, so a run with another app in front stops before anything is asked,
+    # and once the window and the displays have answered, which takes them a moment. What is
+    # at the point is asked after that, as the last thing before the press.
     [ "$1" = hover ] || in_front
     origin
     point "$2" "$3"
+    [ "$1" = hover ] || in_front
+    [ "$1" = hover ] || on_top_at "$2" "$3" "$POINT"
     cliclick "$action:$POINT"
     ;;
   drag)
@@ -162,18 +243,29 @@ case ${1:-} in
     point "$2" "$3"
     from=$POINT
     point "$4" "$5"
+    in_front
+    on_top_at "$2" "$3" "$from"
+    on_top_at "$4" "$5" "$POINT"
     cliclick "dd:$from" "dm:$POINT" "du:$POINT"
     ;;
   key)
-    [ $# -eq 3 ] && [ ${#3} -eq 1 ] || usage
-    case $2 in
-      ctrl) held="control" ;;
-      cmd) held="command" ;;
-      alt) held="option" ;;
-      shift) held="shift" ;;
-      *) usage ;;
-    esac
-    keystroke "$3" "$held"
+    if [ $# -eq 2 ]; then
+      case $2 in
+        enter) named_key 36 ;;
+        esc) named_key 53 ;;
+        *) usage ;;
+      esac
+    else
+      [ $# -eq 3 ] && [ ${#3} -eq 1 ] || usage
+      case $2 in
+        ctrl) held="control" ;;
+        cmd) held="command" ;;
+        alt) held="option" ;;
+        shift) held="shift" ;;
+        *) usage ;;
+      esac
+      keystroke "$3" "$held"
+    fi
     ;;
   type)
     [ $# -eq 2 ] && [ -n "$2" ] || usage

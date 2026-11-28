@@ -43,16 +43,18 @@ export function tellingTitle(agent) {
   return telling ? live : "";
 }
 
-// A card's first line: the repo the space is in. Outside a repo, Herdr's own name for the
-// space (its folder, "~" at home), or the folder once someone typed a name: that name is the title.
-export function cardHead({ space, repo, folder }) {
-  return plain(repo ?? ((space.named && base(folder)) || space.name));
-}
-
-// The letter on a card's avatar: the first letter or digit of its first line, so ".config"
-// is a C, not a dot. A name with neither ("~") keeps its first character.
-export function avatarLetter(head) {
-  return (head.match(/[\p{L}\p{N}]/u)?.[0] ?? [...head][0] ?? "?").toUpperCase();
+// Line 2's left side, by kind of card. `git`: the place's repo (`gitInfo`), or what it knows
+// instead (`afterLook`): in no repo, or git has not answered yet. `nested`: the card sits
+// under its repo's card (`visualOrder`).
+// `directory`: the repo. Outside a repo, and until git answers, Herdr's own name for the space
+// (its folder, "~" at home), or the folder by that rule once someone typed a name: that name
+// is the title. null on a nested card, whose repo is on the card above.
+// `branch`: null when there is no repo to be on one.
+// `home`: the user's home folder.
+export function cardLineTwo({ space, git, nested, folder, home }) {
+  if (git) return { directory: nested ? null : git.name, branch: git.branch ?? "detached", ahead: git.ahead, behind: git.behind, dirty: git.dirty };
+  const typed = space.named && (folder.replace(/\/+$/, "") === home ? "~" : base(folder));
+  return { directory: plain(typed || space.name), branch: null, ahead: 0, behind: 0, dirty: false };
 }
 
 // What a card says its space is about, first match wins: the name someone typed (the
@@ -73,9 +75,25 @@ export function cardTitle({ space, agents, branch, folder, menuNames }) {
   return tellingTitle(recent) || plain(branch ? readableBranch(branch) : base(folder) || space.name);
 }
 
-// Each part on its own line. `context`: the card's context reading in words, when it shows one.
-export function cardTooltip({ title, branch, folder, context }) {
-  return [plain(title), plain(branch), plainPath(folder), context].filter(Boolean).join("\n");
+// Each part on its own line, one with nothing to say left out. `agents`: the space's own,
+// whose programs are named once each. `context`: the card's context reading in words, when
+// it shows one.
+export function cardTooltip({ title, folder, branch, agents = [], context }) {
+  const programs = [...new Set(agents.map((a) => plain(a.program?.name)).filter(Boolean))].join(", ");
+  return [plain(title), plainPath(folder), plain(branch), plain(programs), plain(context)].filter(Boolean).join("\n");
+}
+
+// Whether the app shows an overlay of `mod`, by a finished run of `herdr-app status`
+// ({ code, stdout }), null when it could not run. Only a status that ran and lists the mod
+// says so: an app that cannot be asked shows nothing.
+export function overlayShown(status, mod) {
+  if (status?.code !== 0) return false;
+  try {
+    const { overlays } = JSON.parse(status.stdout);
+    return Array.isArray(overlays) && overlays.includes(mod);
+  } catch {
+    return false;
+  }
 }
 
 // A length of time in its largest whole unit, or null under a minute.
@@ -115,11 +133,6 @@ export function cardState({ space, now }) {
 // `readings`: address -> reading (context.js `parseFeed`).
 export function highestContext(agents, readings) {
   return agents.map((a) => readings.get(a.address)).filter(Boolean).reduce((top, r) => (top && top.percent >= r.percent ? top : r), null);
-}
-
-// The programs a space's agents run, each once, for the icons on its card.
-export function agentPrograms(agents) {
-  return [...new Map(agents.filter((a) => a.program?.icon).map((a) => [a.program.key, a.program])).values()];
 }
 
 // What a place knows of its git, as main.js keeps it per place:

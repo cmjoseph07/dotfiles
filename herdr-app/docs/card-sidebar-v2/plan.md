@@ -11,6 +11,14 @@ The pointer checks run again 2026-11-26 with the changed `drive.sh`, approved th
 Checkpoint A shipped 2026-11-26 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high, and their lower findings wait on the owner's answer.
 The owner's answer came the same day: the test gaps and the slow stubs are closed in a second commit, tests only, and three changes to `drive.sh` are added to Task 10 (spec decisions log).
 That commit and Task 10's additions approved 2026-11-26, and the spec now names `shellcheck` where the plan runs it (owner's answer; spec decisions log).
+Phase B built 2026-11-27 (Tasks 3, 4 and 10), build approved the same day: the owner keeps the keys' look at the windows in front of Herdr's and the cards' ask of `herdr-app status`, and leaves the order of worktree spaces after a reload as it is (spec decisions log).
+Checkpoint B's test step run 2026-11-27, approved the same day: checks 1 to 4 and 9 to 13 pass, 15 fails as before, states 1, 2, 3, 5 and 6 are captured and success criteria 1 to 4 shown (spec decisions log).
+The owner's answers there: a card that keeps its `+` after an overlay it opened is fixed before the review, and the room a shortened branch can leave before the dirty mark is accepted.
+The `+` fix built and proven by `drive.sh` 2026-11-27, approved the same day, in `mods/spaces-cards/main.js` alone: a card takes only exits from the hover event, and no card has the pointer once one opens an overlay (spec decisions log).
+Checkpoint B's review step run 2026-11-27 and 2026-11-28, approved 2026-11-28: no critical finding, one required and nine optional ones, each fixed or answered, and at the owner's word everything left was closed too (spec decisions log).
+The required one, a card keeping its `+` after a dialog it did not open, was seen with `drive.sh` and cured, a press now asks what is at its point, and `docs/clone-upkeep/SPEC.md` joins the checkpoint's files with one line in its Prove step.
+Checks 2, 3, 10, 12 and 13, and 9 and 11 as far as their dialogs, were driven again on the final code.
+Checkpoint B shipped 2026-11-28 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high, and their lower findings wait on the owner's answer.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -119,7 +127,7 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 
 ### Phase B: Two-line cards
 
-- [ ] **Task 3: The two-line card's content** (M)
+- [x] **Task 3: The two-line card's content** (M)
   - Description: Redraw each card on two lines as the spec's Space card section says.
     Line 1: title on one line with an end ellipsis, then the `+N` chip, the hover `+` and the state slot, all as in the first round.
     Line 2: the directory, branch glyph and branch, dirty mark and ahead/behind on the left by kind of card, the context % on the right.
@@ -136,8 +144,9 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; shots of a repo card, a nested card and a card outside a repo.
   - Dependencies: Checkpoint A.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
+  - Built 2026-11-27, approved with the build: the tooltip came up over the menu after one more move of the pointer, not at rest, and the cards have none while `herdr-app status` lists the menu (spec decisions log).
 
-- [ ] **Task 4: One height for every card, and the shrink order** (S)
+- [x] **Task 4: One height for every card, and the shrink order** (S)
   - Description: Fix the card at two lines, about 44px, whatever it holds, and set what gives way when the sidebar narrows.
     Line 1: only the title shrinks.
     Line 2: the branch shrinks first, down to its glyph and an ellipsis, keeping its middle ellipsis on the way; then the directory, down to an ellipsis; the dirty mark, ahead/behind and context % never shrink.
@@ -148,8 +157,9 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Verify: `herdr-app check herdr-app/mods/spaces-cards`; the three widths by `layout.resize` on `sidebar`, a shot at each, card heights measured in the shot; a capture with a 40+ character branch, removed afterwards.
   - Dependencies: Task 3.
   - Files: `mods/spaces-cards/main.js`.
+  - Built 2026-11-27, approved with the build: the order is held by flex shares, with no measuring (spec decisions log).
 
-- [ ] **Task 10: `drive.sh` presses enter and esc, and takes the ship's three findings** (S)
+- [x] **Task 10: `drive.sh` presses enter and esc, and takes the ship's three findings** (S)
   - Description: Give `drive.sh key` the two named keys `enter` and `esc`, sent with no key held, tests first in `e2e/drive.test.js`.
     Checkpoint A's test step confirmed the New worktree dialog with `drive.sh type $'\r'`, as the dialog has no button and the driver had no enter (spec decisions log).
     They follow `key`'s rule: nothing is sent unless Herdr is in front, and a run sends them only to an open dialog or menu, seen in `herdr-app status` first.
@@ -172,14 +182,16 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Verify: unit test loop; `shellcheck herdr-app/e2e/drive.sh` with no finding.
   - Dependencies: Checkpoint A.
   - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
+  - Built 2026-11-27, approved with the build: the launcher's panel got what `type` sent, macOS does not say which app holds the keyboard, and `key` and `type` ask each app with a window in front of Herdr's for its focused window instead (spec decisions log).
 
 ### Checkpoint B: Two-line cards
 
-- [ ] Test, review, ship as above.
-- [ ] Pointer checks 1 to 4, 9 to 13 and 15, on the two-line cards; 15 is expected to fail until Herdr tells a mod the pointer left the window.
-- [ ] End to end states 1, 2, 3, 5 and 6 captured and reviewed; in every shot all cards have the same height.
-- [ ] Spec success criteria 1 to 4 demonstrated.
-- [ ] Commit: `feat(herdr-app): make every space card two lines`.
+- [x] Test, review, ship as above.
+- [x] Pointer checks 1 to 4, 9 to 13 and 15, on the two-line cards; 15 is expected to fail until Herdr tells a mod the pointer left the window.
+  Run 2026-11-27: 1 to 4 and 9 to 13 pass; 15 fails as before (spec decisions log).
+- [x] End to end states 1, 2, 3, 5 and 6 captured and reviewed; in every shot all cards have the same height.
+- [x] Spec success criteria 1 to 4 demonstrated.
+- [x] Commit: `feat(herdr-app): make every space card two lines`.
 
 ### Phase C: Worktree groups
 
@@ -263,7 +275,8 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 | Risk | Impact | Mitigation |
 |---|---|---|
 | `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type` only after `herdr-app status` shows the dialog; `key` only for `global` bindings |
-| `drive.sh` keys or presses land in another app | High | `drive.sh` sends no key and no press unless Herdr is in front, and no press at a point on no display |
+| `drive.sh` keys or presses land in another app | High | `drive.sh` sends no key and no press unless Herdr is in front, no press at a point on no display, and no press unless the element at its point is Herdr's |
+| `drive.sh` keys land in a panel that holds the keyboard over Herdr, as a launcher's, while Herdr stays the app in front | High | `key` and `type` send nothing while an app with a window in front of Herdr's has a focused window, or does not say (Task 10); a panel on the menu bar's two levels, or of an app that reports no focused window, is not seen |
 | The Accessibility grant lets anything in a Herdr terminal drive the whole Mac | Med | The owner is told before granting (Task 2) and can revoke it after Checkpoint C |
 | A pointer run leaves the window changed or the owner's work hidden | Med | Shown space, sidebar width and front app put back after every run, checked with `herdr-app status` and a shot |
 | Flex cannot shrink the branch fully before the directory | Med | `flex_shrink` and `text_ellipsis_middle` exist in `gpui-kit.d.ts`; else line 2 measures itself with `on_size_change` and gives the branch its width (Task 4) |
