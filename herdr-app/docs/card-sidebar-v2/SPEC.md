@@ -100,15 +100,20 @@ herdr-app/e2e/drive.sh hover 120 110      # a move, sent whichever app is in fro
 herdr-app/e2e/drive.sh click 40 61        # this and each line below but away: only with Herdr in front
 herdr-app/e2e/drive.sh rclick 120 110
 herdr-app/e2e/drive.sh drag 120 110 120 200
-herdr-app/e2e/drive.sh key ctrl 3
+herdr-app/e2e/drive.sh key ctrl 3         # one printable ASCII character, with ctrl, cmd, alt or shift held
 herdr-app/e2e/drive.sh key enter          # return, no key held: only to an open dialog, seen in herdr-app status first
 herdr-app/e2e/drive.sh key esc            # escape, no key held: only to an open dialog or menu, seen there first
-herdr-app/e2e/drive.sh type test/v2-check
+herdr-app/e2e/drive.sh type test/v2-check # a text with no control character: a return, a newline, a tab or an escape in it gets the usage line
 herdr-app/e2e/drive.sh away               # another app to the front
 ```
 
 `key` and `type` also send nothing while an app with a window in front of Herdr's has a focused window, or does not say: a launcher's panel takes the keys with Herdr still the app in front (decisions log, 2026-11-27).
 A run that meets that stop looks again, and sends the key again once the window is gone.
+The look that lists those windows names the app in front too, and `key` and `type` send nothing unless it names Herdr: the check at the start of a run is a moment older (decisions log, 2026-11-28).
+`type` sends no text that holds a control character, a return, a newline, a tab or an escape among them: it prints the usage line and sends nothing.
+A keystroke presses such a character as its key, so a return inside a text would confirm the dialog; `key enter` and `key esc` press the two a run has a use for (decisions log, 2026-11-28).
+`key` with a modifier takes one printable ASCII character and gives the usage line for any other, a control character among them.
+Both read the text by its bytes, whatever locale the caller has, so a run refuses what the tests see refused: a control character is a byte from 1 to 31, or 127 (decisions log, 2026-11-28, Task 11 review).
 `click`, `rclick` and `drag` send no press unless the element at each of their points is Herdr's, by the accessibility hit test: a window of another app over the point takes the press with Herdr still the app in front (decisions log, 2026-11-28).
 
 Scratch repos and spaces for captures are staged and removed with the "Stage a capture" and "Remove a capture" lines of the [clone upkeep spec](../clone-upkeep/SPEC.md#commands).
@@ -240,7 +245,8 @@ const chevron = ({ key, nested }, folded, toggle, t) =>
 | Level | What | How |
 |---|---|---|
 | Unit | Line 2 by kind of card; the title chain kept when it repeats line 2; tooltip lines and their order; the group key; the cards drawn for a set of folds; the roll-up (status, elapsed, age, context); the reveal decision (which group unfolds when the shown space changes, and none when it does not) | `node --test`, `spaces-cards/model.test.js` |
-| Unit | `drive.sh` turns window points into screen points and calls `cliclick` and `osascript` as written; refuses a missing or non-numeric argument | `node --test`, `e2e/drive.test.js` with stubs on `PATH` |
+| Unit | `drive.sh` turns window points into screen points and calls `cliclick` and `osascript` as written; refuses a missing or non-numeric argument, a text with a control character, and a key that is no printable ASCII character | `node --test`, `e2e/drive.test.js` with stubs on `PATH` |
+| Unit | The scripts `drive.sh` hands to `osascript` for the hit test and for the look at the windows give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
 | Mutation | The roll-up, the drawn cards for a set of folds and the reveal decision fail a test when changed | in a scratch copy: change one rule at a time and run |
 | Load | Each of the two mods loads and renders once | `herdr-app check` after every edit |
 | Pointer and keys | The check list below | `drive.sh`, then `herdr-app ls`, `herdr-app status` and a shot |
@@ -540,6 +546,82 @@ Never:
   Driven on the final code: the menu half of check 2 and its click half; check 3, a card dragged above another and back, and a drag let go on a terminal; the chip of check 9 and the `+` of check 11 as far as their dialogs, closed with nothing chosen; checks 10, 12 and 13.
   Not driven again: checks 1 and 4, and the choosing of a checkout and the making of a worktree in 9 and 11, none of which the review's changes reach.
   The capture, its worktree and its space were removed, and `herdr-app ls`, `hc ls` and `git worktree list` show the one space, its one terminal and the one checkout.
+
+- 2026-11-28 (Checkpoint B ship): the ship's three reviews (code, security, tests) found nothing critical or high, and nothing required.
+  Breaking scratch copies 84 ways, 35 of `model.js` and 49 of `drive.sh`, left seven breaks no test saw: four in `model.js`, one of them on a path no card takes, and three inside the scripts `owner_at` and `windows` hand to macOS, which no stub runs.
+  The unit test loop gave the same 458 passes three times over.
+- 2026-11-28 (Checkpoint B ship, owner's answer): the ship is approved, and four of its findings are fixed before Phase C, as Task 11 with its own commit.
+  `type` sends a control character in its text as a key press, so a return inside a text confirms the dialog and what follows goes to whatever has the keys next; `key enter` and `key esc` press what `type $'\r'` did, and `type` has no more use for one.
+  `key` and `type` look at the app in front once, before the look at the windows over Herdr, which the security review reckons at four tenths of a second or more, not measured; presses got a second look in Task 10 and keys did not.
+  The scripts inside `owner_at` and `windows` are held by no test: the hit test's x and y changed places, the list no longer of the windows on screen only, and a window's level and pid changed places each fail none.
+  A card's handler for moves in the window gives the pointer up without asking whether the pointer is still its own, so the `+` may be missing on the next card until a second move; this is reasoned, not yet seen, and Task 11 drives it both ways first.
+  Two more are closed with Task 5, as it works on `main.js` (owner's answer).
+  The cards ask `herdr-app status` at every move they hear under an open menu, one ask at a time but with no wait between them, and get a quarter of a second between asks.
+  This computer's home is held against a folder that may be on another machine, so a space there reads `~` at this computer's home path and its folder's name at its own home; a space on another machine is no longer held against it.
+  The rest are left (owner's answer): `unveiled` stopping at a Herdr window before it passes over the bar levels, other apps' names printed as they come, the line of 2026-11-25 on a point not held to the window's bounds, which the hit test has overtaken, no test of a missing `cliclick` or `osascript` outside `probe`, no time limit on a run in `drive.test.js`, and four nits.
+- 2026-11-28 (Task 11 build): the four findings are closed, tests first.
+  `type` gives the usage line for a text that holds a control character and calls no tool; the test that passed a return through now refuses ten texts, with a return, a newline, a tab, an escape, a byte of 1 and a delete among them.
+  The look at the windows gives the app in front on its first line, from `NSWorkspace` in the same script that lists the windows, and `key` and `type` stop when it names another app or none; the first check stays.
+  With no window over Herdr's nothing is asked between that look and the send.
+  With one there, its app is still asked for its focused window after the look, as before: that ask needs the list, so it cannot come first.
+  The scripts of `owner_at` and `windows` are run by the tests in Node against a made-up Mac: the app in front, windows on and off screen, and an element's process at a point.
+  A name is there only once its framework is imported, and what the look's script gives is fed back to `drive.sh` as the stub's answer.
+  Breaking a scratch copy of `drive.sh` twelve ways, the five the plan names among them, failed a test each time.
+  The unit test loop gives 465 passes, seven more in `e2e`.
+  The missing `+` was not seen: with the cards as they were, `drive.sh hover` from a card to the one above it and to the one below it, six moves over three cards, left the `+` on the card under the pointer and on no other in each shot.
+  So the old card's handler for moves in the window is told before the new card's move handler here; the guard went in all the same, as it does not lean on that order, and four more moves on the changed code show the same.
+  Live, `type` with a return or a tab in its text printed the usage line, and in a dialog opened by a scratch card's `+`, `type` filled the branch and `key enter` confirmed it: `herdr-app status` listed `worktree` and then no overlay, and the worktree's space opened.
+  The worktree, its space and the two scratch repos and spaces were removed, and `herdr-app ls` and `hc ls` show the one space and its one terminal.
+- 2026-11-28 (Task 11 build, owner's answer): the build is approved.
+  The ask for an app's focused window stays after the look at the windows, where a window is over Herdr's: it is not folded into the look's script.
+- 2026-11-28 (Task 11 test): the test step ran against the changed `drive.sh` and cards, with two capture repos.
+  The unit test loop gives 465 passes with no skip (189, 26, 179 and 71), `herdr-app check` passed for both mods, `shellcheck` had no finding, `herdr-app status` listed no error and no `*.error` file existed.
+  Check 10 passes: a `hover` on a capture's card drew its `+`, a `hover` on the `+` drew "New worktree with Claude Code" where the card's own tooltip draws at a rest on the card's text, and the `+` went at a move onto the terminal and at one onto the brand header.
+  From card to card, down and up over three cards, each shot shows the `+` on the card under the pointer and on no other.
+  Check 11 passes as far as its dialog: after a `hover` on the `+`, a `click` there opened "New worktree of" the capture, `herdr-app status` listed `worktree`, and the shown space stayed the other capture's.
+  `type` filled the branch, `key esc` closed the dialog, and `herdr-app status` listed no overlay.
+  No worktree was made: `git worktree list` and `git branch` in both captures gave `main` alone, `~/Development/worktrees` stayed empty, and `herdr-app ls` listed the same three spaces.
+  The card had no `+` under the resting pointer once the dialog had closed, and had it back at the first move.
+  With the dialog open and the branch in it, `type` with a return in its text, and with a tab, each printed the usage line and exited 2: the dialog stayed open with the same text.
+  With no dialog, the same with a return left the capture's prompt empty.
+  The two capture repos and their spaces were removed, the first space shown again, the pointer put back where it was, and Herdr was in front before and after; the sidebar's width was not changed.
+  `herdr-app ls` and `hc ls` show the one space and its one terminal, and `git worktree list` the one checkout.
+  Not driven here: `key enter` confirming the dialog, which the build's run did, as this run stops at the dialog.
+- 2026-11-28 (Task 11 review): five-axis review of the uncommitted diff by a fresh `agent-skills:code-reviewer`, which approves: no critical and no required finding, three optional and five nits.
+  It broke scratch copies of `drive.sh` some fifty ways, the five the plan names among them, and all but two failed a test.
+  Of those two, one changes nothing: the second argument of `CGWindowListCopyWindowInfo` is read only with an above or below option.
+  Fixed, tests first: `key` with a modifier sent a control character as `type` did before Task 11, so it now takes one printable ASCII character and gives the usage line for any other.
+  Fixed, tests first: bash's control character class goes by the caller's locale, and the tests run with none where a terminal has `en_US.UTF-8`, so live `type` refused U+0085 and U+200B and the tests did not see it.
+  `type` and `key` now read the text by its bytes in a subshell with `LC_ALL=C`, whatever the caller's locale, and a test runs both with no locale, with `LANG` and with `LC_ALL` set.
+  That also ends `key ctrl é` being one character live and two in the tests: it gets the usage line in both.
+  Fixed: the other mutation that failed no test, the app in front read without `IFS=`, now fails one, as the look's test names "Herdr" with a blank before or after it.
+  Fixed: the usage line says what `KEY` and `TEXT` may be, the plan's Task 11 line says "with no window over Herdr's" where it says nothing is asked between the look and the send, and the build's line here counts the refused texts as the test has them.
+  Nine more mutations of the new lines each fail a test: either pin dropped, the control check pinned to `en_US.UTF-8`, `key` back to a count of one, its check dropped, wider or narrower, `type`'s check dropped, and the `IFS=` one.
+  Left, reasoned and not seen: U+0085, U+2028 and U+2029 pass `type` as text.
+  A keystroke presses a key only for a character that has one, and those three have none, but no live send has shown it; one look in an open dialog at the next pointer run settles it.
+  Left for the owner: the card's guard in `main.js` fails no test, as the build's line says; moving the hand-over of the pointer into `model.js` with tests is the fix, and it changes a handler the test step drove live, so it belongs with Task 5 if wanted.
+  Left: `in_front` and `unveiled` stay two lines in `keystroke` and in `named_key`, as a third name for two uses saves nothing, and `must_be_herdr` keeps its name, as every comment and message says Herdr.
+  The simplification pass cut the new `key` test to one modifier, as the check runs before the modifier is read.
+  Live, with this terminal's `en_US.UTF-8`: `type` with a tab and with a return, and `key ctrl` with a return, an escape and `é`, each exited 2 with the usage line; nothing that sends was run, so the test step's `type` and `key esc` in the dialog were not driven again.
+  The unit test loop gives 467 passes with no skip (189, 26, 179 and 73), `herdr-app check` passed for both mods, `shellcheck` had no finding, `herdr-app status` listed no error and no `*.error` file existed.
+- 2026-11-28 (Task 11 review, owner's answer): the review is approved.
+  The card's hand-over of the pointer goes in `model.js` with tests in Task 5, with the hovers from card to card driven again there.
+  The look at U+0085, U+2028 and U+2029 in an open dialog joins Checkpoint C's pointer checks.
+  `drive.sh`'s changed argument checks are taken on the tests and the five live refusals: `type` and `key esc` in the dialog are not driven again before the ship.
+- 2026-11-28 (Task 11 ship): the ship's three reviews (code, security, tests) found nothing critical or high, and nothing required.
+  Breaking scratch copies of `drive.sh` 72 ways, the five the plan names among them, left seven breaks no test saw.
+  Two let bytes 28 to 31 through `type`, as no refused text in the tests holds one, though the Commands section says 1 to 31.
+  One reads the app in front only once a window is found ahead of Herdr's, as every look in the tests that names another app has the menu bar ahead of Herdr's.
+  Two turn the subshell of `has_control` or of `one_key` into a group, which changes nothing today, as `osascript` reads its arguments as UTF-8 under `LC_ALL=C` too.
+  Two change nothing at all.
+  Left for the owner, from the tests: a text with byte 31 in the refused list and a look with Herdr's window first each close their break, seen in a scratch copy.
+  Left for the owner, from security, each low: the function key code points U+F700 to U+F8FF and the rest of U+0080 to U+009F pass `type` as text, reasoned and not seen, and could join Checkpoint C's one look or be refused.
+  The time between the look and the send, about 0.1 to 0.3 seconds with no window over Herdr's, is narrower and not gone; a key posted to Herdr's own process would end it.
+  `type` checks once and then sends a text of any length, `has_control ... && usage` sends unchecked if its subshell cannot start, `unveiled` stops at the first window of Herdr's, and levels 24 and 25 are passed over by number and not by owner.
+  Left for the owner, from the code: an app in front that macOS does not name fails the look's script, so the message is the one for the windows and not the one for the app in front, and nothing is sent either way.
+  In `drive.test.js` the `LOCALES` lines sit between `NO_POSITION` and its comment, no comment says the subshell keeps `LC_ALL=C` from `osascript`, and none says the two front checks read Herdr's name from two sources.
+  The unit test loop gave the same 467 passes with no skip (189, 26, 179 and 73) each time it was run, `herdr-app check` passed for both mods, `shellcheck` had no finding, `herdr-app status` listed no error and no `*.error` file existed.
+  `herdr-app/settings.json` changed under other hands while the ship ran and is no part of the commit.
 
 ## Open questions
 

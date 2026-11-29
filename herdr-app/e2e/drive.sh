@@ -8,7 +8,7 @@ set -u
 APP=Herdr
 
 usage() {
-  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY | key enter|esc | type TEXT" >&2
+  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY (one printable ASCII character) | key enter|esc | type TEXT (no control character)" >&2
   exit 2
 }
 
@@ -32,6 +32,23 @@ whole_numbers() {
     [[ $n =~ ^[0-9]{1,5}$ ]] || usage
   done
 }
+
+# A keystroke presses a control character as its key: a return inside a text confirms the
+# dialog, and what follows it goes to whatever has the keys next. So no text with one is
+# sent. The two checks read a text by its bytes, whatever locale the caller has: a locale
+# decides what bash takes for a control character and for one character, and the tests run
+# with none. A control character is a byte from 1 to 31, or 127, and in UTF-8 no character
+# outside ASCII holds one.
+has_control() (
+  LC_ALL=C
+  [[ $1 == *[[:cntrl:]]* ]]
+)
+
+# Whether a text is one printable character of ASCII, the keys `key` holds a modifier with.
+one_key() (
+  LC_ALL=C
+  [[ $1 == [[:print:]] ]]
+)
 
 # One line for each display, the main one first: its frame as AppKit gives it, which is left,
 # bottom, width and height in points, the bottom counted up from the bottom of the main display.
@@ -87,6 +104,11 @@ point() {
   die "window point $1,$2 is at $x,$y, on no display: is the $APP window hidden? Run drive.sh front"
 }
 
+# Stops unless the app named, the one in front, is Herdr.
+must_be_herdr() {
+  [ "$1" = "$APP" ] || die "$1 is in front, not $APP, so nothing is sent; run drive.sh front"
+}
+
 # Keys go to whichever app is in front, and a press to whichever window is on top, so neither
 # is sent unless that app is Herdr. That is half of it: see `on_top_at` for a press and
 # `unveiled` for keys.
@@ -94,7 +116,7 @@ in_front() {
   local front
   front=$(events "get name of first application process whose frontmost is true") \
     || die "System Events did not say which app is in front; run drive.sh probe"
-  [ "$front" = "$APP" ] || die "$front is in front, not $APP, so nothing is sent; run drive.sh front"
+  must_be_herdr "$front"
 }
 
 # The name of the app whose element is at a screen point, as the accessibility hit test finds
@@ -123,12 +145,14 @@ on_top_at() {
   [ "$owner" = "$APP" ] || die "$owner is at window point $1,$2, over $APP, so no press is sent; close or move it"
 }
 
-# One line for each window on screen, the one on top first: its level, its owner's process
-# and its owner's name.
+# The name of the app in front, then one line for each window on screen, the one on top
+# first: its level, its owner's process and its owner's name. One look tells both, so the
+# app in front is the one that was in front of those windows.
 windows() {
-  osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
-    ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)))
-      .map((w) => [w.kCGWindowLayer, w.kCGWindowOwnerPID, w.kCGWindowOwnerName].join(" ")).join("\n");'
+  osascript -l JavaScript -e 'ObjC.import("AppKit"); ObjC.import("CoreGraphics");
+    [$.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js]
+      .concat(ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)))
+        .map((w) => [w.kCGWindowLayer, w.kCGWindowOwnerPID, w.kCGWindowOwnerName].join(" "))).join("\n");'
 }
 
 # Herdr in front is not Herdr at the keyboard: a panel that takes the keys without bringing
@@ -139,22 +163,29 @@ windows() {
 # app that only shows a note there has none. The menu bar and its status items are in front
 # of every window: their two levels are passed over. An app is asked once, however many
 # windows it has there: an ask takes a tenth of a second, and the look has to be near the key.
+# The look at the windows names the app in front too, and that answer is the one a key goes
+# by: `in_front` is asked a moment earlier, and another app can come to the front since.
 unveiled() {
-  local list line level pid owner focused asked=" " shape='^(-?[0-9]+) ([0-9]+) (.+)$'
-  list=$(windows) || die "the window server did not tell the windows on screen"
-  while IFS= read -r line; do
-    [[ $line =~ $shape ]] || die "the list of windows on screen reads \"$list\", not a level, a process and an owner a line"
-    level=${BASH_REMATCH[1]} pid=${BASH_REMATCH[2]} owner=${BASH_REMATCH[3]}
-    [ "$owner" = "$APP" ] && return
-    case $level in
-      24 | 25) continue ;;
-    esac
-    [[ $asked == *" $pid "* ]] && continue
-    asked+="$pid "
-    focused=$(events "get value of attribute \"AXFocusedWindow\" of (first application process whose unix id is $pid)" 2>/dev/null </dev/null) && [ -n "$focused" ] \
-      || die "$owner has a window in front of $APP's and did not say whether it has the keyboard's focus, so no key is sent"
-    [ "$focused" = "missing value" ] || die "$owner has a window in front of $APP's and the keyboard's focus, so no key is sent; close it"
-  done <<<"$list"
+  local look front line level pid owner focused asked=" " shape='^(-?[0-9]+) ([0-9]+) (.+)$'
+  look=$(windows) || die "the window server did not tell the windows on screen"
+  {
+    IFS= read -r front
+    [ -n "$front" ] || die "the look at the windows did not say which app is in front, so no key is sent"
+    must_be_herdr "$front"
+    while IFS= read -r line; do
+      [[ $line =~ $shape ]] || die "the list of windows on screen reads \"${look#*$'\n'}\", not a level, a process and an owner a line"
+      level=${BASH_REMATCH[1]} pid=${BASH_REMATCH[2]} owner=${BASH_REMATCH[3]}
+      [ "$owner" = "$APP" ] && return
+      case $level in
+        24 | 25) continue ;;
+      esac
+      [[ $asked == *" $pid "* ]] && continue
+      asked+="$pid "
+      focused=$(events "get value of attribute \"AXFocusedWindow\" of (first application process whose unix id is $pid)" 2>/dev/null </dev/null) && [ -n "$focused" ] \
+        || die "$owner has a window in front of $APP's and did not say whether it has the keyboard's focus, so no key is sent"
+      [ "$focused" = "missing value" ] || die "$owner has a window in front of $APP's and the keyboard's focus, so no key is sent; close it"
+    done
+  } <<<"$look"
   die "$APP has no window on screen, so no key is sent; run drive.sh front"
 }
 
@@ -256,7 +287,8 @@ case ${1:-} in
         *) usage ;;
       esac
     else
-      [ $# -eq 3 ] && [ ${#3} -eq 1 ] || usage
+      [ $# -eq 3 ] || usage
+      one_key "$3" || usage
       case $2 in
         ctrl) held="control" ;;
         cmd) held="command" ;;
@@ -269,6 +301,7 @@ case ${1:-} in
     ;;
   type)
     [ $# -eq 2 ] && [ -n "$2" ] || usage
+    has_control "$2" && usage
     keystroke "$2"
     ;;
   *)

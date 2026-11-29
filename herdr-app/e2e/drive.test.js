@@ -5,6 +5,7 @@ import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createContext, runInContext } from "node:vm";
 
 const DRIVE = fileURLToPath(new URL("./drive.sh", import.meta.url));
 
@@ -25,15 +26,17 @@ const NO_WINDOW = "40:48: execution error: System Events got an error: Can’t g
 // the bottom turned into a top.
 const MAIN = "0 0 1728 1117";
 
-// The windows on screen, front first, each as its level, its owner's process and its owner's
-// name: copied from this Mac with Herdr in front. The menu bar and its status items are on
-// levels 24 and 25, and the windows of the apps AeroSpace has parked come after Herdr's.
+// The look at the windows: the app in front on its first line, then the windows on screen,
+// front first, each as its level, its owner's process and its owner's name: copied from this
+// Mac with Herdr in front. The menu bar and its status items are on levels 24 and 25, and
+// the windows of the apps AeroSpace has parked come after Herdr's.
 // Over Herdr's, as seen here: the panel of a launcher, Raycast, which takes the keyboard and
 // leaves Herdr in front, and a note of Raycast's that takes nothing.
 const BAR = ["25 713 Control Center", "25 713 Control Center", "24 152 Window Server"];
 const BEHIND = ["0 4410 Messages", "0 47788 Zen", "-2147483602 152 Window Server", "-2147483624 690 Dock"];
 const HERDR = "0 93492 Herdr";
-const over = (...windows) => ({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, ...windows, HERDR, ...BEHIND].join("\n") });
+const look = (front, ...windows) => ({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [front, ...windows].join("\n") });
+const over = (...windows) => look("Herdr", ...BAR, ...windows, HERDR, ...BEHIND);
 const PANEL = "8 31059 Raycast";
 const NOTE = "3 31059 Raycast";
 // What System Events says of an app's focused window: the window, or that it has none.
@@ -103,11 +106,12 @@ const stubs = (tools) => {
   return dir;
 };
 
-// drive.sh run against the stubs, by the bash macOS ships, 3.2, unless `by` says otherwise.
+// drive.sh run against the stubs, by the bash macOS ships, 3.2, unless `by` says otherwise,
+// and with no locale unless `locale` sets one.
 // Each run has a folder of its own for its log and tallies, gone once the log is read.
-const drive = (args, answers = ANSWERS, { tools = TOOLS, by = ["/bin/bash", DRIVE] } = {}) => {
+const drive = (args, answers = ANSWERS, { tools = TOOLS, by = ["/bin/bash", DRIVE], locale = {} } = {}) => {
   const dir = mkdtempSync(join(ROOT, "run-"));
-  const env = { PATH: stubs(tools), STUB_DIR: dir, STUB_ANSWERS: String(answers.length) };
+  const env = { ...locale, PATH: stubs(tools), STUB_DIR: dir, STUB_ANSWERS: String(answers.length) };
   for (const [n, answer] of answers.entries()) for (const [field, value] of Object.entries(answer)) env[`STUB_${n}_${field}`] = String(value);
   const run = spawnSync(by[0], [...by.slice(1), ...args], { encoding: "utf8", env });
   const fields = existsSync(join(dir, "calls")) ? readFileSync(join(dir, "calls"), "utf8").split("\0") : [];
@@ -127,6 +131,8 @@ const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120"
 const SENDS = [...KEYS, ...PRESSES];
 const POINTER = [["hover", "120", "110"], ...PRESSES];
 // A position that is no two whole numbers, one read from its tail and one from its head included.
+// No locale, as the tests run, and the two ways a terminal sets this Mac's.
+const LOCALES = [{}, { LANG: "en_US.UTF-8" }, { LC_ALL: "en_US.UTF-8" }];
 const NO_POSITION = ["missing value", "100.5, 50", "100, 50 x"];
 // A number of seven digits where the window's position or a display's frame has one: summed
 // with a coordinate, a long enough one would wrap round to a point on a display.
@@ -466,11 +472,56 @@ test("type sends the text as one argument, once Herdr is seen in front", () => {
   ]);
 });
 
-test("type passes spaces, quotes, a leading dash, a return and text outside ASCII through untouched", () => {
-  for (const text of [`-e "it's" $(id) \\ two  spaces`, "\r", "naïve ✓"]) {
+test("type passes spaces, quotes, a leading dash and text outside ASCII through untouched", () => {
+  for (const text of [`-e "it's" $(id) \\ two  spaces`, "naïve ✓", "日本語 😀"]) {
     const run = drive(["type", text]);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(sent(run)[0].at(-1), text);
+  }
+});
+
+// A keystroke presses a control character as its key: a return inside a text confirms the
+// dialog, and what follows it goes to whatever has the keys next. key enter and key esc
+// press the two a run has a use for.
+test("type refuses a text that holds a control character, a return, a newline, a tab or an escape, with the usage line and no tool called", () => {
+  for (const text of ["\r", "test/v2-check\r", "a\rb", "a\nb", "\n", "a\tb", "\x1b", "a\x1bb", "\x01", "a\x7f"]) {
+    const run = drive(["type", text]);
+    assert.equal(run.status, 2, `drive.sh type ${JSON.stringify(text)} did not exit as a usage error`);
+    assert.match(run.stderr, /^usage: drive\.sh /m, `drive.sh type ${JSON.stringify(text)} gave no usage line`);
+    assert.deepEqual(run.calls, [], `drive.sh type ${JSON.stringify(text)} called a tool`);
+  }
+});
+
+test("key refuses a KEY that is a control character, with the usage line and no tool called", () => {
+  for (const key of ["\r", "\n", "\t", "\x1b", "\x01", "\x7f"]) {
+    const run = drive(["key", "ctrl", key]);
+    assert.equal(run.status, 2, `drive.sh key ctrl ${JSON.stringify(key)} did not exit as a usage error`);
+    assert.match(run.stderr, /^usage: drive\.sh /m, `drive.sh key ctrl ${JSON.stringify(key)} gave no usage line`);
+    assert.deepEqual(run.calls, [], `drive.sh key ctrl ${JSON.stringify(key)} called a tool`);
+  }
+});
+
+// A locale decides what bash counts as a control character and as one character. The tests
+// run with none and a terminal with one, so drive.sh reads a text by its bytes: a run
+// refuses what the tests see refused, whatever locale it is given.
+test("key and type read a text the same with no locale and with this Mac's", () => {
+  for (const locale of LOCALES) {
+    const said = `with the locale ${JSON.stringify(locale)}`;
+    for (const text of ["a\u0085b", "a\u200bb", "a\u2028b", "naïve ✓", "日本語 😀"]) {
+      const run = drive(["type", text], ANSWERS, { locale });
+      assert.equal(run.status, 0, `drive.sh type ${JSON.stringify(text)} ${said}: ${run.stderr}`);
+      assert.equal(sent(run)[0].at(-1), text);
+    }
+    for (const args of [["type", "a\rb"], ["type", "a\x7f"], ["key", "ctrl", "\r"], ["key", "ctrl", "é"], ["key", "ctrl", "😀"]]) {
+      const run = drive(args, ANSWERS, { locale });
+      assert.equal(run.status, 2, `drive.sh ${JSON.stringify(args)} ${said} did not exit as a usage error`);
+      assert.deepEqual(run.calls, [], `drive.sh ${JSON.stringify(args)} ${said} called a tool`);
+    }
+    for (const key of ["3", " ", "~"]) {
+      const run = drive(["key", "ctrl", key], ANSWERS, { locale });
+      assert.equal(run.status, 0, `drive.sh key ctrl ${JSON.stringify(key)} ${said}: ${run.stderr}`);
+      assert.equal(sent(run)[0].at(-1), key);
+    }
   }
 });
 
@@ -484,6 +535,33 @@ test("nothing is sent while another app is in front, one whose name starts with 
       assert.match(run.stderr, /drive\.sh front/);
       assert.deepEqual(run.calls, [["osascript", ...FRONT_APP]]);
     }
+  }
+});
+
+// The first look at the app in front is a moment before the look at the windows, in which
+// another app can come to the front. So the look at the windows names the app in front too,
+// and that answer is the one the key goes by.
+test("no key is sent when the look at the windows names another app in front, though the first look saw Herdr", () => {
+  for (const app of ["Mail", "Herdr Core", "Herdr ", " Herdr"]) {
+    for (const windows of [[...BAR, HERDR, ...BEHIND], [...BAR, PANEL, HERDR, ...BEHIND]]) {
+      for (const args of KEYS) {
+        const run = drive(args, instead(look(app, ...windows)));
+        assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with ${app} in front at the look at the windows`);
+        assert.equal(run.stderr, `drive.sh: ${app} is in front, not Herdr, so nothing is sent; run drive.sh front\n`);
+        assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
+        assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
+        assert.equal(run.calls.length, 2);
+      }
+    }
+  }
+});
+
+test("no key is sent when the look at the windows names no app in front", () => {
+  for (const args of KEYS) {
+    const run = drive(args, instead(look("", ...BAR, HERDR, ...BEHIND)));
+    assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
+    assert.equal(run.stderr, "drive.sh: the look at the windows did not say which app is in front, so no key is sent\n");
+    assert.equal(run.calls.length, 2);
   }
 });
 
@@ -603,25 +681,27 @@ test("an app asked for its focus is not fed the rest of the windows: the app aft
 });
 
 test("an app behind Herdr's window is not asked, and Herdr's own window in front of another's stops no key", () => {
-  const run = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, "3 93492 Herdr", HERDR, PANEL, ...BEHIND].join("\n") }, focus(31059)));
+  const run = drive(["type", "x"], instead(look("Herdr", ...BAR, "3 93492 Herdr", HERDR, PANEL, ...BEHIND), focus(31059)));
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(focusAsks(run), []);
   assert.equal(sent(run).length, 1);
 });
 
 test("no key is sent when Herdr has no window on screen, or the windows are not told as a level, a process and an owner a line", () => {
-  const lists = ["", "Herdr", "0", "0 93492", "x 93492 Herdr", "0.5 93492 Herdr", "0 x Herdr", "0 -1 Herdr", "missing value", " 24 152 Window Server\n0 93492 Herdr", `${BAR[0]}\nRaycast\n${HERDR}`, `8 31059\n${HERDR}`];
+  const lists = ["Herdr", "0", "0 93492", "x 93492 Herdr", "0.5 93492 Herdr", "0 x Herdr", "0 -1 Herdr", "missing value", " 24 152 Window Server\n0 93492 Herdr", `${BAR[0]}\nRaycast\n${HERDR}`, `8 31059\n${HERDR}`, `\n${HERDR}`];
   for (const out of lists) {
-    const run = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out }, focus(31059)));
+    const run = drive(["type", "x"], instead(look("Herdr", out), focus(31059)));
     assert.notEqual(run.status, 0, `a list reading "${out}" passed`);
-    assert.match(run.stderr, /^drive\.sh: the list of windows on screen reads .*not a level, a process and an owner a line$/ms);
+    assert.ok(run.stderr.endsWith(`drive.sh: the list of windows on screen reads "${out}", not a level, a process and an owner a line\n`), run.stderr);
     assert.deepEqual(sent(run), []);
   }
-  const none = drive(["type", "x"], instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: [...BAR, ...BEHIND].join("\n") }));
-  assert.notEqual(none.status, 0);
-  assert.match(none.stderr, /Herdr has no window on screen/);
-  assert.match(none.stderr, /drive\.sh front/);
-  assert.deepEqual(sent(none), []);
+  for (const windows of [[...BAR, ...BEHIND], []]) {
+    const none = drive(["type", "x"], instead(look("Herdr", ...windows)));
+    assert.notEqual(none.status, 0);
+    assert.match(none.stderr, /Herdr has no window on screen/);
+    assert.match(none.stderr, /drive\.sh front/);
+    assert.deepEqual(sent(none), []);
+  }
 });
 
 test("no key is sent when the windows on screen are not told, whatever was printed", () => {
@@ -639,6 +719,92 @@ test("a move and a press ask for no windows: what is at a press's point is the h
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual([...run.of("osascript").filter(asksForWindows), ...focusAsks(run)], []);
   }
+});
+
+// The scripts drive.sh hands to osascript are run by no stub, so each is run here against a
+// Mac made up for it: the app in front, the windows the window server knows, front first,
+// each on screen or not, and the process whose element is at a screen point. A name is there
+// only once its framework is imported, and the hit test takes a point only as two numbers,
+// as on a Mac. osascript prints a script's last value, or what its `run` gives the arguments
+// when it has one.
+const SYSTEM_WIDE = { element: "system wide" };
+// The errors of the accessibility API for a caller without the grant and for an element that is gone.
+const API_DISABLED = -25211;
+const INVALID_ELEMENT = -25202;
+const shown = (level, pid, owner, onScreen = true) => ({ kCGWindowLayer: level, kCGWindowOwnerPID: pid, kCGWindowOwnerName: owner, kCGWindowIsOnscreen: onScreen });
+const mac = ({ front = "Herdr", windows = [], elements = {}, names = {}, pidError = 0 } = {}) => {
+  const named = (js) => ({ localizedName: { js } });
+  const frameworks = {
+    AppKit: {
+      NSWorkspace: { sharedWorkspace: { frontmostApplication: named(front) } },
+      NSRunningApplication: { runningApplicationWithProcessIdentifier: (pid) => named(names[pid]) },
+    },
+    CoreGraphics: {
+      kCGWindowListOptionAll: 0,
+      kCGWindowListOptionOnScreenOnly: 1,
+      CGWindowListCopyWindowInfo: (option) => windows.filter((w) => w.kCGWindowIsOnscreen || !(option & 1)),
+    },
+    ApplicationServices: {
+      AXUIElementCreateSystemWide: () => SYSTEM_WIDE,
+      AXUIElementCopyElementAtPosition: (application, x, y, element) => {
+        assert.equal(application, SYSTEM_WIDE);
+        assert.deepEqual([typeof x, typeof y], ["number", "number"]);
+        if (!(`${x},${y}` in elements)) return API_DISABLED;
+        element[0] = { pid: elements[`${x},${y}`] };
+        return 0;
+      },
+      AXUIElementGetPid: (element, pid) => {
+        pid[0] = element.pid;
+        return pidError;
+      },
+    },
+  };
+  const $ = {};
+  return { $, Ref: () => [], ObjC: { import: (name) => void Object.assign($, frameworks[name]), deepUnwrap: (value) => value, castRefToObject: (value) => value } };
+};
+const scripted = (script, argv, on) => {
+  const context = createContext(on);
+  const last = runInContext(script, context);
+  return typeof context.run === "function" ? context.run(argv) : last;
+};
+const lookScript = () => drive(["key", "enter"]).of("osascript").find(asksForWindows)[3];
+
+test("the script of the look at the windows gives the app in front, then each window on screen, front first, as its level, its owner's process and its owner's name", () => {
+  const windows = [shown(25, 713, "Control Center"), shown(0, 4410, "Messages", false), shown(8, 31059, "Raycast"), shown(0, 93492, "Herdr"), shown(0, 47788, "Zen", false), shown(-2147483624, 690, "Dock")];
+  assert.equal(scripted(lookScript(), [], mac({ front: "Herdr", windows })), ["Herdr", "25 713 Control Center", "8 31059 Raycast", "0 93492 Herdr", "-2147483624 690 Dock"].join("\n"));
+  assert.equal(scripted(lookScript(), [], mac({ front: "Mail", windows: [shown(0, 93492, "Herdr")] })), "Mail\n0 93492 Herdr");
+});
+
+// The two halves together: what the script gives of a made-up Mac is what the stub answers.
+test("key and type read what the script of the look gives: a window off screen in front of Herdr's is no window there, and the app in front is the one the script names", () => {
+  const script = lookScript();
+  const windows = [shown(25, 713, "Control Center"), shown(8, 31059, "Raycast", false), shown(0, 93492, "Herdr"), shown(0, 47788, "Zen")];
+  const seen = (front) => instead({ tool: "osascript", when: "CGWindowListCopyWindowInfo", out: scripted(script, [], mac({ front, windows })) }, focus(31059));
+  for (const args of KEYS) {
+    const run = drive(args, seen("Herdr"));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(focusAsks(run), []);
+    assert.equal(sent(run).length, 1);
+    const other = drive(args, seen("Mail"));
+    assert.notEqual(other.status, 0, `drive.sh ${args.join(" ")} passed with Mail in front`);
+    assert.match(other.stderr, /Mail is in front, not Herdr/);
+    assert.deepEqual(sent(other), []);
+  }
+});
+
+test("the script of the hit test names the app whose element is at the point drive.sh gives it, x first", () => {
+  const [, , , script, , ...point] = drive(["click", "40", "61"]).of("osascript").find(asksWhatIsAt);
+  const on = () => mac({ elements: { "140,111": 93492, "111,140": 4410, "-1460,-139": 93492 }, names: { 93492: "Herdr", 4410: "Mail" } });
+  assert.deepEqual(point, ["140", "111"]);
+  assert.equal(scripted(script, point, on()), "Herdr");
+  assert.equal(scripted(script, ["111", "140"], on()), "Mail");
+  assert.equal(scripted(script, ["-1460", "-139"], on()), "Herdr");
+});
+
+test("the script of the hit test fails, with the error's number, when the hit test or the ask for the element's process does", () => {
+  const [, , , script] = drive(["click", "40", "61"]).of("osascript").find(asksWhatIsAt);
+  assert.throws(() => scripted(script, ["140", "111"], mac()), /the accessibility hit test gave error -25211/);
+  assert.throws(() => scripted(script, ["140", "111"], mac({ elements: { "140,111": 93492 }, names: { 93492: "Herdr" }, pidError: INVALID_ELEMENT })), /the accessibility hit test gave error -25202/);
 });
 
 test("nothing is sent when System Events does not say which app is in front", () => {
@@ -686,7 +852,6 @@ test("a missing, extra, non-numeric or overlong argument, or an unknown subcomma
     ["key", "hyper", "3"],
     ["key", "ctrl", "33"],
     ["key", "ctrl", ""],
-    // Two bytes, and no locale is set here to make them one character.
     ["key", "ctrl", "é"],
     ["key", "ctrl", "3", "4"],
     ["type"],

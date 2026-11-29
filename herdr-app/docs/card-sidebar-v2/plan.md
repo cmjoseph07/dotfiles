@@ -19,6 +19,12 @@ Checkpoint B's review step run 2026-11-27 and 2026-11-28, approved 2026-11-28: n
 The required one, a card keeping its `+` after a dialog it did not open, was seen with `drive.sh` and cured, a press now asks what is at its point, and `docs/clone-upkeep/SPEC.md` joins the checkpoint's files with one line in its Prove step.
 Checks 2, 3, 10, 12 and 13, and 9 and 11 as far as their dialogs, were driven again on the final code.
 Checkpoint B shipped 2026-11-28 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high, and their lower findings wait on the owner's answer.
+The ship approved 2026-11-28, with the owner's answer: four of the findings are fixed before Phase C as Task 11, with its own commit, two more are closed with Task 5, and the rest are left (spec decisions log).
+Task 11 built 2026-11-28, build approved the same day: the missing `+` was not seen in six hovers from card to card and the guard went in all the same, and the owner leaves the ask for an app's focused window after the look at the windows, where a window is over Herdr's (spec decisions log).
+Task 11's test step run 2026-11-28, approved the same day: check 10 passes, check 11 passes as far as its dialog with no worktree made, and `type` with a return in its text sends nothing (spec decisions log).
+Task 11's review step run 2026-11-28, approved the same day: no critical and no required finding, three optional ones and five nits, each fixed or answered (spec decisions log).
+The owner's answers there: the card's hand-over of the pointer goes in `model.js` with tests in Task 5, the look at U+0085, U+2028 and U+2029 in an open dialog joins Checkpoint C, and `drive.sh`'s changed argument checks are taken on the tests with no send driven again.
+Task 11 shipped 2026-11-28 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high and nothing required, and their lower findings wait on the owner's answer (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -55,6 +61,8 @@ T3 two-line card content ──> T4 one height, shrink order
 T10 drive.sh enter and esc, the ship's findings
 
                      ── Checkpoint B: two-line cards ──
+
+T11 four findings of Checkpoint B's ship
 
 T5 chevron and fold ──> T6 roll-up
                    ├──> T7 unfold on select
@@ -193,6 +201,31 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 - [x] Spec success criteria 1 to 4 demonstrated.
 - [x] Commit: `feat(herdr-app): make every space card two lines`.
 
+### Checkpoint B's ship findings
+
+- [x] **Task 11: Four findings of Checkpoint B's ship** (S)
+  - Description: Close four findings of Checkpoint B's ship before Phase C, tests first (spec decisions log, 2026-11-28).
+    `type` refuses a text that holds a control character, with the usage line and nothing sent; the test that passes a return through `type` turns into one that refuses it, and the spec's Commands section says so.
+    `key` and `type` take the app in front from the same look that lists the windows over Herdr, so both answers are of one moment and, with no window over Herdr's, nothing is asked between that look and the send; the first front check stays, so a run with another app in front still stops at once and names it.
+    The scripts inside `owner_at` and `windows` are held by tests.
+    A card's handler for moves in the window gives the pointer up only while the pointer is still that card's, the guard its hover handler has.
+    That one is driven first with the cards as they are: `drive.sh hover` on one card and then on the card above it, a shot, and the same the other way.
+    The guard goes in whichever way that goes, as it does not lean on the order the handlers are told in, and the log says what was seen.
+  - Acceptance:
+    - `drive.sh type` with a return, a newline, a tab or an escape in its text exits non-zero with the usage line and calls neither stub.
+    - A stub that answers Herdr to the front check and names another app in front in the look at the windows stops `key` and `type` with nothing sent.
+    - In a scratch copy, each of these fails a test: the control character check dropped, the front app dropped from the look at the windows, the hit test's x and y changed places, the list no longer of the windows on screen only, a window's level and pid changed places.
+    - Live, by `drive.sh`: after a `hover` from one card to the next, each way, a shot shows the `+` on the card under the pointer and on no other.
+    - Live: `type` and `key enter` still fill and confirm an open dialog, seen in `herdr-app status`.
+  - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; `shellcheck herdr-app/e2e/drive.sh` with no finding; shots of the two hovers.
+  - Dependencies: Checkpoint B.
+  - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `mods/spaces-cards/main.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
+- [x] Test, review, ship as above, with pointer check 10 and check 11 as far as its dialog driven again.
+- [x] Commit: `fix(herdr-app): close the two-line cards' ship review findings`.
+- [ ] After that ship and before Phase C, at the owner's ask of 2026-11-28: grill a usage readout above Settings in the sidebar, with the 5 hour and weekly limits and the totals by model.
+  It is work of its own, with its own spec, and no task of this plan: the first spec leaves rate limits and token totals out of scope, and this one leaves the agents list and the `cards` layout file as they are.
+  The grill's first question is whether the input of `~/.claude/statusline.sh` carries those numbers.
+
 ### Phase C: Worktree groups
 
 - [ ] **Task 5: The chevron folds a repo's worktree spaces** (M)
@@ -201,9 +234,17 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
     The fold is kept in the mod's `localStorage` by the space's machine (empty for this computer) and the repo's common git folder, default expanded, and kept for a repo with no open space.
     A folded group draws only its parent card; the order of spaces is untouched, and the rail ignores folds.
     The group key and the cards drawn for a set of folds go in `model.js`, tests first.
+    Two findings of Checkpoint B's ship are closed here too, as the task works on `main.js`, tests first (spec decisions log, 2026-11-28).
+    The cards ask `herdr-app status` whether the menu is gone at most once in a quarter of a second, however many moves they hear; whether to ask goes in `model.js`.
+    A space on another machine is not held against this computer's home, so its folder reads `~` only on this computer; that pick goes in `model.js` too.
+    One finding of Task 11's review is closed here as well, tests first (spec decisions log, 2026-11-28): whether a card gives the pointer up at a move in the window goes in `model.js`, only while the pointer is still its own and only once the move is outside its box.
   - Acceptance:
     - Unit tests: the group key on this computer and on another machine; the cards drawn with no fold, one fold, a fold of a repo with no open space, and in the rail (every space).
-    - In a scratch copy, changing which cards a fold hides fails a test.
+    - Unit tests: no ask of the menu while one is out or within a quarter of a second of the last, and an ask after it.
+    - Unit tests: line 2 of a space on another machine, at the path of this computer's home, is its folder's name; on this computer it is `~`.
+    - Unit tests: a card gives the pointer up at a move outside its box while the pointer is its own, and not at a move inside it, on each edge, nor once the pointer is another card's.
+    - In a scratch copy, changing which cards a fold hides, dropping the wait between asks, giving another machine's space this computer's home, dropping the check that the pointer is still the card's, or moving an edge of the box fails a test.
+    - Live, by `drive.sh`: after a `hover` from one card to the next, each way, a shot shows the `+` on the card under the pointer and on no other.
     - Live, by toggling the fold from code paths the click uses: `▾ 2` folds to `▸ 2`; no other card has a chevron; `herdr-app ls` order is the same folded and expanded; the fold is back after a reload of `spaces-cards` (spec success criterion 5, except its restart half).
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; a capture with two worktree spaces, shots expanded and folded and of the rail while folded.
   - Dependencies: Checkpoint B.
@@ -257,6 +298,8 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 
 - [ ] Test, review, ship as above.
 - [ ] All pointer and key checks but 14, run by `drive.sh`; 15 is expected to fail until Herdr tells a mod the pointer left the window.
+- [ ] One look in an open dialog, seen in `herdr-app status` first: `drive.sh type` with U+0085, with U+2028 and with U+2029 in its text, one run each.
+  If one confirms or closes the dialog, `type` refuses it, tests first, and what it made is removed (spec decisions log, 2026-11-28).
 - [ ] Both restart checks, after the owner's go-ahead: no space wrongly sent last on a cold start; the folded groups come back.
 - [ ] All seven end to end states captured and inspected at full size for clipped text, misaligned rows and theme-foreign colors other than the two context band colors.
 - [ ] All 14 spec success criteria checked off with evidence.

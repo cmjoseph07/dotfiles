@@ -712,8 +712,10 @@ export default class Spaces extends View {
         if (has) cx.notify();
       })
       // No exit is told under a dialog, nor after one, so the card that offers a + hears every
-      // move in the window and gives the pointer up at the first one outside its box.
+      // move in the window and gives the pointer up at the first one outside its box. Only
+      // while the pointer is still its own: the card the move went to may have heard it first.
       .when(has && this.hovered === w.id, (el) => el.on_window_mouse_move((e, cx) => {
+        if (this.hovered !== w.id) return;
         const { x, y } = e.local_position;
         if (x >= 0 && y >= 0 && x < e.bounds.width && y < e.bounds.height) return;
         this.hovered = null;
