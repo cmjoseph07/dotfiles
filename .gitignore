@@ -11,8 +11,8 @@ fish/conf.d/99-local.fish
 raycast/
 
 # herdr-app: the app rewrites its shipped layouts, mods, type files and state on
-# every start, so only the personal clones, settings, their docs, the upstream
-# snapshots and the pointer driver are tracked
+# every start, so only the personal clones, the usage mod, settings, their docs,
+# the upstream snapshots and the pointer driver are tracked
 herdr-app/*
 !herdr-app/docs/
 herdr-app/docs/**
@@ -26,6 +26,7 @@ herdr-app/layouts/*
 herdr-app/mods/*
 !herdr-app/mods/spaces-cards/
 !herdr-app/mods/agents-context/
+!herdr-app/mods/usage/
 # inside a tracked mod only its own sources: the app adds type files and
 # jsconfig.json to every mod folder
 herdr-app/mods/*/*
@@ -59,7 +60,6 @@ herdr-app/e2e/*
 !herdr-app/e2e/drive.test.js
 
 # retired: not cross-platform, kept locally but no longer pushed
-ghostty/
 herdr/
 zed/
 

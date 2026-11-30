@@ -34,6 +34,7 @@ Build a personal sidebar for one user on one Mac that keeps what already works a
 - Showing unopened checkouts as rows in the tree.
 - Tabs or agents as tree levels under a space.
 - Cost, rate limit or lifetime token totals.
+  The [card sidebar v2 spec](../card-sidebar-v2/SPEC.md) takes in the rate limits Claude Code's status line names, as a usage readout above the footer; cost, token totals and lifetime totals stay out.
 - Agents other than Claude Code for the context readout (none are installed).
 - Remote machines for the context readout (the feed file is local).
 - Any new keybinding.
@@ -616,6 +617,8 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
 - 2026-11-24 (clone upkeep): Keeping the clones current is now a pointer to the [clone upkeep spec](../clone-upkeep/SPEC.md), which took Herdr 0.1.18 into the clones.
   Its tracked snapshots replace the re-diff from commit `9a7be8c`, so the commands that stood here are gone, and the note that no test ties `tellingTitle` to the agents list went with them.
   Open questions 3 and 4 are closed by it; this spec stays done.
+- 2026-11-29 (card sidebar v2, usage readout): The out of scope line on cost, rate limit and lifetime token totals points at the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md), which takes in the rate limits Claude Code's status line names.
+  Cost, token totals and lifetime totals stay out of both.
 
 ## Open questions
 

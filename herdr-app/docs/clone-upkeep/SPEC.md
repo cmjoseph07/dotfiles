@@ -259,6 +259,7 @@ Before step 1:
    Each hunk of the merge is also read where it landed: a hunk can land, with no conflict, in code of the clone's own that only looks like Herdr's.
    A change that merged cleanly but was decided against is taken back out of the scratch file by hand, and only then is the scratch file copied over the clone.
    `spaces-cards/main.js`, both `mod.json` files and `layouts/cards.json` are carried by hand, change by change from step 1's diff, never merged.
+   `layouts/cards.json` holds one block that is a local addition, `usage`, between `sidebar-lists` and `sidebar-footer` ([card sidebar v2 spec](../card-sidebar-v2/SPEC.md#usage-readout-usage)): no shipped layout has it, and it is carried across each re-clone of the layout.
    `spaces-cards/main.js` is rewritten past a merge's reach (330 of its 756 lines are not its snapshot's, where `agents-context/main.js` has 34 of 501), so a merge can put a hunk in the wrong function with no conflict; the JSON files' format and key order are not their snapshots', so a merge conflicts on any change.
    Shipped code the cards carry in `model.js` is marked by its comments ("Herdr's rule", "the shipped agents list's"): the repo name in `gitInfo` and the title rule's three regexes; a change to it is carried there, with a unit test.
    Taken code that names a shipped mod the clones stand in for names the clone instead: `mod: "agents"` becomes `mod: "agents-context"`, `mods/agents/` becomes `mods/agents-context/`, the same for `spaces` and `spaces-cards`, and a layout block's `"mod"` the same way.
@@ -758,6 +759,8 @@ Never:
   `.gitignore` tracks the file.
 - 2026-11-28 (card sidebar v2, Checkpoint B review, owner's answer): the Prove step drives the space menu again after every uptake.
   The cards read `overlays` in `herdr-app status` as a list of mod names, which `herdr.d.ts` and `AGENTS.md` do not describe, so a release could change it with every test still passing and the card's tooltip back over the menu.
+- 2026-11-29 (card sidebar v2, usage readout): `layouts/cards.json` has a block of its own, `usage`, which opens the `usage` mod, a mod of this home and no clone.
+  No shipped layout has the block, so step 1's diff never names it: it is a local addition, carried across each re-clone of the layout, and the Behavior section says so where the layout is carried by hand.
 
 ## Open questions
 

@@ -25,14 +25,45 @@ Task 11's test step run 2026-11-28, approved the same day: check 10 passes, chec
 Task 11's review step run 2026-11-28, approved the same day: no critical and no required finding, three optional ones and five nits, each fixed or answered (spec decisions log).
 The owner's answers there: the card's hand-over of the pointer goes in `model.js` with tests in Task 5, the look at U+0085, U+2028 and U+2029 in an open dialog joins Checkpoint C, and `drive.sh`'s changed argument checks are taken on the tests with no send driven again.
 Task 11 shipped 2026-11-28 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high and nothing required, and their lower findings wait on the owner's answer (spec decisions log).
+The ship approved 2026-11-28, with the owner's answer: the two test gaps and the three comments are closed with Task 5, the function key code points and the rest of U+0080 to U+009F join Checkpoint C's one look, and the rest are left (spec decisions log).
+The usage readout grilled 2026-11-29, the shared understanding confirmed the same day: a mod of its own, `usage`, with its own block in the `cards` layout.
+At the owner's word the same day it is no work of its own: it joins this spec and this plan as an amendment, with its own phase and checkpoint, so the sidebar has one spec and one plan.
+The spec's amendment approved 2026-11-29, with everything filled in at the spec step as it was filled in (spec decisions log).
+This plan amended 2026-11-29 to match it: Phase D, the usage readout, with Tasks 12 to 21 and Checkpoint D, runs before Phase C.
+The plan's amendment approved 2026-11-29, with the owner's answer to its nine points, each as proposed (spec decisions log).
+This plan amended 2026-11-29 at the owner's ruling mid-build: the readout shows limits only, so Tasks 15 and 16 are dropped, built and then removed, and Tasks 17 to 21 and Checkpoint D are cut to match (spec decisions log).
+The amendment approved 2026-11-29 at the build's stop, with the rules filled in at the build for a further limit kept as built (spec decisions log).
+Phase D built 2026-11-29 (Tasks 12 to 14 and 17 to 21), build approved the same day, with the owner's answers: the bar's 2px at a sidebar of exactly 160px stays as it is, a capture's leftovers go, the kept copy of `statusline.sh` goes once the review has its diff, and restart check 3 has its go-ahead for the test step (spec decisions log).
+So "Settle a readout capture" joins the capture lines, and Checkpoint D removes the captures' stores and the kept copy.
+Checkpoint D's test step run 2026-11-29, approved the same day: the unit loop, the load check, `shellcheck` and the status line's run pass, pointer checks 16 and 17 pass in the full view and in the rail, states 8 to 13 are taken again and read at full size, success criteria 15 to 19 and 21 to 25 are shown, and restart check 3 passes (spec decisions log).
+Checkpoint D's review step run 2026-11-30, approved the same day: no critical finding, four required, eight optional and seven nits, each fixed or answered, then a simplification pass (spec decisions log).
+The owner's answers there: a held reading is dropped 8 days past its reset and no more than six are held, `.gitignore`'s `ghostty/` line goes in with the commit, and the prune's reach to an idle terminal, the five weeks and the second edit of `statusline.sh` stand.
+Checkpoint D shipped 2026-11-30 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high and nothing required, and their lower findings wait on the owner's answer (spec decisions log).
+Its open items are closed but for one: the `recent` list of `herdr-app ls` names a closed capture space, which no command drops, and that waits on the owner too.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
 
 Make every space card two lines and fold worktree spaces into their repo card.
 A tracked pointer and key driver, `e2e/drive.sh`, runs the checks the first round left to hand.
-Three phases: the driver first, as it decides whether any pointer check can run, then two-line cards, then worktree groups.
+A usage readout above the footer, a mod of its own, shows how full each Claude Code limit is and when it resets.
+Four phases: the driver first, as it decides whether any pointer check can run, then two-line cards, then the usage readout, then worktree groups.
 Each ends in a checkpoint that runs test, review and one ship commit on `main`, not pushed.
+
+## Where Phase D sits
+
+Proposed: before Phase C, where the owner's ask of 2026-11-28 put it, after Task 11's ship.
+It is Phase D by its letter and third by its place, so Phase C and Checkpoint C keep the names the status lines and the spec's log use.
+
+- The two phases share no file but the spec and this plan.
+  Phase D works in `mods/usage/`, the one block of `layouts/cards.json` and `~/.claude/statusline.sh`; Phase C works in `mods/spaces-cards/` and `e2e/`.
+  So either order builds, and the order is a choice.
+- Checkpoint C is the plan's last: it sets the spec to done, checks off every success criterion and runs every restart check.
+  With the readout after it, it could do none of the three, and "complete" would pass to a checkpoint about something else.
+- The readout holds the open risk: the four things of spec assumption 8.
+  One that does not hold changes the spec, and that is better learned before more is built on the amended spec.
+- The readout is of use the day it ships, and waits on nothing of the groups.
+- The cost: Phase C starts later, and the app restarts once more, as restart check 3 runs at Checkpoint D and checks 1 and 2 at Checkpoint C.
 
 ## Architecture decisions
 
@@ -49,6 +80,22 @@ Each ends in a checkpoint that runs test, review and one ship commit on `main`, 
 - **A pointer run sends keys only where they are meant to land.**
   `drive.sh type` runs only after `herdr-app status` shows the dialog open; `drive.sh key` only for `global` bindings (`ctrl-1` to `ctrl-9` are `space.select`).
   Otherwise the keys would reach the focused terminal, which may be the one this work runs in.
+- **The readout is two programs with one judge.**
+  `~/.claude/statusline.sh` writes what it was given and compares nothing; the mod reads the feed, judges and draws.
+  Every decision of the mod is pure, in `usage/model.js`, which imports nothing of `herdr` or `gpui-kit`.
+  They were three until 2026-11-29: `usage/scan.js`, a Node program that summed the transcripts, went with the totals at the owner's ruling, and the mod runs no `node` (spec decisions log).
+- **Nothing of the readout is built before the four things of assumption 8 are shown** (Task 12).
+  They are shown with a throwaway mod in a scratch layout and two scratch sessions, so no tracked file but the spec and this plan, and nothing under `~/.claude`, changes for a proof.
+- **`statusline.sh` is edited once, after a copy is kept.**
+  No repo holds the script, so the copy, at `~/.cache/herdr-usage/statusline.sh.before` and private to the user, is the way back and the "before" of the scripted run.
+  The edited script is checked in a scratch file and copied over the live one once, whole, as every Claude Code session runs it.
+- **The readout is seen on made-up files from its first slice.**
+  The `feed` prop comes in with the limit rows (Task 14), so each slice is shown in every state without the real feed or the readings held from it.
+  It is the block's one prop, and a capture has a made-up feed and nothing else.
+  "Stage a readout capture" and "Remove a readout capture" (below) make and remove the scratch layout; Task 20 then runs the whole set of states.
+  From the build's stop on, "Settle a readout capture" runs between the two, so that no file of a capture is left under `layouts/.state/`.
+- **A new mod folder gets its `mod.json` first, with `"place": "none"`.**
+  Herdr docks a folder it sees for the first time by that file, and a dock would change `layouts/cards.json`.
 
 ## Dependency graph
 
@@ -64,6 +111,13 @@ T10 drive.sh enter and esc, the ship's findings
 
 T11 four findings of Checkpoint B's ship
 
+T12 the four proofs ──> T13 status line: limits feed and prune ──> T14 judge and limit rows
+T14 ──> T17 block sizing ──> T18 rail cell
+T18 ──> T19 tooltip ──> T20 captures
+T21 readout documents
+
+                     ── Checkpoint D: usage readout ──
+
 T5 chevron and fold ──> T6 roll-up
                    ├──> T7 unfold on select
                    └──> T8 a folded group drags as one
@@ -73,20 +127,104 @@ T9 card sidebar documents
 ```
 
 Highest risk first: T1 and T2 decide whether any pointer check can run.
+In Phase D, T12 decides whether the readout can be built as the spec has it, and T13 is the one edit outside the repo.
+T15, the totals scan, and T16, the model rows, sat between T14 and T17 until they were dropped 2026-11-29 (spec decisions log).
 
 ## What every checkpoint runs
 
 1. **Test:** the unit test loop from the spec's Commands section, `herdr-app check` on the two mods, `herdr-app status` with no errors, no `*.error` file, `herdr-app shot` reviewed at full size.
+   Until Task 14 makes `mods/usage`, the loop and the load check run without it; from then on the loop has five folders and the load check three mods.
    From Checkpoint A on, `shellcheck herdr-app/e2e/drive.sh` with no finding.
    Then the pointer and key checks the checkpoint lists, by `drive.sh`, with the coordinates checked against a shot before the first click.
-   Afterwards the shown space, the sidebar width and the front app are put back, and `herdr-app ls`, `hc ls` and `git worktree list` show no capture left.
+   Afterwards the shown space, the shown layout, the sidebar width and the front app are put back, and `herdr-app ls`, `hc ls` and `git worktree list` show no capture left.
    A check that cannot be driven is reported as not run, never forced by editing code.
-   Restart checks run only at Checkpoint C, after the owner's go-ahead, as each restarts the app.
+   Restart checks run at Checkpoint D (check 3) and at Checkpoint C (checks 1 and 2, with 3 seen again in the same restart), each after the owner's go-ahead, as each restarts the app.
 2. **Review:** five-axis review of the checkpoint's diff by a fresh `agent-skills:code-reviewer`, findings fixed or answered, then a simplification pass.
 3. **Ship:** one commit on `main` with the message listed at the checkpoint, no push, no co-author line.
    The commit carries its own ticks and the status line of this file.
 4. **Report:** what was done and proven, then stop and ask for approval.
    Build, test, review and ship are each their own step with their own stop.
+
+## Lines the spec leaves to this plan
+
+All paths are relative to `~/.config`, and the blocks are bash and zsh syntax, as in the spec's Commands section.
+No comment in a block holds a `'`.
+
+```sh
+# Stage a readout capture: a scratch folder in $TMPDIR and a scratch layout, a copy of cards whose usage block reads from
+# that folder, shown. One line, as a shell keeps no variable for the next command: it prints "layout=<name> dir=<path>",
+# which the removal takes back. The made-up feed is $dir/limits.json, and a capture has nothing else made up.
+# The layout is built in the scratch folder and copied in once, whole, and nothing is copied while cards has no usage block.
+# The names are printed before the switch, so a switch that fails still leaves them to remove by. Each of the three lines
+# stops before anything is made, switched or removed when it is not run from the folder herdr-app is in.
+[ -e herdr-app/layouts/cards.json ] || { echo "not the folder herdr-app is in: $PWD" >&2; false; } && dir=$(mktemp -d "${TMPDIR:?}/usage-capture.XXXXXX") && layout=usage-capture-${dir##*.} && jq -e --arg feed "$dir/limits.json" 'if any(.. | objects; .id? == "usage") then (.. | objects | select(.id? == "usage") | .content.props) = {feed: $feed} else error("cards has no usage block") end' herdr-app/layouts/cards.json > "$dir/layout.json" && cp "$dir/layout.json" "herdr-app/layouts/$layout.json" && printf 'layout=%q dir=%q\n' "$layout" "$dir" && herdr-app do layout.switch "{\"name\":\"$layout\"}"
+# Settle a readout capture: in one shell, the line "Stage a readout capture" printed, then this, before the removal. The
+# layout file of the capture is saved once more with the usage block at the height the app holds for it, and the app then
+# drops its file of that layout under layouts/.state/ by itself, so the removal leaves nothing there. That file is read and
+# never written or removed here. One that stays is named and the line fails. The folder and the layout are held to the
+# same names as in the removal.
+[ -e herdr-app/layouts/cards.json ] || { echo "not the folder herdr-app is in: $PWD" >&2; false; } && case $dir in "${TMPDIR:?}"/usage-capture.[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]) [ "$layout" = "usage-capture-${dir##*.}" ] || { echo "not the layout of that capture: $layout" >&2; false; } && state=herdr-app/layouts/.state/$layout.json && { [ ! -e "$state" ] || { px=$(jq -e '.nodes.usage.size.px' "$state") && jq --argjson px "$px" '(.. | objects | select(.id? == "usage") | .size.px) = $px' "$dir/layout.json" > "$dir/settled.json" && cp "$dir/settled.json" "herdr-app/layouts/$layout.json" && sleep 3; [ ! -e "$state" ] || { echo "state file still there: $state" >&2; false; }; }; } ;; *) echo "not a readout capture: $dir" >&2; false ;; esac
+# Remove a readout capture: in one shell, the line "Stage a readout capture" printed, then the settle line, then this: cards shown again, then
+# the scratch layout and the folder. Nothing is switched or removed unless the folder is one that line makes and the layout
+# is named after it. The name of the folder ends in six letters or digits, as mktemp makes it.
+[ -e herdr-app/layouts/cards.json ] || { echo "not the folder herdr-app is in: $PWD" >&2; false; } && case $dir in "${TMPDIR:?}"/usage-capture.[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]) [ "$layout" = "usage-capture-${dir##*.}" ] || { echo "not the layout of that capture: $layout" >&2; false; } && herdr-app do layout.switch '{"name":"cards"}' && rm -f -- "herdr-app/layouts/$layout.json" && rm -rf -- "$dir" ;; *) echo "not a readout capture: $dir" >&2; false ;; esac
+
+# The status line at a scratch HOME: the line it prints, the limits feed it writes, alone and with two writers at once,
+# and the context feed files it drops. The real feed and the real context feed are not touched. It stops at the first
+# thing that does not hold, and says which. The two old files are set by the clock, 2 hours either side of 8 days, so a
+# change of the clocks in between moves neither across.
+(set -u
+ home=$(mktemp -d "${TMPDIR:?}/statusline.XXXXXX") || exit 1
+ before=$HOME/.cache/herdr-usage/statusline.sh.before; after=$HOME/.claude/statusline.sh
+ feed=$home/.cache/herdr-usage/limits.json; ctx=$home/.cache/herdr-context
+ now=$(date +%s)
+ with=$(jq -nc --argjson now "$now" '{model: {display_name: "Test"}, context_window: {used_percentage: 12}, rate_limits: {five_hour: {used_percentage: 41.5, resets_at: ($now + 9030)}, seven_day: {used_percentage: 63, resets_at: ($now + 300030)}}}')
+ without=$(jq -nc '{model: {display_name: "Test"}, context_window: {used_percentage: 12}}')
+ longer=$(jq -c '.rate_limits += {seven_day_opus: .rate_limits.seven_day, seven_day_sonnet: .rate_limits.seven_day}' <<<"$with")
+ aged() { touch -t "$(date -r $((now - $1)) +%Y%m%d%H%M)" "$2"; }
+ # line <script> <input> <HC_TERMINAL_ID, empty as outside Herdr>
+ line() { printf '%s' "$2" | HOME=$home HC_TERMINAL_ID=$3 bash "$1" 2> /dev/null; }
+ fail() { echo "FAIL $1"; rm -rf -- "$home"; exit 1; }
+ mkdir -p "$ctx" && aged $((8 * 86400 + 7200)) "$ctx/old.json" && aged $((8 * 86400 - 7200)) "$ctx/new.json" || fail "the scratch home"
+ for input in "$with" "$without" 'not json'; do
+   [ "$(line "$before" "$input" t1)" = "$(line "$after" "$input" t1)" ] || fail "the line changed for: $input"
+ done
+ echo "line: the same for three inputs"
+ rm -f "$feed"; line "$after" "$with" t1 > /dev/null
+ jq -e --argjson in "$with" '.rate_limits == $in.rate_limits and (.written_at | type == "number")' "$feed" > /dev/null 2>&1 || fail "no feed from a Herdr terminal"
+ [ "$(stat -f %Lp "$feed")" = 600 ] && [ "$(ls -A "$home/.cache/herdr-usage")" = limits.json ] || fail "the feed is not private, or a temp file is left"
+ rm -f "$feed"; line "$after" "$with" '' > /dev/null
+ jq -e --argjson in "$with" '.rate_limits == $in.rate_limits' "$feed" > /dev/null 2>&1 || fail "no feed from outside Herdr"
+ cp "$feed" "$home/kept.json"
+ for input in "$without" 'not json' "$with $with"; do line "$after" "$input" t1 > /dev/null; done
+ cmp -s "$feed" "$home/kept.json" || fail "an input with no limits, or of two values, changed the feed"
+ for _ in $(seq 40); do
+   line "$after" "$with" '' > /dev/null & line "$after" "$longer" '' > /dev/null & wait
+   jq -es 'length == 1' "$feed" > /dev/null 2>&1 || fail "two writers at once left a feed that is no one value"
+ done
+ [ "$(ls -A "$home/.cache/herdr-usage")" = limits.json ] || fail "a temp file is left after two writers"
+ [ ! -e "$ctx/old.json" ] && [ -e "$ctx/new.json" ] || fail "the prune"
+ echo "feed: written from both, private, left alone by an input with no limits or of two values, one value after 40 rounds of two writers"
+ echo "prune: 8 days and 2 hours gone, 2 hours under 8 days kept"
+ rm -rf -- "$home")
+```
+
+The two lines of the printed countdown are a moment apart, and each made-up reset is 30 s off a whole minute from the start of the run, so the countdown does not turn between them.
+Built with the resets at whole minutes, the run failed on the line whenever a second turned between the two, once in the first four runs of Task 13 (2026-11-29).
+
+Tried 2026-11-29 while this was planned, in bash and in zsh, with nothing made but scratch folders in `$TMPDIR`, removed since.
+"Stage a readout capture" stops at "cards has no usage block" before anything is copied, as `cards` has none yet.
+"Remove a readout capture", with `herdr-app` and `rm` stubbed, takes the right line and stops at six wrong ones before either is called: another layout's name, an empty name, an empty folder, a path through `..`, `$TMPDIR` itself and a name of seven characters.
+The status line's run, with the script as it is today in both places, prints "line: the same for three inputs" and stops at "no feed from a Herdr terminal", which is the red it is to start from.
+
+Amended 2026-11-30 at Checkpoint D's review (spec decisions log), and tried again in bash and in zsh.
+The three capture lines stop when they are not run from the folder `herdr-app` is in, and "Stage a readout capture" prints its names before the switch: tried on a made-up tree with `herdr-app` stubbed.
+The status line's run has an input of two values, two writers at once for 40 rounds, and old files 2 hours either side of 8 days: it stopped at "an input with no limits, or of two values, changed the feed" on the script as it was, and passes on the script as it is.
+The first use of each against the live window is in Tasks 13 and 14.
+The stage line was cut to the feed alone on 2026-11-29, with the owner's ruling, and is tried again at Task 20.
+"Settle a readout capture" joined them on 2026-11-29 at the build's stop, at the owner's answer to open question 6.
+It was tried in bash and in zsh on a made-up tree: with no state file it writes nothing, with one that nothing drops it saves the layout at the held height and fails naming the file, with one dropped a second later it passes, with one that holds no height for the block it writes nothing and fails naming the file, and it stops at the removal's six wrong ones with nothing written.
+Then once against the live window: the block held 98, the app dropped the capture's state file after the save, the removal left nothing, and `layouts/.state/cards.json` had the `cksum` it had before.
 
 ## Task list
 
@@ -222,9 +360,250 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `mods/spaces-cards/main.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
 - [x] Test, review, ship as above, with pointer check 10 and check 11 as far as its dialog driven again.
 - [x] Commit: `fix(herdr-app): close the two-line cards' ship review findings`.
-- [ ] After that ship and before Phase C, at the owner's ask of 2026-11-28: grill a usage readout above Settings in the sidebar, with the 5 hour and weekly limits and the totals by model.
+- [x] After that ship and before Phase C, at the owner's ask of 2026-11-28: grill a usage readout above Settings in the sidebar, with the 5 hour and weekly limits and the totals by model.
   It is work of its own, with its own spec, and no task of this plan: the first spec leaves rate limits and token totals out of scope, and this one leaves the agents list and the `cards` layout file as they are.
   The grill's first question is whether the input of `~/.claude/statusline.sh` carries those numbers.
+  Changed 2026-11-29 at the owner's word: the readout is work of this spec and this plan after all, added by an amendment of both.
+
+### Phase D: Usage readout
+
+Runs before Phase C (Where Phase D sits).
+Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
+
+- [x] **Task 12: The four things of assumption 8, shown** (M)
+  - Description: Show each of the four things the readout stands on before anything is built on it, with no tracked file but the spec and this plan changed, and nothing under `~/.claude`.
+    A throwaway mod, `usage-probe`, its `mod.json` first with `"place": "none"`, sits in a scratch layout: a copy of `cards` with one block more, of no height, between `sidebar-lists` and `sidebar-footer`.
+    Git ignores both, and both go afterwards.
+    First, the resize: the probe starts in its block of no height, gives the block a height with `layout.resize`, and sets it back to 0.
+    A mod that is never started in a block of no height cannot size it, so that is part of this one.
+    Seen: the height in a shot and in `layout()`; where the app wrote it, expected under `layouts/.state/`, with the scratch layout's file the same bytes before and after; the height still there after a save of the probe, which reloads it, and after a switch to `cards` and back; and at 0, the lists reaching the footer as in a shot of `cards` at the same window size.
+    What a save of the scratch layout file does to the height is written down too, as the mod sets it again whenever `layout()` differs.
+    Second, `node`: the probe runs `exec("node", ["--version"])` in the live window and shows what came back, which is to be Node 26.
+    Third, `resets_at`: two scratch Claude Code sessions, each in the space of a capture and started with `--settings` naming a status line command that appends its input to a log in `$TMPDIR`, private to the user, are each sent three short messages some minutes apart, inside one 5 hour window.
+    Each limit's `resets_at` is to be one number in every reading of both sessions.
+    If `--settings` carries no status line command, the task stops for the owner: the other tap is a line in `statusline.sh`, which is the owner's to allow.
+    One of those inputs, trimmed to the fields read, is kept for Task 14's `statusline.fixture.js`; the log goes.
+    Fourth, the timer: the probe draws the time of day from `cx.timer.every(30000, ...)`, and two shots 35 s apart read differently with nothing else done.
+    Each of the four gets its own dated entry in the spec's decisions log, saying what was run and what was seen, and assumption 8 gets a line pointing at them.
+    One that does not hold stops the build there for the owner's answer, and no later task starts.
+    What a scratch layout leaves behind once its file is removed is written down too (open question 6).
+  - Acceptance:
+    - The spec's decisions log has four dated entries, one for each thing, and assumption 8 points at them (spec success criterion 15).
+    - `git status --short` lists the spec and this plan and nothing new; `cksum` of `~/.claude/statusline.sh` and of `layouts/cards.json` is the same before and after.
+    - The probe, the scratch layout, the scratch sessions, their spaces and the log are gone: `herdr-app ls`, `hc ls`, `ls herdr-app/mods herdr-app/layouts` and `herdr-app status` show none, and `cards` is the shown layout.
+    - A thing that does not hold is reported with what was seen, and nothing after this task is started.
+  - Verify: a shot of each state; `cksum` of the scratch layout file before and after the resizes; `jq` over the log for the distinct `resets_at` of each limit; `herdr-app status` with no errors and no `*.error` file.
+  - Dependencies: Task 11's ship.
+  - Files: `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`; scratch only besides: `mods/usage-probe/`, one layout under `layouts/`, a log in `$TMPDIR`.
+  - Built 2026-11-29, approved with the build: all four things hold, and `--settings` carries a status line command (spec decisions log).
+
+- [x] **Task 13: The status line writes the limits feed and drops old context feed files** (S)
+  - Description: Give `~/.claude/statusline.sh` its one write and its one prune, as the spec's Limits data section says.
+    First the copy: `~/.cache/herdr-usage/` is made under `umask 077` and the script copied to `statusline.sh.before` there, with `cmp` showing the two the same.
+    Then the status line's run (Lines the spec leaves to this plan) is seen to stop at "no feed from a Herdr terminal": red before the edit.
+    The write: the `rate_limits` as given and `written_at` in epoch milliseconds, to `~/.cache/herdr-usage/limits.json`, by a temp file in the same folder and a rename, under `umask 077`, in a subshell that prints nothing, from every session whatever `HC_TERMINAL_ID` says.
+    An input that names no rate limits, or that `jq` cannot read, writes nothing and leaves the feed as it is.
+    The prune: files older than 8 days go from `~/.cache/herdr-context/`, in a subshell that prints nothing.
+    The edited script is written to a scratch file, run there, and copied over the live one once, whole.
+    Nothing else in the script changes (open question 7).
+  - Acceptance:
+    - The status line's run passes in bash and in zsh: the line printed is the copy's for an input with limits, one without and one `jq` cannot read; the feed holds the input's `rate_limits` and a `written_at`, with `HC_TERMINAL_ID` and without, is readable by its owner alone, and no temp file is left; the two inputs with no limits leave the feed as it was; a context feed file of 9 days is gone and one of 7 days stays.
+    - `diff` of the copy and the script shows the write and the prune and no other change.
+    - Live: after this session's next answer the real feed holds its `rate_limits`, the numbers its status line prints, and the open sessions' status lines read as before.
+    - Live: a scratch session started with `HC_TERMINAL_ID` unset, which is what a terminal outside Herdr gives the script, moves the feed's `written_at` (spec success criterion 24, with the two lines above).
+  - Verify: `bash -n ~/.claude/statusline.sh`; `shellcheck ~/.claude/statusline.sh` names no added line; the status line's run; `jq . ~/.cache/herdr-usage/limits.json`; `find ~/.cache/herdr-context -mtime +8` prints nothing.
+  - Dependencies: Task 12.
+  - Files: `~/.claude/statusline.sh`, `~/.cache/herdr-usage/statusline.sh.before`; neither is tracked.
+  - Amended 2026-11-30 at Checkpoint D's review: the write's temp file is each run's own, made by `mktemp`, an input of two values writes nothing, and the prune is `-mtime +7`, files of 8 days and older.
+    The run has two writers at once and sets its old files 2 hours either side of 8 days; `diff` of the copy and the script shows the write, the prune and the `if` of the last line (spec decisions log).
+  - Built 2026-11-29, approved with the build: the status line's run was red, then green in bash and in zsh; its made-up resets were moved 30 s off a whole minute, as the run failed whenever a second turned between its two scripts; and one scratch run used the real `HOME`, which left a made-up 12% in this session's context feed for under a minute and the limits feed untouched (spec decisions log).
+
+- [x] **Task 14: The `usage` mod judges the feed and draws the limit rows** (M)
+  - Description: Make `mods/usage/` and show the header and the `5h` and `Week` rows from the feed, as the spec's Usage readout section says.
+    `mod.json` goes in first, with `"place": "none"`, and `layouts/cards.json` gains the spec's one block at no height, checked with `jq` in a scratch file and copied in once.
+    The real sidebar shows nothing of it until Task 17.
+    Track it: `.gitignore`'s rule for the tracked mods gains `!herdr-app/mods/usage/` beside the two clones.
+    In `model.js`, tests first: the judge of readings (the expected shape, the later `resets_at`, then the higher percent, the first `written_at` kept); a limit's row, and its `-` once its reset has passed; the reset texts (the time left, the weekday and 24 hour time, the week's last 24 hours); the bands on the rounded percent; the key the readings are held under, by the feed's path.
+    `statusline.fixture.js` is the input kept in Task 12, trimmed to the fields read, and a test reads it as the feed holds it.
+    `main.js` reads the feed every 5 s, holds the readings in `localStorage` under that key, redraws every 30 s, and takes the feed's path from its block's `feed` prop, the real one by default.
+    It draws the header, and for each limit the data names a row with its label, its drawn bar, its percent and its reset text, the two rows lined up.
+    The slice is seen on made-up files: "Stage a readout capture" and "Remove a readout capture" are first run here against the live window, and the scratch block is given its height by hand with `layout.resize`, as the mod does not size itself yet.
+  - Acceptance:
+    - Unit tests: the judge for a later reset, the same reset with a higher percent, the same reading written again, a wrong shape, a `written_at` after now, and one limit bad beside a good one; a row before and after its reset; each reset text at its edges (59 s, 60 s, 59 min, 60 min, and 24 hours before the week's reset); the bands at 69, 70, 89 and 90, on the rounded percent; the kept input.
+    - In a scratch copy, each of these fails a test: the judge's pick turned, the shape check dropped, a reading made younger by a second write, a passed limit read as 0%, a band's edge moved.
+    - Live, on a made-up feed: both rows in the quiet band and lined up; a limit from 70 and one from 90 in their colors; a limit past its reset reading `-` with an empty bar and no reset text; the week row inside its last 24 hours reading the time left; an older reading written after a newer one changes nothing shown; a limit the feed does not name has no row; the readings are back after a save of `main.js`.
+    - Live: the time left moves within 30 s with the feed untouched, in two shots (spec success criterion 23).
+    - "Remove a readout capture" takes the printed line back, and afterwards `cards` is the shown layout and the scratch layout and its folder are gone.
+    - `git diff herdr-app/layouts/cards.json` is the one block; `git status --short --untracked-files=all` lists the mod's own files under `mods/usage/` and nothing the app wrote there.
+  - Verify: unit test loop, with `mods/usage` from here on; `herdr-app check herdr-app/mods/usage`; a shot of each state; `herdr-app status` with no errors and no `*.error` file.
+  - Dependencies: Tasks 12 and 13.
+  - Files: `mods/usage/mod.json`, `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`, `mods/usage/statusline.fixture.js`, `layouts/cards.json`, `../.gitignore`.
+  - Changed 2026-11-29 at the owner's ruling (spec decisions log): the rows are one for each limit the feed names, and no longer `5h` and `Week` alone.
+    The spec's rules for a further limit go in `model.js`, tests first: the plain key, the order, the six, the labels, the label column and the reset text by the time left.
+  - Built 2026-11-29, approved with the build: 86 tests, written first, and each of 34 rules broken one at a time in a scratch copy failed one.
+
+- ~~**Task 15: The totals scan** (M)~~
+  Dropped 2026-11-29 at the owner's ruling: the readout shows limits only (spec decisions log).
+  It was built and then removed: 55 tests green, and the hand run over the real folder is in the spec's log.
+  Nothing of it was committed, and its four files are deleted.
+  - ~~Description: Write the Node program that sums the week's tokens by model from the transcripts, as the spec's Totals data section says.~~
+    ~~`sum.js`, tests first: assistant lines to the four sums per model, inside the window, a message id counted once, `<synthetic>` and a line that is not JSON or lacks a field passed over.~~
+    ~~`scan.js`, tests first against a scratch projects folder: it is given the projects folder, the start of the window and the file of its place; it reads every `*.jsonl` at any depth, only the bytes appended since its last run and up to the last whole line; it keeps its place by temp file and rename, private to the user; and it prints the four sums per model as one line of JSON.~~
+    ~~A run that fails exits with a code other than 0 and one line that says why.~~
+    ~~What the place holds is settled here, tests first, with an entry in the spec's decisions log.~~
+    ~~One sum per model cannot answer a window whose start moves: the last 7 days slide at every run, and the weekly window jumps at its reset.~~
+    ~~Proposed: the place keeps each counted message by its id, with its time, its model and its four sums, and drops those older than 8 days, so a run with a later start reads no old byte and is still exact at the window's edge.~~
+    ~~The tests' transcripts are made up, and nothing of a real transcript is committed.~~
+    ~~The program is then run by hand over the real folder, its place in `$TMPDIR`: a first run, timed; a second, which reads no transcript byte; and a run with a fresh place over the same window, with the same sums.~~
+  - ~~Acceptance:~~
+    - ~~Unit tests, `sum.test.js`: both edges of the window; a message id repeated in one file and across two; `<synthetic>`; a line that is not JSON; a line with a field missing.~~
+    - ~~Unit tests, `scan.test.js`: a first run; a run with nothing new, which reads no transcript byte; appended lines; a half-written last line, counted once it is whole; a new file; a sub-agent's file in a nested folder; a place that is lost, unreadable or of another folder; a later start of the window with nothing appended, which reads no transcript byte and prints the smaller sums; a folder that cannot be read, as a failure with its reason.~~
+    - ~~In a scratch copy, each of these fails a test: an edge of the window moved, the one count per message id dropped, `<synthetic>` let in, the place passed over, the half line counted.~~
+    - ~~In the tests the scratch projects folder has the same bytes after every run, and the place is readable by its owner alone.~~
+    - ~~Over the real folder: the first run ends well inside `exec`'s 30 s, the second reads no transcript byte, and a fresh place gives the same sums.~~
+  - ~~Verify: unit test loop; `time node herdr-app/mods/usage/scan.js` with its three arguments, by hand.~~
+  - ~~Dependencies: Task 14, which makes the folder with its `mod.json` first.~~
+  - ~~Files: `mods/usage/sum.js`, `mods/usage/sum.test.js`, `mods/usage/scan.js`, `mods/usage/scan.test.js`.~~
+
+- ~~**Task 16: The model rows** (S)~~
+  Dropped 2026-11-29 at the owner's ruling: the readout shows limits only (spec decisions log).
+  It was built and then removed: the rows were seen live on made-up transcripts and on the real data.
+  Nothing of it was committed, and the scan's place file `~/.cache/herdr-usage/scan.json` is removed with it.
+  - ~~Description: The mod runs the scan and draws the week's tokens by model under the limit rows.~~
+    ~~In `model.js`, tests first: the start of the window (the weekly `resets_at` less 7 days; the last 7 days with no weekly reading held, or with its reset passed); a model's number (input, output and cache writes, cache reads left out); the order, by number and then by id; the short name by rule; the compact number; the first three and `+N more`.~~
+    ~~`main.js` runs `scan.js` with `node` through `exec` at its start and every 60 s after, one run at a time, with the projects folder from its block's `projects` prop, the real one by default, and the place beside the feed.~~
+    ~~A run that fails hides the model rows and `+N more` and nothing else, with no toast; its reason is kept for Task 19's tooltip.~~
+    ~~`herdr-app check` starts no scan: the mod asks `checking()` first.~~
+  - ~~Acceptance:~~
+    - ~~Unit tests: the start of the window in each of the three cases; `claude-fable-5-2` as "Fable 5.2", `opus` and an id with a date after it as they are; `940`, `812k`, `12.4M` and `1.2B`, and the edge of each; two models with the same number, ordered by id; three models with no `+N more`, and five with `+2 more`.~~
+    - ~~In a scratch copy, each of these fails a test: cache reads added to a model's number, the order turned, the start of the window moved, the name rule taking any id.~~
+    - ~~Live, on made-up transcripts: three models, most tokens first, and `+N more`; the numbers are those counted by hand, a repeated message id once, no `<synthetic>`, a sub-agent's file in; at 160px only a model's name has shrunk.~~
+    - ~~Live: with `projects` naming no folder, the model rows are gone, the limit rows stay and no toast shows; back on the folder, the rows return within a minute.~~
+    - ~~`herdr-app check herdr-app/mods/usage` writes no place and starts no `node`.~~
+  - ~~Verify: unit test loop; `herdr-app check herdr-app/mods/usage`; a shot of each state; `herdr-app status` with no errors.~~
+  - ~~Dependencies: Tasks 14 and 15.~~
+  - ~~Files: `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`.~~
+
+- [x] **Task 17: The readout sizes its own block** (S)
+  - Description: The mod holds its block to the sum of its rows, and with that the readout shows in the real sidebar.
+    In `model.js`, tests first: the rows for each mix of data and the block's height as their sum, the header (30), a row (20) for each limit shown and 8 of room under the last row; the header whenever a row shows, no height with nothing to show; and whether to resize, which is only when the block's size in `layout()` is not that sum.
+    The mixes are both limits, one limit, a third limit named by a made-up feed, and nothing.
+    `main.js` then runs `layout.resize` on its block, and never under `herdr-app check`.
+    From here on the scratch layout needs no resize by hand, and `cards` shows the readout on the real data.
+  - Acceptance:
+    - Unit tests: the height with both limits (78), with one limit (58), with a third limit named, and 0 with nothing; no resize when the size is the sum already, and none while checking.
+    - In a scratch copy, each of these fails a test: the header's height dropped, a height given to nothing, a resize when the size is right.
+    - Live, on a made-up feed, a shot of each mix: the block is as tall as its rows, with no gap above the footer and no row cut; with nothing to show, the lists reach the footer as in a shot of `cards` from before the block.
+    - Live: the height is right after a save of `main.js`, a save of the scratch layout file and a switch of layouts, and the app is not left writing: the file under `layouts/.state/` stops changing once the height is right.
+    - `git diff herdr-app/layouts/cards.json` is still the one block after all of it (spec success criterion 21, but for its restart half).
+  - Verify: unit test loop; `herdr-app check herdr-app/mods/usage`; shots, with the block's height measured in each; `herdr-app status` with no errors.
+  - Dependencies: Task 14.
+  - Files: `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`.
+  - Built 2026-11-29, approved with the build: the block is 0, 58, 78 and 98 high for nothing, one, two and three limits.
+
+- [x] **Task 18: The rail cell** (S)
+  - Description: Under 160px the readout is one cell, 34 high: the fullest of the limits shown as a rounded percent in its band color, with no header, label, bar or reset text.
+    A limit that reads `-` is passed over; with every limit at `-` the cell reads `-`; with no limit held there is no cell and no height.
+    The pick and the rail's height go in `model.js`, tests first.
+    The mod reads the sidebar's width from `layout()`, as `spaces-cards` does for its rail.
+  - Acceptance:
+    - Unit tests: the fullest of the limits shown; one at `-`; every one at `-`; none held; the rail's height.
+    - In a scratch copy, picking an emptier limit, or counting a `-` as 0, fails a test.
+    - Live, at 76px on a made-up feed: the cell in each band and reading `-`, in line with the numbers of the spaces rail, the block as tall as the cell; back at 268px the full view returns (spec success criterion 22).
+  - Verify: unit test loop; `herdr-app check herdr-app/mods/usage`; shots at 76px and back at 268px.
+  - Dependencies: Task 17.
+  - Files: `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`.
+  - Built 2026-11-29, approved with the build.
+
+- [x] **Task 19: The tooltip** (S)
+  - Description: One tooltip covers the whole readout, in the full view and in the rail.
+    Its lines go in `model.js`, tests first: one line per limit shown, in the rows' order, and nothing else.
+    A limit with a reading: its percent as given, its reset as a local date and time, and the age of its reading; a limit at `-`: that no reading has come since its reset, and when that was.
+    The age reads `<1m`, `14m`, `2h 5m`, and from a day on `3d 4h`.
+    A line cannot grow past 200 characters or hold a newline, by how it is made: a label comes from a key of at most 32 plain characters, and a test shows it with the longest key.
+    The readout takes no click: it sets no handler for one and opens no menu.
+  - Acceptance:
+    - Unit tests: a line per limit in the rows' order, for each mix; a limit at `-`; the age at each of its edges; the longest key, whose line is one line of at most 200 characters.
+    - In a scratch copy, changing the order, or dropping the line of a limit at `-`, fails a test.
+    - Live, by `drive.sh hover` on a made-up feed: the tooltip in the full view and in the rail, with a line per limit, one at `-` among them (pointer check 16).
+    - Live, by `drive.sh click` and `rclick` on the readout: `herdr-app status` lists no overlay, and the shown space is the same (pointer check 17).
+  - Verify: unit test loop; `herdr-app check herdr-app/mods/usage`; shots of both tooltips; `herdr-app status` after each press.
+  - Dependencies: Task 18.
+  - Files: `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`.
+  - Built 2026-11-29, approved with the build: pointer checks 16 and 17 pass by `drive.sh`, in the full view and in the rail.
+
+- [x] **Task 20: The readout's captures** (S)
+  - Description: Capture end to end states 8 to 13 on a made-up feed, each through "Stage a readout capture", with the feed written under the folder that line prints.
+    The stage line, cut to the feed alone on 2026-11-29, is tried again here first.
+    State 8 at 268px, 480px and 160px, with both limits in the quiet band.
+    State 9 with a limit from 70 and a limit from 90.
+    State 10 with a limit past its reset, and the week inside its last 24 hours.
+    State 11 with one limit named, with nothing to show, and with a third limit named by the made-up feed, its label by rule.
+    State 12 with the rail cell in each band, and at `-`.
+    State 13 with the tooltip holding a line per limit, one at `-` among them.
+    No number is forced by editing code: a state is what the made-up feed holds.
+    The readout is then read once against the real data, in `cards`: its percents are those the status line of a session that has just answered prints.
+    Afterwards each capture is removed with "Remove a readout capture".
+  - Acceptance:
+    - A shot of each state, read at full size: no clipped text, no misaligned row, the limit rows lined up, no color off the theme but the two band colors, and the block as tall as its rows (spec success criteria 16, 17, 18 and 22).
+    - With a capture shown, the real feed and the readings `cards` holds are as they were: `cksum` of the feed before and after, and the same percents in `cards` once it is shown again.
+    - The read against the real data agrees: the percents in `cards` are those of the status line.
+    - No capture is left: `ls herdr-app/layouts` and `ls "$TMPDIR"` show none, and `cards` is the shown layout.
+  - Verify: the shots, kept in `$TMPDIR` until the commit; `herdr-app status` with no errors; `git status --short` with nothing new.
+  - Dependencies: Task 19.
+  - Files: none tracked.
+  - Built 2026-11-29, approved with the build: states 8 to 13 are captured and the read against the real data agrees; not shown as worded is the real feed's `cksum` before and after a capture, as this session's own status line writes the real feed while it works (spec decisions log).
+
+- [x] **Task 21: The readout's documents** (XS)
+  - Description: Make the changes the spec's "Changes to the card sidebar documents" section lists under "With the usage readout", so they land with the readout's ship.
+    `docs/card-sidebar/SPEC.md` keeps `Status: done`.
+    Its out of scope line "Cost, rate limit or lifetime token totals" gets one line saying the v2 spec takes in the rate limits Claude Code's status line names, and that cost, token totals and lifetime totals stay out; its decisions log gets one dated entry saying so.
+    `docs/clone-upkeep/SPEC.md` keeps `Status: done` and names the `usage` block of `layouts/cards.json` as a local addition: no shipped layout has it, and it is carried across each re-clone of the layout.
+    Its decisions log gets one dated entry saying so.
+    `README.md`'s `herdr-app/` line names the `usage` mod beside the two clones.
+    `.gitignore` gained `mods/usage/` in Task 14, and is looked at again here.
+  - Acceptance:
+    - The four changes are in, and nothing else in the three documents changed (`git diff --stat` and a read of the diff).
+    - Git sees each of the mod's own files under `mods/usage/` and still passes over `jsconfig.json` and the type files there.
+  - Verify: `git diff herdr-app/docs/card-sidebar/ herdr-app/docs/clone-upkeep/ README.md .gitignore`; `git status --short --untracked-files=all herdr-app/mods/usage`.
+  - Dependencies: none; written last so its references match what shipped.
+  - Files: `docs/card-sidebar/SPEC.md`, `docs/clone-upkeep/SPEC.md`, `../README.md`.
+  - Built 2026-11-29, approved with the build.
+
+### Checkpoint D: Usage readout
+
+- [x] Test, review, ship as above.
+  The review's diff takes in `~/.claude/statusline.sh` against its kept copy, as no repo holds it.
+  Shipped 2026-11-30: the test step of 2026-11-29, the review step of 2026-11-30 and the ship's three reviews, with the final diff taken before the kept copy went (spec decisions log).
+- [x] Pointer checks 16 and 17, run by `drive.sh`, in the full view and in the rail.
+  Run 2026-11-29: both pass in both, on a made-up feed with one limit at `-` (spec decisions log).
+- [x] Restart check 3, after the owner's go-ahead: the readout's held readings come back, its block is as tall as its rows, and `git diff` on `layouts/cards.json` is still the one block (the restart halves of spec success criteria 19 and 21).
+  The go-ahead was given 2026-11-29 at the build's stop; the check runs in the test step.
+  Run 2026-11-29, last in the test step: it passes (spec decisions log).
+- [x] End to end states 8 to 13, as captured in Task 20 and taken again where a later fix touched one, inspected at full size for clipped text, misaligned rows, a block not as tall as its rows and theme-foreign colors other than the two band colors.
+  Run 2026-11-29: no fix came after Task 20, and all six were taken again all the same, in three captures, with none of the four seen (spec decisions log).
+- [x] Spec success criteria 15 to 25 checked off with evidence, but for 20, which was dropped with the totals.
+  Criteria 9, 11 and 13 are shown as far as the readout goes, and are checked off at Checkpoint C.
+  Run 2026-11-29: each is shown; of criterion 24, a live session outside Herdr was not run again, and Task 13's stands beside the scripted run (spec decisions log).
+- [x] Captures, their layouts and feeds, the probe and the scratch sessions removed; `cards` is the shown layout; `herdr-app ls`, `hc ls`, `ls herdr-app/layouts herdr-app/mods` and `git status` clean of test leftovers.
+  Every capture goes through "Settle a readout capture" first, so `ls herdr-app/layouts/.state` names no capture.
+  The captures' stores go too: every `store-<hash>.json` under `herdr-app/data/usage/`, as `store.json` is the one `cards` reads (owner's answer to open question 6).
+  Done 2026-11-30 at the ship: the scratch is out of `$TMPDIR`, `cards` is shown, `layouts/.state/` names no capture and `data/usage/` holds `store.json` alone.
+  One thing is left and is the owner's to say: the `recent` list of `herdr-app ls` names a closed capture space, kept by the app in `view.json`, and no command drops it (spec decisions log).
+- [x] The totals scan is gone: `ls herdr-app/mods/usage` shows no `scan.js`, `sum.js` or test of either, and `~/.cache/herdr-usage/` holds no `scan.json`.
+  Seen 2026-11-29 at the test step.
+- [x] The owner's answers to open questions 5, 6 and 7 are in the spec's decisions log.
+  Seen 2026-11-30 at the ship: each under 2026-11-29.
+- [x] The kept copy, `~/.cache/herdr-usage/statusline.sh.before`, is removed once the review has taken its diff, before the commit (owner's answer to open question 5).
+  Removed 2026-11-30 at the ship, after the final diff, three hunks, and a last green run of the status line's run in bash and in zsh.
+  That run reads the kept copy, so as written it stops at its first check from here on; what it compares against now waits on the owner (spec decisions log).
+- [x] The owner's answer to the amendment of 2026-11-29, limits only, is in the spec's decisions log, with the rules filled in at the build for a further limit kept or changed.
+  Seen 2026-11-30 at the ship: approved 2026-11-29 at the build's stop, the rules kept as built.
+- [x] Commit: `feat(herdr-app): add a usage readout to the card sidebar`.
+  It carries the amended spec and plan, `mods/usage/`, the one block of `layouts/cards.json`, `.gitignore`, `README.md` and Task 21's documents, each staged by name.
+  `.gitignore` also drops `ghostty/` from its retired folders, the owner's change and none of this work; it goes in with the file at the owner's answer of 2026-11-30, and the commit's body names it (spec decisions log).
+  `settings.json`'s open change is not this work's and stays out of it.
+  `statusline.sh` is in no repo: its edit is live from Task 13 on, and the commit's body says so.
 
 ### Phase C: Worktree groups
 
@@ -238,17 +617,21 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
     The cards ask `herdr-app status` whether the menu is gone at most once in a quarter of a second, however many moves they hear; whether to ask goes in `model.js`.
     A space on another machine is not held against this computer's home, so its folder reads `~` only on this computer; that pick goes in `model.js` too.
     One finding of Task 11's review is closed here as well, tests first (spec decisions log, 2026-11-28): whether a card gives the pointer up at a move in the window goes in `model.js`, only while the pointer is still its own and only once the move is outside its box.
+    Two test gaps and three comments of Task 11's ship are closed here too, with no change to what `drive.sh` does (spec decisions log, 2026-11-28).
+    The texts `type` refuses in the tests gain one with byte 31, and the looks that name another app in front gain one with Herdr's window first in the list.
+    In `drive.test.js` the `LOCALES` lines move out from between `NO_POSITION` and its comment; in `drive.sh` a comment says the subshell of `has_control` and of `one_key` keeps `LC_ALL=C` from `osascript`, and one says the two front checks read Herdr's name from two sources that must agree.
   - Acceptance:
     - Unit tests: the group key on this computer and on another machine; the cards drawn with no fold, one fold, a fold of a repo with no open space, and in the rail (every space).
     - Unit tests: no ask of the menu while one is out or within a quarter of a second of the last, and an ask after it.
     - Unit tests: line 2 of a space on another machine, at the path of this computer's home, is its folder's name; on this computer it is `~`.
     - Unit tests: a card gives the pointer up at a move outside its box while the pointer is its own, and not at a move inside it, on each edge, nor once the pointer is another card's.
     - In a scratch copy, changing which cards a fold hides, dropping the wait between asks, giving another machine's space this computer's home, dropping the check that the pointer is still the card's, or moving an edge of the box fails a test.
+    - In a scratch copy of `e2e/`, letting bytes 28 to 31 through `type`, or reading the app in front only once a window is found ahead of Herdr's, fails a test.
     - Live, by `drive.sh`: after a `hover` from one card to the next, each way, a shot shows the `+` on the card under the pointer and on no other.
     - Live, by toggling the fold from code paths the click uses: `▾ 2` folds to `▸ 2`; no other card has a chevron; `herdr-app ls` order is the same folded and expanded; the fold is back after a reload of `spaces-cards` (spec success criterion 5, except its restart half).
-  - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; a capture with two worktree spaces, shots expanded and folded and of the rail while folded.
+  - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; `shellcheck herdr-app/e2e/drive.sh` with no finding; a capture with two worktree spaces, shots expanded and folded and of the rail while folded.
   - Dependencies: Checkpoint B.
-  - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
+  - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`, `e2e/drive.test.js`, `e2e/drive.sh` (comments only).
 
 - [ ] **Task 6: A folded parent rolls up its hidden cards** (S)
   - Description: A folded parent card shows the group's most urgent status (blocked, then done, then working, then idle), the working elapsed from the earliest `working_since` among the group's working tabs, the idle age from the latest change in the group, and the highest context % among the group's agents, with the tooltip's context line describing that reading.
@@ -285,11 +668,12 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
 
 - [ ] **Task 9: The card sidebar documents point here** (XS)
-  - Description: Make the changes the spec's "Changes to the card sidebar documents" section lists, so they land with the last ship.
+  - Description: Make the first five changes the spec's "Changes to the card sidebar documents" section lists, so they land with the last ship.
+    The ones that section lists under "With the usage readout" are Task 21's, and landed with Checkpoint D.
     `docs/card-sidebar/SPEC.md` keeps `Status: done`, gets a line under its status saying its "Space card" section is superseded by this spec, its open question 5 struck through and closed by reference to this spec's check list, and one dated decisions log entry saying so.
     `docs/card-sidebar/plan.md`'s "Hand checks still open" bullet gets one line pointing here.
   - Acceptance:
-    - The five changes are in, and nothing else in either file changed (`git diff --stat` and a read of the diff).
+    - The five changes are in, and nothing else in either file changed since Checkpoint D's ship (`git diff --stat` and a read of the diff).
   - Verify: `git diff herdr-app/docs/card-sidebar/`.
   - Dependencies: none; written last so its references match what shipped.
   - Files: `docs/card-sidebar/SPEC.md`, `docs/card-sidebar/plan.md`.
@@ -298,11 +682,16 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 
 - [ ] Test, review, ship as above.
 - [ ] All pointer and key checks but 14, run by `drive.sh`; 15 is expected to fail until Herdr tells a mod the pointer left the window.
+  The list is 17 long since the amendment, so 16 and 17 are run again here.
 - [ ] One look in an open dialog, seen in `herdr-app status` first: `drive.sh type` with U+0085, with U+2028 and with U+2029 in its text, one run each.
   If one confirms or closes the dialog, `type` refuses it, tests first, and what it made is removed (spec decisions log, 2026-11-28).
-- [ ] Both restart checks, after the owner's go-ahead: no space wrongly sent last on a cold start; the folded groups come back.
-- [ ] All seven end to end states captured and inspected at full size for clipped text, misaligned rows and theme-foreign colors other than the two context band colors.
-- [ ] All 14 spec success criteria checked off with evidence.
+  The same look, at the owner's answer to Task 11's ship: `type` with U+0080, and with U+F702 (the left arrow) and U+F728 (forward delete) each between two letters, one run each.
+  If one acts as a key and not as text, a caret moved or a letter gone as much as a dialog confirmed or closed, `type` refuses its range, U+0080 to U+009F or U+F700 to U+F8FF, tests first.
+- [ ] Restart checks 1 and 2, after the owner's go-ahead: no space wrongly sent last on a cold start; the folded groups come back.
+  Check 3, run at Checkpoint D, is seen again in the same restart: the readout's held readings and its block's height.
+- [ ] All thirteen end to end states: 1 to 7 captured here and inspected at full size for clipped text, misaligned rows and theme-foreign colors other than the two context band colors.
+  States 8 to 13 stand as captured at Checkpoint D, and state 8 at 268px is taken again here, with a group folded, to show Phase C left the readout as it was.
+- [ ] All 25 spec success criteria checked off with evidence, but for 20, which was dropped with the totals: 15 to 25 from Checkpoint D's record, the rest here.
 - [ ] Captures, their checkouts, spaces, agents and feed files removed; `herdr-app ls`, `hc ls`, `git worktree list` and `git status` clean of test leftovers.
 - [ ] Spec status set to done; this plan fully checked.
 - [ ] Commit: `feat(herdr-app): fold worktree spaces into their repo card`.
@@ -311,6 +700,7 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
+- The plan runs Phase D in order: each slice is seen in the live window, which shows one scratch layout at a time.
 - Each checkpoint's review runs in a fresh reviewer agent.
 
 ## Risks and mitigations
@@ -325,6 +715,16 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
 | Flex cannot shrink the branch fully before the directory | Med | `flex_shrink` and `text_ellipsis_middle` exist in `gpui-kit.d.ts`; else line 2 measures itself with `on_size_change` and gives the branch its width (Task 4) |
 | Coordinates off: window points vs shot pixels (2x) or a second display | Low | The offset sum is unit tested; every run's first click is checked against a shot |
 | Captures leave spaces, worktrees or agents behind | Med | Every space closed by its printed id; `herdr-app ls`, `hc ls` and `git worktree list` as proof at every checkpoint |
+| One of the four things of assumption 8 does not hold | High | Task 12 shows each before anything is built on it, with scratch things only; one that fails stops the build for the owner |
+| The edit of `statusline.sh` breaks the status line of every Claude Code session | High | A copy kept first; the write and the prune in subshells that print nothing; the status line's run holds the printed line to the copy's for three inputs; the script copied in once, whole; the copy put back is the way out |
+| A capture reaches the real feed or the readings held from it | High | Every capture reads through its block's `feed` prop, from a folder "Stage a readout capture" makes in `$TMPDIR`; Task 20 shows the real ones as they were |
+| ~~Something of a transcript lands in the repo, a log or a shot~~ | ~~High~~ | ~~The tests' transcripts are made up; the kept input holds the fields read and nothing else; the scan prints sums alone; Task 12's log is private and goes~~ Dropped 2026-11-29 with the totals: nothing in this work reads a transcript, and the kept input still holds the fields read and nothing else |
+| A mod folder seen before its `mod.json` is docked into the shown layout, or a bad save of `cards.json` leaves the sidebar on its last good version | Med | `mod.json` first, with `"place": "none"`; the block checked with `jq` in a scratch file and copied in once; `git diff` on `layouts/cards.json` and no `layout.error` after |
+| The mod and the app chase each other over the block's height, or the height never settles on a size the app rounds | Med | Whether to resize is pure and tested, and only when `layout()` differs; Task 17 sees the file under `layouts/.state/` stop changing |
+| ~~The scan's place cannot answer a window whose start moves, so the files are read whole at every run~~ | ~~Med~~ | ~~Task 15 settles what the place holds, tests first, with a run at a later start that reads no transcript byte; a slow or failed scan hides the model rows alone~~ Dropped 2026-11-29 with the totals scan |
+| ~~`node` under the app's `exec` is not the shell's Node 26, or goes missing with a change of `mise`~~ | ~~Med~~ | ~~Task 12 shows the version from a mod; after that a missing `node` is a failed scan, named in the tooltip, and the limits stay~~ Dropped 2026-11-29 with the totals scan: the mod runs no `node` |
+| The scratch sessions of Tasks 12 and 13 spend some of the limits they measure | Low | Three short messages each |
+| The readout's rows take height from the two lists, which hold 90px each | Low | State 8's shots show both lists at the window's usual height; the owner says at Checkpoint D whether a shorter window needs more |
 
 ## Open questions
 
@@ -337,3 +737,20 @@ Highest risk first: T1 and T2 decide whether any pointer check can run.
    Task 5's rail shot shows it; the owner decides at Checkpoint C whether it is fixed here.
 4. ~~`shellcheck` is not installed: whether to install it to lint `drive.sh` is the owner's call at Task 2.~~
    Answered 2026-11-24 at plan approval: install it; Task 1 does, and every checkpoint from A on runs it on `drive.sh`.
+5. The kept copy of `statusline.sh` is planned at `~/.cache/herdr-usage/statusline.sh.before`, beside the feed.
+   The spec names no place for it, and any other file under `~/.claude` is the owner's to allow.
+   The owner says at Checkpoint D whether it stays or goes.
+   Answered in part 2026-11-29 at the plan's approval: the place stands, and whether the copy goes is still asked at Checkpoint D.
+   Answered 2026-11-29 at the build's stop: it goes once it is not needed, and it is needed until the review has taken its diff, so Checkpoint D removes it before the commit (spec decisions log).
+   Removed 2026-11-30 at Checkpoint D's ship, after the final diff.
+6. A scratch layout may leave a file of its clicks under `layouts/.state/` once its own file is removed, and the mod may leave the readings of a scratch feed in the app's own storage; Task 12 sees whether they do.
+   The spec's Never line keeps `layouts/.state/` unedited, so "Remove a readout capture" leaves both.
+   The owner says, with Task 12's record, whether that one file may be removed by its name.
+   Answered 2026-11-29 at the build's stop: what is not used is removed (spec decisions log).
+   No file under `layouts/.state/` is removed by its name: "Settle a readout capture" has the app drop it.
+   The stores of the build's captures and of the probe were removed that day, and Checkpoint D removes those of later captures.
+   Seen 2026-11-30 at Checkpoint D's ship: no later capture left a store, and `data/usage/` holds `store.json` alone.
+7. `statusline.sh` ends with status 1 when the caveman badge is empty, seen 2026-11-29 while the status line's run was tried: its last line is a test that fails.
+   The line still prints, and the run does not lean on the status.
+   Putting it right is a change beyond the one write and the one prune, so it is the owner's to allow; asked again at Task 13.
+   Answered 2026-11-29 at Task 13: put right in the same copy (spec decisions log).
