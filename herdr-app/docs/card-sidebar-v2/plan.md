@@ -40,6 +40,16 @@ Checkpoint D's review step run 2026-11-30, approved the same day: no critical fi
 The owner's answers there: a held reading is dropped 8 days past its reset and no more than six are held, `.gitignore`'s `ghostty/` line goes in with the commit, and the prune's reach to an idle terminal, the five weeks and the second edit of `statusline.sh` stand.
 Checkpoint D shipped 2026-11-30 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical or high and nothing required, and their lower findings wait on the owner's answer (spec decisions log).
 Its open items are closed but for one: the `recent` list of `herdr-app ls` names a closed capture space, which no command drops, and that waits on the owner too.
+The ship approved 2026-11-30, once the owner's answer is done: the status line prints nothing and keeps both feeds, and the findings are closed as recommended, as Task 22 with its own commit (spec decisions log).
+Task 22 built 2026-11-30: the script prints nothing, its run stands without a kept copy, nine tests close the gaps of `model.js`, and `100%` is captured (spec decisions log).
+At the build's stop the owner asked for the model and the effort in the line still, and approved the build once it says them; built and proven the same day, so the build is approved 2026-11-30 (spec decisions log).
+The kept copy of `statusline.sh` got no word and goes at Task 22's ship, which says so first, and the `recent` list's line stays.
+Task 22's test step run 2026-11-30, approved the same day: the unit loop, the load check, `shellcheck` and the status line's run pass, both real feeds are written after an answer, the readout and the line are read at full size, and `100%` is captured again (spec decisions log).
+Pointer checks 16 and 17 were not run, as another app was in front, and Checkpoint D's run of 2026-11-29 stands.
+Task 22's review step run 2026-11-30, approved the same day: no critical finding, one required, four optional and five nits, and each is fixed, tests first (spec decisions log).
+The owner's answer there: the context feed is held to one JSON value, as the limits feed is, done the same day, and the three other points stay as built, no line for an input of two JSON values, the prune's and the sweep's edges one second later than `-mtime` had them, and the card sidebar spec's entry of 2026-11-30 as edited in place.
+Task 22's ship step run 2026-11-30: the three reviews found nothing critical, high or medium and one required finding of the tests, each finding is fixed, tests first, the checkpoint's test line passes again, and the commit is made (spec decisions log).
+The owner's answer at its stop, the same day: the kept copy of `statusline.sh` goes, the comments that named the status line's ramp are set right in the same commit, three points stay as built, and the readout shows no limit of one model while the feed names none.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -169,48 +179,100 @@ No comment in a block holds a `'`.
 # is named after it. The name of the folder ends in six letters or digits, as mktemp makes it.
 [ -e herdr-app/layouts/cards.json ] || { echo "not the folder herdr-app is in: $PWD" >&2; false; } && case $dir in "${TMPDIR:?}"/usage-capture.[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]) [ "$layout" = "usage-capture-${dir##*.}" ] || { echo "not the layout of that capture: $layout" >&2; false; } && herdr-app do layout.switch '{"name":"cards"}' && rm -f -- "herdr-app/layouts/$layout.json" && rm -rf -- "$dir" ;; *) echo "not a readout capture: $dir" >&2; false ;; esac
 
-# The status line at a scratch HOME: the line it prints, the limits feed it writes, alone and with two writers at once,
-# and the context feed files it drops. The real feed and the real context feed are not touched. It stops at the first
-# thing that does not hold, and says which. The two old files are set by the clock, 2 hours either side of 8 days, so a
-# change of the clocks in between moves neither across.
+# The status line command at a scratch HOME: the line it prints, the limits feed it writes, alone and with two
+# writers at once, the context feed, and the files it drops. The real feeds are not touched. It stops at the first
+# thing that does not hold, and says which. Each old file is set by the clock, 2 hours either side of its edge, so a
+# change of the clocks in between moves none across. STATUSLINE names another copy of the script to run.
 (set -u
  home=$(mktemp -d "${TMPDIR:?}/statusline.XXXXXX") || exit 1
- before=$HOME/.cache/herdr-usage/statusline.sh.before; after=$HOME/.claude/statusline.sh
- feed=$home/.cache/herdr-usage/limits.json; ctx=$home/.cache/herdr-context
+ script=${STATUSLINE:-$HOME/.claude/statusline.sh}
+ usage=$home/.cache/herdr-usage; feed=$usage/limits.json; ctx=$home/.cache/herdr-context
  now=$(date +%s)
- with=$(jq -nc --argjson now "$now" '{model: {display_name: "Test"}, context_window: {used_percentage: 12}, rate_limits: {five_hour: {used_percentage: 41.5, resets_at: ($now + 9030)}, seven_day: {used_percentage: 63, resets_at: ($now + 300030)}}}')
- without=$(jq -nc '{model: {display_name: "Test"}, context_window: {used_percentage: 12}}')
+ with=$(jq -nc --argjson now "$now" '{model: {id: "test-1", display_name: "Test"}, context_window: {used_percentage: 12}, rate_limits: {five_hour: {used_percentage: 41.5, resets_at: ($now + 9000)}, seven_day: {used_percentage: 63, resets_at: ($now + 300000)}}}')
+ without=$(jq -nc '{model: {id: "test-1", display_name: "Test"}, context_window: {used_percentage: 12}}')
+ named=$(jq -c '. + {agent: {name: "scout"}, effort: {level: "high"}}' <<<"$with")
  longer=$(jq -c '.rate_limits += {seven_day_opus: .rate_limits.seven_day, seven_day_sonnet: .rate_limits.seven_day}' <<<"$with")
  aged() { touch -t "$(date -r $((now - $1)) +%Y%m%d%H%M)" "$2"; }
- # line <script> <input> <HC_TERMINAL_ID, empty as outside Herdr>
- line() { printf '%s' "$2" | HOME=$home HC_TERMINAL_ID=$3 bash "$1" 2> /dev/null; }
- fail() { echo "FAIL $1"; rm -rf -- "$home"; exit 1; }
- mkdir -p "$ctx" && aged $((8 * 86400 + 7200)) "$ctx/old.json" && aged $((8 * 86400 - 7200)) "$ctx/new.json" || fail "the scratch home"
- for input in "$with" "$without" 'not json'; do
-   [ "$(line "$before" "$input" t1)" = "$(line "$after" "$input" t1)" ] || fail "the line changed for: $input"
- done
- echo "line: the same for three inputs"
- rm -f "$feed"; line "$after" "$with" t1 > /dev/null
- jq -e --argjson in "$with" '.rate_limits == $in.rate_limits and (.written_at | type == "number")' "$feed" > /dev/null 2>&1 || fail "no feed from a Herdr terminal"
- [ "$(stat -f %Lp "$feed")" = 600 ] && [ "$(ls -A "$home/.cache/herdr-usage")" = limits.json ] || fail "the feed is not private, or a temp file is left"
- rm -f "$feed"; line "$after" "$with" '' > /dev/null
+ # run <input> <HC_TERMINAL_ID, empty as outside Herdr>: everything the command prints, on either stream
+ run() { printf '%s' "$1" | HOME=$home HC_TERMINAL_ID=$2 bash "$script" 2>&1; }
+ fail() { printf 'FAIL %s\n' "$1"; rm -rf -- "$home"; exit 1; }
+ # shows <input> <the text of the line, empty for no line> [<HC_TERMINAL_ID>, t1 when not given]: the line is that text
+ # in its one color and nothing else. The dot goes on after the command: $(...) drops the newlines a text ends in, and
+ # one after the line is not the line.
+ shows() { local out; out=$(run "$1" "${3-t1}" && printf .) || fail "the command did not end with 0 for: $1"; [ "$out" = "${2:+$(printf '\033[38;5;111m%s\033[0m' "$2")}." ] || fail "not the line \"$2\" for: $1"; }
+ # first from outside Herdr, before either feed has a folder: the prune finds none, and says nothing of it
+ shows "$without" 'Test' ''; shows "$with" 'Test'; shows "$named" 'Test (scout) | high'; shows '{"model": {"id": "test-1"}, "effort": {"level": "low"}}' 'test-1 | low'
+ shows '{}' '?'; shows 'not json' ''; shows '[1]' ''
+ # a field counts when it is a string that is not empty: an empty name gives way to the id, and an empty agent or effort is left out
+ shows '{"model": {"display_name": "", "id": "test-1"}}' 'test-1'; shows '{"model": {"display_name": ""}, "effort": {"level": "high"}}' '? | high'
+ shows '{"model": {"id": "M"}, "agent": {"name": ""}, "effort": {"level": "high"}}' 'M | high'; shows '{"model": {"id": "M"}, "agent": {"name": "scout"}, "effort": {"level": ""}}' 'M (scout)'
+ shows '{"model": {"display_name": 7, "id": "test-1"}, "agent": {"name": ["scout"]}, "effort": {"level": {"a": 1}}}' 'test-1'; shows '{"model": "Test", "agent": "scout", "effort": "high"}' '?'
+ # a dash, a backslash and a letter beyond ASCII are text like any other
+ shows '{"model": {"id": "M"}, "agent": {"name": "-"}, "effort": {"level": "-"}}' 'M (-) | -'; shows '{"model": {"id": "a\\b"}, "agent": {"name": "café"}, "effort": {"level": "c\\td"}}' 'a\b (café) | c\td'
+ # control characters, code points 0 to 31 and 127 to 159, are taken out, and a field of nothing else does not count
+ shows '{"model": {"display_name": "T\u001b[31me s\tt~\u0000\u001f\u007f\u0007"}, "agent": {"name": "sc\nout"}, "effort": {"level": "hi\rgh"}}' 'T[31me st~ (scout) | high'
+ shows '{"model": {"display_name": "\u001b\n", "id": "test-1"}, "agent": {"name": "\t"}, "effort": {"level": "\u007f"}}' 'test-1'
+ # those of 128 to 159 start an escape with no ESC before them, and the first letter past them, a space that does not break, stays
+ shows '{"model": {"display_name": "T\u0080\u00a0e\u009b31mst\u009f"}, "agent": {"name": "sc\u009dout\u009c"}, "effort": {"level": "\u0085"}}' "$(printf 'T\302\240e31mst (scout)')"
+ # input that is not one JSON object has no line
+ shows 'null' ''; shows "$with $with" ''
+ printf '%s' "$with" | HOME=$home HC_TERMINAL_ID='' bash "$script" >&- 2>&- || fail "a closed output ended the command badly"
+ echo "line: the model, the agent when one is named and the effort, each a string with its control characters out, in one color with no newline, and nothing for input that is not one JSON object; status 0 for all 20, and with the output closed"
+ rm -f "$feed"; run "$with" t1 > /dev/null
+ jq -e --argjson in "$with" --argjson now "$now" '(keys == ["rate_limits", "written_at"]) and .rate_limits == $in.rate_limits and (.written_at | . == floor and . >= $now * 1000 and . < ($now + 600) * 1000)' "$feed" > /dev/null 2>&1 || fail "no feed from a Herdr terminal, or not the limits alone with a write time in milliseconds"
+ [ "$(stat -f %Lp "$feed")" = 600 ] && [ "$(stat -f %Lp "$usage")" = 700 ] && [ "$(ls -A "$usage")" = limits.json ] || fail "the feed or its folder is not private, or a temp file is left"
+ jq -e '.used_percentage == 12 and .model == "Test" and (.written_at | type == "number")' "$ctx/t1.json" > /dev/null 2>&1 || fail "no context feed from a Herdr terminal"
+ # the context feed is private and written in whole milliseconds, as the limits feed is, and holds the tokens added up and the window
+ [ "$(stat -f %Lp "$ctx/t1.json")" = 600 ] && [ "$(stat -f %Lp "$ctx")" = 700 ] || fail "the context feed or its folder is not private"
+ jq -e --argjson now "$now" '.written_at | . == floor and . >= $now * 1000 and . < ($now + 600) * 1000' "$ctx/t1.json" > /dev/null 2>&1 || fail "the context feed has no write time in whole milliseconds"
+ run "$(jq -c '.context_window += {context_window_size: 200000, current_usage: {input_tokens: 1, cache_creation_input_tokens: 20, cache_read_input_tokens: 300}}' <<<"$with")" t1 > /dev/null
+ jq -e '.tokens == 321 and .window == 200000 and .used_percentage == 12' "$ctx/t1.json" > /dev/null 2>&1 || fail "the context feed does not hold the tokens added up and the window"
+ # the context feed is held to one JSON value, as the limits feed is: an input of two values, or an empty one, is input
+ # that cannot be read, so the feed goes, and its temp file with it; a good input after each writes the feed again
+ run "$with $with" t1 > /dev/null; [ -z "$(ls -A "$ctx" | grep t1)" ] || fail "an input of two values left a context feed, or its temp file"
+ run "$with" t1 > /dev/null; jq -e '.used_percentage == 12' "$ctx/t1.json" > /dev/null 2>&1 || fail "no context feed again after an input of two values"
+ run '' t1 > /dev/null; [ -z "$(ls -A "$ctx" | grep t1)" ] || fail "an empty input left a context feed, or its temp file"
+ run "$with" t1 > /dev/null; jq -e '.used_percentage == 12' "$ctx/t1.json" > /dev/null 2>&1 || fail "no context feed again after an empty input"
+ # an id that is no plain name writes nothing and removes nothing, in the folder or out of it: input that cannot be read removes a feed by its id
+ echo kept > "$home/.cache/x.json"
+ for id in '../x' 'a/b' '.' 'a b' "$(printf 'a%.0s' $(seq 65))"; do run "$with" "$id" > /dev/null; done
+ [ "$(ls -A "$ctx")" = t1.json ] || fail "an id that is no plain name wrote a context feed"
+ for id in '../x' 'a/b' '.' 'a b' "$(printf 'a%.0s' $(seq 65))"; do run 'not json' "$id" > /dev/null; done
+ [ "$(ls -A "$ctx")" = t1.json ] && [ "$(cat "$home/.cache/x.json" 2>/dev/null)" = kept ] || fail "an id that is no plain name removed a file"
+ rm -f "$home/.cache/x.json"
+ rm -f "$feed"; run "$with" '' > /dev/null
  jq -e --argjson in "$with" '.rate_limits == $in.rate_limits' "$feed" > /dev/null 2>&1 || fail "no feed from outside Herdr"
+ [ "$(ls -A "$ctx")" = t1.json ] || fail "a context feed from outside Herdr, or a temp file left beside one"
  cp "$feed" "$home/kept.json"
- for input in "$without" 'not json' "$with $with"; do line "$after" "$input" t1 > /dev/null; done
+ for input in "$without" 'not json' "$with $with" '{"rate_limits":{}}' '{"rate_limits":"none"}' '{"rate_limits":[1]}' 'null' '[1]' '"none"'; do run "$input" t1 > /dev/null; done
  cmp -s "$feed" "$home/kept.json" || fail "an input with no limits, or of two values, changed the feed"
+ mkdir "$home/bin" && printf '#!/bin/sh\nexit 1\n' > "$home/bin/mv" && chmod +x "$home/bin/mv" || fail "the scratch home"
+ printf '%s' "$longer" | PATH=$home/bin:$PATH HOME=$home HC_TERMINAL_ID='' bash "$script" > /dev/null 2>&1 || fail "a rename that fails ended the command badly"
+ cmp -s "$feed" "$home/kept.json" && [ "$(ls -A "$usage")" = limits.json ] || fail "a rename that fails changed the feed or left its temp file"
  for _ in $(seq 40); do
-   line "$after" "$with" '' > /dev/null & line "$after" "$longer" '' > /dev/null & wait
+   run "$with" '' > /dev/null & run "$longer" '' > /dev/null & wait
    jq -es 'length == 1' "$feed" > /dev/null 2>&1 || fail "two writers at once left a feed that is no one value"
  done
- [ "$(ls -A "$home/.cache/herdr-usage")" = limits.json ] || fail "a temp file is left after two writers"
- [ ! -e "$ctx/old.json" ] && [ -e "$ctx/new.json" ] || fail "the prune"
- echo "feed: written from both, private, left alone by an input with no limits or of two values, one value after 40 rounds of two writers"
- echo "prune: 8 days and 2 hours gone, 2 hours under 8 days kept"
+ [ "$(ls -A "$usage")" = limits.json ] || fail "a temp file is left after two writers"
+ mkdir -p "$ctx/sub" "$ctx/olddir" "$home/.cache/other" "$usage/sub" "$usage/.limits.dir" || fail "the scratch home"
+ # Twice, as find counts days one way for each COMMAND_MODE, and the edges are to hold whichever a session has.
+ for mode in unix2003 legacy; do
+   for old in "$ctx/old.json" "$ctx/sub/old.json" "$ctx/olddir" "$usage/old.json" "$home/.cache/other/old.json"; do aged $((8 * 86400 + 7200)) "$old" || fail "the scratch home"; done
+   for old in "$usage/.limits.old" "$usage/sub/.limits.old" "$usage/.limits.dir"; do aged $((86400 + 7200)) "$old" || fail "the scratch home"; done
+   aged $((8 * 86400 - 7200)) "$ctx/new.json" && aged $((86400 - 7200)) "$usage/.limits.new" || fail "the scratch home"
+   COMMAND_MODE=$mode run "$with" t1 > /dev/null
+   [ ! -e "$ctx/old.json" ] && [ -e "$ctx/new.json" ] || fail "the prune of the context feed, with find as $mode"
+   [ -e "$ctx/sub/old.json" ] && [ -d "$ctx/olddir" ] && [ -e "$home/.cache/other/old.json" ] || fail "the prune took more than the old files of the context feed folder, with find as $mode"
+   [ ! -e "$usage/.limits.old" ] && [ -e "$usage/.limits.new" ] || fail "the sweep of the temp files a run left, with find as $mode"
+   [ -e "$usage/old.json" ] && [ -e "$usage/sub/.limits.old" ] && [ -d "$usage/.limits.dir" ] || fail "the sweep took more than the old temp files of the limits feed folder, with find as $mode"
+ done
+ echo "feeds: the limits from both, alone, private and in milliseconds, left by nine inputs with no limits and by a rename that fails, one value after 40 rounds of two writers; the context feed from a Herdr terminal alone, private and in milliseconds, with the tokens added up and the window, gone after an input of two values and after an empty one, written again after each, and none written or removed for five ids that are no plain name"
+ echo "dropped: a context feed file of 8 days and 2 hours, a temp file of a day and 2 hours; kept: each 2 hours under, and all else that is old, a folder and a file one folder down among it; the same with find as unix2003 and as legacy"
  rm -rf -- "$home")
 ```
 
-The two lines of the printed countdown are a moment apart, and each made-up reset is 30 s off a whole minute from the start of the run, so the countdown does not turn between them.
-Built with the resets at whole minutes, the run failed on the line whenever a second turned between the two, once in the first four runs of Task 13 (2026-11-29).
+Until 2026-11-30 the run compared the line the script printed with the line of a kept copy, for three inputs.
+The line is the model, the agent when one is named, and the effort since (spec decisions log), so the run holds it to its text, and needs no copy.
 
 Tried 2026-11-29 while this was planned, in bash and in zsh, with nothing made but scratch folders in `$TMPDIR`, removed since.
 "Stage a readout capture" stops at "cards has no usage block" before anything is copied, as `cards` has none yet.
@@ -221,6 +283,23 @@ Amended 2026-11-30 at Checkpoint D's review (spec decisions log), and tried agai
 The three capture lines stop when they are not run from the folder `herdr-app` is in, and "Stage a readout capture" prints its names before the switch: tried on a made-up tree with `herdr-app` stubbed.
 The status line's run has an input of two values, two writers at once for 40 rounds, and old files 2 hours either side of 8 days: it stopped at "an input with no limits, or of two values, changed the feed" on the script as it was, and passes on the script as it is.
 The first use of each against the live window is in Tasks 13 and 14.
+Written again 2026-11-30 in Task 22, and tried in bash and in zsh: the line's text for seven inputs, nothing on the other stream and status 0, the limits alone with a write time in whole milliseconds, a private folder, an empty `rate_limits` and three inputs that are no object at all among the inputs that write nothing, a rename that fails, the context feed from a Herdr terminal alone, and what the prune and the sweep take and leave.
+It stopped at the line on the script as it was, and passes on the script as it is; 31 breaks of a scratch copy each stop it.
+Amended 2026-11-30 at Task 22's review (spec decisions log), and tried again in bash and in zsh.
+The line's text is held for 19 inputs, the first from outside Herdr with no folder of either feed there yet, and to its last byte: a newline after the line, or one where there is no line, stops the run.
+Among the 19: a field that is empty or no string, a dash, a backslash, a letter beyond ASCII, control characters, `null` and an input of two values.
+A closed output ends with status 0.
+Nine inputs write nothing: the seven there were, and a `rate_limits` that is a string and one that is a list.
+The drop runs twice, with `find` as `COMMAND_MODE=unix2003` and as `legacy`, and an old folder named like a temp file and an old temp file one folder down both stay.
+It stopped at the line on the script as it was, and passes on the script as it is; 56 breaks of a scratch copy each stop it, in bash and in zsh.
+Amended 2026-11-30 at the owner's answer to Task 22's review (spec decisions log), and tried again in bash and in zsh.
+The context feed is held to one JSON value: after a good write from a Herdr terminal, an input of two values, and an empty one, each leave no context feed of that terminal and no temp file, and a good input after each writes the feed again.
+It stopped at "an input of two values left a context feed, or its temp file" on the script as it was, and passes on the script as it is; seven breaks of the context feed in a scratch copy each stop it, and twelve of the earlier breaks each stop it where they did.
+Amended 2026-11-30 at Task 22's ship (spec decisions log), and tried again in bash and in zsh.
+The line's text is held for 20 inputs: the twentieth has control characters of code points 128 to 159 in each field and the space that does not break after one, which stays.
+The context feed is held to be private, written in whole milliseconds, and to hold the tokens added up and the window.
+Five ids that are no plain name, a path through `..` and one of 65 characters among them, write no context feed and remove no file, for a good input and for one that cannot be read.
+It stopped at the twentieth input on the script as it was, and passes on the script as it is; 65 of 68 breaks of a scratch copy each stop it, in bash and in zsh, and the three that pass change nothing it can see.
 The stage line was cut to the feed alone on 2026-11-29, with the owner's ruling, and is tried again at Task 20.
 "Settle a readout capture" joined them on 2026-11-29 at the build's stop, at the owner's answer to open question 6.
 It was tried in bash and in zsh on a made-up tree: with no state file it writes nothing, with one that nothing drops it saves the layout at the held height and fails naming the file, with one dropped a second later it passes, with one that holds no height for the block it writes nothing and fails naming the file, and it stops at the removal's six wrong ones with nothing written.
@@ -411,11 +490,12 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
     - `diff` of the copy and the script shows the write and the prune and no other change.
     - Live: after this session's next answer the real feed holds its `rate_limits`, the numbers its status line prints, and the open sessions' status lines read as before.
     - Live: a scratch session started with `HC_TERMINAL_ID` unset, which is what a terminal outside Herdr gives the script, moves the feed's `written_at` (spec success criterion 24, with the two lines above).
-  - Verify: `bash -n ~/.claude/statusline.sh`; `shellcheck ~/.claude/statusline.sh` names no added line; the status line's run; `jq . ~/.cache/herdr-usage/limits.json`; `find ~/.cache/herdr-context -mtime +8` prints nothing.
+  - Verify: `bash -n ~/.claude/statusline.sh`; `shellcheck ~/.claude/statusline.sh` names no added line; the status line's run; `jq . ~/.cache/herdr-usage/limits.json`; `/usr/bin/find ~/.cache/herdr-context -maxdepth 1 -type f -mmin +11520` prints nothing.
   - Dependencies: Task 12.
   - Files: `~/.claude/statusline.sh`, `~/.cache/herdr-usage/statusline.sh.before`; neither is tracked.
   - Amended 2026-11-30 at Checkpoint D's review: the write's temp file is each run's own, made by `mktemp`, an input of two values writes nothing, and the prune is `-mtime +7`, files of 8 days and older.
     The run has two writers at once and sets its old files 2 hours either side of 8 days; `diff` of the copy and the script shows the write, the prune and the `if` of the last line (spec decisions log).
+  - Amended 2026-11-30 at Task 22's review: the prune is `-mmin +11520`, 8 days in minutes, as `find` counts days one way for each `COMMAND_MODE` and minutes one way for both (spec decisions log).
   - Built 2026-11-29, approved with the build: the status line's run was red, then green in bash and in zsh; its made-up resets were moved 30 s off a whole minute, as the run failed whenever a second turned between its two scripts; and one scratch run used the real `HOME`, which left a made-up 12% in this session's context feed for under a minute and the limits feed untouched (spec decisions log).
 
 - [x] **Task 14: The `usage` mod judges the feed and draws the limit rows** (M)
@@ -542,7 +622,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
     State 12 with the rail cell in each band, and at `-`.
     State 13 with the tooltip holding a line per limit, one at `-` among them.
     No number is forced by editing code: a state is what the made-up feed holds.
-    The readout is then read once against the real data, in `cards`: its percents are those the status line of a session that has just answered prints.
+    The readout is then read once against the real data, in `cards`: its percents are those of the feed a session that has just answered wrote, which until 2026-11-30 its status line printed too.
     Afterwards each capture is removed with "Remove a readout capture".
   - Acceptance:
     - A shot of each state, read at full size: no clipped text, no misaligned row, the limit rows lined up, no color off the theme but the two band colors, and the block as tall as its rows (spec success criteria 16, 17, 18 and 22).
@@ -597,6 +677,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 - [x] The kept copy, `~/.cache/herdr-usage/statusline.sh.before`, is removed once the review has taken its diff, before the commit (owner's answer to open question 5).
   Removed 2026-11-30 at the ship, after the final diff, three hunks, and a last green run of the status line's run in bash and in zsh.
   That run reads the kept copy, so as written it stops at its first check from here on; what it compares against now waits on the owner (spec decisions log).
+  Answered 2026-11-30: the line is the model, the agent when one is named, and the effort, and Task 22 writes the run again to hold it to that.
 - [x] The owner's answer to the amendment of 2026-11-29, limits only, is in the spec's decisions log, with the rules filled in at the build for a further limit kept or changed.
   Seen 2026-11-30 at the ship: approved 2026-11-29 at the build's stop, the rules kept as built.
 - [x] Commit: `feat(herdr-app): add a usage readout to the card sidebar`.
@@ -604,6 +685,56 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   `.gitignore` also drops `ghostty/` from its retired folders, the owner's change and none of this work; it goes in with the file at the owner's answer of 2026-11-30, and the commit's body names it (spec decisions log).
   `settings.json`'s open change is not this work's and stays out of it.
   `statusline.sh` is in no repo: its edit is live from Task 13 on, and the commit's body says so.
+
+### Checkpoint D's ship findings
+
+- [x] **Task 22: The status line cut to the model, the agent and the effort, and the findings of Checkpoint D's ship** (M)
+  - Description: Do the owner's answer to Checkpoint D's ship (spec decisions log, 2026-11-30), tests first.
+    `~/.claude/statusline.sh` prints the model, the agent when one is named and the effort, and ends with status 0: the context, the limits, their colors and countdowns and the badge go, and the context feed, its prune and the limits feed stay as they are.
+    The first build printed nothing at all; the owner asked for the model and the effort at its stop, and they are back as they were.
+    The limits feed's write first drops its own temp files older than a day.
+    A copy from before the edit is kept at `~/.cache/herdr-usage/statusline.sh.before`, and the new script is written in a scratch file, run there, and copied over once, whole.
+    The status line's run is written again to stand without a kept copy, with what the ship's review found it did not see.
+    In `mods/usage`: tests for the weekday and month names, local time at both ends of a day, a judge that leaves what it was handed, the same text for a feed that changes nothing, the six counted after the stale, a key that starts with a digit and a run of underscores.
+    The choice of the block's height moves to `model.js` as `blockHeight`, `parseHeld` drops a stored reading written after now, the 30 second timer asks for a redraw only while a reading is held, and a comment says the id `usage` is the one block's.
+    One more capture: `100%` and the widest reset text, at 268px, at 160px and in the rail.
+    Task 13's Verify line says what the script's prune does: `-mtime +7` at the build, and `-mmin +11520` since the review.
+  - Acceptance:
+    - The status line's run passes in bash and in zsh against the live script, and each break of a scratch copy the ship's review saw pass stops it.
+    - Each break of a scratch copy of `model.js` the ship's review saw pass fails a test, in this Mac's zone and in one where the review saw one more pass.
+    - Live: both real feeds are written after the copy, the readout reads them, and a shot shows the line in a session's terminal: the model and the effort, as no agent is named there, and no more.
+    - The capture, read at full size, shows no cut or shifted text, and the block as tall as its rows.
+    - The capture's layout, folder and store are removed, and `cards` is shown at the width it had.
+  - Verify: unit test loop; `herdr-app check` on the three mods; `shellcheck` on `drive.sh` and on `~/.claude/statusline.sh`; the status line's run; the shots, kept in `$TMPDIR` until the commit.
+  - Dependencies: Checkpoint D.
+  - Files: `mods/usage/main.js`, `mods/usage/model.js`, `mods/usage/model.test.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`, `docs/card-sidebar/SPEC.md`; not tracked: `~/.claude/statusline.sh`, `~/.cache/herdr-usage/statusline.sh.before`.
+    Added 2026-11-30 at the ship, with the owner's answer: `mods/agents-context/context.js`, `mods/spaces-cards/context.js` and `mods/agents-context/context.test.js`, for their comments and two test names alone.
+  - Built 2026-11-30: each acceptance line holds (spec decisions log).
+    Seen on the way: with another app's window in front of Herdr's the app draws no frame, so a capture taken then draws each state by three shots and keeps the last.
+    Left as it is: the `recent` list's line of a closed capture space.
+    Approved 2026-11-30, with the line of the model and the effort the owner asked for at the stop.
+  - Reviewed 2026-11-30: one required finding, four optional and five nits, each fixed, tests first (spec decisions log).
+    The script's line is made whole in one `jq` pass: a field counts only as a string that is not empty once its control characters are out, and input that is not one JSON object prints nothing.
+    Its prune and its sweep count minutes, `-mmin +11520` and `-mmin +1440`, and the rest of both feeds is as it was.
+    The status line's run holds the last `exit 0`, a `rate_limits` that is no object, how far the sweep reaches, the line to its last byte, each rule of the line, the prune's silence where there is no folder, and both ways `find` counts days.
+    One test of `model.test.js` is fed a minute later than what is held, so it fails by itself when a tie takes the fed reading.
+    The edited script was written in a scratch file, run there, and put over the live one once, whole.
+  - The review approved 2026-11-30, with the owner's answer (spec decisions log): the script's context feed is held to one JSON value, as its limits feed is.
+    An input of two values, or an empty one, removes the terminal's context feed, as input `jq` cannot read does, and an input of one value writes what it wrote.
+    The status line's run holds both inputs, each red on the script as it was, and the three other points put to the owner stay as built.
+    The edited script was written in a scratch file, run there, and put over the live one once, whole.
+  - The ship's reviews 2026-11-30: nothing critical, high or medium, one required finding of the tests, and each finding fixed, tests first, but for five put to the owner (spec decisions log).
+    The script takes the control characters of code points 128 to 159 out of a field too, and its comments say so and name one value the filter cannot take.
+    The status line's run holds a twentieth input, the context feed's privacy, write time, tokens and window, and five ids that are no plain name.
+    In `mods/usage`, the timer's choice is `moves` in `model.js`, `blockHeight` stands by itself with `fullHeight` and `railHeight` gone, `parseHeld` reads a stored reading's three numbers alone, and one test reads the minutes in a zone that is no whole hour from UTC: 116 tests.
+    Seen live on a made-up feed: the time left moved by a minute with no new reading, and nothing held, two rows and the rail's cell each had the block as tall as what they draw.
+    The edited script was written in a scratch file, run there, and put over the live one once, whole.
+- [x] Test, review, ship as above.
+  The review's diff takes in `~/.claude/statusline.sh` against its kept copy, as no repo holds it.
+- [x] The kept copy, `~/.cache/herdr-usage/statusline.sh.before`, the only text of the rest of the old line, is removed before the commit unless the owner says to keep it, and the build's scratch, `$TMPDIR/d-blank/`, goes.
+  Removed 2026-11-30 at the ship, with the owner's word, and `$TMPDIR/t22-test.HOZnfx/` with them.
+- [x] Commit: `fix(herdr-app): close the usage readout's ship review findings`.
+  Its body says `statusline.sh` is in no repo, that its line is the model, the agent when one is named, and the effort from here on, and that its edit is live.
 
 ### Phase C: Worktree groups
 
@@ -743,6 +874,8 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
    Answered in part 2026-11-29 at the plan's approval: the place stands, and whether the copy goes is still asked at Checkpoint D.
    Answered 2026-11-29 at the build's stop: it goes once it is not needed, and it is needed until the review has taken its diff, so Checkpoint D removes it before the commit (spec decisions log).
    Removed 2026-11-30 at Checkpoint D's ship, after the final diff.
+   Kept again 2026-11-30 for Task 22's edit, in the same place: it holds the only text of the rest of the line the status line printed, and Task 22's ship asks the owner before it goes.
+   Removed 2026-11-30 at Task 22's ship, with the owner's word.
 6. A scratch layout may leave a file of its clicks under `layouts/.state/` once its own file is removed, and the mod may leave the readings of a scratch feed in the app's own storage; Task 12 sees whether they do.
    The spec's Never line keeps `layouts/.state/` unedited, so "Remove a readout capture" leaves both.
    The owner says, with Task 12's record, whether that one file may be removed by its name.

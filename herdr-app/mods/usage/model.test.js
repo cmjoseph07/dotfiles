@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import input from "./statusline.fixture.js";
 import { bandColor } from "../agents-context/context.js";
-import { FOOT, HEADER, RAIL, ROW, band, feedPath, fullHeight, heldKey, isRail, judge, label, labelWidth, limitRows, ownBlock, parseHeld, railCell, railHeight, resetText, resizeTo, timeLeft, tooltip } from "./model.js";
+import { FOOT, HEADER, ROW, band, blockHeight, feedPath, heldKey, isRail, judge, label, labelWidth, limitRows, moves, ownBlock, parseHeld, railCell, resetText, resizeTo, timeLeft, tooltip } from "./model.js";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -87,6 +87,26 @@ test("judge holds no more than the six limits that have a row, whatever the feed
   assert.deepEqual(Object.keys(next), ["five_hour", "seven_day", "alpha", "beta", "delta", "eta"]);
 });
 
+test("judge counts the six after a stale reading is dropped, so the limit behind it has its row", () => {
+  const held = Object.fromEntries(["five_hour", "seven_day", "a", "b", "c", "d", "e"].map((key) => [key, reading(10, NOW + HOUR)]));
+  held.a = reading(10, NOW - 9 * DAY, NOW - 20 * DAY);
+  assert.deepEqual(Object.keys(judge(held, null, NOW)), ["five_hour", "seven_day", "b", "c", "d", "e"]);
+});
+
+test("judge leaves the readings it was handed as they were: the view tells a change by comparing the two", () => {
+  const held = Object.freeze({ five_hour: Object.freeze(reading(10, NOW + HOUR)) });
+  const next = judge(held, feed({ five_hour: limit(20, NOW + 5 * HOUR), seven_day: limit(63, TUESDAY) }), NOW);
+  assert.deepEqual(held, { five_hour: reading(10, NOW + HOUR) });
+  assert.deepEqual(next, { five_hour: reading(20, NOW + 5 * HOUR), seven_day: reading(63, TUESDAY) });
+});
+
+test("judge gives back the same text for a feed that changes nothing, in whatever order it names the limits", () => {
+  const held = parseHeld(JSON.stringify({ seven_day_opus: reading(5, TUESDAY), seven_day: reading(63, TUESDAY), five_hour: reading(41.5, NOW + HOUR) }), NOW);
+  // Written a minute after what is held: a reading taken from it would not be the same text.
+  const same = feed({ seven_day: limit(63, TUESDAY), seven_day_opus: limit(5, TUESDAY), five_hour: limit(41.5, NOW + HOUR) }, NOW);
+  assert.equal(JSON.stringify(judge(held, same, NOW)), JSON.stringify(held));
+});
+
 for (const [name, wrong] of [
   ["a percent that is no number", { used_percentage: "41", resets_at: seconds(NOW + HOUR) }],
   ["a percent under 0", limit(-1, NOW + HOUR)],
@@ -130,6 +150,10 @@ for (const key of ["Seven_Day", "seven day", "seven-day", "", "a".repeat(33), "w
 test("judge takes a key of 32 plain characters", () => {
   const key = `seven_day_${"x".repeat(22)}`;
   assert.deepEqual(Object.keys(judge({}, feed({ [key]: limit(41, NOW + HOUR) }), NOW)), [key]);
+});
+
+test("judge takes a key that starts with a digit", () => {
+  assert.deepEqual(Object.keys(judge({}, feed({ "7d": limit(41, NOW + HOUR) }), NOW)), ["7d"]);
 });
 
 test("judge takes a limit under a name every object has", () => {
@@ -208,6 +232,22 @@ test("parseHeld drops what the judge would hold no longer: a reset more than 8 d
   assert.deepEqual(Object.keys(parseHeld(JSON.stringify(many), NOW)), ["a", "b", "c", "d", "e", "f"]);
 });
 
+test("parseHeld drops a stored reading written after now, as the judge takes no feed written then", () => {
+  const text = JSON.stringify({ five_hour: reading(10, NOW + HOUR, NOW + 1), seven_day: reading(63, TUESDAY, NOW) });
+  assert.deepEqual(parseHeld(text, NOW), { seven_day: reading(63, TUESDAY, NOW) });
+});
+
+test("parseHeld counts the six after a reading written after now is dropped, so the limit behind it has its row", () => {
+  const many = Object.fromEntries(["a", "b", "c", "d", "e", "f", "g"].map((key) => [key, reading(10, NOW + HOUR)]));
+  many.a = reading(10, NOW + HOUR, NOW + 1);
+  assert.deepEqual(Object.keys(parseHeld(JSON.stringify(many), NOW)), ["b", "c", "d", "e", "f", "g"]);
+});
+
+test("parseHeld holds the three numbers of a stored reading and nothing else stored beside them", () => {
+  const text = JSON.stringify({ five_hour: { ...reading(10, NOW + HOUR), label: "Mine", junk: [1] } });
+  assert.deepEqual(parseHeld(text, NOW), { five_hour: reading(10, NOW + HOUR) });
+});
+
 test("parseHeld gives nothing for nothing held, or for what is no JSON object", () => {
   for (const text of [null, "", "nope", "[]", "7", "null"]) assert.deepEqual(parseHeld(text, NOW), {});
 });
@@ -238,6 +278,7 @@ test("label reads a further weekly limit as what it is of", () => {
 test("label reads any other key as itself, with a capital and its underscores as spaces", () => {
   assert.equal(label("monthly"), "Monthly");
   assert.equal(label("one_hour"), "One hour");
+  assert.equal(label("one__hour"), "One hour");
   assert.equal(label("seven_day_"), "Seven day");
   assert.equal(label("7d"), "7d");
 });
@@ -295,6 +336,46 @@ test("resetText beyond 7 days is the day and month: a weekday alone would name t
   assert.equal(resetText(TUESDAY, TUESDAY - 7 * DAY), "Tue 09:00");
   assert.equal(resetText(TUESDAY, TUESDAY - 7 * DAY - 1), "1 Dec");
   assert.equal(resetText(new Date(2027, 0, 12, 9, 0).getTime(), NOW), "12 Jan");
+});
+
+test("resetText names each of the seven weekdays and each of the twelve months", () => {
+  // Sunday 29 November 2026 and the six days after it, then the 15th of each month of 2027.
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((name, day) => {
+    const at = new Date(2026, 10, 29 + day, 9, 0).getTime();
+    assert.equal(resetText(at, at - 2 * DAY), `${name} 09:00`);
+  });
+  ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].forEach((name, month) => {
+    const at = new Date(2027, month, 15, 9, 0).getTime();
+    assert.equal(resetText(at, at - 8 * DAY), `15 ${name}`);
+  });
+});
+
+// The last half hour of 2026 and the first of 2027, local time: read as UTC, one of the two is on
+// another day, in another month, in any zone more than half an hour from UTC.
+const LATE = new Date(2026, 11, 31, 23, 30).getTime();
+const EARLY = new Date(2027, 0, 1, 0, 30).getTime();
+
+test("resetText is local time at both ends of a day", () => {
+  assert.equal(resetText(LATE, LATE - 2 * DAY), "Thu 23:30");
+  assert.equal(resetText(EARLY, EARLY - 2 * DAY), "Fri 00:30");
+  assert.equal(resetText(LATE, LATE - 8 * DAY), "31 Dec");
+  assert.equal(resetText(EARLY, EARLY - 8 * DAY), "1 Jan");
+});
+
+// The minutes are the same in UTC and in every zone a whole number of hours from it, this Mac's
+// among them, so they are read here in one that is not: Kathmandu, 5 hours 45 minutes ahead.
+test("resetText and the tooltip read the minutes in local time, in a zone that is no whole hour from UTC", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "Asia/Kathmandu";
+  try {
+    const at = Date.UTC(2026, 11, 3, 4, 0);
+    assert.equal(resetText(at, at - 2 * DAY), "Thu 09:45");
+    assert.equal(tooltip({ five_hour: reading(10, at, at - HOUR) }, at - HOUR), "5h: 10%, resets Thu 3 Dec 09:45, read <1m ago");
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+  assert.equal(new Date(TUESDAY).getHours(), 9);
 });
 
 // --- bands ---
@@ -374,15 +455,35 @@ test("limitRows reads a true 0% as 0%", () => {
 
 // --- the block's height ---
 
-test("fullHeight is the header, a row for each limit and the room under the last, added up", () => {
-  assert.equal(fullHeight(2), HEADER + 2 * ROW + FOOT);
-  assert.equal(fullHeight(2), 78);
-  assert.equal(fullHeight(1), 58);
-  assert.equal(fullHeight(3), 98);
+const rowsOf = (...keys) => limitRows(Object.fromEntries(keys.map((key) => [key, reading(10, NOW + HOUR)])), NOW);
+
+test("blockHeight in the full view is the header, a row for each limit and the room under the last, added up", () => {
+  assert.equal(blockHeight(rowsOf("five_hour", "seven_day"), false), HEADER + 2 * ROW + FOOT);
+  assert.equal(blockHeight(rowsOf("five_hour", "seven_day"), false), 78);
+  assert.equal(blockHeight(rowsOf("five_hour"), false), 58);
+  assert.equal(blockHeight(rowsOf("five_hour", "seven_day", "seven_day_opus"), false), 98);
 });
 
-test("fullHeight is 0 with nothing to show: no header on its own", () => {
-  assert.equal(fullHeight(0), 0);
+test("blockHeight in the rail is the one cell's, however many limits are held", () => {
+  assert.equal(blockHeight(rowsOf("five_hour"), true), 34);
+  assert.equal(blockHeight(rowsOf("five_hour", "seven_day", "seven_day_opus"), true), 34);
+});
+
+test("blockHeight is 0 with nothing to show, in the full view and in the rail: no header on its own, and no cell", () => {
+  assert.equal(blockHeight([], false), 0);
+  assert.equal(blockHeight([], true), 0);
+});
+
+test("blockHeight counts a limit that reads -: its row and the rail's cell are drawn", () => {
+  const passed = limitRows({ five_hour: reading(41.5, NOW - HOUR, NOW - 2 * HOUR) }, NOW);
+  assert.equal(blockHeight(passed, false), 58);
+  assert.equal(blockHeight(passed, true), 34);
+});
+
+test("moves is only while a reading is held, one at - too: with none held nothing on the readout changes by the clock", () => {
+  assert.equal(moves({}), false);
+  assert.equal(moves({ five_hour: reading(10, NOW + HOUR) }), true);
+  assert.equal(moves({ five_hour: reading(41.5, NOW - HOUR, NOW - 2 * HOUR) }), true);
 });
 
 const tree = (block) => ({ id: "root", children: [{ id: "sidebar", children: [{ id: "sidebar-lists", children: [{ id: "spaces" }] }, block, { id: "sidebar-footer" }] }] });
@@ -463,12 +564,6 @@ test("railCell is null with no limit held", () => {
   assert.equal(cell({}), null);
 });
 
-test("railHeight is the cell's height, and none with no cell", () => {
-  assert.equal(railHeight({ text: "63%", color: null }), RAIL);
-  assert.equal(railHeight({ text: "-", color: null }), RAIL);
-  assert.equal(railHeight(null), 0);
-  assert.equal(RAIL, 34);
-});
 
 // --- the tooltip ---
 
@@ -479,6 +574,11 @@ const AT = SUNDAY - 2 * HOUR - 14 * MINUTE;
 test("tooltip gives a limit its percent as given, its reset as a local date and time, and the age of its reading", () => {
   const held = { five_hour: reading(41.5, SUNDAY, AT - 14 * MINUTE) };
   assert.equal(tooltip(held, AT), "5h: 41.5%, resets Sun 29 Nov 14:32, read 14m ago");
+});
+
+test("tooltip's reset is local time at both ends of a day", () => {
+  assert.equal(tooltip({ five_hour: reading(10, LATE, LATE - HOUR) }, LATE - HOUR), "5h: 10%, resets Thu 31 Dec 23:30, read <1m ago");
+  assert.equal(tooltip({ five_hour: reading(10, EARLY, EARLY - HOUR) }, EARLY - HOUR), "5h: 10%, resets Fri 1 Jan 00:30, read <1m ago");
 });
 
 test("tooltip writes the age of a reading from under a minute to days", () => {

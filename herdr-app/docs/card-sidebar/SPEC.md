@@ -619,6 +619,8 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
   Open questions 3 and 4 are closed by it; this spec stays done.
 - 2026-11-29 (card sidebar v2, usage readout): The out of scope line on cost, rate limit and lifetime token totals points at the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md), which takes in the rate limits Claude Code's status line names.
   Cost, token totals and lifetime totals stay out of both.
+- 2026-11-30 (card sidebar v2, owner's ruling): `~/.claude/statusline.sh` prints the model, the agent when one is named, and the effort, and no more, from here on and writes the context feed as it did, but for one rule: an input that is not one JSON value removes the terminal's feed ([card sidebar v2 spec](../card-sidebar-v2/SPEC.md), decisions log).
+  What this spec says of the printed line, its `sev_color` ramp, success criterion 7's 2 points of it and criterion 8's byte-identical output, stands as checked on 2026-11-24 and describes the script as it was then; the bands keep the ramp's two colors.
 
 ## Open questions
 

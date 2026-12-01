@@ -62,9 +62,13 @@ function kept(readings, nowMs) {
   return Object.fromEntries(shown(fresh).map((key) => [key, fresh[key]]));
 }
 
-/** The held readings as they were stored, by limit; one the judge would not hold today is dropped. */
+/** The held readings as they were stored, by limit: of each its three numbers, and nothing else
+ *  stored beside them. One the judge would not take or hold today is dropped, one written after
+ *  now among them. */
 export function parseHeld(text, nowMs) {
-  const stored = Object.entries(parse(text) ?? {}).filter(([key, r]) => PLAIN_KEY.test(key) && isReading(r));
+  const stored = Object.entries(parse(text) ?? {})
+    .filter(([key, r]) => PLAIN_KEY.test(key) && isReading(r) && r.written_at <= nowMs)
+    .map(([key, { percent, resets_at, written_at }]) => [key, { percent, resets_at, written_at }]);
   return kept(Object.fromEntries(stored), nowMs);
 }
 
@@ -153,14 +157,16 @@ export function labelWidth(rows) {
 
 // --- the block ---
 
-/** The fixed heights the block's own is the sum of: the header, a row, and the room under the last row. */
+/** The fixed heights the full view's is the sum of: the header, a row, and the room under the last row. */
 export const HEADER = 30;
 export const ROW = 20;
 export const FOOT = 8;
+/** The rail's height: its one cell. */
+const RAIL = 34;
 
-/** The full view's height: the header whenever a row shows and a row for each limit shown, and no
- *  height with nothing to show. */
-export const fullHeight = (rows) => (rows ? HEADER + rows * ROW + FOOT : 0);
+/** The block's height, of the rows. In the full view the header and a row for each limit shown, in
+ *  the rail the one cell, and none with no row: the readout has nothing to show and draws nothing. */
+export const blockHeight = (rows, rail) => (rows.length ? (rail ? RAIL : HEADER + rows.length * ROW + FOOT) : 0);
 
 function node(tree, id) {
   if (tree?.id === id) return tree;
@@ -171,7 +177,8 @@ function node(tree, id) {
   return null;
 }
 
-/** The readout's own block in the layout: the node `usage` that shows this mod, or null. */
+/** The readout's own block in the layout: the node `usage` that shows this mod, or null. The id is
+ *  the one block's: a layout with two blocks of the mod would have both size this one. */
 export function ownBlock(layout) {
   const block = node(layout, "usage");
   return block?.content?.mod === "usage" ? block : null;
@@ -199,9 +206,11 @@ export function railCell(rows) {
   return fullest ? { text: fullest.percent, color: fullest.color } : { text: "-", color: null };
 }
 
-/** The rail's height: its one cell, or none with no cell. */
-export const RAIL = 34;
-export const railHeight = (cell) => (cell ? RAIL : 0);
+// --- the clock ---
+
+/** Whether the readout changes by the clock alone: only while a reading is held, as the time left,
+ *  the `-` of a passed limit and the age in the tooltip are all of one. */
+export const moves = (held) => Object.keys(held).length > 0;
 
 // --- the tooltip ---
 

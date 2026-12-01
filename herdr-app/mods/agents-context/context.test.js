@@ -10,7 +10,7 @@ const STARTED = 1_000_000;
 const NOW = 2_000_000;
 const feed = (fields) => JSON.stringify({ used_percentage: 42, tokens: 84_000, window: 200_000, model: "Fable 5.2", written_at: 1_500_000, ...fields });
 
-test("bandColor warns at the status line's thresholds, in its colors", () => {
+test("bandColor warns from 70 in amber and from 90 in red, the thresholds and colors the status line had", () => {
   assert.equal(bandColor(0), null);
   assert.equal(bandColor(69), null);
   assert.equal(bandColor(70), "#ffaf00");
@@ -23,7 +23,7 @@ test("parseFeed reads the percentage, tokens and window of a fresh feed", () => 
   assert.deepEqual(parseFeed(feed(), STARTED, NOW), { percent: 42, tokens: 84_000, window: 200_000 });
 });
 
-test("parseFeed rounds the percentage as the status line does, so both land in one band", () => {
+test("parseFeed rounds the percentage to a whole number, so the band is of what the readout shows", () => {
   assert.equal(parseFeed(feed({ used_percentage: 89.5 }), STARTED, NOW).percent, 90);
   assert.equal(parseFeed(feed({ used_percentage: 69.4 }), STARTED, NOW).percent, 69);
 });

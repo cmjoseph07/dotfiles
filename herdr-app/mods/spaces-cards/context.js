@@ -28,9 +28,9 @@ export function parseFeed(text, startedMs, nowMs) {
 }
 
 /** The warning color of a percentage, or null below the first threshold, where the caller uses
- *  the theme's dim. Thresholds and colors are the status line's (`sev_color`, a colorblind-safe
- *  ramp); only its blue for the quiet band is left out, so a list of readouts stays quiet until
- *  one needs attention. */
+ *  the theme's dim. Thresholds and colors are those the status line had while it printed the
+ *  context, until 2026-11-30 (its `sev_color`, a colorblind-safe ramp); only its blue for the
+ *  quiet band is left out, so a list of readouts stays quiet until one needs attention. */
 export function bandColor(percent) {
   return percent >= 90 ? "#ff5f5f" : percent >= 70 ? "#ffaf00" : null;
 }

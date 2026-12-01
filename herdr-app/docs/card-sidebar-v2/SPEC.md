@@ -4,6 +4,9 @@ Status: approved 2026-11-24; amended 2026-11-25 to drop the tabs, amendment appr
 Amended 2026-11-29 to add the usage readout, amendment approved the same day.
 Amended again 2026-11-29 at the owner's ruling mid-build: the readout shows limits only (decisions log).
 That amendment approved 2026-11-29 at the build's stop, with the rules filled in at the build for a further limit kept as built (decisions log).
+Amended 2026-11-30 at the owner's two rulings (decisions log).
+At Checkpoint D's ship: `~/.claude/statusline.sh` prints nothing and keeps both feeds, as the sidebar shows the context and the limits.
+At Task 22 build's stop: the line still says the model, the agent when one is named, and the effort, and no more.
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
 Builds on: [card sidebar spec](../card-sidebar/SPEC.md), status done, and the [clone upkeep spec](../clone-upkeep/SPEC.md), status done.
@@ -72,6 +75,7 @@ Build the second round for the same single user on the same Mac:
    It is Herdr Core, granted 2026-11-25 (decisions log).
 6. Claude Code hands its status line `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` (0 to 100) and `resets_at` (epoch seconds).
    `~/.claude/statusline.sh` reads all four and only prints them, and treats each as one that may be absent (checked 2026-11-29).
+   From 2026-11-30 it prints none of them and reads none by name: it writes `rate_limits` whole to the limits feed, whatever limits it names (Limits data).
 7. ~~`~/.claude/projects` holds every session's transcript as JSON lines, with the transcripts of sub-agents in `subagents/` folders under it.~~
    ~~On 2026-11-29 it held 785 files and 740 MB, 223 of the files over `readTextFile`'s cap of 1 MiB, and a full scan from outside the app took 4.8 s.~~
    ~~An assistant line carries `message.id`, `message.model`, `message.usage` and `timestamp`.~~
@@ -184,7 +188,7 @@ herdr-app/
     drive.sh                       pointer and key driver over cliclick and osascript
     drive.test.js                  node --test; drive.sh against stub cliclick and osascript on PATH
 
-~/.claude/statusline.sh            not tracked, stays there: one write more (the limits feed) and one prune (old context feed files)
+~/.claude/statusline.sh            not tracked, stays there: the two feeds and what it drops of them, and a line of the model, the agent when one is named, and the effort
 ~/.cache/herdr-usage/limits.json   not tracked: the limits feed
 ```
 
@@ -315,7 +319,8 @@ The full view, at 160px and wider, top to bottom:
   Beyond 7 days it is the day and month (`12 Dec`).
 - No tokens and no dollars.
 - Nothing in the readout wraps, and its colors are `theme()`'s but for the two band colors.
-- It redraws every 30 s, so the time left, the `-` of a limit whose reset has passed and the age in the tooltip move with no new reading.
+- While a reading is held it redraws every 30 s, so the time left, the `-` of a limit whose reset has passed and the age in the tooltip move with no new reading.
+  With nothing held there is nothing to move, and it asks for no redraw.
 
 What shows, by what the data holds:
 
@@ -355,12 +360,16 @@ The tooltip writes a label whole, where its row ends a long one in an ellipsis.
 - It gains one write: the `rate_limits` it was given, as given, and `written_at` in epoch milliseconds, to `~/.cache/herdr-usage/limits.json`.
 - The write is dumb: the script compares nothing and keeps nothing.
   So it writes whatever limits the input names, and a further one reaches the feed with no change to the script.
-- It is made as the script's context feed is: under `umask 077`, to a temp file in the same folder and a rename over the feed, in a subshell that prints nothing, so a failure never changes the status line.
+- It is made as the script's context feed is: under `umask 077`, to a temp file in the same folder and a rename over the feed, in a subshell that prints nothing, so a failure stops nothing else in the script.
   Sessions write at the same time, so each run has a temp file of its own, made by `mktemp`, where the context feed has one name per terminal: two writers never share a file, and the feed is always one whole write.
   A trap takes the temp file of a run that fails or is stopped before its rename.
 - It is made from every Claude Code session, in a Herdr terminal or not.
 - An input that names no rate limits, that is not one JSON value, or that `jq` cannot read, writes nothing and leaves the feed as it is.
   The feed is every session's, so one session with nothing to say must not take away what another wrote.
+- The context feed is held to one JSON value too, from 2026-11-30: an input of two values, or an empty one, is to it as input `jq` cannot read.
+  One value the filter cannot take is to it the same: a `model` that is a string, or a token count that is one.
+  Such an input removes the terminal's context feed, where it leaves the limits feed: the context feed is one terminal's own, and no number beats a stale one (decisions log, 2026-11-30, Task 22 review, owner's answer).
+  An input of one value writes what it wrote before.
 - The mod reads the feed every 5 s, and is the judge.
 - A limit is a key of the feed's `rate_limits` object that is a plain name: lower case letters, digits and underscores, 1 to 32 characters, the first a letter or a digit.
   A key of any other kind is passed over.
@@ -379,9 +388,24 @@ The tooltip writes a label whole, where its row ends a long one in an ellipsis.
   The same reading written again does not make it younger: the writer may be an idle session.
 - The held readings are in the mod's `localStorage`, keyed by the feed's path, so they come back after a reload and a restart.
   They are read back by the judge's own rules: a stored reading it would not take or hold today is dropped.
+  Of a stored reading its three numbers are read, and nothing else stored beside them is held or written back.
 - The judge is pure, in `model.js`, tests first.
-- The same edit of `statusline.sh` drops the files of 8 days and older from `~/.cache/herdr-context/`: the context feed of a terminal that is gone is never read again, and nothing removes it today.
-  `find` counts whole days, so the line is `-mtime +7`.
+- The same edit of `statusline.sh` drops the files older than 8 days from `~/.cache/herdr-context/`: the context feed of a terminal that is gone is never read again, and nothing removes it today.
+  The line is `-mmin +11520`, 8 days in minutes: a file goes in the first second past 8 days.
+  `find` counts a begun minute as a whole one whatever `COMMAND_MODE` is, where it counts days one way for each: as `legacy`, `-mtime +7` took a file of 7 days and an hour (decisions log, 2026-11-30, Task 22 review).
+- A run that is killed between `mktemp` and its rename leaves its temp file, and no later run has its name.
+  So each write first drops the `.limits.*` files older than a day from `~/.cache/herdr-usage/`, `-mmin +1440`, and nothing else there: no folder, and no file one folder down (decisions log, 2026-11-30).
+- The line the script prints is the model, the agent in brackets when one is named, and the effort, in one color, and no more: the sidebar shows the context and the limits the line showed (owner's rulings, decisions log, 2026-11-30).
+  Each of the three is a field of the input, and a field counts only when it is a string that is not empty once its control characters, code points 0 to 31 and 127 to 159, are taken out.
+  Those of 128 to 159 are among them from the ship of Task 22: one of them starts an escape with no ESC before it, in a terminal that reads them so (decisions log, 2026-11-30, Task 22 ship).
+  So nothing in a name reaches the terminal as an escape, and any other text is printed as it is, a `-` and a backslash among it.
+  A letter that changes the direction of the text, one with no width, and a name of any length are printed as given: they change what the line looks like and run nothing.
+  The model is `model.display_name`, else `model.id`, else `?`, so an input that is a JSON object always has a line.
+  The agent, `agent.name`, follows a space in brackets when it counts, and the effort, `effort.level`, follows ` | ` when it counts: `Test (scout) | high`.
+  The line ends with no newline.
+  Input that is not one JSON object, or that `jq` cannot read, prints nothing, on either stream.
+  The script ends with status 0 whatever a feed or the line met, a closed output among it.
+  It stays Claude Code's status line command, as that is what hands it the input both feeds are made of.
 
 The limits of this design, accepted in the grill:
 
@@ -417,8 +441,9 @@ It gains one block, `usage`, between the lists and the footer, and nothing else 
 The agents list: rows, click, right-click menu, drag reorder, machine group headers, context readout.
 The narrow rail (sidebar under 160px): each space's number, which is its `ctrl-N`, with its status glyph, every space listed whatever is folded; and the agents rail.
 The brand header and footer.
-The context feed and `~/.claude/statusline.sh`, but for one write the script gains, the limits feed, and its prune of old context feed files.
-The status line prints what it printed, and the context feed is written as it was.
+The context feed, which `~/.claude/statusline.sh` writes as it did.
+One rule of it is new from 2026-11-30: an input that is not one JSON value removes the terminal's feed, as input `jq` or the filter cannot take does (Usage readout).
+The script gains the limits feed, its prune of old context feed files and its sweep of its own temp files, and from 2026-11-30 its line names the model, the agent when one is named, and the effort, and no more (Usage readout).
 
 ## Code style
 
@@ -445,7 +470,7 @@ const chevron = ({ key, nested }, folded, toggle, t) =>
 | Unit | `drive.sh` turns window points into screen points and calls `cliclick` and `osascript` as written; refuses a missing or non-numeric argument, a text with a control character, and a key that is no printable ASCII character | `node --test`, `e2e/drive.test.js` with stubs on `PATH` |
 | Unit | The scripts `drive.sh` hands to `osascript` for the hit test and for the look at the windows give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
 | Unit | The judge of readings: the later `resets_at`, then the higher percent, a limit of the wrong shape or written in the future ignored, a reset more than five weeks after its write ignored, the age kept when the same reading is written again, a reading dropped 8 days past its reset and no more than six held; the stored readings read back by the same rules; which keys are limits, their order and the first six; labels by rule, the label column and a long label's ellipsis; a limit's row, and its `-` once its reset has passed; reset texts by the time left (the time left, weekday and time, day and month); bands, and that they are `agents-context`'s for every percent; the rows and the block's height for each mix of data, the rail among them; tooltip lines and their order, and the longest key's line held to 200 characters; the kept status line input, read as the feed holds it | `node --test`, `usage/model.test.js` |
-| Script | The write `statusline.sh` gains: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, readable by its owner alone, with no temp file left, and the line printed is the one printed before the edit; an input with no limits, or of two values, writes nothing; two writers at once, 40 rounds, leave one whole feed each round and no temp file; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
+| Script | `statusline.sh`: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, the limits alone and a `written_at` in whole milliseconds, readable by its owner alone in a folder that is its owner's alone, with no temp file left, and the line printed is the model, the agent when one is named and the effort, in its one color and to its last byte, with no newline after it: a field counts only as a string that is not empty once its control characters are out, an empty or missing name gives way to the id and that to `?`, and a `-`, a backslash and a letter beyond ASCII are printed as they are; nothing is printed for input that is not one JSON object, `null` and an input of two values among it, or that cannot be read; nothing is on the other stream, from a session outside Herdr with no feed folder yet either, and the status is 0 each time, and with the output closed; an input with no limits, an empty `rate_limits` or one that is no object among them, an input that is no object, or one of two values, writes nothing; a rename that fails leaves the feed and no temp file; two writers at once, 40 rounds, leave one whole feed each round and no temp file; the context feed is written from a Herdr terminal and from no other; an input of two values, and an empty one, each take that terminal's context feed away and leave no temp file, and a good input after each writes it again; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays, a temp file 2 hours past a day is gone and one 2 hours short of it stays, and nothing else that is old goes, a folder named like a temp file and a temp file one folder down among it, with `find` as `COMMAND_MODE=unix2003` and as `legacy` | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
 | Mutation | The roll-up, the drawn cards for a set of folds and the reveal decision fail a test when changed; so do the judge and the `-` of a passed limit | in a scratch copy: change one rule at a time and run |
 | Load | Each of the three mods loads and renders once | `herdr-app check` after every edit |
 | Pointer and keys | The check list below | `drive.sh`, then `herdr-app ls`, `herdr-app status` and a shot |
@@ -508,7 +533,7 @@ In every shot all cards have the same height.
 In every shot of the readout its block is as tall as its rows: no gap above the footer and no row cut.
 A real worktree is made through the `+` for these checks and removed afterwards; scratch repos, spaces, agents and feed files go too.
 States 8 to 13 are captures on a made-up feed (Captures): the scratch layout and its feed go afterwards, and `cards` is the shown layout again.
-The readout is also read once against the real data: its percents are those the status line of a session that has just answered prints.
+The readout is also read once against the real data: its percents are those of the feed a session that has just answered wrote, which until 2026-11-30 its status line printed too.
 
 ## Boundaries
 
@@ -517,8 +542,14 @@ Always:
 - Run the unit tests and `herdr-app check` for the mods after every edit, three of them once `mods/usage` exists, and confirm no `*.error` file exists.
 - Work only in `herdr-app/mods/spaces-cards/`, `herdr-app/mods/usage/`, `herdr-app/e2e/`, `herdr-app/docs/`, the one `usage` block of `herdr-app/layouts/cards.json`, and the `herdr-app` entries of the repo's `.gitignore` and `README.md`.
   `mods/agents-context/` changes only if a check shows it must, and then as a clone change under the upkeep rules.
-  Outside the repo, only `~/.claude/statusline.sh`, and there only the one write, the one prune and the `if` of its last line (decisions log, Task 13).
-- Keep a copy of `~/.claude/statusline.sh` from before its edit, as no repo holds it, and show after the edit that the status line prints what it printed.
+  Outside the repo, only `~/.claude/statusline.sh`, and there only the one write, the one prune and the `if` of its last line (decisions log, Task 13), and from 2026-11-30 what the owner's rulings, Task 22's review and the owner's answer to it brought (decisions log):
+  - The removal of all it printed but the model, the agent and the effort.
+  - The line made whole in one `jq` pass that says nothing on the other stream: a field counts only as a string that is not empty once its control characters are out, and input that is not one JSON object, or that cannot be read, prints nothing.
+  - The final `exit 0`.
+  - The sweep of its own temp files.
+  - The prune's and the sweep's count of minutes, `-mmin`, where the prune counted days.
+  - The context feed held to one JSON value, as the limits feed is: an input of two values, or an empty one, removes the terminal's feed.
+- Keep a copy of `~/.claude/statusline.sh` from before each edit, as no repo holds it, and show after the edit what the status line prints: until 2026-11-30 the line it printed, and since then the model, the agent when one is named, and the effort, and no more.
 - Prove each slice in the live window with a shot, and each pointer behavior with `drive.sh`.
 - Point every capture of the readout at a made-up feed through its block's `feed` prop.
 - Put the shown space, the shown layout, sidebar width and front app back after a pointer run or a capture.
@@ -532,7 +563,7 @@ Ask first:
 - Any change to `keys.json` or `settings.json`.
 - Cloning another shipped mod.
 - Pushing, or removing any worktree or branch not made by the checks.
-- Any change to `~/.claude/statusline.sh` beyond the one write and the one prune, or to any other file under `~/.claude`.
+- Any change to `~/.claude/statusline.sh` beyond what the Always list names, or to any other file under `~/.claude`.
 
 Never:
 
@@ -575,6 +606,7 @@ Never:
 22. Under 160px the readout is one cell with the fullest limit's percent, and nothing else.
 23. The time left moves within 30 s with no new reading.
 24. `~/.claude/statusline.sh` writes the limits feed from a session in a Herdr terminal and from one outside, prints the line it printed before, and leaves no context feed file older than 8 days.
+    From 2026-11-30 that line is the model, the agent when one is named and the effort, and no more (decisions log), and the status line's run shows so.
 25. The readout has no click action, and `keys.json`, the palette and `herdr-app commands` are as they were.
 
 ## Changes to the card sidebar documents
@@ -1132,6 +1164,168 @@ With the usage readout, and landing with its ship:
   The `usage` tests pass in eleven time zones.
   The unit loop passed in its five folders, 189, 26, 103, 179 and 73 tests, 570 in all, none failed and none skipped, `herdr-app check` passed the three mods, `shellcheck` had no finding on `drive.sh` or on `~/.claude/statusline.sh`, `herdr-app status` listed no error and no `*.error` file existed.
   `herdr-app/settings.json` holds the owner's own open change and is no part of the commit.
+- 2026-11-30 (Checkpoint D ship, owner's answer): the ship is approved, once what follows is done.
+  The status line is not needed now the sidebar shows what it showed: `~/.claude/statusline.sh` prints nothing and keeps both feeds.
+  Asked which of three was meant, the run alone dropped, a blank line with the feeds kept, or the script and its entry in Claude Code's settings removed, the owner chose the second.
+  The rest is done as recommended: the status line's run is written again to stand without a kept copy, the test gaps of `model.js` are closed with tests alone, the choice of the block's height moves from the view to `model.js` with a test, one more capture shows `100%` and the widest reset text, the temp files a killed run leaves are swept, the four nits are closed, and the real reset times and percents in the fixture and this log stay.
+  The low finding of security, a string reaching bash arithmetic, sat in the lines that printed, and goes with them.
+  The `recent` list's one line of a closed capture space was not answered, and stays as it is.
+  This is Task 22 of the plan, with its own commit.
+- 2026-11-30 (Task 22 build, the script): `~/.claude/statusline.sh` reads its input, writes the context feed and the limits feed as before, and ends with `exit 0`.
+  Gone are the `jq` pass that read the line's fields, the colors, the countdown, the line itself and the caveman badge; the file went from 141 lines to 72.
+  The limits feed's write first drops `.limits.*` files of a day and older from its folder, with a `find` of its own in the same subshell: one more process for each write, and the sweep sits with the temp file it is for.
+  A copy from before the edit is kept at `~/.cache/herdr-usage/statusline.sh.before`, the place of open question 5, and holds the only text of the old line; it goes at Task 22's ship, as the first did, unless the owner says to keep it.
+  The new script was written in a scratch file, passed the run there in bash and in zsh, and was copied over the live one once, whole; `shellcheck` has no finding on it.
+  The status line's run is written again (plan, "Lines the spec leaves to this plan"): it compares against no copy, and `STATUSLINE` names another copy of the script to run.
+  It was red on the script as it was, at "the command printed", and is green on the new one.
+  Breaking a scratch copy of the script 20 ways failed the run each time: `written_at` in seconds, not floored, the whole input written, an empty `rate_limits` written, the `umask`, the trap, the limits subshell's stderr, the last `exit 0`, the prune's `-maxdepth 1`, `-type f`, its folder and its days each way, the sweep gone, the sweep taking a fresh temp file or any old file, a printed character, a context feed from outside Herdr, a write in place, and the first of two values written.
+  Live: both real feeds were written by the new script within seconds of the copy, the sidebar read `5h` 31% and `Week` 39%, and a shot of this session's terminal shows no status line.
+  Claude Code keeps one empty row where the line was, between the prompt's rule and its mode line, as the command is still set and prints nothing; without the command nothing would write the feeds.
+- 2026-11-30 (Task 22 build, the mod): nine tests are added to `model.test.js`, 112 in all, and they pass in eight time zones, UTC among them.
+  They hold: the seven weekdays and the twelve months by name, local time at both ends of a day in the row and in the tooltip, a judge that leaves what it was handed as it was, the same text for a feed that changes nothing in another order, the six counted after the stale are dropped, a key that starts with a digit, a run of underscores, and the block's height in the rail and in the full view.
+  `blockHeight` in `model.js` is the one choice of the rail's height or the rows', and the view draws nothing where it is 0.
+  `parseHeld` drops a stored reading written after now, as the judge takes no feed written then, which is the "judge's own rules" the Usage readout section names.
+  The 30 second timer asks for a redraw only while a reading is held, and `ownBlock` says in a comment that the id `usage` is the one block's.
+  Breaking a scratch copy of `model.js` 17 ways, the 14 the ship's review saw pass among them, failed a test each time, in the zone of this Mac and in New York's.
+  The plan's Task 13 says `-mtime +7` in its Verify line, as the script does.
+- 2026-11-30 (Task 22 build, the capture): a made-up feed with `5h` at 100 and `Week` at 99.6, its reset on Wednesday at 22:48, 2 days and 6 hours off, shot at 268px, at 160px and in the rail.
+  Read at full size: `100%` is whole in its column in both full views and in the rail's cell, `Wed 22:48` is whole, both bars are full and red at 268px, the rows line up, and the block is 78 high in the full view and 34 in the rail.
+  Seen on the way, and no fault of the mod: with another app's window in front of Herdr's the app draws no frame, so the readout neither draws nor sizes its block until one is drawn.
+  A block set to 50 by hand stayed at 50 for 40 seconds, and was 78 again with the first frame a shot drew; the code of the ship's commit does the same.
+  A capture taken with Herdr behind another app therefore draws each state by three shots and keeps the last, and the first two captures of this build, taken without, were thrown away.
+  A probe line put in the view for this was taken out again, the key it stored was removed by the mod itself, and `main.js` was compared with its copy from before.
+  The three captures' layouts, folders and stores are removed, `cards` is shown at 268px, and `data/usage/` holds `store.json` alone.
+- 2026-11-30 (Task 22 build, the proof): the unit loop passes in its five folders, 189, 26, 112, 179 and 73 tests, 579 in all, none failed and none skipped.
+  `herdr-app check` passes the three mods, `shellcheck` has no finding on `drive.sh` or on `~/.claude/statusline.sh`, `herdr-app status` lists no error and no `*.error` file is there.
+- 2026-11-30 (Task 22 build's stop, owner's answer): the status line still says the model and the effort, and the build is approved once it does.
+  So the line is its first part as it was: the model, the agent in brackets when one is named, and the effort, in the one color they had.
+  The context, the limits, their colors and countdowns and the caveman badge stay out, as the sidebar shows the first two and the third was not asked for.
+  What the entries above say of a script that prints nothing, and of an empty row in Claude Code, was so for some minutes and is not now.
+- 2026-11-30 (Task 22 build, the line again): `~/.claude/statusline.sh` writes both feeds as before, then reads the three fields in one `jq` pass and prints the line; input `jq` cannot read prints nothing, and the script ends with `exit 0` either way.
+  It is 85 lines, where it was 141 before Task 22.
+  For three inputs with no context and no limits, at a scratch `HOME`, it prints byte for byte what the kept copy prints.
+  The status line's run holds the line to its text for seven inputs, a model with a name and an id, an agent and an effort, a model with an id alone, an empty object and two inputs that cannot be read among them, and the rest of the run is as written earlier that day.
+  It was red on the script that printed nothing, and is green on this one in bash and in zsh.
+  Breaking a scratch copy of the script 30 ways, the 19 that still apply of the 20 before and 11 of the line, left one the run did not see, the model's id read before its name; the run's inputs gained a model id, and that break and the same one in the context feed, a 31st, each stop it now.
+  Live: both real feeds were written within seconds of the copy, and a shot shows `Fable 5.2 | high` under the prompt, in its color, with the readout at `5h` 34% and `Week` 39% beside it.
+  The script was written in a scratch file, passed the run there and was copied over once, whole; `shellcheck` has no finding on it.
+  The unit loop, 579 tests in five folders, `herdr-app check` on the three mods, `shellcheck` on `drive.sh`, `herdr-app status` and the look for `*.error` files were run again after it and are as in the entry above.
+  The build is approved, at the owner's word above.
+  Of the points put at the first stop: the kept copy of `statusline.sh`, the only text of the rest of the old line, got no word, so it goes at Task 22's ship as proposed, and the ship says so first; the empty row is gone with the line back; the `recent` list's line of a closed capture space stays.
+- 2026-11-30 (Task 22 test): the test step ran against Task 22 as built, with no tracked file changed.
+  The unit loop passed in its five folders, 189, 26, 112, 179 and 73 tests, 579 in all, none failed and none skipped.
+  `herdr-app check` passed the three mods, `shellcheck` had no finding on `drive.sh` or on `~/.claude/statusline.sh`, `herdr-app status` listed no error and no overlay, and no `*.error` file was there.
+  The status line's run, taken from the plan as it stands, ended with 0 against the live script in bash and in zsh and left no scratch.
+  Live, with another app in front throughout and each shot the third of three: both real feeds were written within 3 seconds of an answer, readable by their owner alone.
+  The readout read what the feed held, `5h` 38% with `1h 5m` and `Week` 40% with `Wed 04:00`, in a block 78 high with nothing cut, and the line under the prompt read `Fable 5.2 | high` and nothing else, in its one color.
+  The capture of `100%` was taken again through the three capture lines, each ending with 0: `100%` and `Wed 22:48` are whole at 268px, at 160px and in the rail's cell, both bars are full and red at 268px, and the block is 78 high in the full view and 34 in the rail.
+  The capture left its store, `data/usage/store-e42b3b2716016506.json`, which was removed by hand as the plan says; `data/usage/` holds `store.json` alone.
+  `cards` is shown at 268px, `layouts/cards.json` and `layouts/.state/cards.json` have the `cksum` they had before, and `herdr-app ls`, `hc ls` and `git worktree list` name no capture but the `recent` list's old line.
+  Pointer checks 16 and 17 were not run: another app was in front, and no go-ahead was given for Herdr to take the front, the pointer and the keyboard.
+  Task 22's diff of `main.js` changes no line of the hover, the click or the tooltip, and the owner approved the step as it is, so Checkpoint D's run of 2026-11-29 stands.
+  The shots are kept in `$TMPDIR/t22-test.HOZnfx/` until the commit, beside the build's in `$TMPDIR/d-blank/`.
+- 2026-11-30 (Task 22 review): the task's diff was reviewed, `~/.claude/statusline.sh` against its kept copy among it: no critical finding, one required, four optional and five nits, and each is fixed, tests first.
+  A new check of the status line's run counted only once it had stopped the run: on the script as it was where the script was to change, and on a broken scratch copy where the run had let a break through.
+  Finding 1, required: the run did not hold the script's last `exit 0`.
+  The script's last command is an `if` that ends with 0 on every path the run took, so the script without that line passed; the line counts when the text cannot be printed, where the status is 1 without it.
+  The run now runs the command once with both streams closed and asks for status 0, and the script without its `exit 0` stops there.
+  The entry "Task 22 build, the line again" counts 19 of the 20 earlier breaks as still applying and does not name the twentieth: it was the last `exit 0`.
+  All 20 were tried again on the script as it was, under the run as it was: 19 stopped the run, and that one did not.
+  Finding 2, optional: `type == "object"` in the limits feed's write was not held, and `length > 0` alone passed.
+  The run's three inputs that are no object, `null`, `[1]` and `"none"`, are no object at all, and no input had a `rate_limits` of another kind.
+  The inputs that write nothing gain `{"rate_limits":"none"}` and `{"rate_limits":[1]}`, nine now, and that break stops the run.
+  The plan's note, the run's own line and the Script row of the Testing strategy count and name the inputs as they are.
+  Finding 3, optional: the sweep's reach was not held, and it passed without `-maxdepth 1` and without `-type f`.
+  The run ages a temp file one folder down and an empty folder named like a temp file past a day, and both are to stay; each of the two breaks stops it.
+  Finding 4, optional: the test "judge gives back the same text for a feed that changes nothing" of `model.test.js` could not fail by itself, as its feed and its held readings had one `written_at`.
+  Its feed is written a minute later now.
+  With a tie taking the fed reading, `>=` for `>` in a scratch copy of `model.js`, the test passed as it was and fails as it is, and it passes on the real `model.js`.
+  Finding 5, optional: the line was read through `@tsv`, `read` and a `-` for a field that is not there.
+  Seen on the script as it was: an empty model name printed `- (high) | `, an empty agent name `M (high) | `, a backslash or a tab came out as its `@tsv` escape, an agent or an effort that is `-` was hidden, and an escape or a bell in a name reached the terminal.
+  The whole text is made in one `jq` pass now, by the rules the Limits data section gives, and printed in its color when it is not empty; the feeds' code is as it was.
+  The run gained twelve inputs for those rules, 19 in all, and each of the twelve was red on the script as it was: an empty name with an id and with none, an empty agent, an empty effort, fields that are no strings, a model, an agent and an effort that are no objects, a `-` for the agent and the effort, a backslash beside a letter beyond ASCII, control characters among text, fields of control characters alone, `null`, and two values.
+  One change follows that the review did not name: an input of two JSON values, or of one with anything after it, had the line of the first and has no line now, as it writes no limits feed either.
+  Claude Code hands the command one object, so no session sees it.
+  Finding 6, nit: `shows` took the line through `$(...)`, which drops the newlines a text ends in, so a newline after the line, or one where no line belongs, passed.
+  It puts a dot after the command's output and compares with the text and the dot; each of the two breaks stops the run, and a status that is not 0 keeps its own message.
+  Finding 7, nit: the Usage readout section said the readout redraws every 30 s; it says now that it does so while a reading is held, as `main.js` does.
+  Finding 8, nit: "the model and the effort alone" left out the agent the script prints when one is named.
+  The status line of this spec, the Project structure, the Unchanged section, the Boundaries, the plan's note under the run, its Checkpoint D and Task 22, and the card sidebar spec's entry of 2026-11-30, which no commit holds yet, say the model, the agent when one is named, and the effort.
+  This spec's status line dated that to Checkpoint D's ship, whose ruling was that the script prints nothing; it names both rulings now, the ship's and the one at Task 22 build's stop.
+  Task 22's title in the plan said "The blank status line", and says what the task came to; no other line named the old title.
+  Finding 9, nit: the Boundaries named the removal and the sweep alone of what the edit of `statusline.sh` does.
+  The list is whole now: the removal, the line made in one silent `jq` pass with its rules, the final `exit 0`, the sweep, and the count of minutes.
+  Finding 10, nit: `-mtime +7` and `-mtime +0` lean on how `find` counts days, which goes by `COMMAND_MODE`.
+  Tried with this Mac's `find`: as `legacy` it rounds days up, so `-mtime +0` took a file an hour old and `-mtime +7` one of 7 days and an hour, and the run as it was stopped at "the prune of the context feed" on the script as it was.
+  The prune is `-mmin +11520` and the sweep `-mmin +1440`: `find` counts a begun minute as a whole one in both modes, and a file 2 hours past its edge goes and one 2 hours short stays in both.
+  The edge is the first second past 8 days, or past a day, where `-mtime` had the second before; the round numbers were kept over 11519 and 1439, which would take a file up to a minute early.
+  The run makes its drop twice, with `find` as `unix2003` and as `legacy`, and the script with either `-mtime` back stops it in the second.
+  The Limits data section, the plan's Task 13 and Task 22, and the script's comments say `-mmin`.
+  Seen on the way, and no finding of the review: the run did not hold the prune's `2>&1`, as every line it read came from a Herdr terminal whose feed folder was there.
+  Its first line is now read from outside Herdr before either feed has a folder, and the script with that `2>&1` gone, which passed, stops there.
+  And `fail` prints with `printf`, as zsh's `echo` reads the backslashes of an input it names.
+  The script is 91 lines, passed the run in a scratch copy in bash and in zsh with no finding of `shellcheck`, and was put over the live one once, whole, by a rename inside `~/.claude/`; the run then passed against the live script in both shells and left no scratch.
+  Breaking a scratch copy of it 56 ways stopped the run each time, in bash and in zsh: 16 of the earlier breaks, the last `exit 0`, `rate_limits` held to its length alone, the sweep's two reaches, the two newlines, six of the count of minutes, the other three earlier breaks that still apply among them, 24 of the line, and four more.
+  The four: the context feed's id before its name, the `2>&1` of the context feed and of the prune, and a line of more than one field of the model.
+  The simplification pass over `mods/usage` and the script found nothing to take out.
+  The line could be printed by `jq` itself with no variable, and is left as the review named it: made by `jq`, held in `line`, and printed when it is not empty.
+  The unit loop passes in its five folders, 189, 26, 112, 179 and 73 tests, 579 in all, none failed and none skipped; `herdr-app check` passes the three mods, and `shellcheck` has no finding on `drive.sh` or on `~/.claude/statusline.sh`.
+  The fixes were made with no shot taken; the step's own check came after, with every command above run again and passing.
+  Live, five minutes after the rename: both real feeds were written within a second of an answer, 11 thousandths of a second apart, readable by their owner alone, and a shot, the third of three, shows `Fable 5.2 | high` under the prompt and nothing else, with the readout at `5h` 14% and `Week` 42% as the feed held them.
+  `data/usage/` holds `store.json` alone, `cards` is shown, and `git status` names the six files of the task and the owner's `settings.json`.
+- 2026-11-30 (Task 22 review, owner's answer): the review step is approved 2026-11-30.
+  Four points were put to the owner, and the owner said to do each as recommended.
+  An input of two JSON values prints no line, and that stays.
+  The prune's and the sweep's edges, one second later than `-mtime` had them, stay.
+  The card sidebar spec's entry of 2026-11-30 stays as edited in place.
+  And the context feed is held to one JSON value, as the limits feed is, done the same day.
+  Seen on the script as it was, at a scratch home: an input of two JSON values left a context feed of two lines, and an empty input left an empty file where the feed was, as `jq` prints nothing for it and ends with 0.
+  The context feed's `jq` reads its input whole now, `jq -sce` with `select(length == 1) | .[0]` before the filter it had, which is as it was.
+  An input that is not one JSON value prints nothing there and ends with a status that is not 0, so the script removes the feed and its temp file, as it does for input `jq` cannot read.
+  An input of one value does what it did: with both scripts at scratch homes, a full input, one with no usage, `{}` and `null` each wrote the same feed but for its `written_at`, and `[1]`, `"none"` and `not json` each left none.
+  The script's comment above the context feed says the rule, and nothing else in the script changed: its `diff` is that comment and the two lines of the `jq`.
+  Tests first: the plan's run gained four checks after its first check of the context feed, from the same terminal.
+  An input of two values leaves no context feed of that terminal and no temp file, a good input writes the feed again, an empty input leaves neither, and a good input writes it again, so the checks after them find the feed they rely on.
+  The run stopped at "an input of two values left a context feed, or its temp file" on the script as it was, in bash and in zsh, and with that pair of checks out of a scratch copy of the run, at "an empty input left a context feed, or its temp file".
+  Breaking a scratch copy of the script as it is three ways stopped the run at the first of those messages each time, in bash and in zsh: `select(length == 1)` gone, `-e` gone, and `-s` gone with the `select`.
+  Four more breaks each stop it too: `length <= 1` at the empty input's message, the removal of the feed alone or of the temp file alone at the first message, and a failed write that keeps the next one from being made at "no context feed again after an input of two values", and at the empty input's own with the first pair out.
+  Twelve of the earlier breaks, tried again against the run as it is, each stop it at the message they stopped it at before: the line's color, the line of two values, the limits feed of two values, its `written_at`, its `umask`, its temp file of one name, the context feed from outside Herdr, its model, the prune gone, the sweep gone, the prune's `-maxdepth 1` and the last `exit 0`.
+  The new checks read the folder for that terminal's files alone: a first try that asked for an empty folder stopped the break of the context feed from outside Herdr at the wrong message.
+  The script is 93 lines, passed the run in a scratch copy in bash and in zsh with no finding of `shellcheck`, and was put over the live one once, whole, by a rename inside `~/.claude/`; the run then passed against the live script in both shells.
+  The unit loop passes in its five folders, 189, 26, 112, 179 and 73 tests, 579 in all, none failed and none skipped, the test of `mods/agents-context` that runs the live script at a temp home among them; `shellcheck` has no finding on `~/.claude/statusline.sh`.
+  No run used the real `HOME`, the kept copy `~/.cache/herdr-usage/statusline.sh.before` was not touched, no layout was switched, and the scratch is removed.
+  The Limits data section, the Unchanged section, the Script row of the Testing strategy, the Boundaries, and the plan's header, its note under the run and its Task 22 say the rule.
+- 2026-11-30 (Task 22 ship): the ship's three reviews (code, security, tests) ran over the task's diff, `~/.claude/statusline.sh` against its kept copy among it: nothing critical, high or medium, one required finding of the tests, and the rest optional, low or nits.
+  Each is fixed, tests first, but for the five put to the owner at the ship's stop, which are at the end of this entry with the owner's answer.
+  Required, the tests: nothing had shown the 30 second timer since it asks for a redraw only while a reading is held.
+  The choice is `moves` in `model.js` now, with a test for none held, one held and one at `-`, and `main.js` asks it.
+  Seen live on a made-up feed, with another app in front: the row of `5h` read `2h 14m`, and 77 seconds later `2h 13m`, with nothing done in between and the feed's `cksum` the same.
+  The same capture showed the readout with nothing held, no block and the footer's line where `cards` has it, two rows in a block 78 high, and the rail's cell, `73%` in amber, 34 high; then `cards` was shown again with its file under `layouts/.state/` as it was, and the capture's layout, folder and store are gone.
+  The script's line let the control characters of code points 128 to 159 through, where the spec said nothing in a name reaches the terminal as an escape: one of them starts an escape with no ESC before it.
+  A field's control characters are 0 to 31 and 127 to 159 now, in the one `jq` pass, and the letter after them, the space that does not break, stays.
+  The plan's run holds it with a twentieth input, and stopped at that input on the script as it was, in bash and in zsh.
+  The run did not hold the context feed's `umask`, its write time, its tokens, its window or its guard of the terminal's id, lines this task did not edit: each of six breaks of them passed.
+  It holds them now: the feed and its folder are private, the write time is in whole milliseconds, the tokens are the three added up, the window is the input's, and five ids that are no plain name write no feed and remove no file, in the folder or beside it.
+  The check of the ids runs before the limits feed is kept for comparing: after it, a script that wrote an empty limits feed for input with no limits passed, as the feed it was held to was then empty too.
+  Of 68 breaks of a scratch copy of the script, 65 stop the run, in bash and in zsh, the six of the context feed and seven of the new filter among them.
+  Three pass, as at the review: a temp file made outside the folder, which one volume cannot show, a feed with no newline at its end and the sweep after `mktemp`, neither of which changes what is written.
+  In `model.js`, `blockHeight` is by itself the header, the rows and the room under the last in the full view, 34 in the rail and 0 with no row; `fullHeight`, `railHeight` and the export of `RAIL` are gone, as only the tests read them, and their tests are `blockHeight`'s.
+  `parseHeld` reads the three numbers of a stored reading and holds nothing else stored beside them, and counts the six after a reading written after now is dropped.
+  The minutes of a reset were read in no zone that could tell local time from UTC, this Mac's among them, as both agree in every zone a whole number of hours from UTC: one test reads them in Kathmandu, 5 hours 45 minutes ahead, and puts the zone back.
+  Twelve breaks of a scratch copy of `model.js` each fail a test: the minutes as UTC in the row and in the tooltip, `moves` three ways, the stored extras kept, the write after now kept, and `blockHeight` five ways.
+  The unit loop passes in its five folders, 189, 26, 116, 179 and 73 tests, 583 in all, none failed and none skipped, and the 116 pass in UTC, Kathmandu and Kiritimati too.
+  `herdr-app check` passes on the three mods, `herdr-app status` lists no error, there is no `*.error` file, and `shellcheck` has no finding on `drive.sh` or on `~/.claude/statusline.sh`.
+  The script is 94 lines, passed the run in a scratch copy, and was put over the live one once, whole, by a rename inside `~/.claude/`; the run then passed against the live script in bash and in zsh, and both real feeds were written within four minutes of the copy, with `Fable 5.2 | high` under the prompt in a shot.
+  Words set right: assumption 6 says what the script does with the four fields from 2026-11-30; the context feed's rule names one value the filter cannot take, here and in the script's comment; `parseHeld`'s comment says "take or hold"; the card sidebar spec's entry of 2026-11-30 names the one-value rule; and in the plan, Task 13's Verify line is `/usr/bin/find` with `-maxdepth 1 -type f`, and Task 20's line of the real data reads as the Testing strategy's does.
+  Five points were put to the owner at the ship's stop, each with what was recommended, and the owner approved the stop as it stood, 2026-11-30.
+  The comments of `mods/agents-context/context.js` and `mods/spaces-cards/context.js`, and two test names of `context.test.js`, named the status line's `sev_color` and the percent it printed as things it has: they say "had" now, the two copies of `context.js` are the same bytes still, and the three files are in this task's commit.
+  The line prints as given a letter that changes the direction of the text, one with no width, and a name of any length: none runs anything, each changes only what the line looks like, and that stays.
+  A reading whose reset is up to five weeks after its write is held under any key, `five_hour` among them, so one bad feed can hold a row for that long; only a process of this user can write the feed, and that stays.
+  The context feed's temp file has one name for a terminal, so two runs for one terminal at once can leave no feed until the next run, and the prune takes any old file of that folder, whatever its name: both stay.
+  And the owner asked at the ship for Fable's totals in the readout: the feed names `five_hour` and `seven_day` and no other limit, as Claude Code 2.1.333, the newest, documents for its status line, and the limit of one model is shown by `/usage` alone, from the endpoint on the Never list.
+  The readout stays as it is, with a row for that limit by itself once the status line's input names it, and the Never list stands.
+  The kept copy `~/.cache/herdr-usage/statusline.sh.before` is removed with the owner's word, said first at the stop, and `$TMPDIR/d-blank/`, `$TMPDIR/t22-test.HOZnfx/` and the ship's own scratch are gone.
+  After the three files' edit the unit loop passes again, 583 tests in its five folders, and the load check on the three mods.
 
 ## Open questions
 

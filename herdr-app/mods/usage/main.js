@@ -4,7 +4,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { checking, home, layout, props, readTextFile, run, theme } from "herdr";
-import { FOOT, HEADER, ROW, feedPath, fullHeight, heldKey, isRail, judge, labelWidth, limitRows, ownBlock, parseHeld, railCell, railHeight, resizeTo, tooltip } from "./model.js";
+import { FOOT, HEADER, ROW, blockHeight, feedPath, heldKey, isRail, judge, labelWidth, limitRows, moves, ownBlock, parseHeld, railCell, resizeTo, tooltip } from "./model.js";
 
 // Label, percent and reset text have one width each, so the rows line up and the bar takes the rest.
 const limitRow = (row, width, t) =>
@@ -21,7 +21,8 @@ export default class Usage extends View {
     this.held = parseHeld(localStorage.getItem(heldKey(this.feed)), Date.now());
     if (checking()) return;
     // The time left, the - of a passed limit and the age in the tooltip move with no new reading.
-    cx.timer.every(30000, (cx) => cx.notify());
+    // With nothing held nothing moves, and a redraw is the whole window's.
+    cx.timer.every(30000, (cx) => { if (moves(this.held)) cx.notify(); });
     cx.timer.every(5000, (cx) => this.readFeed(cx));
     this.readFeed(cx);
   }
@@ -44,15 +45,18 @@ export default class Usage extends View {
     // Under 160px the readout is one cell, as the spaces and agents lists are a rail there.
     const rail = isRail(layout());
     const limits = limitRows(this.held, now);
-    const cell = rail ? railCell(limits) : null;
+    const wanted = blockHeight(limits, rail);
     // The app keeps the size outside the layout file, and a start, a reload and an edit of that
     // file each end here: the layout is live data, so a size that is not the height draws again.
-    const height = resizeTo(ownBlock(layout()), rail ? railHeight(cell) : fullHeight(limits.length), checking());
+    const height = resizeTo(ownBlock(layout()), wanted, checking());
     if (height !== null) run("layout.resize", { id: "usage", px: height });
-    if (rail ? !cell : !limits.length) return div();
+    if (!wanted) return div();
     // One tooltip for the whole readout, and no handler for a click.
     const frame = (el) => el.id("usage").size_full().bg(t.chrome).border_t(1).border_color(t.border).tooltip(tooltip(this.held, now));
-    if (rail) return frame(h_flex()).justify_center().items_center().text_size(11.5).text_color(cell.color ?? t.dim).child(cell.text);
+    if (rail) {
+      const cell = railCell(limits);
+      return frame(h_flex()).justify_center().items_center().text_size(11.5).text_color(cell.color ?? t.dim).child(cell.text);
+    }
     const width = labelWidth(limits);
     return frame(v_flex()).pb(FOOT).text_size(11).whitespace_nowrap().overflow_hidden()
       .child(h_flex().h(HEADER).flex_none().px(16).pt(6).items_center()
