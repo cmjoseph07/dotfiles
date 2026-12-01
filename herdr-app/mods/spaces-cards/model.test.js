@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLEAN, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, elapsed, gitInfo, highestContext, overlayShown, plannedMoves, readableBranch, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { CLEAN, MENU_GAP, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, drawnCards, dropPlace, elapsed, gitInfo, givesUpPointer, groupKey, highestContext, menuAskDue, mostUrgent, overlayShown, plannedMoves, readableBranch, reveal, rolledUp, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { describe as contextLine } from "./context.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -369,6 +370,67 @@ test("overlayShown: a status that failed, could not run or cannot be read shows 
   assert.equal(overlayShown(ran("null"), "menu"), false);
 });
 
+// The cards ask the app whether the space menu is still open (main.js `menuGone`), at AT.
+const AT = 1_000_000;
+const ask = (extra = {}) => menuAskDue({ heard: true, asking: false, askedAt: AT - MENU_GAP, now: AT, ...extra });
+
+test("menuAskDue: the cards ask once a card has heard the pointer, with no ask out and a quarter of a second since the last began", () => {
+  assert.equal(MENU_GAP, 250);
+  assert.equal(ask(), true);
+  assert.equal(ask({ askedAt: AT - 10 * MENU_GAP }), true);
+});
+
+test("menuAskDue: the first ask is not held back by a last one", () => {
+  assert.equal(ask({ askedAt: -Infinity }), true);
+});
+
+test("menuAskDue: no ask while one is out, however long it has been", () => {
+  assert.equal(ask({ asking: true }), false);
+  assert.equal(ask({ asking: true, askedAt: AT - 100 * MENU_GAP }), false);
+});
+
+test("menuAskDue: no ask within a quarter of a second of the last, however many moves come", () => {
+  assert.equal(ask({ askedAt: AT - MENU_GAP + 1 }), false);
+  assert.equal(ask({ askedAt: AT }), false);
+});
+
+test("menuAskDue: no ask while no card has heard the pointer since the last began, and one once a card has", () => {
+  assert.equal(ask({ heard: false }), false);
+  assert.equal(ask({ heard: false, askedAt: AT - 100 * MENU_GAP }), false);
+  assert.equal(ask({ heard: true, askedAt: AT - 100 * MENU_GAP }), true);
+});
+
+// A move in the window, at a point counted from the card's own corner, as gpui reports it to a
+// card that hears every move (main.js `card`).
+const CARD_BOX = { width: 200, height: 44 };
+const givesUp = (at, extra = {}) => givesUpPointer({ card: "a", hovered: "a", at, size: CARD_BOX, ...extra });
+
+test("givesUpPointer: the card that has the pointer gives it up at a move outside its box", () => {
+  for (const at of [{ x: -1, y: 20 }, { x: 200, y: 20 }, { x: 100, y: -1 }, { x: 100, y: 44 }, { x: -50, y: -50 }, { x: 900, y: 900 }]) {
+    assert.equal(givesUp(at), true, JSON.stringify(at));
+  }
+});
+
+test("givesUpPointer: a move inside the box keeps the pointer, up to each edge", () => {
+  for (const at of [{ x: 100, y: 20 }, { x: 0, y: 20 }, { x: 199.5, y: 20 }, { x: 100, y: 0 }, { x: 100, y: 43.5 }, { x: 0, y: 0 }, { x: 199.9, y: 43.9 }]) {
+    assert.equal(givesUp(at), false, JSON.stringify(at));
+  }
+});
+
+test("givesUpPointer: an edge of the box is where it starts: just past it is outside", () => {
+  assert.equal(givesUp({ x: -0.1, y: 20 }), true);
+  assert.equal(givesUp({ x: 200.1, y: 20 }), true);
+  assert.equal(givesUp({ x: 100, y: -0.1 }), true);
+  assert.equal(givesUp({ x: 100, y: 44.1 }), true);
+});
+
+test("givesUpPointer: a card gives up nothing once the pointer is another card's, or nobody's", () => {
+  for (const hovered of ["b", null]) {
+    assert.equal(givesUp({ x: -1, y: 20 }, { hovered }), false, String(hovered));
+    assert.equal(givesUp({ x: 100, y: 20 }, { hovered }), false, String(hovered));
+  }
+});
+
 test("age is just now under a minute", () => {
   assert.equal(age(0), "just now");
   assert.equal(age(MINUTE - 1), "just now");
@@ -718,6 +780,15 @@ test("line 2 outside a repo reads a typed name's home folder as Herdr names it",
   assert.equal(cardLineTwo({ space: named, git: null, nested: false, folder: "/Users/other", home: "/Users/me" }).directory, "other");
 });
 
+// `home` is this computer's: a space on another machine has its folder there, not here.
+test("line 2 outside a repo reads ~ only for a folder on this computer: a space on another machine at that path is its folder", () => {
+  const here = space({ name: "Scratch pad", named: true, machine: null });
+  const there = space({ name: "Scratch pad", named: true, machine: "vps" });
+  assert.equal(cardLineTwo({ space: here, git: null, nested: false, folder: "/Users/me", home: "/Users/me" }).directory, "~");
+  assert.equal(cardLineTwo({ space: there, git: null, nested: false, folder: "/Users/me", home: "/Users/me" }).directory, "me");
+  assert.equal(cardLineTwo({ space: there, git: null, nested: false, folder: "/Users/me/", home: "/Users/me" }).directory, "me");
+});
+
 test("line 2 of a place git has not answered for: its folder only, until git answers", () => {
   // Not looked at yet, and looked at with no answer (model.js `afterLook`).
   for (const git of [undefined, false]) {
@@ -953,6 +1024,287 @@ test("plannedMoves, once run, leave nothing to move", () => {
   const after = moved(ids(rows), plannedMoves(ids(rows), target));
   assert.deepEqual(after, target);
   assert.deepEqual(plannedMoves(after, target), []);
+});
+
+test("groupKey: a repo's fold is kept by the space's machine, empty for this computer, and the repo's own git folder", () => {
+  assert.equal(groupKey(gitInfo(refs())), JSON.stringify(["", "/code/lanternhall/.git"]));
+  assert.equal(groupKey(gitInfo(refs({ machine: "vps" }))), JSON.stringify(["vps", "/code/lanternhall/.git"]));
+});
+
+test("groupKey: every checkout of a repo has the repo's key, and another repo has its own", () => {
+  const own = groupKey(gitInfo(refs()));
+  assert.equal(groupKey(gitInfo(refs({ top: "/code/worktrees/lanternhall/cards" }))), own);
+  assert.notEqual(groupKey(gitInfo(refs({ top: "/code/ember", repo: "/code/ember/.git" }))), own);
+});
+
+// A repo with two worktree spaces open, a repo with none and a space outside any repo, in the
+// order visualOrder draws them, and the key of the first repo's fold.
+const withGroup = () => visualOrder([inRepo("main", "/a/.git"), inRepo("wt1", "/a/.git", { linked: true }), inRepo("b", "/b/.git"), inRepo("wt2", "/a/.git", { linked: true }), outsideRepo("home")]);
+const A_REPO = JSON.stringify([null, "/a/.git"]);
+const A_FOLD = JSON.stringify(["", "/a/.git"]);
+
+test("drawnCards with no fold draws every card, and a repo's card with worktree cards under it heads their group", () => {
+  const cards = drawnCards({ rows: withGroup(), folded: new Set() });
+  assert.deepEqual(ids(cards), ["main", "wt1", "wt2", "b", "home"]);
+  assert.deepEqual(cards.map((c) => c.group ?? null), [{ key: A_FOLD, size: 2, folded: false }, null, null, null, null]);
+  assert.deepEqual(cards.map((c) => ids(c.hidden)), [[], [], [], [], []]);
+});
+
+test("drawnCards draws a folded group's parent alone, with as many under it as when expanded, hidden", () => {
+  const cards = drawnCards({ rows: withGroup(), folded: new Set([A_FOLD]) });
+  assert.deepEqual(ids(cards), ["main", "b", "home"]);
+  assert.deepEqual(cards[0].group, { key: A_FOLD, size: 2, folded: true });
+  assert.deepEqual(ids(cards[0].hidden), ["wt1", "wt2"]);
+  assert.deepEqual(cards.slice(1).map((c) => [c.group ?? null, ids(c.hidden)]), [[null, []], [null, []]]);
+});
+
+// The parent's own git facts and +N are what its card draws on line 1 and 2, folded or not.
+test("drawnCards hands every drawn row back whole, the folded parent's own and its hidden ones", () => {
+  const rows = unopened(withGroup());
+  for (const folded of [new Set(), new Set([A_FOLD])]) {
+    const cards = drawnCards({ rows, folded });
+    for (const card of cards) {
+      const row = rows.find((r) => r.w.id === card.w.id);
+      for (const [field, value] of Object.entries(row)) assert.deepEqual(card[field], value, `${card.w.id}.${field}`);
+    }
+  }
+  assert.deepEqual(drawnCards({ rows, folded: new Set([A_FOLD]) })[0].hidden, rows.slice(1, 3));
+});
+
+test("drawnCards: the fold of a repo with no open space, or with no worktree card under it, changes nothing drawn", () => {
+  const gone = JSON.stringify(["", "/gone/.git"]);
+  const b = JSON.stringify(["", "/b/.git"]);
+  assert.deepEqual(drawnCards({ rows: withGroup(), folded: new Set([gone, b]) }), drawnCards({ rows: withGroup(), folded: new Set() }));
+});
+
+test("drawnCards folds a repo on one machine, and not the same folder on another", () => {
+  const rows = visualOrder([inRepo("main", "/a/.git"), inRepo("wt", "/a/.git", { linked: true }), inRepo("vps-main", "/a/.git", { machine: "vps" }), inRepo("vps-wt", "/a/.git", { linked: true, machine: "vps" })]);
+  assert.deepEqual(ids(drawnCards({ rows, folded: new Set([A_FOLD]) })), ["main", "vps-main", "vps-wt"]);
+  assert.deepEqual(ids(drawnCards({ rows, folded: new Set([JSON.stringify(["vps", "/a/.git"])]) })), ["main", "wt", "vps-main"]);
+});
+
+test("drawnCards in the rail draws every space, whatever is folded, and heads no group", () => {
+  const cards = drawnCards({ rows: withGroup(), folded: new Set([A_FOLD]), rail: true });
+  assert.deepEqual(ids(cards), ["main", "wt1", "wt2", "b", "home"]);
+  assert.ok(cards.every((c) => !c.group && !c.hidden.length));
+});
+
+test("drawnCards of no spaces is empty", () => {
+  assert.deepEqual(drawnCards({ rows: [], folded: new Set([A_FOLD]) }), []);
+});
+
+test("drawnCards lights the shown space's card, and a folded parent in the place of the space it hides", () => {
+  const shown = (id) => withGroup().map((r) => ({ ...r, w: { ...r.w, active: r.w.id === id } }));
+  const lit = (cards) => cards.filter((c) => c.lit).map((c) => c.w.id);
+  assert.deepEqual(lit(drawnCards({ rows: shown("wt2"), folded: new Set() })), ["wt2"]);
+  assert.deepEqual(lit(drawnCards({ rows: shown("wt2"), folded: new Set([A_FOLD]) })), ["main"]);
+  assert.deepEqual(lit(drawnCards({ rows: shown("main"), folded: new Set([A_FOLD]) })), ["main"]);
+  assert.deepEqual(lit(drawnCards({ rows: shown("b"), folded: new Set([A_FOLD]) })), ["b"]);
+  assert.deepEqual(lit(drawnCards({ rows: shown("wt2"), folded: new Set([A_FOLD]), rail: true })), ["wt2"]);
+  assert.deepEqual(lit(drawnCards({ rows: shown(null), folded: new Set([A_FOLD]) })), []);
+});
+
+// The spaces of one repo: its own checkout's and two worktrees', each with its status, tabs and
+// agents, drawn with the repo folded (main.js `card`).
+const member = (id, linked, { status = null, tabs = [], agents = [] } = {}) => ({ ...inRepo(id, "/a/.git", { linked }), w: { id, machine: null, status, tabs }, agents });
+const foldedGroup = (...members) => drawnCards({ rows: visualOrder(members), folded: new Set([A_FOLD]) })[0];
+
+test("mostUrgent: blocked, then done, then working, then idle, whatever order they come in", () => {
+  const order = ["blocked", "done", "working", "idle"];
+  for (const [i, more] of order.entries()) {
+    for (const less of order.slice(i + 1)) {
+      assert.equal(mostUrgent([more, less]), more, `${more} over ${less}`);
+      assert.equal(mostUrgent([less, more]), more, `${more} over ${less}, after it`);
+    }
+  }
+});
+
+test("mostUrgent of spaces with no agent is idle", () => {
+  assert.equal(mostUrgent([]), "idle");
+  assert.equal(mostUrgent([null, null]), "idle");
+  assert.equal(mostUrgent([null, "working"]), "working");
+});
+
+test("rolledUp: a folded parent shows its group's most urgent status, a hidden child's blocked among them", () => {
+  const card = foldedGroup(
+    member("main", false, { status: "idle", tabs: [tab({ changed_at: NOW - HOUR })] }),
+    member("wt1", true, { status: "working", tabs: [tab({ working_since: NOW - HOUR })] }),
+    member("wt2", true, { status: "blocked", tabs: [tab({ changed_at: NOW - MINUTE })] }),
+  );
+  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "blocked", text: null });
+});
+
+test("rolledUp: working, the time since the earliest start among the group's working tabs", () => {
+  const card = foldedGroup(
+    member("main", false, { status: "working", tabs: [tab({ working_since: NOW - 3 * MINUTE })] }),
+    member("wt1", true, { status: "idle", tabs: [tab({ changed_at: NOW - 3 * DAY })] }),
+    member("wt2", true, { status: "working", tabs: [tab(), tab({ working_since: NOW - 2 * HOUR })] }),
+  );
+  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "working", text: "2h" });
+});
+
+test("rolledUp: idle, the age of the latest change in the group", () => {
+  const card = foldedGroup(
+    member("main", false, { status: "idle", tabs: [tab({ changed_at: NOW - 3 * DAY })] }),
+    member("wt1", true, { status: null, tabs: [tab({ changed_at: NOW - 5 * MINUTE })] }),
+    member("wt2", true, { status: "idle", tabs: [tab({ changed_at: NOW - 2 * HOUR }), tab()] }),
+  );
+  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "idle", text: "5m" });
+});
+
+test("rolledUp: the parent's own space counts as a hidden one does, whichever of the three has the most urgent status, the earliest start or the latest change", () => {
+  const ids = ["main", "wt1", "wt2"];
+  // The group with `decides` on the space `decider`, and the two `others` on the other two in order.
+  const group = (decider, decides, others) => {
+    const rest = [...others];
+    return foldedGroup(...ids.map((id) => member(id, id !== "main", id === decider ? decides : rest.shift())));
+  };
+  for (const decider of ids) {
+    const blocked = group(decider, { status: "blocked" }, [
+      { status: "working", tabs: [tab({ working_since: NOW - HOUR })] },
+      { status: "idle", tabs: [tab({ changed_at: NOW - MINUTE })] },
+    ]);
+    assert.deepEqual(rolledUp({ card: blocked, readings: new Map(), now: NOW }).state, { status: "blocked", text: null }, `blocked on ${decider}`);
+    const working = group(decider, { status: "working", tabs: [tab({ working_since: NOW - 3 * HOUR })] }, [
+      { status: "working", tabs: [tab({ working_since: NOW - 5 * MINUTE })] },
+      { status: "working", tabs: [tab({ working_since: NOW - 20 * MINUTE })] },
+    ]);
+    assert.deepEqual(rolledUp({ card: working, readings: new Map(), now: NOW }).state, { status: "working", text: "3h" }, `the earliest start on ${decider}`);
+    const idle = group(decider, { status: "idle", tabs: [tab({ changed_at: NOW - 2 * MINUTE })] }, [
+      { status: "idle", tabs: [tab({ changed_at: NOW - 3 * DAY })] },
+      { status: null, tabs: [tab({ changed_at: NOW - HOUR })] },
+    ]);
+    assert.deepEqual(rolledUp({ card: idle, readings: new Map(), now: NOW }).state, { status: "idle", text: "2m" }, `the latest change on ${decider}`);
+  }
+});
+
+test("rolledUp: every tab of a space counts, not only its first, its last or its shown one", () => {
+  // Three tabs, the deciding time on the middle one, which is not the shown one.
+  const three = (field, decides, [first, last]) => [tab({ [field]: first }), tab({ active: false, [field]: decides }), tab({ active: false, [field]: last })];
+  const cases = [
+    ["working", three("working_since", NOW - 2 * HOUR, [NOW - 10 * MINUTE, NOW - 30 * MINUTE]), "2h"],
+    ["idle", three("changed_at", NOW - 5 * MINUTE, [NOW - 3 * DAY, NOW - HOUR]), "5m"],
+  ];
+  for (const [status, tabs, text] of cases) {
+    const lone = drawnCards({ rows: visualOrder([member("main", false, { status, tabs })]), folded: new Set() })[0];
+    assert.deepEqual(rolledUp({ card: lone, readings: new Map(), now: NOW }).state, { status, text }, `${status}, a card that hides nothing`);
+    const card = foldedGroup(member("main", false, { status }), member("wt1", true, { status, tabs }), member("wt2", true, { status }));
+    assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status, text }, `${status}, a folded parent`);
+  }
+});
+
+test("rolledUp: the fullest context reading among the group's agents, whoever has it, a space's second agent among them, which the tooltip's context line says", () => {
+  const card = foldedGroup(
+    member("main", false, { agents: [agent("a", { address: "t1" })] }),
+    member("wt1", true, { agents: [agent("b", { address: "t4" }), agent("d", { address: "t7" })] }),
+    member("wt2", true, { agents: [agent("c", { address: "t9" })] }),
+  );
+  for (const [fuller, ...others] of [["t1", "t4", "t7", "t9"], ["t4", "t7", "t9", "t1"], ["t7", "t9", "t1", "t4"], ["t9", "t1", "t4", "t7"]]) {
+    const readings = new Map([[fuller, reading(95)], [others[0], reading(40)], [others[1], reading(12)], [others[2], reading(25)]]);
+    const { reading: fullest } = rolledUp({ card, readings, now: NOW });
+    assert.deepEqual(fullest, reading(95), `the fullest is ${fuller}'s`);
+    const tooltip = cardTooltip({ title: "Main", folder: "/a", branch: "main", agents: card.agents, context: contextLine(fullest) });
+    assert.equal(tooltip.split("\n").at(-1), "Context 95% - 190k of 200k tokens");
+  }
+});
+
+test("rolledUp of a card that hides nothing is the card's own state and reading", () => {
+  const readings = new Map([["t1", reading(40)], ["t9", reading(95)]]);
+  const own = { status: "working", tabs: [tab({ working_since: NOW - 3 * MINUTE })], agents: [agent("a", { address: "t1" })] };
+  const card = drawnCards({ rows: visualOrder([member("main", false, own), member("wt1", true, { status: "blocked", agents: [agent("c", { address: "t9" })] })]), folded: new Set() })[0];
+  assert.deepEqual(rolledUp({ card, readings, now: NOW }), { state: cardState({ space: card.w, now: NOW }), reading: reading(40) });
+});
+
+test("a folded parent keeps its own git facts and +N, and a child going blocked leaves its group folded", () => {
+  const rows = unopened(visualOrder([
+    { ...member("main", false), g: { repo: A_REPO, linked: false, top: "/a", branch: "main", ahead: 1, behind: 0, dirty: false, checkouts: ["/a", "/wt/x", "/wt/y", "/wt/z"] } },
+    { ...member("wt1", true, { status: "blocked" }), g: { repo: A_REPO, linked: true, top: "/wt/x", branch: "x", ahead: 0, behind: 4, dirty: true, checkouts: null } },
+    { ...member("wt2", true), g: { repo: A_REPO, linked: true, top: "/wt/y", branch: "y", ahead: 0, behind: 0, dirty: false, checkouts: null } },
+  ]));
+  const [card, ...rest] = drawnCards({ rows, folded: new Set([A_FOLD]) });
+  assert.deepEqual(rest, []);
+  assert.deepEqual([card.g.branch, card.g.ahead, card.g.dirty, card.more], ["main", 1, false, 1]);
+  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state.status, "blocked");
+});
+
+test("reveal: the shown space changing to one a folded group hides unfolds that group", () => {
+  assert.deepEqual(reveal({ shown: "wt2", last: "b", rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: A_FOLD, last: "wt2" });
+  assert.deepEqual(reveal({ shown: "wt1", last: "main", rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: A_FOLD, last: "wt1" });
+});
+
+test("reveal: a change to a space with a card of its own unfolds nothing", () => {
+  assert.deepEqual(reveal({ shown: "wt2", last: "b", rows: withGroup(), folded: new Set() }), { unfold: null, last: "wt2" });
+  for (const shown of ["main", "b", "home"]) {
+    assert.deepEqual(reveal({ shown, last: "wt1", rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: null, last: shown });
+  }
+});
+
+test("reveal: no change of the shown space unfolds nothing, so a group folded while one of its spaces is shown stays folded", () => {
+  assert.deepEqual(reveal({ shown: "wt2", last: "wt2", rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: null, last: "wt2" });
+});
+
+test("reveal: the first shown space the cards see unfolds nothing, as after a reload or a restart", () => {
+  assert.deepEqual(reveal({ shown: "wt2", last: undefined, rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: null, last: "wt2" });
+});
+
+test("reveal waits for the shown space's card: none drawn yet, or its git not answered, and decides once there is", () => {
+  const folded = new Set([A_FOLD]);
+  const waiting = withGroup().filter((r) => r.w.id !== "wt2");
+  assert.deepEqual(reveal({ shown: "wt2", last: "b", rows: waiting, folded }), { unfold: null, last: "b" });
+  assert.deepEqual(reveal({ shown: "new", last: "b", rows: [...withGroup(), pending("new")], folded }), { unfold: null, last: "b" });
+  assert.deepEqual(reveal({ shown: "wt2", last: "b", rows: withGroup(), folded }), { unfold: A_FOLD, last: "wt2" });
+});
+
+test("reveal: with no space shown nothing is unfolded, and the last one shown is kept", () => {
+  assert.deepEqual(reveal({ shown: undefined, last: "b", rows: withGroup(), folded: new Set([A_FOLD]) }), { unfold: null, last: "b" });
+});
+
+test("reveal: the same folder on another machine is another group, unfolded by its own spaces alone", () => {
+  const rows = visualOrder([inRepo("main", "/a/.git"), inRepo("wt1", "/a/.git", { linked: true }), inRepo("vps-a", "/a/.git", { machine: "vps" }), inRepo("vps-wt", "/a/.git", { linked: true, machine: "vps" })]);
+  const VPS_FOLD = JSON.stringify(["vps", "/a/.git"]);
+  assert.deepEqual(reveal({ shown: "vps-wt", last: "main", rows, folded: new Set([VPS_FOLD]) }), { unfold: VPS_FOLD, last: "vps-wt" });
+  assert.deepEqual(reveal({ shown: "vps-wt", last: "main", rows, folded: new Set([A_FOLD]) }), { unfold: null, last: "vps-wt" });
+  assert.deepEqual(reveal({ shown: "wt1", last: "vps-a", rows, folded: new Set([VPS_FOLD]) }), { unfold: null, last: "wt1" });
+});
+
+// A real order of spaces: P a repo's own checkout with worktrees c1 and c2 under it, A, X and Y
+// other repos, and the rows main.js would hand visualOrder for it.
+const REPO_OF = { P: ["/a/.git", false], c1: ["/a/.git", true], c2: ["/a/.git", true], A: ["/b/.git", false], X: ["/x/.git", false], Y: ["/y/.git", false] };
+const rowsOf = (order) => order.map((id) => inRepo(id, REPO_OF[id][0], { linked: REPO_OF[id][1] }));
+
+test("dropPlace: a card let go on a folded parent from above lands after the parent's last hidden space", () => {
+  const order = ["A", "P", "c1", "c2", "X"];
+  const index = dropPlace({ order, from: "A", onto: "P", hidden: ["c1", "c2"] });
+  assert.equal(index, 4);
+  assert.deepEqual(moved(order, [{ id: "A", index }]), ["P", "c1", "c2", "A", "X"]);
+});
+
+test("a drop just below a folded parent leaves the real order as drawn: no nesting move to make", () => {
+  const order = ["A", "P", "c1", "c2", "X"];
+  const after = moved(order, [{ id: "A", index: dropPlace({ order, from: "A", onto: "P", hidden: ["c1", "c2"] }) }]);
+  assert.deepEqual(plannedMoves(after, ids(visualOrder(rowsOf(after)))), []);
+});
+
+test("dropPlace: from below, a card lands just above the one it is let go on, a folded parent among them", () => {
+  const order = ["P", "c1", "c2", "X", "Y"];
+  assert.deepEqual(moved(order, [{ id: "Y", index: dropPlace({ order, from: "Y", onto: "P", hidden: ["c1", "c2"] }) }]), ["Y", "P", "c1", "c2", "X"]);
+  assert.deepEqual(moved(order, [{ id: "Y", index: dropPlace({ order, from: "Y", onto: "X", hidden: [] }) }]), ["P", "c1", "c2", "Y", "X"]);
+});
+
+test("dropPlace: a card let go on one that hides nothing lands just past it, as before any fold", () => {
+  const order = ["A", "X", "Y"];
+  assert.equal(dropPlace({ order, from: "A", onto: "X", hidden: [] }), 2);
+  assert.equal(dropPlace({ order, from: "A", onto: "Y", hidden: [] }), 3);
+  assert.equal(dropPlace({ order, from: "Y", onto: "A", hidden: [] }), 1);
+});
+
+test("a folded parent let go on another card moves, and the nesting moves bring its hidden spaces under it", () => {
+  for (const [order, onto, drawn] of [[["P", "c1", "c2", "X", "Y"], "X", ["X", "P", "c1", "c2", "Y"]], [["A", "P", "c1", "c2"], "A", ["P", "c1", "c2", "A"]]]) {
+    const dropped = moved(order, [{ id: "P", index: dropPlace({ order, from: "P", onto, hidden: [] }) }]);
+    const target = ids(visualOrder(rowsOf(dropped)));
+    assert.deepEqual(target, drawn);
+    assert.deepEqual(moved(dropped, plannedMoves(dropped, target)), drawn);
+  }
 });
 
 // A space in a checkout (`top`) of a repo with these `checkouts`, as its place's look found them.

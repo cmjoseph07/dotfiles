@@ -1,6 +1,6 @@
 # Spec: Herdr card sidebar v2
 
-Status: approved 2026-11-24; amended 2026-11-25 to drop the tabs, amendment approved the same day.
+Status: done 2026-12-01, at Checkpoint C's ship (approved 2026-11-24); amended 2026-11-25 to drop the tabs, amendment approved the same day.
 Amended 2026-11-29 to add the usage readout, amendment approved the same day.
 Amended again 2026-11-29 at the owner's ruling mid-build: the readout shows limits only (decisions log).
 That amendment approved 2026-11-29 at the build's stop, with the rules filled in at the build for a further limit kept as built (decisions log).
@@ -147,7 +147,7 @@ herdr-app/e2e/drive.sh drag 120 110 120 200
 herdr-app/e2e/drive.sh key ctrl 3         # one printable ASCII character, with ctrl, cmd, alt or shift held
 herdr-app/e2e/drive.sh key enter          # return, no key held: only to an open dialog, seen in herdr-app status first
 herdr-app/e2e/drive.sh key esc            # escape, no key held: only to an open dialog or menu, seen there first
-herdr-app/e2e/drive.sh type test/v2-check # a text with no control character: a return, a newline, a tab or an escape in it gets the usage line
+herdr-app/e2e/drive.sh type test/v2-check # printable ASCII only: a control character, a return among them, or a character outside ASCII gets the usage line
 herdr-app/e2e/drive.sh away               # another app to the front
 ```
 
@@ -156,12 +156,15 @@ Until that folder exists, both are run without it: a folder with 0 tests fails t
 
 `key` and `type` also send nothing while an app with a window in front of Herdr's has a focused window, or does not say: a launcher's panel takes the keys with Herdr still the app in front (decisions log, 2026-11-27).
 A run that meets that stop looks again, and sends the key again once the window is gone.
+The Window Server's windows on the cursor's level, the pointer while it rests and the menu bar's status indicator, are passed over, as the menu bar's two levels are: they take no keys, and the Window Server does not say whether one has the focus (decisions log, 2026-12-01).
 The look that lists those windows names the app in front too, and `key` and `type` send nothing unless it names Herdr: the check at the start of a run is a moment older (decisions log, 2026-11-28).
-`type` sends no text that holds a control character, a return, a newline, a tab or an escape among them: it prints the usage line and sends nothing.
+`type` sends no text that holds a control character, a return, a newline, a tab or an escape among them, or a character outside ASCII: it prints the usage line and sends nothing.
 A keystroke presses such a character as its key, so a return inside a text would confirm the dialog; `key enter` and `key esc` press the two a run has a use for (decisions log, 2026-11-28).
+A keystroke of a character outside ASCII reaches Herdr as the key of the letter `a`, whatever the character (decisions log, 2026-12-01).
 `key` with a modifier takes one printable ASCII character and gives the usage line for any other, a control character among them.
-Both read the text by its bytes, whatever locale the caller has, so a run refuses what the tests see refused: a control character is a byte from 1 to 31, or 127 (decisions log, 2026-11-28, Task 11 review).
+Both read the text by its bytes, whatever locale the caller has, so a run refuses what the tests see refused: printable ASCII is a byte from 32 to 126 (decisions log, 2026-11-28, Task 11 review, and 2026-12-01).
 `click`, `rclick` and `drag` send no press unless the element at each of their points is Herdr's, by the accessibility hit test: a window of another app over the point takes the press with Herdr still the app in front (decisions log, 2026-11-28).
+`drag` then asks macOS whether the left button is up, lets go once more at its release point when it is still held, and fails, naming the held button, when it is held after that or macOS does not say: on this Mac a release `cliclick` sent did not take in some one drag of seven (decisions log, 2026-12-01).
 
 Scratch repos and spaces for captures are staged and removed with the "Stage a capture" and "Remove a capture" lines of the [clone upkeep spec](../clone-upkeep/SPEC.md#commands).
 
@@ -439,7 +442,8 @@ The decisions log's entry of Task 15 stands as the record of what it was.
 The `cards` layout: the brand, the spaces list above the agents list at 3 / 2, the footer.
 It gains one block, `usage`, between the lists and the footer, and nothing else in the file changes.
 The agents list: rows, click, right-click menu, drag reorder, machine group headers, context readout.
-The narrow rail (sidebar under 160px): each space's number, which is its `ctrl-N`, with its status glyph, every space listed whatever is folded; and the agents rail.
+The narrow rail (sidebar under 160px): each space's number, which is its `ctrl-N`, with its status mark, every space listed whatever is folded; and the agents rail.
+The mark has a slot of its own beside the number, and a space that speaks up shows the card's Done dot there (decisions log, 2026-11-30, the rail's dot).
 The brand header and footer.
 The context feed, which `~/.claude/statusline.sh` writes as it did.
 One rule of it is new from 2026-11-30: an input that is not one JSON value removes the terminal's feed, as input `jq` or the filter cannot take does (Usage readout).
@@ -467,8 +471,8 @@ const chevron = ({ key, nested }, folded, toggle, t) =>
 | Level | What | How |
 |---|---|---|
 | Unit | Line 2 by kind of card; the title chain kept when it repeats line 2; tooltip lines and their order; the group key; the cards drawn for a set of folds; the roll-up (status, elapsed, age, context); the reveal decision (which group unfolds when the shown space changes, and none when it does not) | `node --test`, `spaces-cards/model.test.js` |
-| Unit | `drive.sh` turns window points into screen points and calls `cliclick` and `osascript` as written; refuses a missing or non-numeric argument, a text with a control character, and a key that is no printable ASCII character | `node --test`, `e2e/drive.test.js` with stubs on `PATH` |
-| Unit | The scripts `drive.sh` hands to `osascript` for the hit test and for the look at the windows give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
+| Unit | `drive.sh` turns window points into screen points and calls `cliclick` and `osascript` as written; refuses a missing or non-numeric argument, a text that is not printable ASCII, and a key that is no printable ASCII character; passes over the Window Server's windows on the cursor's level; lets go once more after a drag while the button is held | `node --test`, `e2e/drive.test.js` with stubs on `PATH` |
+| Unit | The scripts `drive.sh` hands to `osascript` for the hit test, for the look at the windows and for the button's state give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
 | Unit | The judge of readings: the later `resets_at`, then the higher percent, a limit of the wrong shape or written in the future ignored, a reset more than five weeks after its write ignored, the age kept when the same reading is written again, a reading dropped 8 days past its reset and no more than six held; the stored readings read back by the same rules; which keys are limits, their order and the first six; labels by rule, the label column and a long label's ellipsis; a limit's row, and its `-` once its reset has passed; reset texts by the time left (the time left, weekday and time, day and month); bands, and that they are `agents-context`'s for every percent; the rows and the block's height for each mix of data, the rail among them; tooltip lines and their order, and the longest key's line held to 200 characters; the kept status line input, read as the feed holds it | `node --test`, `usage/model.test.js` |
 | Script | `statusline.sh`: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, the limits alone and a `written_at` in whole milliseconds, readable by its owner alone in a folder that is its owner's alone, with no temp file left, and the line printed is the model, the agent when one is named and the effort, in its one color and to its last byte, with no newline after it: a field counts only as a string that is not empty once its control characters are out, an empty or missing name gives way to the id and that to `?`, and a `-`, a backslash and a letter beyond ASCII are printed as they are; nothing is printed for input that is not one JSON object, `null` and an input of two values among it, or that cannot be read; nothing is on the other stream, from a session outside Herdr with no feed folder yet either, and the status is 0 each time, and with the output closed; an input with no limits, an empty `rate_limits` or one that is no object among them, an input that is no object, or one of two values, writes nothing; a rename that fails leaves the feed and no temp file; two writers at once, 40 rounds, leave one whole feed each round and no temp file; the context feed is written from a Herdr terminal and from no other; an input of two values, and an empty one, each take that terminal's context feed away and leave no temp file, and a good input after each writes it again; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays, a temp file 2 hours past a day is gone and one 2 hours short of it stays, and nothing else that is old goes, a folder named like a temp file and a temp file one folder down among it, with `find` as `COMMAND_MODE=unix2003` and as `legacy` | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
 | Mutation | The roll-up, the drawn cards for a set of folds and the reveal decision fail a test when changed; so do the judge and the `-` of a passed limit | in a scratch copy: change one rule at a time and run |
@@ -1326,6 +1330,160 @@ With the usage readout, and landing with its ship:
   The readout stays as it is, with a row for that limit by itself once the status line's input names it, and the Never list stands.
   The kept copy `~/.cache/herdr-usage/statusline.sh.before` is removed with the owner's word, said first at the stop, and `$TMPDIR/d-blank/`, `$TMPDIR/t22-test.HOZnfx/` and the ship's own scratch are gone.
   After the three files' edit the unit loop passes again, 583 tests in its five folders, and the load check on the three mods.
+- 2026-11-30 (Phase C build): Tasks 5 to 9 are built, tests first, with nothing committed.
+  `model.js` gains the group key, the cards drawn for a set of folds with the card lit in the place of a hidden shown space, the roll-up, the reveal decision, the drop place, whether to ask if the space menu is open, and whether a card gives the pointer up; `main.js` draws the chevron and keeps the folds in `localStorage` under `groups.folded`.
+  A fold's key is `["", <the repo's git folder>]` on this computer and `[<machine>, <folder>]` on another.
+  The reveal is decided once the shown space's card has its git, as a new space is drawn under its repo's card only then, so a worktree made by a folded parent's `+` opens its group when its card lands; the first space seen, as after a reload, unfolds nothing.
+  An ask of the menu is due once a card has heard the pointer since the last ask began, with none out and a quarter of a second since; the cards' 250 ms timer asks for a move heard too soon, so a pointer that comes to rest still gets its tooltip back.
+  The unit loop passes 228, 26, 116, 179 and 73 tests, 622 in all, 39 of them new in `spaces-cards`, none skipped; `herdr-app check` passes on the three mods, `shellcheck` has no finding, and `herdr-app status` lists no error.
+  Each of 44 breaks of a scratch copy of `model.js`, the plan's among them, fails a test; the first run let one through, the context roll-up read from the last hidden space alone, and its test now puts the fullest reading on each of the three spaces in turn.
+  The two breaks of `drive.sh` the plan names, bytes 28 to 31 let through `type` and the app in front read only once a window is found ahead of Herdr's, pass the tests as committed and fail the new ones; the three comments are written, and nothing `drive.sh` does changed.
+  Task 5's live line, written before `drive.sh` existed, toggles the fold from the click's code path; the real click was driven instead.
+  Live, with a capture repo and two worktree spaces, by `drive.sh` with the owner's go-ahead: hovers from card to card, each way, left the `+` on the card under the pointer alone; a click on `▾ 2` folded it to `▸ 2`, hid the two cards, selected nothing, and left `herdr-app ls` in the same order; the fold was back after two saves of `main.js`; and the rail listed all five spaces while folded.
+  `space.select --index 4`, `space.next`, and `pane.focus` on a hidden space's pane, which the agents list's click runs, each unfolded the group and lit its card; a fold made with a hidden space shown stayed folded, with the parent lit.
+  A toast runs an action the app sets, not known here by name, so its click stays pointer check 6.
+  A scratch Claude Code agent in a worktree space: the folded parent read "Needs you" with the child's 4% while the agent put a question, and "Done" with 4% once it had finished, and stayed folded; it ran in auto mode, so its file write asked nothing, and its folder's trust prompt was answered with `hc keys`.
+  A drag let go on the folded parent from above landed after its hidden spaces in one move, and the folded parent dragged up moved with its spaces after it; `space.select --index 5` then showed the fifth space of the real order, the hidden ones counted.
+  Seen and fixed along the way, in `main.js`: after a drop that reorders the cards under a resting pointer, the card it was let go on kept its `+` until the next move, a path of the first round; a drop now gives the pointer up, and a drag driven again showed no `+` at rest and one on the card under the pointer at the first move.
+  Seen and left: one click on the chevron just after a `space.select` left the group expanded, and six clicks after it, with a hover first or without, each folded or unfolded it; and the pointer moved once during a run with no move of the run's, so those shots were dropped and the drag driven again.
+  The space menu was driven on the changed asks: open, it showed every item and no tooltip, and after `key esc` and a move the card's tooltip was back.
+  The rail's shot with the agent blocked shows the dot over the space's number, the plan's open question 3, for the owner.
+  The capture's spaces, agent, repo and feed file are removed, the folds' store is empty, and the shown space, the order, the sidebar's 268px, the pointer and the app in front are as they were; `recent` names the closed capture spaces, as before.
+  Task 9's five changes are in `docs/card-sidebar/SPEC.md` and `plan.md`, and nothing else in either changed.
+- 2026-11-30 (Phase C build, owner's answer): the build is approved.
+  The rail's dot over the space's number, the plan's open question 3, is fixed here, before Checkpoint C's test step: a change of the clone's rail, which the shipped `spaces` mod draws the same way.
+  The drop that gives up the pointer and the ask of the menu for a move heard too soon are kept.
+- 2026-11-30 (Phase C build, the rail's dot): the rail draws a space's number right-aligned in a box of its own and its mark in a slot of 8 beside it, so the mark no longer reaches the number, at two digits too.
+  The mark of a space that speaks up is a dot of 7, the card's Done dot, where it was the text `●`, about 9.5 wide at the rail's size; the quiet `·` is kept, and a one-digit number and its `·` sit where they did, under the rail's `+`.
+  The shipped `spaces` mod draws its rail as the clone did, so the change is the clone's own, carried by hand at each uptake with the rest of its diff; `glyph` goes, as nothing else drew it.
+  Seen live with eleven spaces, two of them blocked by a `claude` left at its folder's trust prompt, which spends nothing: at 76px the dots of 3 and 11 stand clear of their numbers, and `10` and its point do not touch.
+  It has no unit test: it is the rail's drawing, proven by the shot.
+  The scratch spaces and their folder are removed, and the unit loop, the load checks and `shellcheck` pass as before, with no error in `herdr-app status`.
+- 2026-11-30 (Phase C build, owner's answer): the rail's dot fix is approved as built.
+- 2026-12-01 (Checkpoint C test): the test step ran against Phase C as built, the rail's dot among it, with no tracked file changed.
+  The unit loop passed in its five folders, 228, 26, 116, 179 and 73 tests, 622 in all, none failed and none skipped.
+  `herdr-app check` passed the three mods, with the warnings of stranded timers the clone upkeep spec names, and `shellcheck` had no finding on `drive.sh`.
+  `herdr-app status` listed no error and no `*.error` file was there, before the captures, after them and after the restarts.
+  Three captures were staged: a repo with a remote, one commit ahead and an untracked file; a repo on a branch of 56 characters, in a space named with 60; and a folder in no repo.
+  The repo's two worktrees were made through check 11's `+` and by `git worktree add` for check 9's chip, under `~/Development/worktrees/<repo>/`.
+- 2026-12-01 (Checkpoint C test): the pointer and key checks, by `drive.sh` after `probe`, with the points taken from shots.
+  1 to 4 pass: the tooltip had its lines in order, a click showed the space and a right-click opened the menu with no tooltip over it, two repo cards traded places and back, a drag let go on the brand header or a terminal left no drop line and the same order at the next move, and `ctrl-2`, `ctrl-4` and `ctrl-3` showed those spaces.
+  The first drag of check 3 took the folder's card above a repo's: the order rule puts a space in no repo after the repos, and moved it back within a second, as it did a `space.move` by command.
+  5: a click on `▾ 2` folded it to `▸ 2` and back, with the shown space and `herdr-app ls` the same.
+  6: `ctrl-4`, a click on the agent's row in the agents list and a click on its toast, "Claude Code finished", each showed the hidden space and unfolded its group.
+  The first toast was gone before its click, some 10 s after it showed, and the second was clicked as it showed.
+  7: a fold with a hidden space shown stayed folded, its parent lit.
+  8: the folded parent dragged onto the next card moved with its spaces after it, a card let go on the folded parent from above landed after its hidden spaces, and `ctrl-5` and `ctrl-6` then counted the hidden ones.
+  9: the `+1` chip opened Open worktree, and `c-test-two` chosen there opened as a nested space.
+  On hover the `+` takes the chip's place and moves the chip left, so the chip's point is read from a shot with the `+` drawn.
+  10 to 13 pass: the `+` and its tooltip came and went as written; `c-test-one` was made, opened nested and started `claude`; the chip and the `+` left the shown space as it was; and the `+` went with another app in front and was back at the first move.
+  14 is not run, and 15 fails as before: 2.5 s after the pointer left the window at its left edge, the card kept its `+`, its hover fill and its tooltip.
+  `drive.sh hover` takes no point left of the window, so that one move was `cliclick`'s own.
+  16 and 17 pass in the full view and in the rail: the tooltip read `5h: 4%, resets Tue 1 Dec 12:40, read 6m ago` and `Week: 48%, resets Wed 2 Dec 04:00, read 26m ago`, and a click and a right-click left `herdr-app status` as it was.
+  Once, in the rail, after the full view's click, right-click and the resize, the tooltip came up where the full view's had been, 85px from the pointer; two runs more drew it by the pointer, and it is left as the app's own.
+- 2026-12-01 (Checkpoint C test): the looks in an open New worktree dialog.
+  `type` with U+0085, U+2028 and U+2029, and with U+0080, U+F702 and U+F728, each between two letters, confirmed and closed nothing, moved no caret and took no letter, so `type` refuses none of them.
+  Each landed as the letter `a`, and so did `é` and `→` in a run of their own: whatever is outside ASCII, `type` sends to Herdr as `a`, for the owner.
+- 2026-12-01 (Checkpoint C test): two things of the driver, for the owner.
+  `key` and `type` stopped, naming a window of the Window Server in front of Herdr's, while the pointer rested: it is the pointer's own window, `Cursor`, on level 2147483630, which a test holds is asked as any other.
+  It goes at the next move, so the run moved the pointer and sent the key again, as the Commands section says; it is the stop Checkpoint B saw "a second or so after New worktree took the keyboard".
+  `drag` left the left button held, by macOS's own count, in 3 of 19 drags, and in 2 of 16 with `cliclick` waiting 100 ms between events.
+  The cards then drew the drag on, the dragged card dimmed and the drop line under the target, as they should with the button down, and the next press and release ended it.
+  `drag` does not check that its release took.
+- 2026-12-01 (Checkpoint C test): restart checks 1 and 2 pass, and 3 is seen again, on the owner's go-ahead at this step.
+  Herdr was quit with `app.quit` and started with `herdr-app` and no argument, which ran it under the name `herdr-app`, so `drive.sh`, which looks for `Herdr`, found no app.
+  It was quit again and opened with `open -g` on its bundle, as it had run, and both starts read the same.
+  1: no space went last but the folder in no repo; the two worktree spaces traded places, the order rule the owner left at Phase B's build for a reload of the mod, seen here at a cold start.
+  2: the group came back folded, with its parent's "Needs you" and 95%.
+  3: the week's reading kept the `written_at` of its first write, the block is 78 high in `layouts/.state/cards.json` and in the shot, and `git diff` on `layouts/cards.json` is empty.
+  After the starts the working card showed no elapsed time, and the agents list `<1m`, for a turn that had run some 30 minutes: the app knows no start for a turn begun before it, and it is left as the app's own.
+- 2026-12-01 (Checkpoint C test): end to end states 1 to 7, and state 8 at 268px with a group folded, read at full size as crops of the shot.
+  1: at 268px, 480px, 200px and 165px every card is 44px; at 200px a branch is down to its glyph and an ellipsis with its directory whole, and at 165px the directory has started to shrink, with "Needs you", the dirty mark, `↑1` and the context reading whole.
+  2: "A long space title that runs well past…" over `feature/a-very-…-middle`.
+  3: "Needs you", "Done", the working ring with its time, and an idle age, each in the state slot.
+  4: `▾ 2` and `▸ 2`, and folded with the blocked child's "Needs you" and its 4%.
+  5: the folder's card reads the folder alone, and a nested card its branch alone.
+  6: a made-up context feed for the scratch agent at 50, 75 and 95 drew the folded parent's reading dim and in the two band colors.
+  7: at 76px the rail numbered all six spaces with the group folded, the blocked space's dot clear of its number, and the agents rail and the readout's cell were as they were.
+  8: through the three readout capture lines, each ending with 0, `5h` at 23% and `Week` at 41%, both dim, the rows lined up and the block as tall as its rows, as at Checkpoint D.
+  No clipped text, misaligned row or color foreign to the theme but the two band colors was seen; the room of up to 20px before the dirty mark at 200px is the one accepted at Checkpoint B.
+- 2026-12-01 (Checkpoint C test): success criteria 1 to 14 are shown here, 15 to 25 stand from Checkpoint D's record, and 20 was dropped.
+  1, 2, 4, 6, 8 and 12: the states above.
+  3: no card draws an avatar letter or an agent icon, and the home card's tooltip read its title, folder, branch, `Claude Code` and `Context 25% - 249k of 1M tokens`, in that order.
+  5: checks 5 and 7, and the fold back after both starts; its reload half stands from the Phase C build.
+  7: check 6.
+  9: `git diff` on `layouts/cards.json` against the commit before the readout is the one `usage` block.
+  10: the checks above.
+  11: the unit loop, the load checks, `shellcheck` and `herdr-app status` above.
+  13: Task 9's five changes are in, and the readout's landed with Checkpoint D.
+  14: `main` is 7 commits ahead of `origin/main`, and nothing is pushed.
+- 2026-12-01 (Checkpoint C test): what was removed, and what was seen and left.
+  The capture spaces, their agent and terminals, both worktrees and their folder under `~/Development/worktrees`, the three repos and the agent's context feed are removed.
+  The folds' store is empty, after an unfold, and the readout capture's store under `data/usage/`, holding the one key of its gone folder, was removed by name, as open question 6 has it.
+  `herdr-app ls`, `hc ls` and `git worktree list` show the one space, its one terminal and the one checkout, and the shown space, `cards`, 268px, the pointer and Herdr in front are as they were; `recent` names the closed capture spaces, as before.
+  The step's shots stay in `$TMPDIR/c-test/` until the commit, and its tools in `$TMPDIR/c-tools/`.
+  `settings.json` was changed in the working tree before this step, not by it: `font_ligatures` is true and its numbers are written whole; it is left as found, and is not the commit's without the owner's word.
+- 2026-12-01 (Checkpoint C test, owner's answer): the three things of the driver are fixed as recommended, tests first, and `settings.json` stays out of the commit.
+- 2026-12-01 (Checkpoint C test, the driver's fixes): `drive.sh` changes in three places, and nothing else it does.
+  The look at the windows passes over the Window Server's windows on the cursor's level, as it does the menu bar's two levels; another app's window on that level, and the Window Server's on any other, are asked as before.
+  Two of them were seen: the pointer, `Cursor`, while it rests, and the menu bar's `StatusIndicator`, up for minutes at the top right.
+  `drag` asks macOS, as the session counts it, whether the left button is up once it has let go; when it is held it lets go once more at its release point, and it fails, naming the held button, when it is held after that or macOS does not say.
+  `type` takes printable ASCII alone, a byte from 32 to 126 each, and gives the usage line for any other text.
+  Nine tests are added and three changed, 82 in all, and each of 12 breaks of a scratch copy, the cursor's level passed over by its level alone or by its owner alone, the second release or its check dropped, an answer that is not `true` or `false` read as up, the hardware's count or the right button asked, and `type` taking bytes from 128, fails a test.
+  Live, with the committed `drive.sh` stopping at `StatusIndicator`, `key ctrl 1` was sent by the changed one.
+  26 drags of two capture cards each moved them, none left the button held, and a shim in front of `cliclick` showed two second releases among them.
+  `type` refused `é`, U+2028, U+0085 and `naïve` with the usage line, and typed `c-live-ascii ~!` whole into a capture's New worktree dialog, closed with `key esc` with nothing made.
+  The capture repos, their spaces and the shim are removed, and the shown space, `cards`, the pointer and Herdr in front are as they were.
+  Running these checks, an `osascript` line tried here also sent a press, `cliclick dd`, that no driver line made, at a point of this session's terminal; it was let go at once, and no overlay opened and the shown space stayed.
+- 2026-12-01 (Checkpoint C test, owner's answer): the test step is approved, with the driver's fixes.
+- 2026-12-01 (Checkpoint C review): the checkpoint's diff was reviewed on five axes by a fresh `agent-skills:code-reviewer`, `settings.json` left out.
+  No critical finding, one required, three optional and seven nits; about 60 changes to a scratch copy were run, and all failed a test but five, which the three test findings below name, and three that change nothing the code does.
+- 2026-12-01 (Checkpoint C review, owner's answer): each is fixed as recommended, tests first, but for one optional finding left as built.
+- 2026-12-01 (Checkpoint C review, required): a roll-up that read only the first agent of each space passed every test, as each space in the tests had one agent.
+  The test of the fullest reading gives one hidden space two agents, the fuller second, and turns the fullest through all four.
+- 2026-12-01 (Checkpoint C review, optional, fixed): a `reveal` that kept a group's key without its machine passed every test.
+  A test now has the same folder on this computer and on `vps`: a fold of either is unfolded by its own spaces alone.
+- 2026-12-01 (Checkpoint C review, optional, fixed): `type`'s test of refused texts named bytes 1, 9, 10, 13, 27, 31 and 127, so a `type` that let byte 28, 29 or 30 through alone passed.
+  It now refuses each of bytes 1 to 31 and 127 between two letters, as well as the texts it named.
+- 2026-12-01 (Checkpoint C review, optional, left as built): `drawnCards` takes a nested row to come right after its repo's card, which `visualOrder` makes so; a row that did not would throw in the render.
+  No fallback is added: it would hide a broken order where the throw names it.
+- 2026-12-01 (Checkpoint C review, nits): `drive.sh`'s `held` is `button_held`, as `key` and `keystroke` each have a `held` of their own, and the comment above `unveiled` is reflowed.
+  Two comments of `main.js` that said what the code says go: the one naming `grouped`'s `ordered`, and the one above `fold`.
+  The Unchanged section's rail has its status mark in a slot of its own, and the plan's risk row names the Window Server's windows on the cursor's level once.
+  `this.folded`, the machines' folds, is not renamed `this.machinesFolded` as recommended: the name and its seven lines are the shipped `spaces` mod's, and each line renamed would be a conflict at every uptake.
+- 2026-12-01 (Checkpoint C review, simplification pass): a fresh pass over the code's diff, each change tried in a scratch copy first.
+  The card's Done dot and the rail's mark for a space that speaks up are one `dot` in `main.js`, where the rail's copied the card's by a comment.
+  `rolledUp` reads each row's `agents` as `ordered` always gives them, and `dropPlace`'s `hidden` has no default, as every caller passes it.
+  `unveiled` passes over the cursor's level in the `case` that passes over the menu bar's.
+  The comment on the cards' ask of the menu said a quarter of a second apart at most, where `menuAskDue` holds them at least that far apart.
+- 2026-12-01 (Checkpoint C review, after the fixes): the unit loop passes in its five folders, 229, 26, 116, 179 and 82 tests, none failed and none skipped.
+  `herdr-app check` passes the three mods, `shellcheck` has no finding on `drive.sh`, `herdr-app status` lists no error and no `*.error` file is there.
+  The five changes that passed before were each run again in a scratch copy against the new tests, and each failed one; the tests pass on the code.
+  Live, with a scratch space whose `claude` waits at its folder's trust prompt: its card reads "Needs you" at 268px, and in the rail its dot stands clear of its number, beside the shown space's point.
+  The scratch space and its folder are removed; the shown space, `cards`, 268px and the front app are as they were, and the `recent` list's line of the closed space stays, as before.
+- 2026-12-01 (Checkpoint C review, owner's answer): the review step is approved, and `this.folded` stays as it is.
+- 2026-12-01 (Checkpoint C ship): the ship's three reviews (code, security, tests) ran over the checkpoint's diff, `settings.json` left out: nothing critical or high, one required finding, which the code and the tests reviews both gave, and the rest optional, medium, low, info or nits.
+  Required, the tests: in each test of the roll-up a hidden space decided the status, the start and the change, never the parent's own, and each space's deciding time sat on its first or its last tab, a shown one.
+  Six changes of a scratch copy of `model.js` passed every test: the parent's own space left out of the status, of the tabs or of both, each space's last tab alone, each space's shown tab alone, and `cardState` reading the shown tab alone.
+  Two tests close it, tests only: the most urgent status, the earliest start and the latest change each turn through the parent and its two hidden spaces, and the deciding time sits on the middle tab of three, not the shown one, on a card that hides nothing and on a folded parent's hidden space.
+  Each of the six fails a test now, and the two of their kind that failed before, the first tab alone in the roll-up and in `cardState`, still do; the code is as the review step left it.
+  The card sidebar spec and plan said the hand checks v2 takes in are run by `drive.sh`, with no person at the window: two are not passed, check 14 not run and check 15 failing as an app limit, and both documents say so now.
+  The unit loop passes in its five folders, 231, 26, 116, 179 and 82 tests, none failed and none skipped; `herdr-app check` passes the three mods, `shellcheck` has no finding on `drive.sh`, `herdr-app status` lists no error and no `*.error` file is there.
+  Left for the owner, from the code, one optional and three nits.
+  When a reveal unfolds a group above a resting pointer, the card that had the `+` keeps it until the next move, as a drop did before Phase C's fix.
+  Untested: `dropPlace`'s reach to the last hidden space where the hidden spaces are apart in the real order, a `reveal` that took a worktree space with no repo card over it for a nested one, and the `|| exit` of `drag`'s second release.
+  Left for the owner, from the tests, seven optional and one nit beyond those.
+  `menuAskDue` holds the ask of the menu back, and with it the cards' tooltips, while the clock is stepped back past the last ask.
+  Untested in `drive.sh`: no answer after the second release read as up, were `button_held` run in a subshell, and the Window Server's windows on other levels passed over once its cursor's is seen.
+  Neither a test nor a live record holds three things of `main.js`: a folded parent's tooltip context line, the fold kept after a reveal across a reload, and the timer's ask for moves heard within a quarter of a second.
+  Unproven: the reveal is decided at the render, so a fold made between a change of the shown space and its render is undone, which fits the one click on the chevron seen and left at Phase C's build.
+  Left for the owner, from security, one medium, two low and one info; the Window Server's pass by its name and the second release are this change's, and the rest are older.
+  `type`, `key enter` and `key esc` lean on the run's own look at `herdr-app status` for an open dialog, so one that closes in between sends the text or the key to the focused terminal; `drive.sh` could ask itself, and `key` with a modifier could take a digit alone.
+  The Window Server is known by its name, and the owners' names are joined by newlines with nothing taken out, so a hostile local app could pass for it or forge a line, and `die` prints them raw.
+  `type` has no cap on its length, `drag` asks about its press point before its release point, and the look and the keystroke are two runs of `osascript`.
+  The second release would let go of a button held by hand.
+  The Accessibility grant to Herdr Core is still open, and the plan lets it go after this checkpoint: security recommends taking it back once no pointer run is planned.
+  `herdr-app/settings.json` holds the owner's own open change and is no part of the commit.
 
 ## Open questions
 

@@ -8,7 +8,7 @@ set -u
 APP=Herdr
 
 usage() {
-  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY (one printable ASCII character) | key enter|esc | type TEXT (no control character)" >&2
+  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY (one printable ASCII character) | key enter|esc | type TEXT (printable ASCII)" >&2
   exit 2
 }
 
@@ -34,14 +34,16 @@ whole_numbers() {
 }
 
 # A keystroke presses a control character as its key: a return inside a text confirms the
-# dialog, and what follows it goes to whatever has the keys next. So no text with one is
-# sent. The two checks read a text by its bytes, whatever locale the caller has: a locale
-# decides what bash takes for a control character and for one character, and the tests run
-# with none. A control character is a byte from 1 to 31, or 127, and in UTF-8 no character
-# outside ASCII holds one.
-has_control() (
+# dialog, and what follows it goes to whatever has the keys next. A character outside ASCII
+# reaches Herdr as the key of the letter a, whatever the character. So a text is sent only
+# when it is printable ASCII, a byte from 32 to 126 each. The two checks read a text by its
+# bytes, whatever locale the caller has: a locale decides what bash takes for a printable
+# character and for one character, and the tests run with none. Each check is a subshell, in
+# parentheses, so its LC_ALL=C ends with it, and osascript, which sends the text, runs with
+# the caller's locale.
+plain_text() (
   LC_ALL=C
-  [[ $1 == *[[:cntrl:]]* ]]
+  [[ $1 != *[![:print:]]* ]]
 )
 
 # Whether a text is one printable character of ASCII, the keys `key` holds a modifier with.
@@ -104,7 +106,9 @@ point() {
   die "window point $1,$2 is at $x,$y, on no display: is the $APP window hidden? Run drive.sh front"
 }
 
-# Stops unless the app named, the one in front, is Herdr.
+# Stops unless the app named, the one in front, is Herdr. A key's two looks take that name from
+# two sources, System Events' process for `in_front` and AppKit's running application for
+# `unveiled`, and both must give it as APP: a key is sent only when the two agree.
 must_be_herdr() {
   [ "$1" = "$APP" ] || die "$1 is in front, not $APP, so nothing is sent; run drive.sh front"
 }
@@ -161,8 +165,11 @@ windows() {
 # the window it covers, though, and its app then has a focused window. So each app with a
 # window in front of Herdr's is asked, and no key is sent when one has, or does not say. An
 # app that only shows a note there has none. The menu bar and its status items are in front
-# of every window: their two levels are passed over. An app is asked once, however many
-# windows it has there: an ask takes a tenth of a second, and the look has to be near the key.
+# of every window: their two levels are passed over. So are the Window Server's windows on the
+# cursor's level, the pointer, drawn as a window of its own while it rests, and the menu bar's
+# status indicator: they take no keys, and the Window Server does not say whether one has the
+# focus. An app is asked once, however many windows it has there: an ask takes a tenth of a
+# second, and the look has to be near the key.
 # The look at the windows names the app in front too, and that answer is the one a key goes
 # by: `in_front` is asked a moment earlier, and another app can come to the front since.
 unveiled() {
@@ -178,6 +185,7 @@ unveiled() {
       [ "$owner" = "$APP" ] && return
       case $level in
         24 | 25) continue ;;
+        2147483630) [ "$owner" = "Window Server" ] && continue ;;
       esac
       [[ $asked == *" $pid "* ]] && continue
       asked+="$pid "
@@ -194,6 +202,19 @@ keystroke() {
   in_front
   unveiled
   osascript -e "on run argv" -e "tell application \"System Events\" to keystroke (item 1 of argv)$held" -e "end run" -- "$text"
+}
+
+# Whether the left button is down after a drag let go at window point $1,$2, as the session
+# counts it, which a press of cliclick's and a hand's both move. Stops when macOS does not say.
+# A release cliclick sent did not take in some one drag of seven on this Mac, and the button
+# then stayed down for macOS and Herdr until the next press.
+button_held() {
+  local down
+  down=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
+    $.CGEventSourceButtonState($.kCGEventSourceStateCombinedSessionState, $.kCGMouseButtonLeft);') \
+    && [[ $down == true || $down == false ]] \
+    || die "macOS did not say whether the left button is up after the drag let go at window point $1,$2"
+  [ "$down" = true ]
 }
 
 # A key with a name, pressed by its code with no key held: a keystroke types characters.
@@ -277,7 +298,11 @@ case ${1:-} in
     in_front
     on_top_at "$2" "$3" "$from"
     on_top_at "$4" "$5" "$POINT"
-    cliclick "dd:$from" "dm:$POINT" "du:$POINT"
+    cliclick "dd:$from" "dm:$POINT" "du:$POINT" || exit
+    if button_held "$4" "$5"; then
+      cliclick "du:$POINT" || exit
+      ! button_held "$4" "$5" || die "the left button is still held after the drag let go at window point $4,$5; click to let it go"
+    fi
     ;;
   key)
     if [ $# -eq 2 ]; then
@@ -301,7 +326,7 @@ case ${1:-} in
     ;;
   type)
     [ $# -eq 2 ] && [ -n "$2" ] || usage
-    has_control "$2" && usage
+    plain_text "$2" || usage
     keystroke "$2"
     ;;
   *)

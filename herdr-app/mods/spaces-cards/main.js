@@ -2,14 +2,16 @@
 // then the repo its first terminal is in now, its branch, uncommitted changes and
 // ahead/behind beside its agents' fullest context.
 // Worktrees sit under their checkout and spaces outside any repo come last, grouped by
-// machine when more than one is known. A repo with checkouts no space is in says how many
-// (+N): click that to open one. The card under the pointer offers a new worktree with
-// Claude Code in it (+). Click to switch, right-click for its menu, drag to reorder.
+// machine when more than one is known. A repo's card folds its worktree cards away by its
+// chevron, and then speaks for them; showing one of their spaces opens the group again. A
+// repo with checkouts no space is in says how many (+N): click that to open one. The card
+// under the pointer offers a new worktree with Claude Code in it (+). Click to switch,
+// right-click for its menu, drag to reorder.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, readTextFile, knownAgents, checking } from "herdr";
-import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, gitInfo, highestContext, overlayShown, plannedMoves, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, drawnCards, dropPlace, gitInfo, givesUpPointer, menuAskDue, overlayShown, plannedMoves, reveal, rolledUp, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { Looks } from "./looks.js";
 import { bandColor, describe, feedPath, parseFeed } from "./context.js";
 
@@ -32,6 +34,7 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 const RAIL_CELL = 32;
+const RAIL_MARK = 8;
 // Every card is this tall, whatever it holds and however wide it is: two lines of a height
 // of their own, on which nothing wraps.
 const CARD = 44;
@@ -84,9 +87,13 @@ async function finished(...runs) {
   return done.map((d) => d.value);
 }
 
-// A space speaks up only when something in it needs you.
-export function glyph(status) {
-  return status === "blocked" || status === "done" ? "●" : "·";
+// The dot a card says Done with, and the rail's mark for a space that needs you.
+const dot = (color) => div().size(7).flex_none().rounded(4).bg(color);
+
+// A space speaks up only when something in it needs you: in the rail, a `dot` then, and a
+// point otherwise.
+function railMark(t, status) {
+  return status === "blocked" || status === "done" ? dot(tone(t, status)) : div().text_color(tone(t, status)).child("·");
 }
 
 export function tone(t, status) {
@@ -126,6 +133,15 @@ export default class Spaces extends View {
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
+    // The repos whose worktree cards are folded into their repo's card, by model.js `groupKey`:
+    // kept for a repo with no open space too, so its group comes back as it was left.
+    try {
+      const kept = JSON.parse(localStorage.getItem("groups.folded") ?? "[]");
+      this.groupsFolded = new Set(Array.isArray(kept) ? kept.filter((key) => typeof key === "string") : []);
+    } catch { this.groupsFolded = new Set(); }
+    // The shown space model.js `reveal` last decided for. The one shown as the mod starts
+    // counts, so a reload or a restart unfolds nothing.
+    this.lastShown = spaces().find((s) => s.active)?.id;
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -141,7 +157,9 @@ export default class Spaces extends View {
     this.agentsAsked = 0;
     this.asking = false; // a + was clicked and its dialog is not open yet
     this.menuOpen = null; // the space menu opened from a card, until the app says it is gone (see `menu`)
+    this.menuHeard = false; // a card heard the pointer while the menu is thought open, since the last ask began
     this.menuAsked = false; // the app is being asked whether it is
+    this.menuAskedAt = -Infinity; // when the last ask began
   }
 
   // The times the cards show now, as one string. The rail shows none.
@@ -213,6 +231,8 @@ export default class Spaces extends View {
       cx.notify();
     }
     this.front = front;
+    // A move heard while an ask was out, or too soon after the last, is asked about here.
+    if (this.menuOpen !== null) this.menuGone(cx);
     const due = this.due(now, sp, panes());
     if (due.size) this.refs.ask(due, cx);
     if (sp.some((s) => !this.shown.has(s.id)) || this.orderingDue(now)) cx.notify();
@@ -411,6 +431,7 @@ export default class Spaces extends View {
   menu(w, cx) {
     // A popup is as tall as its items; height is only the most.
     this.menuOpen = this.openFromCard({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } }, cx);
+    this.menuHeard = false;
   }
 
   // An overlay a card opens comes up over a pointer that is still within the card's box, so
@@ -423,11 +444,15 @@ export default class Spaces extends View {
   }
 
   // Whether the menu is still open is the app's to say, and it tells a mod nothing of the
-  // overlays it opened: asked as a shell asks, when a card hears the pointer while the menu
-  // is thought open. One ask at a time. A menu opened meanwhile is not the one asked about.
+  // overlays it opened: asked as a shell asks, once a card has heard the pointer while the menu
+  // is thought open, one ask at a time and at least a quarter of a second apart (model.js
+  // `menuAskDue`). A menu opened meanwhile is not the one asked about.
   menuGone(cx) {
-    if (this.menuAsked) return;
+    const now = Date.now();
+    if (!menuAskDue({ heard: this.menuHeard, asking: this.menuAsked, askedAt: this.menuAskedAt, now })) return;
+    this.menuHeard = false;
     this.menuAsked = true;
+    this.menuAskedAt = now;
     const asked = this.menuOpen;
     cx.spawn(async (cx) => {
       try {
@@ -472,11 +497,12 @@ export default class Spaces extends View {
     return out.filter(r => this.shown.has(r.w.id));
   }
 
-  // The rows, under a header per machine once one isn't this computer.
-  grouped(t, collapsed) {
-    const rows = this.ordered();
+  // The rows, under a header per machine once one isn't this computer. A repo's folded
+  // worktree cards are left out; the rail draws every space (model.js `drawnCards`).
+  grouped(ordered, t, collapsed) {
+    const rows = drawnCards({ rows: ordered, folded: this.groupsFolded, rail: collapsed });
     const draw = (r) => (collapsed ? this.compact(r, t) : this.card(r, t));
-    // Where the active space's row lands among the children this returns: the list scrolls by its direct
+    // Where the lit card lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
     this.activeAt = -1;
     let before = 0;
@@ -489,7 +515,7 @@ export default class Spaces extends View {
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length) {
       if (loading(null) && !rows.length) return [loadingRow(null)];
-      this.activeAt = rows.findIndex(r => r.w.active);
+      this.activeAt = rows.findIndex(r => r.lit);
       return rows.map(draw);
     }
     const machineNames = [null, ...remote];
@@ -548,7 +574,7 @@ export default class Spaces extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
       const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
-      const first = folded ? -1 : mine.findIndex(r => r.w.active);
+      const first = folded ? -1 : mine.findIndex(r => r.lit);
       if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
       before += items.length;
       return items;
@@ -559,7 +585,7 @@ export default class Spaces extends View {
   stateSlot({ status, text }, t) {
     if (status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     if (status === "done") return h_flex().flex_none().gap(5).items_center().text_size(11).text_color(t.done)
-      .child(div().size(7).flex_none().rounded(4).bg(t.done))
+      .child(dot(t.done))
       .child("Done");
     const time = text && div().flex_none().text_size(11).text_color(t.dim).child(text);
     if (status === "working") return h_flex().flex_none().gap(5).items_center()
@@ -604,6 +630,27 @@ export default class Spaces extends View {
       .child(`+${more}`);
   }
 
+  // Line 1's chevron, on a repo's card with worktree cards under it: how many there are, and
+  // whether they are folded into this card. A click folds or unfolds them. Its press and
+  // release stop here, as the chip's do, so it neither selects nor drags the card.
+  chevron(w, { key, size, folded }, t) {
+    return div().id(`space-fold-${w.id}`).flex_none().text_size(11).text_color(t.dim).cursor_pointer()
+      .hover((s) => s.text_color(t.foreground))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        this.fold(key, !folded);
+        cx.notify();
+      })
+      .child(`${folded ? "▸" : "▾"} ${size}`);
+  }
+
+  fold(key, folded) {
+    if (folded) this.groupsFolded.add(key);
+    else this.groupsFolded.delete(key);
+    localStorage.setItem("groups.folded", JSON.stringify([...this.groupsFolded]));
+  }
+
   // Line 1's `+`, on the card the pointer is on: a new worktree of the card's repo, with
   // the agent in its first tab. The shipped dialog asks for the branch and makes both. Its
   // press and release stop here, as the chip's do.
@@ -640,11 +687,14 @@ export default class Spaces extends View {
     });
   }
 
-  card({ w, i, g, nested, folder, agents: mine, more }, t) {
-    const on = w.active;
+  // A space's card, from its row (model.js `drawnCards`). A folded parent speaks for its
+  // group in its state slot and context reading (model.js `rolledUp`), and is lit in the place
+  // of the shown space it hides.
+  card(row, t) {
+    const { w, i, g, nested, folder, agents: mine, more, group, hidden, lit: on } = row;
     const title = cardTitle({ space: w, agents: mine, branch: g?.branch ?? null, folder, menuNames: this.menuNames });
-    const state = this.stateSlot(cardState({ space: w, now: Date.now() }), t);
-    const reading = highestContext(mine, this.context);
+    const { state: slot, reading } = rolledUp({ card: row, readings: this.context, now: Date.now() });
+    const state = this.stateSlot(slot, t);
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     // Only a card with a + to offer draws differently under the pointer. Not while a card
     // is dragged: every card it passes would offer one.
@@ -678,7 +728,10 @@ export default class Spaces extends View {
         // The pointer is on this card, whether or not an entry was heard, or the last
         // card's exit (the list scrolled or reordered under it, the window came back to
         // the front, the sidebar was hidden).
-        if (this.menuOpen !== null) this.menuGone(cx);
+        if (this.menuOpen !== null) {
+          this.menuHeard = true;
+          this.menuGone(cx);
+        }
         if (this.hovered !== w.id) {
           const was = this.hovered;
           this.hovered = w.id;
@@ -697,8 +750,11 @@ export default class Spaces extends View {
         this.pressed = null;
         this.over = null;
         if (from !== null && over === w.id && from !== w.id) {
-          const index = spaces().findIndex(s => s.id === w.id);
-          if (index !== -1) run("space.move", { id: from, index: index + 1 });
+          const order = spaces().map(s => s.id);
+          if (order.includes(w.id)) run("space.move", { id: from, index: dropPlace({ order, from, onto: w.id, hidden: hidden.map(r => r.w.id) }) });
+          // The drop moves the cards under a pointer that rests, and this card is told of no
+          // exit: the first move a card hears says which one has the pointer now.
+          this.hovered = null;
         } else if (from === w.id) run("space.select", { id: w.id });
         cx.notify();
       })
@@ -712,16 +768,15 @@ export default class Spaces extends View {
         if (has) cx.notify();
       })
       // No exit is told under a dialog, nor after one, so the card that offers a + hears every
-      // move in the window and gives the pointer up at the first one outside its box. Only
-      // while the pointer is still its own: the card the move went to may have heard it first.
+      // move in the window and gives the pointer up at the first one outside its box (model.js
+      // `givesUpPointer`).
       .when(has && this.hovered === w.id, (el) => el.on_window_mouse_move((e, cx) => {
-        if (this.hovered !== w.id) return;
-        const { x, y } = e.local_position;
-        if (x >= 0 && y >= 0 && x < e.bounds.width && y < e.bounds.height) return;
+        if (!givesUpPointer({ card: w.id, hovered: this.hovered, at: e.local_position, size: e.bounds })) return;
         this.hovered = null;
         cx.notify();
       }))
       .child(h_flex().h(LINE_ONE).flex_none().gap(6).items_center()
+        .when(Boolean(group), (el) => el.child(this.chevron(w, group, t)))
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(title))
         .when(more > 0, (el) => el.child(this.moreChip(w, more, t)))
         .when(offers, (el) => el.child(this.worktreeButton(w, this.starts, t)))
@@ -729,20 +784,23 @@ export default class Spaces extends View {
       .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), reading, t));
   }
 
+  // A space in the rail: its number, which is its ctrl-N, and its mark. The number keeps its
+  // right edge and the mark a slot of its own beside it, so neither reaches the other, at two
+  // digits too.
   compact({ w, i }, t) {
     return railCell(h_flex()
       .id(`space-${w.id}`)
-      .relative()
       .w(RAIL_CELL)
       .h(26)
+      .px(3)
+      .gap(2)
       .rounded(6)
-      .justify_center()
       .items_center()
       .when(w.active, (el) => el.bg(t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
-      .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(div().flex_1().min_w(0).text_right().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
+      .child(h_flex().w(RAIL_MARK).flex_none().justify_center().child(railMark(t, w.status))));
   }
 
   render() {
@@ -764,9 +822,14 @@ export default class Spaces extends View {
     for (const id of this.shown) if (!ids.has(id)) this.shown.delete(id);
     for (const id of Object.keys(this.born)) if (!ids.has(id)) delete this.born[id];
     this.drawnTimes = this.times();
-    const list = this.grouped(t, collapsed);
-    // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     const active = sp.find(p => p.active)?.id;
+    const ordered = this.ordered();
+    // Whatever made another space the shown one, a group that folds it away opens to show it.
+    const { unfold, last } = reveal({ shown: active, last: this.lastShown, rows: ordered, folded: this.groupsFolded });
+    this.lastShown = last;
+    if (unfold !== null) this.fold(unfold, false);
+    const list = this.grouped(ordered, t, collapsed);
+    // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     if (active !== this.revealed || this.activeAt !== this.revealedAt) {
       this.revealed = active;
       this.revealedAt = this.activeAt;

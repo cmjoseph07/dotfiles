@@ -50,6 +50,15 @@ Task 22's review step run 2026-11-30, approved the same day: no critical finding
 The owner's answer there: the context feed is held to one JSON value, as the limits feed is, done the same day, and the three other points stay as built, no line for an input of two JSON values, the prune's and the sweep's edges one second later than `-mtime` had them, and the card sidebar spec's entry of 2026-11-30 as edited in place.
 Task 22's ship step run 2026-11-30: the three reviews found nothing critical, high or medium and one required finding of the tests, each finding is fixed, tests first, the checkpoint's test line passes again, and the commit is made (spec decisions log).
 The owner's answer at its stop, the same day: the kept copy of `statusline.sh` goes, the comments that named the status line's ramp are set right in the same commit, three points stay as built, and the readout shows no limit of one model while the feed names none.
+Phase C built 2026-11-30 (Tasks 5 to 9), build approved the same day (spec decisions log).
+The owner's answers there: the rail's dot is taken off the space's number before the test step (open question 3), and the drop that gives up the pointer and the ask of the menu for a move heard too soon are kept.
+The rail's dot fix built and proven 2026-11-30, approved the same day, in `mods/spaces-cards/main.js` alone: the number keeps its right edge and the mark a slot of its own, and the mark of a space that speaks up is the card's Done dot (spec decisions log).
+Checkpoint C's test step run 2026-12-01, approved the same day: the unit loop, the load check and `shellcheck` pass, pointer checks 1 to 13, 16 and 17 pass, 14 is not run and 15 fails as before, the six looks in an open dialog confirm and move nothing, restart checks 1 and 2 pass with 3 seen again, states 1 to 8 are read at full size, and success criteria 1 to 14 are shown (spec decisions log).
+The owner's answers there: the look at the windows passes over the Window Server's on the cursor's level, `drag` lets go once more while the button is held, and `type` takes printable ASCII alone, each fixed tests first and proven the same day, and `settings.json` stays out of the commit.
+Checkpoint C's review step run 2026-12-01, approved the same day: no critical finding, one required, three optional and seven nits, each fixed or answered, then a simplification pass (spec decisions log).
+The owner's answers there: `drawnCards` takes no fallback for a nested row out of place, and `this.folded` keeps the shipped mod's name.
+Checkpoint C's ship step run 2026-12-01: the three reviews (code, security, tests) found nothing critical or high and one required finding, the roll-up's tests, closed with two tests, and the card sidebar documents now name the two hand checks v2 does not pass (spec decisions log).
+Checkpoint C shipped 2026-12-01 as one commit on `main`, not pushed: the spec is done and the plan is complete, every box checked, and the reviews' lower findings wait on the owner's answer.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -738,7 +747,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 
 ### Phase C: Worktree groups
 
-- [ ] **Task 5: The chevron folds a repo's worktree spaces** (M)
+- [x] **Task 5: The chevron folds a repo's worktree spaces** (M)
   - Description: Give a repo card with nested worktree cards a chevron at the left of line 1, `▾ N` expanded and `▸ N` folded, N the nested cards under it in both states, dim text with no pill.
     A click on it toggles the group and neither selects nor drags the card.
     The fold is kept in the mod's `localStorage` by the space's machine (empty for this computer) and the repo's common git folder, default expanded, and kept for a repo with no open space.
@@ -763,8 +772,9 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; `shellcheck herdr-app/e2e/drive.sh` with no finding; a capture with two worktree spaces, shots expanded and folded and of the rail while folded.
   - Dependencies: Checkpoint B.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`, `e2e/drive.test.js`, `e2e/drive.sh` (comments only).
+  - Built 2026-11-30, approved with the build: the fold was toggled by real clicks on the chevron through `drive.sh`, and an ask of the menu for a move heard within the gap is made by the cards' 250 ms timer, kept at the owner's word (spec decisions log).
 
-- [ ] **Task 6: A folded parent rolls up its hidden cards** (S)
+- [x] **Task 6: A folded parent rolls up its hidden cards** (S)
   - Description: A folded parent card shows the group's most urgent status (blocked, then done, then working, then idle), the working elapsed from the earliest `working_since` among the group's working tabs, the idle age from the latest change in the group, and the highest context % among the group's agents, with the tooltip's context line describing that reading.
     Line 2's git facts and the `+N` chip stay the parent's own, and a child going blocked does not unfold the group.
     The roll-up goes in `model.js`, tests first.
@@ -775,8 +785,9 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; a scratch Claude Code agent in a capture worktree space, shots folded with it blocked and done.
   - Dependencies: Task 5.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
+  - Built 2026-11-30, approved with the build: every card's state slot and context reading come through the roll-up, a card that hides nothing speaking for itself; the agent was blocked by a question it put, as auto mode asked nothing for its write (spec decisions log).
 
-- [ ] **Task 7: A folded group opens when its space is shown** (S)
+- [x] **Task 7: A folded group opens when its space is shown** (S)
   - Description: When the shown space changes to a space in a folded group, by any route, that group unfolds, the fold is saved that way, and the list scrolls to the card.
     The decision compares the shown space with the last one the mod saw, so a group folded while one of its spaces is shown stays folded, its parent card lit in that space's place.
     The reveal decision goes in `model.js`, tests first.
@@ -787,8 +798,9 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; shots before and after each route.
   - Dependencies: Task 5.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
+  - Built 2026-11-30, approved with the build: the decision waits until the shown space's card has its git, and the first space seen unfolds nothing; the routes run were `space.select --index`, `space.next` and `pane.focus`, the agents list's click, as a toast's action is the app's own and stays pointer check 6 (spec decisions log).
 
-- [ ] **Task 8: A folded group drags as one card** (S)
+- [x] **Task 8: A folded group drags as one card** (S)
   - Description: A folded parent drags as one card, its spaces following by the existing nesting moves, and a drop just below a folded parent lands after its hidden spaces.
     The drop place goes in `model.js`, tests first, beside `plannedMoves`, which stays the shipped algorithm.
   - Acceptance:
@@ -797,8 +809,9 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   - Verify: unit test loop; `herdr-app check herdr-app/mods/spaces-cards`; `herdr-app ls` before and after.
   - Dependencies: Task 5.
   - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`.
+  - Built 2026-11-30, approved with the build: the drops were real drags through `drive.sh`, and a drop that reorders the cards now gives up the pointer, kept at the owner's word (spec decisions log).
 
-- [ ] **Task 9: The card sidebar documents point here** (XS)
+- [x] **Task 9: The card sidebar documents point here** (XS)
   - Description: Make the first five changes the spec's "Changes to the card sidebar documents" section lists, so they land with the last ship.
     The ones that section lists under "With the usage readout" are Task 21's, and landed with Checkpoint D.
     `docs/card-sidebar/SPEC.md` keeps `Status: done`, gets a line under its status saying its "Space card" section is superseded by this spec, its open question 5 struck through and closed by reference to this spec's check list, and one dated decisions log entry saying so.
@@ -808,25 +821,29 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   - Verify: `git diff herdr-app/docs/card-sidebar/`.
   - Dependencies: none; written last so its references match what shipped.
   - Files: `docs/card-sidebar/SPEC.md`, `docs/card-sidebar/plan.md`.
+  - Built 2026-11-30, approved with the build.
 
 ### Checkpoint C: Worktree groups, complete
 
-- [ ] Test, review, ship as above.
-- [ ] All pointer and key checks but 14, run by `drive.sh`; 15 is expected to fail until Herdr tells a mod the pointer left the window.
+- [x] Test, review, ship as above.
+  Shipped 2026-12-01: the test and review steps of 2026-12-01, and the ship's three reviews, whose required finding is closed with two tests of the roll-up (spec decisions log).
+- [x] All pointer and key checks but 14, run by `drive.sh`; 15 is expected to fail until Herdr tells a mod the pointer left the window.
   The list is 17 long since the amendment, so 16 and 17 are run again here.
-- [ ] One look in an open dialog, seen in `herdr-app status` first: `drive.sh type` with U+0085, with U+2028 and with U+2029 in its text, one run each.
+- [x] One look in an open dialog, seen in `herdr-app status` first: `drive.sh type` with U+0085, with U+2028 and with U+2029 in its text, one run each.
   If one confirms or closes the dialog, `type` refuses it, tests first, and what it made is removed (spec decisions log, 2026-11-28).
   The same look, at the owner's answer to Task 11's ship: `type` with U+0080, and with U+F702 (the left arrow) and U+F728 (forward delete) each between two letters, one run each.
   If one acts as a key and not as text, a caret moved or a letter gone as much as a dialog confirmed or closed, `type` refuses its range, U+0080 to U+009F or U+F700 to U+F8FF, tests first.
-- [ ] Restart checks 1 and 2, after the owner's go-ahead: no space wrongly sent last on a cold start; the folded groups come back.
+- [x] Restart checks 1 and 2, after the owner's go-ahead: no space wrongly sent last on a cold start; the folded groups come back.
   Check 3, run at Checkpoint D, is seen again in the same restart: the readout's held readings and its block's height.
-- [ ] All thirteen end to end states: 1 to 7 captured here and inspected at full size for clipped text, misaligned rows and theme-foreign colors other than the two context band colors.
+- [x] All thirteen end to end states: 1 to 7 captured here and inspected at full size for clipped text, misaligned rows and theme-foreign colors other than the two context band colors.
   States 8 to 13 stand as captured at Checkpoint D, and state 8 at 268px is taken again here, with a group folded, to show Phase C left the readout as it was.
-- [ ] All 25 spec success criteria checked off with evidence, but for 20, which was dropped with the totals: 15 to 25 from Checkpoint D's record, the rest here.
-- [ ] Captures, their checkouts, spaces, agents and feed files removed; `herdr-app ls`, `hc ls`, `git worktree list` and `git status` clean of test leftovers.
-- [ ] Spec status set to done; this plan fully checked.
-- [ ] Commit: `feat(herdr-app): fold worktree spaces into their repo card`.
-  It carries Task 9's card sidebar document changes.
+- [x] All 25 spec success criteria checked off with evidence, but for 20, which was dropped with the totals: 15 to 25 from Checkpoint D's record, the rest here.
+- [x] Captures, their checkouts, spaces, agents and feed files removed; `herdr-app ls`, `hc ls`, `git worktree list` and `git status` clean of test leftovers.
+- [x] Spec status set to done; this plan fully checked.
+  Done 2026-12-01 at the ship.
+- [x] Commit: `feat(herdr-app): fold worktree spaces into their repo card`.
+  It carries Task 9's card sidebar document changes, with the two hand checks v2 does not pass named at the ship, each file staged by name.
+  `settings.json`'s open change is not this work's and stays out of it (owner's answer at the test step).
 
 ## Parallelization
 
@@ -840,7 +857,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 |---|---|---|
 | `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type` only after `herdr-app status` shows the dialog; `key` only for `global` bindings |
 | `drive.sh` keys or presses land in another app | High | `drive.sh` sends no key and no press unless Herdr is in front, no press at a point on no display, and no press unless the element at its point is Herdr's |
-| `drive.sh` keys land in a panel that holds the keyboard over Herdr, as a launcher's, while Herdr stays the app in front | High | `key` and `type` send nothing while an app with a window in front of Herdr's has a focused window, or does not say (Task 10); a panel on the menu bar's two levels, or of an app that reports no focused window, is not seen |
+| `drive.sh` keys land in a panel that holds the keyboard over Herdr, as a launcher's, while Herdr stays the app in front | High | `key` and `type` send nothing while an app with a window in front of Herdr's has a focused window, or does not say (Task 10); a panel on the menu bar's two levels, a Window Server window on the cursor's level, or a panel of an app that reports no focused window is not seen |
 | The Accessibility grant lets anything in a Herdr terminal drive the whole Mac | Med | The owner is told before granting (Task 2) and can revoke it after Checkpoint C |
 | A pointer run leaves the window changed or the owner's work hidden | Med | Shown space, sidebar width and front app put back after every run, checked with `herdr-app status` and a shot |
 | Flex cannot shrink the branch fully before the directory | Med | `flex_shrink` and `text_ellipsis_middle` exist in `gpui-kit.d.ts`; else line 2 measures itself with `on_size_change` and gives the branch its width (Task 4) |
@@ -866,6 +883,8 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 3. The first round's open item: in the narrow rail the blocked and done dot overlaps the space's number.
    The spec keeps the spaces rail unchanged, and fixing it would be a clone change.
    Task 5's rail shot shows it; the owner decides at Checkpoint C whether it is fixed here.
+   Answered 2026-11-30 at Phase C's build stop: it is fixed here, before Checkpoint C's test step (spec decisions log).
+   Fixed and approved the same day: the dots of 3 and 11 stand clear of their numbers in a shot of the rail.
 4. ~~`shellcheck` is not installed: whether to install it to lint `drive.sh` is the owner's call at Task 2.~~
    Answered 2026-11-24 at plan approval: install it; Task 1 does, and every checkpoint from A on runs it on `drive.sh`.
 5. The kept copy of `statusline.sh` is planned at `~/.cache/herdr-usage/statusline.sh.before`, beside the feed.

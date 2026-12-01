@@ -50,10 +50,11 @@ export function tellingTitle(agent) {
 // (its folder, "~" at home), or the folder by that rule once someone typed a name: that name
 // is the title. null on a nested card, whose repo is on the card above.
 // `branch`: null when there is no repo to be on one.
-// `home`: the user's home folder.
+// `home`: the user's home folder on this computer, which a space on another machine is not in.
 export function cardLineTwo({ space, git, nested, folder, home }) {
   if (git) return { directory: nested ? null : git.name, branch: git.branch ?? "detached", ahead: git.ahead, behind: git.behind, dirty: git.dirty };
-  const typed = space.named && (folder.replace(/\/+$/, "") === home ? "~" : base(folder));
+  const atHome = !space.machine && folder.replace(/\/+$/, "") === home;
+  const typed = space.named && (atHome ? "~" : base(folder));
   return { directory: plain(typed || space.name), branch: null, ahead: 0, behind: 0, dirty: false };
 }
 
@@ -96,6 +97,22 @@ export function overlayShown(status, mod) {
   }
 }
 
+// Whether the cards ask the app now if the space menu is still open (main.js `menuGone`): once
+// a card has heard the pointer since the last ask began (`heard`), with no ask out (`asking`)
+// and MENU_GAP since the last began (`askedAt`), however many moves come meanwhile. A move heard
+// while one is out, or within the gap, is asked about once the gap has passed, so a pointer that
+// comes to rest on a card still gets its answer.
+export const MENU_GAP = 250;
+export const menuAskDue = ({ heard, asking, askedAt, now }) => heard && !asking && now - askedAt >= MENU_GAP;
+
+// Whether the card that hears a move in the window gives the pointer up: only while the
+// pointer is still its own (`hovered`, the space whose card has it), as the card the move went
+// to may have heard it first, and only once the move is outside the card's box. `at`: the
+// move, counted from the card's own corner; `size`: the card's.
+export function givesUpPointer({ card, hovered, at: { x, y }, size: { width, height } }) {
+  return hovered === card && !(x >= 0 && y >= 0 && x < width && y < height);
+}
+
 // A length of time in its largest whole unit, or null under a minute.
 function span(ms) {
   const m = Math.floor(ms / 60000);
@@ -133,6 +150,21 @@ export function cardState({ space, now }) {
 // `readings`: address -> reading (context.js `parseFeed`).
 export function highestContext(agents, readings) {
   return agents.map((a) => readings.get(a.address)).filter(Boolean).reduce((top, r) => (top && top.percent >= r.percent ? top : r), null);
+}
+
+// The status that speaks for several spaces: the first of these any of them has.
+const URGENCY = ["blocked", "done", "working", "idle"];
+export const mostUrgent = (statuses) => URGENCY.find((s) => statuses.includes(s)) ?? "idle";
+
+// What a card says in its state slot and its context reading. A folded parent says it for its
+// whole group, as if the parent's space and the spaces it hides were one: the most urgent
+// status, the time since the earliest start among their working tabs or of their latest
+// change, and the fullest reading among their agents. Its title, line 2 and +N stay its own.
+// `card`: as `drawnCards` gives it. `readings`: as `highestContext` takes them.
+export function rolledUp({ card, readings, now }) {
+  const rows = [card, ...card.hidden];
+  const space = { status: mostUrgent(rows.map((r) => r.w.status)), tabs: rows.flatMap((r) => r.w.tabs ?? []) };
+  return { state: cardState({ space, now }), reading: highestContext(rows.flatMap((r) => r.agents), readings) };
 }
 
 // What a place knows of its git, as main.js keeps it per place:
@@ -251,6 +283,66 @@ export function visualOrder(rows) {
   return out;
 }
 
+// The key a repo's fold is kept by: the space's machine, empty for this computer, and the
+// repo's own git folder, from `g`, a place's repo as `gitInfo` names it. Every checkout of the
+// repo has it, and it is the same after a restart.
+export function groupKey(g) {
+  const [machine, folder] = JSON.parse(g.repo);
+  return JSON.stringify([machine ?? "", folder]);
+}
+
+// The cards drawn for a set of folds. A repo's card with worktree cards nested under it
+// (`visualOrder`) heads their group: `group` on its row is the key of the group's fold
+// (`groupKey`), the number of cards under it, and whether it is in `folded`. A folded group
+// draws its parent's card alone, with the rows it hides in `hidden`, in order; `hidden` is
+// empty on every other card. The order of the spaces is not touched. The rail draws every
+// space, whatever is folded, and heads no group.
+// `lit`: the card drawn as the shown space's, which is a folded parent's in the place of the
+// space it hides.
+// `rows`: as `visualOrder` gives them, each handed back whole. A nested row comes right after
+// its repo's card or another nested row of the same repo, so it is under the last card drawn
+// that is not nested.
+export function drawnCards({ rows, folded, rail = false }) {
+  const card = (r) => ({ ...r, hidden: [], lit: Boolean(r.w.active) });
+  if (rail) return rows.map(card);
+  const cards = [];
+  let head = null;
+  for (const r of rows) {
+    if (!r.nested) {
+      head = card(r);
+      cards.push(head);
+      continue;
+    }
+    if (!head.group) {
+      const key = groupKey(head.g);
+      head.group = { key, size: 0, folded: folded.has(key) };
+    }
+    head.group.size++;
+    if (!head.group.folded) {
+      cards.push(card(r));
+      continue;
+    }
+    head.hidden.push(r);
+    head.lit ||= Boolean(r.w.active);
+  }
+  return cards;
+}
+
+// Which folded group to unfold as the shown space changes: the one that hides the space now
+// shown, so its card comes into view. The decision is made once for each change of the shown
+// space (`last`: the one it was last made for), so a group folded while one of its spaces is
+// shown stays folded. It waits until the shown space has a row whose git has answered, or been
+// given up on: a new space is drawn under its repo's card only then. The first space seen, as
+// after a reload or a restart, unfolds nothing. Gives the group's key or null, and the shown
+// space the decision now stands for.
+// `rows`: as `visualOrder` gives them; `folded`: as `drawnCards` takes it.
+export function reveal({ shown, last, rows, folded }) {
+  const row = rows.find((r) => r.w.id === shown);
+  if (!row || row.pending || shown === last) return { unfold: null, last };
+  const key = last !== undefined && row.nested ? groupKey(row.g) : null;
+  return { unfold: key !== null && folded.has(key) ? key : null, last: shown };
+}
+
 // The `+N` on a repo's card: how many of the repo's checkouts no space is in. Said once, on
 // the first card drawn for the repo, from the first list its spaces' places know: one
 // place's list failing does not hide the others'. A repo is one machine's (`gitInfo`), so
@@ -279,6 +371,19 @@ export function worktreeAgent(known) {
   const run = agent?.run;
   const runs = Array.isArray(run) && run.every((word) => typeof word === "string") && Boolean(run[0]?.trim());
   return runs ? { name: plain(agent.name) || "Claude Code", run } : null;
+}
+
+// Where a card let go on another lands, as the 1-based index `space.move` takes for the
+// dragged space (`from`). `order`: the real order of the space ids. `onto`: the space of the
+// card it is let go on, and `hidden` the ids of the spaces that card hides when it is a folded
+// parent. A card brought from above lands just below the one it is let go on, after every
+// space that one hides, so a drop just below a folded parent leaves its group whole; brought
+// from below, it lands just above. A folded parent dragged is moved alone: its spaces follow it
+// by the moves that keep worktrees under their repo (`visualOrder`, `plannedMoves`).
+export function dropPlace({ order, from, onto, hidden }) {
+  const to = order.indexOf(onto);
+  const last = order.indexOf(from) < to ? Math.max(to, ...hidden.map((id) => order.indexOf(id))) : to;
+  return last + 1;
 }
 
 // The `space.move` calls that turn the real order into the drawn one, none when they

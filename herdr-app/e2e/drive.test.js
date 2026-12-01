@@ -48,6 +48,10 @@ const FOCUS_OF = (pid) => EVENTS(`get value of attribute "AXFocusedWindow" of (f
 const HIT_TEST = "AXUIElementCopyElementAtPosition";
 const hit = (out, at = HIT_TEST) => ({ tool: "osascript", when: at, out });
 
+// Whether macOS counts the left button down, as osascript prints it, `after` as in the stub.
+const BUTTON = "CGEventSourceButtonState";
+const button = (out, after = 0) => ({ tool: "osascript", when: BUTTON, out, after });
+
 // The window at 100, 50 on the one display of a 14 inch MacBook Pro, Herdr in front with no
 // window of another app over it and its own element at every point, both tools let through,
 // and a terminal macOS holds Herdr Core, process 501, responsible for.
@@ -58,6 +62,7 @@ const ANSWERS = [
   over(),
   { tool: "osascript", when: "AXFocusedWindow", out: "missing value" },
   hit("Herdr"),
+  button("false"),
   { tool: "cliclick", when: "p", out: "640,400" },
   { tool: "osascript", when: "responsibility_get_pid_responsible_for_pid", out: "501" },
   { tool: "ps", when: "-o comm= -p 501", out: "/Users/me/.local/share/herdr-core/active/Herdr Core.app/Contents/MacOS/herdr-core" },
@@ -130,9 +135,9 @@ const KEYS = [["key", "ctrl", "3"], ["key", "enter"], ["key", "esc"], ["type", "
 const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]];
 const SENDS = [...KEYS, ...PRESSES];
 const POINTER = [["hover", "120", "110"], ...PRESSES];
-// A position that is no two whole numbers, one read from its tail and one from its head included.
 // No locale, as the tests run, and the two ways a terminal sets this Mac's.
 const LOCALES = [{}, { LANG: "en_US.UTF-8" }, { LC_ALL: "en_US.UTF-8" }];
+// A position that is no two whole numbers, one read from its tail and one from its head included.
 const NO_POSITION = ["missing value", "100.5, 50", "100, 50 x"];
 // A number of seven digits where the window's position or a display's frame has one: summed
 // with a coordinate, a long enough one would wrap round to a point on a display.
@@ -145,6 +150,7 @@ const PADDED_FRAME = ["00 0 1728 1117", "0 00 1728 1117", "0 0 01728 1117", "0 0
 const asksForDisplays = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && /NSScreen/.test(script);
 const asksForWindows = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && /CGWindowListCopyWindowInfo/.test(script);
 const asksWhatIsAt = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && new RegExp(HIT_TEST).test(script);
+const asksForButton = ([flag, language, , script]) => flag === "-l" && language === "JavaScript" && new RegExp(BUTTON).test(script);
 // The points the hit test was asked about, each as the arguments after its script.
 const hitTests = (run) => run.of("osascript").filter(asksWhatIsAt).map((call) => call.slice(4));
 const AT = (x, y) => ["--", String(x), String(y)];
@@ -189,14 +195,13 @@ test("a press asks which app is in front once more, then what is at its points, 
   for (const args of PRESSES) {
     const run = drive(args);
     assert.equal(run.status, 0, run.stderr);
-    const asked = run.calls.slice(0, -1);
+    const asked = run.calls.slice(0, run.calls.findIndex(([tool]) => tool === "cliclick"));
     assert.deepEqual(asked[0], ["osascript", ...FRONT_APP]);
     assert.deepEqual(asked[1], ["osascript", ...POSITION]);
     assert.ok(asksForDisplays(asked[2].slice(1)), "the displays were not asked for");
     assert.deepEqual(asked[3], ["osascript", ...FRONT_APP]);
     assert.ok(asked.slice(4).every((call) => asksWhatIsAt(call.slice(1))), "something other than the hit test came after the last look at the front app");
     assert.equal(asked.length, args[0] === "drag" ? 6 : 5);
-    assert.equal(run.calls.at(-1)[0], "cliclick");
   }
 });
 
@@ -257,6 +262,48 @@ test("the hit test is given the screen point as two plain numbers after --, nega
   assert.equal(left.status, 0, left.stderr);
   assert.deepEqual(hitTests(left), [AT(-1460, -139)]);
   assert.deepEqual(left.of("cliclick"), [["rc:=-1460,=-139"]]);
+});
+
+test("drag asks macOS whether the left button is up once it has let go, and sends nothing more when it is", () => {
+  const run = drive(["drag", "120", "110", "120", "200"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.calls.at(-2), ["cliclick", "dd:220,160", "dm:220,250", "du:220,250"]);
+  assert.ok(asksForButton(run.calls.at(-1).slice(1)), "the button was not asked for after the release");
+});
+
+// On this Mac the release cliclick sends did not take in some one drag of seven, and the
+// button stayed down for macOS and Herdr until the next press (decisions log, 2026-12-01).
+test("drag lets go once more at its release point when the button is still held, and passes when that release takes", () => {
+  const run = drive(["drag", "120", "110", "120", "200"], instead(button("false", 1), button("true")));
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"], ["du:220,250"]]);
+  assert.equal(run.of("osascript").filter(asksForButton).length, 2);
+  assert.ok(asksForButton(run.calls.at(-1).slice(1)), "the button was not asked for after the second release");
+});
+
+test("drag fails, naming the held button, when it is still held after the second release", () => {
+  const run = drive(["drag", "120", "110", "120", "200"], instead(button("true")));
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^drive\.sh: the left button is still held after the drag let go at window point 120,200; click to let it go$/m);
+  assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"], ["du:220,250"]]);
+});
+
+test("drag fails, and lets go no more, when macOS does not say whether the button is up, whatever was printed", () => {
+  for (const answer of [button(""), button("missing value"), button("1"), button("true false"), { ...button("false"), err: REFUSED_EVENTS, exit: 1 }]) {
+    const run = drive(["drag", "120", "110", "120", "200"], instead(answer));
+    assert.equal(run.status, 1, `the answer ${JSON.stringify(answer)} passed`);
+    assert.match(run.stderr, /^drive\.sh: macOS did not say whether the left button is up after the drag let go at window point 120,200$/m);
+    assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"]]);
+  }
+});
+
+test("a click and a move ask nothing after they are sent", () => {
+  for (const args of [["hover", "120", "110"], ["click", "40", "61"], ["rclick", "120", "110"]]) {
+    const run = drive(args);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.calls.at(-1)[0], "cliclick");
+    assert.deepEqual(run.of("osascript").filter(asksForButton), []);
+  }
 });
 
 test("drag asks what is at its press point and then at its release point", () => {
@@ -472,8 +519,9 @@ test("type sends the text as one argument, once Herdr is seen in front", () => {
   ]);
 });
 
-test("type passes spaces, quotes, a leading dash and text outside ASCII through untouched", () => {
-  for (const text of [`-e "it's" $(id) \\ two  spaces`, "naïve ✓", "日本語 😀"]) {
+test("type passes spaces, quotes, a leading dash and every printable character of ASCII through untouched", () => {
+  const printable = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
+  for (const text of [`-e "it's" $(id) \\ two  spaces`, printable]) {
     const run = drive(["type", text]);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(sent(run)[0].at(-1), text);
@@ -483,11 +531,23 @@ test("type passes spaces, quotes, a leading dash and text outside ASCII through 
 // A keystroke presses a control character as its key: a return inside a text confirms the
 // dialog, and what follows it goes to whatever has the keys next. key enter and key esc
 // press the two a run has a use for.
-test("type refuses a text that holds a control character, a return, a newline, a tab or an escape, with the usage line and no tool called", () => {
-  for (const text of ["\r", "test/v2-check\r", "a\rb", "a\nb", "\n", "a\tb", "\x1b", "a\x1bb", "\x01", "a\x7f"]) {
+test("type refuses a text that holds a control character, each of bytes 1 to 31 and 127, a return, a newline, a tab and an escape among them, with the usage line and no tool called", () => {
+  const controls = [...Array.from({ length: 31 }, (_, i) => String.fromCharCode(i + 1)), "\x7f"];
+  for (const text of ["\r", "test/v2-check\r", "\n", "\x1b", "\x01", "a\x7f", ...controls.map((c) => `a${c}b`)]) {
     const run = drive(["type", text]);
     assert.equal(run.status, 2, `drive.sh type ${JSON.stringify(text)} did not exit as a usage error`);
     assert.match(run.stderr, /^usage: drive\.sh /m, `drive.sh type ${JSON.stringify(text)} gave no usage line`);
+    assert.deepEqual(run.calls, [], `drive.sh type ${JSON.stringify(text)} called a tool`);
+  }
+});
+
+// A keystroke of a character outside ASCII reached Herdr as the key of the letter a, whatever
+// the character: the typed text was not the text given (decisions log, 2026-12-01).
+test("type refuses a text that holds a character outside ASCII, with the usage line and no tool called", () => {
+  for (const text of ["naïve", "é", "a→b", "日本語", "😀", "a\u0080b", "a\u0085b", "a\u00a0b", "a\u200bb", "a\u2028b", "a\u2029b", "a\uf702b", "a\uf728b"]) {
+    const run = drive(["type", text]);
+    assert.equal(run.status, 2, `drive.sh type ${JSON.stringify(text)} did not exit as a usage error`);
+    assert.match(run.stderr, /^usage: drive\.sh .*type TEXT \(printable ASCII\)/m, `drive.sh type ${JSON.stringify(text)} gave no usage line`);
     assert.deepEqual(run.calls, [], `drive.sh type ${JSON.stringify(text)} called a tool`);
   }
 });
@@ -507,12 +567,12 @@ test("key refuses a KEY that is a control character, with the usage line and no 
 test("key and type read a text the same with no locale and with this Mac's", () => {
   for (const locale of LOCALES) {
     const said = `with the locale ${JSON.stringify(locale)}`;
-    for (const text of ["a\u0085b", "a\u200bb", "a\u2028b", "naïve ✓", "日本語 😀"]) {
+    for (const text of ["a b", "~!", "test/v2-check"]) {
       const run = drive(["type", text], ANSWERS, { locale });
       assert.equal(run.status, 0, `drive.sh type ${JSON.stringify(text)} ${said}: ${run.stderr}`);
       assert.equal(sent(run)[0].at(-1), text);
     }
-    for (const args of [["type", "a\rb"], ["type", "a\x7f"], ["key", "ctrl", "\r"], ["key", "ctrl", "é"], ["key", "ctrl", "😀"]]) {
+    for (const args of [["type", "a\rb"], ["type", "a\x7f"], ["type", "a\u0085b"], ["type", "a\u200bb"], ["type", "a\u2028b"], ["type", "naïve ✓"], ["type", "日本語 😀"], ["key", "ctrl", "\r"], ["key", "ctrl", "é"], ["key", "ctrl", "😀"]]) {
       const run = drive(args, ANSWERS, { locale });
       assert.equal(run.status, 2, `drive.sh ${JSON.stringify(args)} ${said} did not exit as a usage error`);
       assert.deepEqual(run.calls, [], `drive.sh ${JSON.stringify(args)} ${said} called a tool`);
@@ -540,10 +600,11 @@ test("nothing is sent while another app is in front, one whose name starts with 
 
 // The first look at the app in front is a moment before the look at the windows, in which
 // another app can come to the front. So the look at the windows names the app in front too,
-// and that answer is the one the key goes by.
+// and that answer is the one the key goes by, whatever is in front of Herdr's window: the
+// menu bar, a panel, or nothing at all.
 test("no key is sent when the look at the windows names another app in front, though the first look saw Herdr", () => {
   for (const app of ["Mail", "Herdr Core", "Herdr ", " Herdr"]) {
-    for (const windows of [[...BAR, HERDR, ...BEHIND], [...BAR, PANEL, HERDR, ...BEHIND]]) {
+    for (const windows of [[...BAR, HERDR, ...BEHIND], [...BAR, PANEL, HERDR, ...BEHIND], [HERDR, ...BEHIND]]) {
       for (const args of KEYS) {
         const run = drive(args, instead(look(app, ...windows)));
         assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with ${app} in front at the look at the windows`);
@@ -646,6 +707,29 @@ test("an app in front of Herdr's is asked whatever the level of its window, but 
   }
 });
 
+// The Window Server's windows on the cursor's level, in front of every app's: the pointer,
+// `Cursor`, while it rests, and the menu bar's `StatusIndicator`. They take no keys, and the
+// Window Server does not say whether one has the focus (decisions log, 2026-12-01).
+const CURSOR = "2147483630 152 Window Server";
+
+test("a window of the Window Server's on the cursor's level, as the pointer, is passed over as the menu bar is", () => {
+  for (const args of KEYS) {
+    const run = drive(args, instead(over(CURSOR), focus(152, "")));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(focusAsks(run), []);
+    assert.equal(sent(run).length, 1);
+  }
+});
+
+test("a window on the cursor's level of another app, and the Window Server's on another level, are still asked", () => {
+  for (const window of ["2147483630 777 Some App", "2147483630 777 Window Server 2", "2147483631 152 Window Server", "1000 152 Window Server", "0 152 Window Server"]) {
+    const run = drive(["type", "x"], instead(over(window), focus(777), focus(152)));
+    assert.notEqual(run.status, 0, `the window "${window}" was passed over`);
+    assert.match(run.stderr, /has a window in front of Herdr's and the keyboard's focus/);
+    assert.deepEqual(sent(run), []);
+  }
+});
+
 test("a window in front of Herdr's is another app's when its owner only starts or ends with Herdr's name", () => {
   for (const owner of ["Herdr Core", "Not Herdr", "herdr"]) {
     const run = drive(["key", "enter"], instead(over(`8 777 ${owner}`), focus(777)));
@@ -732,7 +816,7 @@ const SYSTEM_WIDE = { element: "system wide" };
 const API_DISABLED = -25211;
 const INVALID_ELEMENT = -25202;
 const shown = (level, pid, owner, onScreen = true) => ({ kCGWindowLayer: level, kCGWindowOwnerPID: pid, kCGWindowOwnerName: owner, kCGWindowIsOnscreen: onScreen });
-const mac = ({ front = "Herdr", windows = [], elements = {}, names = {}, pidError = 0 } = {}) => {
+const mac = ({ front = "Herdr", windows = [], elements = {}, names = {}, pidError = 0, held = false } = {}) => {
   const named = (js) => ({ localizedName: { js } });
   const frameworks = {
     AppKit: {
@@ -743,6 +827,13 @@ const mac = ({ front = "Herdr", windows = [], elements = {}, names = {}, pidErro
       kCGWindowListOptionAll: 0,
       kCGWindowListOptionOnScreenOnly: 1,
       CGWindowListCopyWindowInfo: (option) => windows.filter((w) => w.kCGWindowIsOnscreen || !(option & 1)),
+      // The button as the session counts it, which a press of cliclick's and a hand's both
+      // move. The hardware's own count, the other buttons and any other state say up.
+      kCGEventSourceStateCombinedSessionState: 0,
+      kCGEventSourceStateHIDSystemState: 1,
+      kCGMouseButtonLeft: 0,
+      kCGMouseButtonRight: 1,
+      CGEventSourceButtonState: (state, button) => state === 0 && button === 0 && held,
     },
     ApplicationServices: {
       AXUIElementCreateSystemWide: () => SYSTEM_WIDE,
@@ -805,6 +896,13 @@ test("the script of the hit test fails, with the error's number, when the hit te
   const [, , , script] = drive(["click", "40", "61"]).of("osascript").find(asksWhatIsAt);
   assert.throws(() => scripted(script, ["140", "111"], mac()), /the accessibility hit test gave error -25211/);
   assert.throws(() => scripted(script, ["140", "111"], mac({ elements: { "140,111": 93492 }, names: { 93492: "Herdr" }, pidError: INVALID_ELEMENT })), /the accessibility hit test gave error -25202/);
+});
+
+const buttonScript = () => drive(["drag", "120", "110", "120", "200"]).of("osascript").find(asksForButton)[3];
+
+test("the script of the button's state gives whether the session counts the left button down", () => {
+  assert.equal(scripted(buttonScript(), [], mac({ held: true })), true);
+  assert.equal(scripted(buttonScript(), [], mac({ held: false })), false);
 });
 
 test("nothing is sent when System Events does not say which app is in front", () => {

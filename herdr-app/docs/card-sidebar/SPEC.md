@@ -1,6 +1,7 @@
 # Spec: Herdr card sidebar
 
 Status: done 2026-11-24 (approved 2026-11-22).
+Its "Space card" section is superseded by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#space-card-spaces-cards).
 Plan and task list: [plan.md](plan.md).
 Source: grill session of 2026-11-22, decisions Q1 to Q21.
 
@@ -621,6 +622,8 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
   Cost, token totals and lifetime totals stay out of both.
 - 2026-11-30 (card sidebar v2, owner's ruling): `~/.claude/statusline.sh` prints the model, the agent when one is named, and the effort, and no more, from here on and writes the context feed as it did, but for one rule: an input that is not one JSON value removes the terminal's feed ([card sidebar v2 spec](../card-sidebar-v2/SPEC.md), decisions log).
   What this spec says of the printed line, its `sev_color` ramp, success criterion 7's 2 points of it and criterion 8's byte-identical output, stands as checked on 2026-11-24 and describes the script as it was then; the bands keep the ramp's two colors.
+- 2026-11-30 (card sidebar v2, worktree groups): The "Space card" section is superseded by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#space-card-spaces-cards), whose cards are two lines and fold a repo's worktree spaces into its card, and open question 5 is closed by that spec's check list, which takes in every hand check left open here.
+  This spec stays done.
 
 ## Open questions
 
@@ -632,5 +635,6 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
    Settled 2026-11-24 in the [clone upkeep spec](../clone-upkeep/SPEC.md#the-first-run-0116-to-0118): the four `agents` changes and the hidden bare repo name are taken, the avatar and tail changes are skipped, and `tellingTitle` keeps a leading emoji as the agents list does.
 4. ~~**A test tying `tellingTitle` to the agents list's title rule.**~~
    Settled 2026-11-24 in the [clone upkeep spec](../clone-upkeep/SPEC.md#tying-test): `model.test.js` compares the three regexes `model.js` copies with the literals in `agents-context/main.js`, and `clone.test.js` ties those lines to the `agents` snapshot.
-5. **Hand checks.**
-   Open since 2026-11-24: the pointer and key checks and the cold start check listed under Checkpoint D in [plan.md](plan.md) need a person at the window.
+5. ~~**Hand checks.**~~
+   Settled 2026-11-30 by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#testing-strategy): its pointer and key checks and its restart checks take in each check listed under Checkpoint D in [plan.md](plan.md), cold start among them, and run them by `drive.sh`, with no person at the window.
+   Two of them are not passed there, as its decisions log of 2026-11-25 has it: a second click on the `+` while the first is asking, its check 14, cannot be driven and is not run, and the pointer leaving the window straight off a card, its check 15, fails as an app limit.
