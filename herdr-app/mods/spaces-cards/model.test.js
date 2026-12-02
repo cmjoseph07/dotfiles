@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLEAN, MENU_GAP, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, drawnCards, dropPlace, elapsed, gitInfo, givesUpPointer, groupKey, highestContext, menuAskDue, mostUrgent, overlayShown, plannedMoves, readableBranch, reveal, rolledUp, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { CLEAN, MENU_GAP, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, drawnCards, dropPlace, elapsed, foldsAfter, gitInfo, givesUpPointer, groupKey, highestContext, menuAskDue, mostUrgent, overlayShown, plannedMoves, readableBranch, releaseClicks, reveal, rolledUp, scrolledUnder, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { describe as contextLine } from "./context.js";
 
 const MINUTE = 60_000;
@@ -429,6 +429,37 @@ test("givesUpPointer: a card gives up nothing once the pointer is another card's
     assert.equal(givesUp({ x: -1, y: 20 }, { hovered }), false, String(hovered));
     assert.equal(givesUp({ x: 100, y: 20 }, { hovered }), false, String(hovered));
   }
+});
+
+// The list's offset when a card last heard the pointer, and now: a scroll to the shown card, or by
+// the wheel, moves the cards under a pointer that rests, and no card is told of it.
+test("scrolledUnder: the card that has the pointer gives it up once the list scrolled since its last move, either way", () => {
+  assert.equal(scrolledUnder({ hovered: "a", offset: 132, atMove: 0 }), true);
+  assert.equal(scrolledUnder({ hovered: "a", offset: 0, atMove: 132 }), true);
+  assert.equal(scrolledUnder({ hovered: "a", offset: 132.5, atMove: 132 }), true);
+});
+
+test("scrolledUnder: nothing is given up while the list is where it was at the last move, or back there, or while nobody has the pointer", () => {
+  assert.equal(scrolledUnder({ hovered: "a", offset: 132, atMove: 132 }), false);
+  assert.equal(scrolledUnder({ hovered: "a", offset: 0, atMove: 0 }), false);
+  assert.equal(scrolledUnder({ hovered: null, offset: 132, atMove: 0 }), false);
+});
+
+// A chevron's box as GPUI gives it at the press, in window points, and releases anywhere in the
+// window: the press ends at the first of them, which clicks the control only inside that box.
+const CHEVRON = { x: 16, y: 126, width: 14, height: 16 };
+
+test("releaseClicks: a release in the box the pressed control had at its press clicks it, its top left edges included", () => {
+  for (const at of [{ x: 22, y: 134 }, { x: 16, y: 126 }, { x: 29.5, y: 141.5 }]) {
+    assert.equal(releaseClicks({ pressed: { box: CHEVRON }, at }), true, `the release at ${JSON.stringify(at)} did not click`);
+  }
+});
+
+test("releaseClicks: a release outside that box, on its right or bottom edge, or with no control pressed clicks nothing", () => {
+  for (const at of [{ x: 15.5, y: 134 }, { x: 22, y: 125.5 }, { x: 30, y: 134 }, { x: 22, y: 142 }, { x: 100, y: 62 }]) {
+    assert.equal(releaseClicks({ pressed: { box: CHEVRON }, at }), false, `the release at ${JSON.stringify(at)} clicked`);
+  }
+  assert.equal(releaseClicks({ pressed: null, at: { x: 22, y: 134 } }), false);
 });
 
 test("age is just now under a minute", () => {
@@ -1267,6 +1298,68 @@ test("reveal: the same folder on another machine is another group, unfolded by i
   assert.deepEqual(reveal({ shown: "wt1", last: "vps-a", rows, folded: new Set([VPS_FOLD]) }), { unfold: null, last: "wt1" });
 });
 
+// A worktree space whose repo's own checkout is not open has a card of its own, among the
+// repos, and its repo's fold is kept though no card heads the group.
+test("reveal: a worktree space with no repo card over it unfolds nothing, though its repo's fold is kept", () => {
+  const rows = visualOrder([inRepo("b", "/b/.git"), inRepo("wt", "/a/.git", { linked: true })]);
+  assert.deepEqual(rows.map((r) => [r.w.id, r.nested]), [["b", false], ["wt", false]]);
+  assert.deepEqual(reveal({ shown: "wt", last: "b", rows, folded: new Set([A_FOLD]) }), { unfold: null, last: "wt" });
+});
+
+// What a drawing decides (main.js `render`), and what a click on a chevron decides when the
+// drawing for a change of the shown space has not come yet (main.js `chevron`): `hand` is the
+// group's key and whether the click folds it.
+const shownIn = (rows, id) => rows.map((r) => ({ ...r, w: { ...r.w, active: r.w.id === id } }));
+const litIds = (cards) => cards.filter((c) => c.lit).map((c) => c.w.id);
+
+test("foldsAfter of a drawing is the reveal's decision, with the folds it leaves, the same set when it unfolds nothing", () => {
+  const folded = new Set([A_FOLD]);
+  const none = foldsAfter({ shown: "b", last: "wt1", rows: withGroup(), folded });
+  assert.deepEqual([none.unfold, none.last], [null, "b"]);
+  assert.equal(none.folded, folded);
+  const opened = foldsAfter({ shown: "wt2", last: "b", rows: withGroup(), folded });
+  assert.deepEqual([opened.unfold, opened.last, [...opened.folded]], [A_FOLD, "wt2", []]);
+  assert.deepEqual([...folded], [A_FOLD], "the folds it was given changed");
+});
+
+test("foldsAfter: a click with no change of the shown space to decide folds or unfolds its group alone", () => {
+  const folded = new Set([JSON.stringify(["", "/b/.git"])]);
+  const fold = foldsAfter({ shown: "b", last: "b", rows: withGroup(), folded, hand: { key: A_FOLD, fold: true } });
+  assert.deepEqual([fold.unfold, fold.last, [...fold.folded]], [null, "b", [...folded, A_FOLD]]);
+  const unfold = foldsAfter({ shown: "b", last: "b", rows: withGroup(), folded: fold.folded, hand: { key: A_FOLD, fold: false } });
+  assert.deepEqual([unfold.unfold, unfold.last, [...unfold.folded]], [null, "b", [...folded]]);
+  assert.deepEqual([...fold.folded], [...folded, A_FOLD], "the folds it was given changed");
+});
+
+test("foldsAfter: a fold by hand while a change of the shown space into that group is not yet decided leaves the group folded, its parent lit", () => {
+  const rows = withGroup();
+  const click = foldsAfter({ shown: "wt2", last: "b", rows, folded: new Set(), hand: { key: A_FOLD, fold: true } });
+  assert.deepEqual([click.unfold, click.last, [...click.folded]], [null, "wt2", [A_FOLD]]);
+  const drawing = foldsAfter({ shown: "wt2", last: click.last, rows, folded: click.folded });
+  assert.deepEqual([drawing.unfold, [...drawing.folded]], [null, [A_FOLD]]);
+  assert.deepEqual(litIds(drawnCards({ rows: shownIn(rows, "wt2"), folded: drawing.folded })), ["main"]);
+});
+
+test("foldsAfter: a fold by hand of one group while the shown space's change into another folded group is not yet decided still opens that other group", () => {
+  const rows = visualOrder([inRepo("main", "/a/.git"), inRepo("wt1", "/a/.git", { linked: true }), inRepo("b", "/b/.git"), inRepo("bwt", "/b/.git", { linked: true })]);
+  const B_FOLD = JSON.stringify(["", "/b/.git"]);
+  const click = foldsAfter({ shown: "bwt", last: "main", rows, folded: new Set([B_FOLD]), hand: { key: A_FOLD, fold: true } });
+  assert.deepEqual([click.unfold, click.last, [...click.folded]], [B_FOLD, "bwt", [A_FOLD]]);
+  const drawing = foldsAfter({ shown: "bwt", last: click.last, rows, folded: click.folded });
+  assert.deepEqual([...drawing.folded], [A_FOLD]);
+  assert.deepEqual(litIds(drawnCards({ rows: shownIn(rows, "bwt"), folded: drawing.folded })), ["bwt"]);
+});
+
+test("foldsAfter: a fold by hand while the shown space's row waits for its git still opens the group when the space lands in it", () => {
+  const waiting = [...withGroup(), pending("wt3")];
+  const click = foldsAfter({ shown: "wt3", last: "b", rows: waiting, folded: new Set(), hand: { key: A_FOLD, fold: true } });
+  assert.deepEqual([click.unfold, click.last, [...click.folded]], [null, "b", [A_FOLD]]);
+  const landed = visualOrder([inRepo("main", "/a/.git"), inRepo("wt1", "/a/.git", { linked: true }), inRepo("b", "/b/.git"), inRepo("wt2", "/a/.git", { linked: true }), outsideRepo("home"), inRepo("wt3", "/a/.git", { linked: true })]);
+  const drawing = foldsAfter({ shown: "wt3", last: click.last, rows: landed, folded: click.folded });
+  assert.deepEqual([drawing.unfold, drawing.last, [...drawing.folded]], [A_FOLD, "wt3", []]);
+  assert.deepEqual(litIds(drawnCards({ rows: shownIn(landed, "wt3"), folded: drawing.folded })), ["wt3"]);
+});
+
 // A real order of spaces: P a repo's own checkout with worktrees c1 and c2 under it, A, X and Y
 // other repos, and the rows main.js would hand visualOrder for it.
 const REPO_OF = { P: ["/a/.git", false], c1: ["/a/.git", true], c2: ["/a/.git", true], A: ["/b/.git", false], X: ["/x/.git", false], Y: ["/y/.git", false] };
@@ -1296,6 +1389,14 @@ test("dropPlace: a card let go on one that hides nothing lands just past it, as 
   assert.equal(dropPlace({ order, from: "A", onto: "X", hidden: [] }), 2);
   assert.equal(dropPlace({ order, from: "A", onto: "Y", hidden: [] }), 3);
   assert.equal(dropPlace({ order, from: "Y", onto: "A", hidden: [] }), 1);
+});
+
+// The real order matches the drawn one once the moves that keep worktrees under their repo are
+// made; until then a hidden space can be apart from the others, as one just made is. And
+// `hidden` names them as the last drawing had them, where the real order is read at the drop.
+test("dropPlace: from above, a card lands after the last of the hidden spaces in the real order, wherever they are and in whatever order hidden names them", () => {
+  assert.equal(dropPlace({ order: ["A", "P", "c1", "X", "c2"], from: "A", onto: "P", hidden: ["c1", "c2"] }), 5);
+  assert.equal(dropPlace({ order: ["A", "P", "c2", "c1", "X"], from: "A", onto: "P", hidden: ["c1", "c2"] }), 4);
 });
 
 test("a folded parent let go on another card moves, and the nesting moves bring its hidden spaces under it", () => {

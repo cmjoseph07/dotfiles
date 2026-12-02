@@ -11,7 +11,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, readTextFile, knownAgents, checking } from "herdr";
-import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, drawnCards, dropPlace, gitInfo, givesUpPointer, menuAskDue, overlayShown, plannedMoves, reveal, rolledUp, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
+import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, drawnCards, dropPlace, foldsAfter, gitInfo, givesUpPointer, menuAskDue, overlayShown, plannedMoves, releaseClicks, rolledUp, scrolledUnder, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { Looks } from "./looks.js";
 import { bandColor, describe, feedPath, parseFeed } from "./context.js";
 
@@ -123,6 +123,8 @@ export default class Spaces extends View {
     this.held = false; // a move has reported the left button held since the press
     this.over = null;
     this.hovered = null; // the space whose card the pointer is on
+    this.atMove = null; // the list's offset when a card last heard the pointer (model.js `scrolledUnder`)
+    this.controlPressed = null; // the control on a card the left button went down on, its box and its click (see `control`)
     this.front = true; // the window was in front at the last look (see `checkNew`)
     this.scroll = ScrollHandle.new(); // the list's position: the active space is brought into view through it
     this.activeAt = -1; // the active space's place among the list's children (headers and rows), -1 when not drawn
@@ -142,6 +144,7 @@ export default class Spaces extends View {
     // The shown space model.js `reveal` last decided for. The one shown as the mod starts
     // counts, so a reload or a restart unfolds nothing.
     this.lastShown = spaces().find((s) => s.active)?.id;
+    this.rows = []; // the rows the last drawing decided the reveal on (model.js `visualOrder`)
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -231,6 +234,12 @@ export default class Spaces extends View {
       cx.notify();
     }
     this.front = front;
+    // Nor does a card hear of the list scrolled under a pointer that rests, to the shown card or
+    // by the wheel (model.js `scrolledUnder`).
+    if (scrolledUnder({ hovered: this.hovered, offset: this.scroll.offset().y, atMove: this.atMove })) {
+      this.hovered = null;
+      cx.notify();
+    }
     // A move heard while an ask was out, or too soon after the last, is asked about here.
     if (this.menuOpen !== null) this.menuGone(cx);
     const due = this.due(now, sp, panes());
@@ -615,55 +624,66 @@ export default class Spaces extends View {
       .when(Boolean(reading), (el) => el.child(div().flex_none().text_size(11).text_color(bandColor(reading.percent) ?? t.dim).child(`${reading.percent}%`)));
   }
 
+  // A control on a card, the chevron, the `+N` chip or the `+`, takes its click from its press
+  // and its release, kept here as the card's own click is: a click the element is told of is lost
+  // when the mod is drawn between the two (decisions log, 2026-12-01). Its press stops here, so it
+  // neither selects nor drags the card, and keeps the box the control has; the next release in
+  // the window, wherever it lands, ends it (`render`, model.js `releaseClicks`). The card hears
+  // a release on the control as one that ends no press of its own, and a drag let go there as a
+  // drop on it. `id`: the control's element id.
+  control(el, id, click) {
+    return el.id(id)
+      .on_mouse_down("left", (e, cx) => {
+        cx.stop_propagation();
+        this.controlPressed = { box: e.bounds, click };
+        this.held = false;
+      });
+  }
+
   // Line 1's `+N`: the repo's checkouts no space is in. A click opens the shipped dialog
-  // that lists them. Its press stops here, so it neither selects nor drags the card, and so
-  // does its release: the card would take one that ends a drag as a drop on it.
+  // that lists them.
   moreChip(w, more, t) {
-    return h_flex().id(`space-more-${w.id}`).flex_none().h(16).px(5).rounded(4).items_center()
+    return this.control(h_flex(), `space-more-${w.id}`, (cx) => this.openFromCard({ mod: "worktree", kind: "dialog", width: 560, height: 480, props: { space: w.id, action: "open" } }, cx))
+      .flex_none().h(16).px(5).rounded(4).items_center()
       .border_1().border_color(t.border).text_size(10.5).text_color(t.muted).cursor_pointer()
       .hover((s) => s.bg(t.selected).text_color(t.foreground))
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.openFromCard({ mod: "worktree", kind: "dialog", width: 560, height: 480, props: { space: w.id, action: "open" } }, cx);
-      })
       .child(`+${more}`);
   }
 
   // Line 1's chevron, on a repo's card with worktree cards under it: how many there are, and
-  // whether they are folded into this card. A click folds or unfolds them. Its press and
-  // release stop here, as the chip's do, so it neither selects nor drags the card.
+  // whether they are folded into this card. A click folds or unfolds them, once the reveal for
+  // the shown space is decided, as the drawing for a change of it may not have come yet (model.js
+  // `foldsAfter`).
   chevron(w, { key, size, folded }, t) {
-    return div().id(`space-fold-${w.id}`).flex_none().text_size(11).text_color(t.dim).cursor_pointer()
+    return this.control(div(), `space-fold-${w.id}`, (cx) => {
+      const shown = spaces().find((s) => s.active)?.id;
+      this.keep(foldsAfter({ shown, last: this.lastShown, rows: this.rows, folded: this.groupsFolded, hand: { key, fold: !folded } }));
+      cx.notify();
+    })
+      .flex_none().text_size(11).text_color(t.dim).cursor_pointer()
       .hover((s) => s.text_color(t.foreground))
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.fold(key, !folded);
-        cx.notify();
-      })
       .child(`${folded ? "▸" : "▾"} ${size}`);
   }
 
-  fold(key, folded) {
-    if (folded) this.groupsFolded.add(key);
-    else this.groupsFolded.delete(key);
-    localStorage.setItem("groups.folded", JSON.stringify([...this.groupsFolded]));
+  // Keeps what model.js `foldsAfter` decided. A group the reveal opens brings in cards that move
+  // the cards below them under a pointer that rests, and the card that had the pointer is told of
+  // no exit: the first move a card hears says which one has it now, as after a drop.
+  keep({ unfold, last, folded }) {
+    this.lastShown = last;
+    if (unfold !== null) this.hovered = null;
+    if (folded === this.groupsFolded) return;
+    this.groupsFolded = folded;
+    localStorage.setItem("groups.folded", JSON.stringify([...folded]));
   }
 
   // Line 1's `+`, on the card the pointer is on: a new worktree of the card's repo, with
-  // the agent in its first tab. The shipped dialog asks for the branch and makes both. Its
-  // press and release stop here, as the chip's do.
+  // the agent in its first tab. The shipped dialog asks for the branch and makes both.
   worktreeButton(w, agent, t) {
-    return h_flex().id(`space-worktree-${w.id}`).flex_none().size(16).rounded(4).items_center().justify_center()
+    return this.control(h_flex(), `space-worktree-${w.id}`, (cx) => this.newWorktree(w, agent, cx))
+      .flex_none().size(16).rounded(4).items_center().justify_center()
       .text_color(t.muted).cursor_pointer()
       .hover((s) => s.bg(t.selected).text_color(t.foreground))
       .when(this.menuOpen === null, (el) => el.tooltip(`New worktree with ${agent.name}`))
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.newWorktree(w, agent, cx);
-      })
       .child(svg("mods/workspace-chrome/plus.svg").size(11));
   }
 
@@ -725,6 +745,7 @@ export default class Spaces extends View {
         this.over = w.id;
       })
       .on_mouse_move((_e, cx) => {
+        this.atMove = this.scroll.offset().y;
         // The pointer is on this card, whether or not an entry was heard, or the last
         // card's exit (the list scrolled or reordered under it, the window came back to
         // the front, the sidebar was hidden).
@@ -824,10 +845,9 @@ export default class Spaces extends View {
     this.drawnTimes = this.times();
     const active = sp.find(p => p.active)?.id;
     const ordered = this.ordered();
+    this.rows = ordered;
     // Whatever made another space the shown one, a group that folds it away opens to show it.
-    const { unfold, last } = reveal({ shown: active, last: this.lastShown, rows: ordered, folded: this.groupsFolded });
-    this.lastShown = last;
-    if (unfold !== null) this.fold(unfold, false);
+    this.keep(foldsAfter({ shown: active, last: this.lastShown, rows: ordered, folded: this.groupsFolded }));
     const list = this.grouped(ordered, t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     if (active !== this.revealed || this.activeAt !== this.revealedAt) {
@@ -837,16 +857,25 @@ export default class Spaces extends View {
     }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
       // A drag let go where neither a card nor the list hears the release (the header,
-      // another block, outside the window) is over at the next move with no button held.
-      // Only once a move has reported the button held: a build that reports none keeps
-      // every drag and click as they were.
+      // another block, outside the window), or a control's press let go outside the window,
+      // where no release is told, is over at the next move with no button held. Only once
+      // a move has reported the button held: a build that reports none keeps every drag and
+      // click as they were.
       .on_window_mouse_move((e, cx) => {
-        if (this.pressed === null) return;
+        if (this.pressed === null && this.controlPressed === null) return;
         if (e.pressed_button === "left") { this.held = true; return; }
         if (!this.held) return;
         this.pressed = null;
         this.over = null;
+        this.controlPressed = null;
         cx.notify();
+      })
+      // A control's press ends at the first release in the window, on the control or not, so
+      // none is left to take a later release on it for a click (see `control`).
+      .on_window_mouse_up("left", (e, cx) => {
+        const pressed = this.controlPressed;
+        this.controlPressed = null;
+        if (releaseClicks({ pressed, at: e.position })) pressed.click(cx);
       })
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())

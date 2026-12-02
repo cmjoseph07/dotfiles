@@ -59,6 +59,14 @@ Checkpoint C's review step run 2026-12-01, approved the same day: no critical fi
 The owner's answers there: `drawnCards` takes no fallback for a nested row out of place, and `this.folded` keeps the shipped mod's name.
 Checkpoint C's ship step run 2026-12-01: the three reviews (code, security, tests) found nothing critical or high and one required finding, the roll-up's tests, closed with two tests, and the card sidebar documents now name the two hand checks v2 does not pass (spec decisions log).
 Checkpoint C shipped 2026-12-01 as one commit on `main`, not pushed: the spec is done and the plan is complete, every box checked, and the reviews' lower findings wait on the owner's answer.
+The ship approved 2026-12-01, with the owner's answer: four of its findings are closed as Task 23, with its own commit, and the rest are left (spec decisions log).
+Task 23 built 2026-12-01, build approved the same day, with the owner's answers: the list scrolling under a pointer that rests gives it up too, the chevron, the `+N` chip and the `+` take their click from their press and their release kept in the mod's state, and a toast alone counts as no overlay, each as recommended, tests first, before the test step (spec decisions log).
+The three fixes built and proven 2026-12-01, approved the same day: the list scrolled under a resting pointer gives it up, a click on the chevron just after a reveal folds the group, where it was lost before, and a toast alone stops `type`, `key enter` and `key esc` (spec decisions log).
+Task 23's test step run 2026-12-01, approved the same day: the unit loop, the load check, `shellcheck` and `herdr-app status` pass, pointer checks 5 to 7, 10 and 11 pass, and the owner was reminded that the Accessibility grant can be taken back (spec decisions log).
+The owner's answer there: the review stays a step of its own.
+Task 23's review step run 2026-12-01, approved the same day: no critical finding, two required and four nits; a control's press let go where no card or list hears it no longer clicks the control at a later release, driven first and fixed tests first, and `settings.json` stays out of the commit (spec decisions log).
+Task 23's ship step run 2026-12-01: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck` and `herdr-app status` pass on the committed files (spec decisions log).
+Task 23 shipped 2026-12-01 as one commit on `main`, not pushed, `settings.json` left out: the plan is complete, every box checked, and the reviews' lower findings wait on the owner's answer.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -98,6 +106,7 @@ It is Phase D by its letter and third by its place, so Phase C and Checkpoint C 
   The worktree the `+` check makes under `~/Development/worktrees/<capture>/` is removed with `git worktree remove` before its repo goes.
 - **A pointer run sends keys only where they are meant to land.**
   `drive.sh type` runs only after `herdr-app status` shows the dialog open; `drive.sh key` only for `global` bindings (`ctrl-1` to `ctrl-9` are `space.select`).
+  Since Task 23, `type`, `key enter` and `key esc` ask `herdr-app status` themselves, and send nothing unless it lists an overlay other than a toast.
   Otherwise the keys would reach the focused terminal, which may be the one this work runs in.
 - **The readout is two programs with one judge.**
   `~/.claude/statusline.sh` writes what it was given and compares nothing; the mod reads the feed, judges and draws.
@@ -845,6 +854,49 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
   It carries Task 9's card sidebar document changes, with the two hand checks v2 does not pass named at the ship, each file staged by name.
   `settings.json`'s open change is not this work's and stays out of it (owner's answer at the test step).
 
+### Checkpoint C's ship findings
+
+- [x] **Task 23: Four findings of Checkpoint C's ship** (M)
+  - Description: Close four findings of Checkpoint C's ship, tests first (spec decisions log, 2026-12-01).
+    A reveal that unfolds a group gives the pointer up, as a drop does: the cards it brings in move the others under a pointer that rests, and the card that had the `+` keeps it until the next move.
+    It is driven first with the cards as they are: `drive.sh hover` on a card below a folded group, `drive.sh key ctrl N` to one of the group's hidden spaces, and a shot.
+    The reveal's scroll, older than Phase C, moves the cards the same way when the shown card is out of view; it is driven too, and the owner says at the build's stop whether it is fixed here.
+    A fold by the chevron's click is undone when the reveal for a change of the shown space is decided after it, at the next drawing: the tests review saw it in the code, and it fits the one click on the chevron seen and left at Phase C's build.
+    It is driven first: `herdr-app do space.select` to a space of an expanded group and, at once, `drive.sh click` on its chevron, several times, with a shot after each; another cause seen is the owner's before anything is changed for it.
+    The click then settles the reveal for the shown space before it folds, so a fold by hand never comes before the decision for a change it follows; that order is decided in `model.js`, tests first.
+    `type`, `key enter` and `key esc` ask `herdr-app status` themselves before the front check, and send nothing unless it lists an overlay, nor when it fails or does not say; `key` with a modifier asks nothing, as its keys are the `global` bindings.
+    The tests stub `herdr-app` on `PATH`, as they stub `cliclick` and `osascript`, and the spec's Commands section and the plan's risk row say what `drive.sh` now asks.
+    Five tests close the gaps the reviews found, with no change to what the code does: `dropPlace` with the hidden spaces apart in the real order and in another order than `hidden` gives them, `reveal` of a worktree space with no repo card over it, `drag` ending with `cliclick`'s status when its second release fails, `drag` failing when macOS does not say after the second release, and `key` stopped by a focused window of the Window Server on another level after its window on the cursor's level.
+    At the build's stop the owner adds three fixes, each as recommended there (spec decisions log, 2026-12-01).
+    The list scrolling under a pointer that rests gives it up too: the cards' 250 ms timer compares the list's offset with the one at the last move a card heard, so a scroll by the wheel counts as well; whether it does is decided in `model.js`, tests first.
+    The chevron, the `+N` chip and the `+` take their click from their press and their release, kept in the mod's state as the card's own click is, so a drawing of the mod between the two loses nothing; it is driven first with the click lost after a reveal, as at the build.
+    A toast alone counts as no overlay for `type`, `key enter` and `key esc`, tests first.
+  - Acceptance:
+    - Live, by `drive.sh`: with the pointer at rest on a card below a folded group, `key ctrl N` to a hidden space unfolds the group, a shot shows no `+` at rest, and the first move puts it on the card under the pointer.
+    - The race is driven as above, and what was seen is in the spec's decisions log.
+    - Unit tests: a fold by hand while a change of the shown space into that group is not yet decided leaves the group folded, its parent lit; a fold by hand of one group while the shown space's change into another folded group is not yet decided still opens that other group; a fold by hand while the shown space's row waits for its git still opens the group when the space lands in it.
+    - Unit tests: `type`, `key enter` and `key esc` with a status that lists no overlay, that fails, or that is not JSON exit non-zero and call neither `cliclick` nor `osascript`; with an overlay listed they send as before; `key ctrl 3` asks no status.
+    - Live: `type` and `key enter` still fill and confirm an open New worktree dialog; with no overlay and a scratch space's terminal focused, `type` refuses and `hc read` shows that terminal got nothing.
+    - In a scratch copy, each of these fails a test: the status check dropped, a failed status read as an overlay, the click settling no reveal, and each of the six changes the reviews saw pass.
+    - Unit tests: the card that has the pointer gives it up once the list's offset is not the one at its last move, the list scrolled either way, and not when the offset is back at it or nobody has the pointer.
+    - Unit tests: `type`, `key enter` and `key esc` with a status that lists a toast alone send nothing; with a toast and a dialog they send as before.
+    - Live, by `drive.sh`: after `key ctrl 1` scrolls the list under a pointer that rests, a shot shows no `+` at rest, and the first move puts it on the card under the pointer; a `hover` with no scroll after it keeps its `+`.
+    - Live, by `drive.sh`: a click on a chevron just after a reveal, with no `hover` first, folds the group, where it was lost before; the chip and the `+` still open their dialogs.
+    - Live: with a toast alone shown, `type` refuses and the focused scratch terminal gets nothing.
+    - In a scratch copy, each of these fails a test: the toast counted, the offsets compared one way only, the offset not compared.
+  - Verify: unit test loop; `herdr-app check` on the three mods; `shellcheck herdr-app/e2e/drive.sh` with no finding; the shots, kept in `$TMPDIR` until the commit.
+  - Dependencies: Checkpoint C.
+  - Files: `mods/spaces-cards/main.js`, `mods/spaces-cards/model.js`, `mods/spaces-cards/model.test.js`, `e2e/drive.sh`, `e2e/drive.test.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
+  - Built 2026-12-01: each acceptance line holds (spec decisions log).
+    The race was not seen in 21 runs; the click lost at Phase C's build fits a drawing of the mod between the press and the release at least as well, and the second of the owner's three closes that.
+    A click that jumps onto the `+N` chip can still land beside it, as the `+` that comes in with the pointer moves the chip left, so a run still moves onto a small target with `hover` first.
+    Approved 2026-12-01, with the owner's three fixes built tests first and proven at the stop.
+- [x] Test, review, ship as above, with pointer checks 5 to 7, 10 and 11 driven again.
+  Shipped 2026-12-01: the test and review steps of 2026-12-01, and the ship's three reviews, which found nothing critical, high or required (spec decisions log).
+- [x] After the test step's pointer runs, the owner is reminded that the Accessibility grant to Herdr Core can be taken back (security, Checkpoint C's ship).
+- [x] Commit: `fix(herdr-app): close the worktree groups' ship review findings`.
+  Each file is staged by name; `settings.json`'s open change is the owner's and stays out of it (owner's answer at the review step).
+
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
@@ -855,7 +907,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type` only after `herdr-app status` shows the dialog; `key` only for `global` bindings |
+| `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type`, `key enter` and `key esc` ask `herdr-app status` themselves and send nothing unless it lists an overlay other than a toast, nor when it fails or does not say; `key` with a modifier only for `global` bindings |
 | `drive.sh` keys or presses land in another app | High | `drive.sh` sends no key and no press unless Herdr is in front, no press at a point on no display, and no press unless the element at its point is Herdr's |
 | `drive.sh` keys land in a panel that holds the keyboard over Herdr, as a launcher's, while Herdr stays the app in front | High | `key` and `type` send nothing while an app with a window in front of Herdr's has a focused window, or does not say (Task 10); a panel on the menu bar's two levels, a Window Server window on the cursor's level, or a panel of an app that reports no focused window is not seen |
 | The Accessibility grant lets anything in a Herdr terminal drive the whole Mac | Med | The owner is told before granting (Task 2) and can revoke it after Checkpoint C |

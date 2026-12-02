@@ -113,6 +113,22 @@ export function givesUpPointer({ card, hovered, at: { x, y }, size: { width, hei
   return hovered === card && !(x >= 0 && y >= 0 && x < width && y < height);
 }
 
+// Whether the card that has the pointer (`hovered`) gives it up because the list moved under it:
+// a scroll to the shown card, or by the wheel, moves the cards under a pointer that rests, and no
+// card is told of it. So it is given up once the list's offset (`offset`) is not the one at which
+// a card last heard the pointer (`atMove`).
+export const scrolledUnder = ({ hovered, offset, atMove }) => hovered !== null && offset !== atMove;
+
+// Whether a release of the left button clicks the control pressed last, the chevron, the `+N`
+// chip or the `+` (`pressed`, null when none is): the press ends at the first release anywhere in
+// the window, and clicks the control when that release (`at`) is in the box the control had at
+// its press, both in window points, its right and bottom edges outside it as GPUI has them.
+export function releaseClicks({ pressed, at }) {
+  if (pressed === null) return false;
+  const { x, y, width, height } = pressed.box;
+  return at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
+}
+
 // A length of time in its largest whole unit, or null under a minute.
 function span(ms) {
   const m = Math.floor(ms / 60000);
@@ -341,6 +357,22 @@ export function reveal({ shown, last, rows, folded }) {
   if (!row || row.pending || shown === last) return { unfold: null, last };
   const key = last !== undefined && row.nested ? groupKey(row.g) : null;
   return { unfold: key !== null && folded.has(key) ? key : null, last: shown };
+}
+
+// The folds after a drawing, or after a click on a chevron (`hand`: the group's key, and whether
+// the click folds it). The reveal for the shown space is decided first, so a fold by hand never
+// comes before the decision for a change of the shown space it follows: a click can come before
+// the drawing for that change, which would then undo a fold of the group the space is in. Gives
+// the reveal's decision, `unfold` and `last`, and the folds after it and the click: `folded`
+// itself when neither changes them. Takes what `reveal` takes.
+export function foldsAfter({ shown, last, rows, folded, hand = null }) {
+  const decided = reveal({ shown, last, rows, folded });
+  if (decided.unfold === null && hand === null) return { ...decided, folded };
+  const after = new Set(folded);
+  if (decided.unfold !== null) after.delete(decided.unfold);
+  if (hand?.fold) after.add(hand.key);
+  else if (hand) after.delete(hand.key);
+  return { ...decided, folded: after };
 }
 
 // The `+N` on a repo's card: how many of the repo's checkouts no space is in. Said once, on

@@ -217,6 +217,20 @@ button_held() {
   [ "$down" = true ]
 }
 
+# Stops unless Herdr shows an overlay, by its own word. `type`, `key enter` and `key esc` are
+# for a dialog or a menu, and one a run saw open can close before its keys are sent, as a dialog
+# does on its return: they would then go to the focused terminal, which may be the one this runs
+# in. So each asks herdr-app status itself, first, and sends nothing unless it lists an overlay
+# other than a toast, which takes no keys, nor when it fails or does not say: what says is one
+# JSON object, with a list of overlays.
+overlay_open() {
+  local status count
+  status=$(herdr-app status) || die "herdr-app status failed, so no key is sent"
+  count=$(jq -sr 'if length == 1 and (.[0] | type) == "object" and (.[0].overlays | type) == "array" then [.[0].overlays[] | select(. != "toast")] | length else empty end' <<<"$status" 2>/dev/null)
+  [[ $count =~ ^[0-9]+$ ]] || die "herdr-app status did not say which overlays are open, so no key is sent"
+  [ "$count" -gt 0 ] || die "herdr-app status lists no overlay open other than a toast, so no key is sent; open the dialog or menu first"
+}
+
 # A key with a name, pressed by its code with no key held: a keystroke types characters.
 named_key() {
   in_front
@@ -307,10 +321,12 @@ case ${1:-} in
   key)
     if [ $# -eq 2 ]; then
       case $2 in
-        enter) named_key 36 ;;
-        esc) named_key 53 ;;
+        enter) code=36 ;;
+        esc) code=53 ;;
         *) usage ;;
       esac
+      overlay_open
+      named_key "$code"
     else
       [ $# -eq 3 ] || usage
       one_key "$3" || usage
@@ -327,6 +343,7 @@ case ${1:-} in
   type)
     [ $# -eq 2 ] && [ -n "$2" ] || usage
     plain_text "$2" || usage
+    overlay_open
     keystroke "$2"
     ;;
   *)

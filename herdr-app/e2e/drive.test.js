@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,10 +52,20 @@ const hit = (out, at = HIT_TEST) => ({ tool: "osascript", when: at, out });
 const BUTTON = "CGEventSourceButtonState";
 const button = (out, after = 0) => ({ tool: "osascript", when: BUTTON, out, after });
 
+// What herdr-app status says, copied from this Mac with the New worktree dialog open, but for
+// `overlays`: the mods shown over the window, none when the list is empty.
+const STATUS = (overlays) => ({
+  tool: "herdr-app",
+  when: "status",
+  out: JSON.stringify({ zoom: 1.0, font_size: 14.0, ui_font_size: 13.0, space: "sp39e0", tab: "tbbd7f", focused_pane: "p0eead", layout: "cards", agent: "t4", floats: {}, overlays, errors: [] }, null, 2),
+});
+
 // The window at 100, 50 on the one display of a 14 inch MacBook Pro, Herdr in front with no
 // window of another app over it and its own element at every point, both tools let through,
-// and a terminal macOS holds Herdr Core, process 501, responsible for.
+// a dialog open over the window, and a terminal macOS holds Herdr Core, process 501,
+// responsible for.
 const ANSWERS = [
+  STATUS(["worktree"]),
   { tool: "osascript", when: "position of window 1", out: "100, 50" },
   { tool: "osascript", when: "NSScreen", out: MAIN },
   { tool: "osascript", when: "whose frontmost is true", out: "Herdr" },
@@ -76,8 +86,8 @@ const instead = (...answers) => [...answers, ...ANSWERS];
 // given only once that many earlier calls of the run asked the same, so a tool can answer one
 // way and then another: each answer has a tally of the calls that asked it. An answer with
 // `reads` is given once the stub has read its standard input to the end, as a tool that takes
-// what it is fed does. PATH holds the stubs only, so no test can reach the real cliclick or
-// osascript, even one that leaves a stub out.
+// what it is fed does. PATH holds the stubs and jq only, so no test can reach the real
+// cliclick, herdr-app or osascript, even one that leaves a stub out.
 const STUB = `#!/bin/bash
 name=\${0##*/} hit=
 printf '%s\\0' "$#" "$name" "$@" >>"$STUB_DIR/calls"
@@ -97,16 +107,19 @@ exit "\${!status:-0}"
 
 // The stub is written once for the file and each tool is a link to it, a folder for each set
 // of tools: macOS takes from a tenth of a second to a second over the first run of a program
-// it has not seen before, and a link is one it has.
+// it has not seen before, and a link is one it has. Beside them is the jq macOS ships, which
+// drive.sh reads herdr-app status with: what is tested is how that answer is read.
 const ROOT = mkdtempSync(join(tmpdir(), "drive-"));
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 writeFileSync(join(ROOT, "stub"), STUB, { mode: 0o755 });
-const TOOLS = ["cliclick", "osascript", "ps"];
+const TOOLS = ["cliclick", "herdr-app", "osascript", "ps"];
+const JQ = "/usr/bin/jq";
 const stubs = (tools) => {
   const dir = join(ROOT, tools.join("+"));
   if (!existsSync(dir)) {
     mkdirSync(dir);
     for (const name of tools) linkSync(join(ROOT, "stub"), join(dir, name));
+    symlinkSync(JQ, join(dir, "jq"));
   }
   return dir;
 };
@@ -129,11 +142,17 @@ const drive = (args, answers = ANSWERS, { tools = TOOLS, by = ["/bin/bash", DRIV
 const EVENTS = (ask) => ["-e", `tell application "System Events" to ${ask}`];
 const POSITION = EVENTS('get position of window 1 of process "Herdr"');
 const FRONT_APP = EVENTS("get name of first application process whose frontmost is true");
+const STATUS_ASK = ["herdr-app", "status"];
 // What goes to whichever window holds the keyboard, the presses of the pointer, the two
 // together, which is what goes to the front app, and the pointer subcommands.
 const KEYS = [["key", "ctrl", "3"], ["key", "enter"], ["key", "esc"], ["type", "test/v2-check"]];
 const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]];
 const SENDS = [...KEYS, ...PRESSES];
+// The keys meant for a dialog or a menu, which ask herdr-app status whether one is open before
+// anything else, and a run's calls after that ask.
+const FOR_OVERLAY = [["key", "enter"], ["key", "esc"], ["type", "test/v2-check"]];
+const asksStatus = (args) => FOR_OVERLAY.some((keys) => keys[0] === args[0] && keys.length === args.length);
+const looks = (run) => run.calls.filter(([tool]) => tool !== "herdr-app");
 const POINTER = [["hover", "120", "110"], ...PRESSES];
 // No locale, as the tests run, and the two ways a terminal sets this Mac's.
 const LOCALES = [{}, { LANG: "en_US.UTF-8" }, { LC_ALL: "en_US.UTF-8" }];
@@ -294,6 +313,23 @@ test("drag fails, and lets go no more, when macOS does not say whether the butto
     assert.equal(run.status, 1, `the answer ${JSON.stringify(answer)} passed`);
     assert.match(run.stderr, /^drive\.sh: macOS did not say whether the left button is up after the drag let go at window point 120,200$/m);
     assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"]]);
+  }
+});
+
+test("drag ends with cliclick's status when its second release fails, and asks nothing after it", () => {
+  const run = drive(["drag", "120", "110", "120", "200"], instead(button("false", 1), button("true"), { tool: "cliclick", when: "du:220,250", exit: 3, after: 1 }));
+  assert.equal(run.status, 3, run.stderr);
+  assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"], ["du:220,250"]]);
+  assert.deepEqual(run.calls.at(-1), ["cliclick", "du:220,250"]);
+});
+
+test("drag fails when macOS does not say whether the button is up after the second release, whatever was printed", () => {
+  for (const answer of [button("", 1), button("missing value", 1), button("1", 1), { ...button("false", 1), err: REFUSED_EVENTS, exit: 1 }]) {
+    const run = drive(["drag", "120", "110", "120", "200"], instead(answer, button("true")));
+    assert.equal(run.status, 1, `the answer ${JSON.stringify(answer)} passed`);
+    assert.match(run.stderr, /^drive\.sh: macOS did not say whether the left button is up after the drag let go at window point 120,200$/m);
+    assert.deepEqual(run.of("cliclick"), [["dd:220,160", "dm:220,250", "du:220,250"], ["du:220,250"]]);
+    assert.equal(run.of("osascript").filter(asksForButton).length, 2);
   }
 });
 
@@ -491,13 +527,14 @@ test("key presses the key with its modifier held, once Herdr is seen in front", 
   ]);
 });
 
-test("key enter presses return and key esc presses escape, with no key held, once Herdr is seen in front", () => {
+test("key enter presses return and key esc presses escape, with no key held, once herdr-app status lists an overlay and Herdr is seen in front", () => {
   for (const [name, code] of [["enter", 36], ["esc", 53]]) {
     const run = drive(["key", name]);
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
-    assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
-    assert.deepEqual(run.calls.slice(2), [["osascript", ...EVENTS(`key code ${code}`)]]);
+    assert.deepEqual(run.calls[0], STATUS_ASK);
+    assert.deepEqual(run.calls[1], ["osascript", ...FRONT_APP]);
+    assert.ok(asksForWindows(run.calls[2].slice(1)), "the windows were not asked for");
+    assert.deepEqual(run.calls.slice(3), [["osascript", ...EVENTS(`key code ${code}`)]]);
   }
 });
 
@@ -509,12 +546,13 @@ test("key knows the four modifiers by the names cliclick and Herdr's key files u
   }
 });
 
-test("type sends the text as one argument, once Herdr is seen in front", () => {
+test("type sends the text as one argument, once herdr-app status lists an overlay and Herdr is seen in front", () => {
   const run = drive(["type", "test/v2-check"]);
   assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
-  assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
-  assert.deepEqual(run.calls.slice(2), [
+  assert.deepEqual(run.calls[0], STATUS_ASK);
+  assert.deepEqual(run.calls[1], ["osascript", ...FRONT_APP]);
+  assert.ok(asksForWindows(run.calls[2].slice(1)), "the windows were not asked for");
+  assert.deepEqual(run.calls.slice(3), [
     ["osascript", "-e", "on run argv", ...EVENTS("keystroke (item 1 of argv)"), "-e", "end run", "--", "test/v2-check"],
   ]);
 });
@@ -585,6 +623,78 @@ test("key and type read a text the same with no locale and with this Mac's", () 
   }
 });
 
+// A dialog a run saw open can close before its keys are sent, as one does on its return, and its
+// keys then go to the focused terminal, which may be the one the run is in. So the keys meant for
+// a dialog or a menu ask herdr-app status themselves, before anything else, and send nothing
+// unless it lists an overlay (decisions log, 2026-12-01).
+test("type, key enter and key esc ask herdr-app status before anything else, and send as before when it lists an overlay", () => {
+  for (const overlays of [["worktree"], ["menu"], ["frame-palette", "toast"], ["toast", "worktree"]]) {
+    for (const args of FOR_OVERLAY) {
+      const run = drive(args, instead(STATUS(overlays)));
+      assert.equal(run.status, 0, run.stderr);
+      assert.deepEqual(run.calls[0], STATUS_ASK);
+      assert.deepEqual(run.calls[1], ["osascript", ...FRONT_APP]);
+      assert.equal(sent(run).length, 1);
+      assert.deepEqual(run.calls.at(-1), ["osascript", ...sent(run)[0]]);
+    }
+  }
+});
+
+// A toast is an overlay too, and takes no keys: shown alone, the keys would go to the focused
+// terminal (decisions log, 2026-12-01, Task 23 build).
+test("type, key enter and key esc send nothing when herdr-app status lists no overlay, or a toast alone: neither osascript nor cliclick is called", () => {
+  for (const overlays of [[], ["toast"], ["toast", "toast"]]) {
+    for (const args of FOR_OVERLAY) {
+      const run = drive(args, instead(STATUS(overlays)));
+      assert.equal(run.status, 1, `drive.sh ${args.join(" ")} passed with ${JSON.stringify(overlays)}`);
+      assert.equal(run.stderr, "drive.sh: herdr-app status lists no overlay open other than a toast, so no key is sent; open the dialog or menu first\n");
+      assert.deepEqual(run.calls, [STATUS_ASK]);
+    }
+  }
+});
+
+test("type, key enter and key esc send nothing when herdr-app status fails, whatever it printed", () => {
+  for (const fails of [{ err: "herdr-app: no Herdr window answers", exit: 1 }, { out: STATUS(["worktree"]).out, exit: 1 }, { out: STATUS(["worktree"]).out, exit: 2 }]) {
+    for (const args of FOR_OVERLAY) {
+      const run = drive(args, instead({ tool: "herdr-app", when: "status", ...fails }));
+      assert.equal(run.status, 1, `drive.sh ${args.join(" ")} passed on ${JSON.stringify(fails)}`);
+      assert.ok(run.stderr.endsWith("drive.sh: herdr-app status failed, so no key is sent\n"), run.stderr);
+      assert.deepEqual(run.calls, [STATUS_ASK]);
+    }
+  }
+});
+
+test("type, key enter and key esc send nothing when herdr-app status does not say which overlays are open: one JSON object with a list of them", () => {
+  const unsaid = ["", "overlays: worktree", "{}", '{"overlays": "worktree"}', '{"overlays": null}', '{"overlays": {"worktree": true}}', '["worktree"]', "null", '{"overlays": ["worktree"]', '{"overlays": ["worktree"]}\n{"overlays": []}', '{"overlays": []}\n{"overlays": ["worktree"]}'];
+  for (const out of unsaid) {
+    for (const args of FOR_OVERLAY) {
+      const run = drive(args, instead({ tool: "herdr-app", when: "status", out }));
+      assert.equal(run.status, 1, `drive.sh ${args.join(" ")} passed on ${JSON.stringify(out)}`);
+      assert.equal(run.stderr, "drive.sh: herdr-app status did not say which overlays are open, so no key is sent\n");
+      assert.deepEqual(run.calls, [STATUS_ASK]);
+    }
+  }
+});
+
+// key with a modifier presses a global binding, as ctrl-1 to ctrl-9 are, which goes to the app
+// whatever has the keyboard.
+test("key with a modifier asks herdr-app no status, whatever it would say", () => {
+  for (const status of [STATUS([]), { tool: "herdr-app", when: "status", exit: 1 }]) {
+    const run = drive(["key", "ctrl", "3"], instead(status));
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(run.of("herdr-app"), []);
+    assert.equal(sent(run).length, 1);
+  }
+});
+
+test("a move, a press, front, away and probe ask herdr-app no status", () => {
+  for (const args of [...POINTER, ["front"], ["away"], ["probe"]]) {
+    const run = drive(args, instead(STATUS([])));
+    assert.equal(run.status, 0, `drive.sh ${args.join(" ")}: ${run.stderr}`);
+    assert.deepEqual(run.of("herdr-app"), []);
+  }
+});
+
 test("nothing is sent while another app is in front, one whose name starts with Herdr's included", () => {
   for (const app of ["Mail", "Herdr Core"]) {
     const other = instead({ tool: "osascript", when: "whose frontmost is true", out: app });
@@ -593,7 +703,7 @@ test("nothing is sent while another app is in front, one whose name starts with 
       assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with ${app} in front`);
       assert.match(run.stderr, new RegExp(`${app} is in front, not Herdr`));
       assert.match(run.stderr, /drive\.sh front/);
-      assert.deepEqual(run.calls, [["osascript", ...FRONT_APP]]);
+      assert.deepEqual(run.calls, [...(asksStatus(args) ? [STATUS_ASK] : []), ["osascript", ...FRONT_APP]]);
     }
   }
 });
@@ -609,9 +719,9 @@ test("no key is sent when the look at the windows names another app in front, th
         const run = drive(args, instead(look(app, ...windows)));
         assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed with ${app} in front at the look at the windows`);
         assert.equal(run.stderr, `drive.sh: ${app} is in front, not Herdr, so nothing is sent; run drive.sh front\n`);
-        assert.deepEqual(run.calls[0], ["osascript", ...FRONT_APP]);
-        assert.ok(asksForWindows(run.calls[1].slice(1)), "the windows were not asked for");
-        assert.equal(run.calls.length, 2);
+        assert.deepEqual(looks(run)[0], ["osascript", ...FRONT_APP]);
+        assert.ok(asksForWindows(looks(run)[1].slice(1)), "the windows were not asked for");
+        assert.equal(looks(run).length, 2);
       }
     }
   }
@@ -622,7 +732,7 @@ test("no key is sent when the look at the windows names no app in front", () => 
     const run = drive(args, instead(look("", ...BAR, HERDR, ...BEHIND)));
     assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
     assert.equal(run.stderr, "drive.sh: the look at the windows did not say which app is in front, so no key is sent\n");
-    assert.equal(run.calls.length, 2);
+    assert.equal(looks(run).length, 2);
   }
 });
 
@@ -636,7 +746,7 @@ test("no key is sent while an app with a window in front of Herdr's has the keyb
     assert.match(run.stderr, /^drive\.sh: Raycast has a window in front of Herdr's and the keyboard's focus/m);
     assert.deepEqual(sent(run), []);
     assert.deepEqual(run.calls.at(-1), ["osascript", ...FOCUS_OF(31059)]);
-    assert.equal(run.calls.length, 3);
+    assert.equal(looks(run).length, 3);
   }
 });
 
@@ -728,6 +838,14 @@ test("a window on the cursor's level of another app, and the Window Server's on 
     assert.match(run.stderr, /has a window in front of Herdr's and the keyboard's focus/);
     assert.deepEqual(sent(run), []);
   }
+});
+
+test("a window of the Window Server's on another level is still asked once its window on the cursor's level was passed over", () => {
+  const run = drive(["key", "ctrl", "3"], instead(over(CURSOR, "8 152 Window Server"), focus(152)));
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /^drive\.sh: Window Server has a window in front of Herdr's and the keyboard's focus/m);
+  assert.deepEqual(focusAsks(run), [FOCUS_OF(152)]);
+  assert.deepEqual(sent(run), []);
 });
 
 test("a window in front of Herdr's is another app's when its owner only starts or ends with Herdr's name", () => {
@@ -911,7 +1029,7 @@ test("nothing is sent when System Events does not say which app is in front", ()
     const run = drive(args, silent);
     assert.notEqual(run.status, 0, `drive.sh ${args.join(" ")} passed`);
     assert.match(run.stderr, /drive\.sh probe/);
-    assert.deepEqual(run.calls, [["osascript", ...FRONT_APP]]);
+    assert.deepEqual(run.calls, [...(asksStatus(args) ? [STATUS_ASK] : []), ["osascript", ...FRONT_APP]]);
   }
 });
 
