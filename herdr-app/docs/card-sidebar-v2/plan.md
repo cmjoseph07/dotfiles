@@ -67,6 +67,15 @@ The owner's answer there: the review stays a step of its own.
 Task 23's review step run 2026-12-01, approved the same day: no critical finding, two required and four nits; a control's press let go where no card or list hears it no longer clicks the control at a later release, driven first and fixed tests first, and `settings.json` stays out of the commit (spec decisions log).
 Task 23's ship step run 2026-12-01: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck` and `herdr-app status` pass on the committed files (spec decisions log).
 Task 23 shipped 2026-12-01 as one commit on `main`, not pushed, `settings.json` left out: the plan is complete, every box checked, and the reviews' lower findings wait on the owner's answer.
+The ship approved 2026-12-01, with the owner's answer: the two points of `drive.sh`'s status check are closed as Task 24, with its own commit, as recommended, and the rest are left (spec decisions log).
+Task 24 built 2026-12-01, build approved the same day, with the owner's answer: the race left after the second ask, the pointer not put back, the shipped `worktree` dialog's look and `settings.json`'s open change are left as recommended (spec decisions log).
+Task 24's test step run 2026-12-01, approved the same day: the unit loop, the load check, `shellcheck` and `herdr-app status` pass, the new tests fail seven on `drive.sh` as committed, pointer checks 10 and 11 pass, and the space menu, the Rename dialog, a dialog closed during `type` and the peek hold live (spec decisions log).
+The owner's answer there: the seven folders the earlier steps' scratch `claude`s left under `~/.claude/projects/` go, removed the same day, and the nine entries of `~/.claude.json` stay.
+Task 24's review step run 2026-12-01, approved the same day: no critical finding, one required and four nits; the required one, a test that holds the list check again, and two nits are fixed (spec decisions log).
+The owner's answers there, each as recommended: the four lines before a send to an overlay go in one function, a name put in the filter stays untested, and a peek opened over the Rename dialog and a `type` right after that dialog opens are driven, the first fixed tests first if its terminal gets the keys (spec decisions log).
+The review's fixes built and proven 2026-12-01, approved the same day: `to_overlay` holds the order of the asks and the looks, and a listed overlay beside one off the list other than a toast sends nothing, as a peek opened over the Rename dialog took its keys when driven first; a `type` right after that dialog opens put its text in its field in three runs of three (spec decisions log).
+Task 24's ship step run 2026-12-01: the three reviews (code, security, tests) found nothing critical or high and one required finding, names like the list's or a toast's beside a listed overlay, closed with six rows of a test, and the unit loop, the load check, `shellcheck` and `herdr-app status` pass on the committed files (spec decisions log).
+Task 24 shipped 2026-12-01 as one commit on `main`, not pushed, `settings.json` left out: the plan is complete, every box checked, and the reviews' lower findings wait on the owner's answer.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
@@ -106,7 +115,8 @@ It is Phase D by its letter and third by its place, so Phase C and Checkpoint C 
   The worktree the `+` check makes under `~/Development/worktrees/<capture>/` is removed with `git worktree remove` before its repo goes.
 - **A pointer run sends keys only where they are meant to land.**
   `drive.sh type` runs only after `herdr-app status` shows the dialog open; `drive.sh key` only for `global` bindings (`ctrl-1` to `ctrl-9` are `space.select`).
-  Since Task 23, `type`, `key enter` and `key esc` ask `herdr-app status` themselves, and send nothing unless it lists an overlay other than a toast.
+  Since Task 23, `type`, `key enter` and `key esc` ask `herdr-app status` themselves, and since Task 24 they ask it first and again just before the send.
+  They send nothing unless it lists an overlay a run drives keys into, by its name, from one list in `drive.sh`: `worktree`, `menu` and `prompt`; a toast, a window and a peek are not on it, and since Task 24's review none but a toast may be listed beside one that is.
   Otherwise the keys would reach the focused terminal, which may be the one this work runs in.
 - **The readout is two programs with one judge.**
   `~/.claude/statusline.sh` writes what it was given and compares nothing; the mod reads the feed, judges and draws.
@@ -897,6 +907,40 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 - [x] Commit: `fix(herdr-app): close the worktree groups' ship review findings`.
   Each file is staged by name; `settings.json`'s open change is the owner's and stays out of it (owner's answer at the review step).
 
+### Task 23's ship findings
+
+- [x] **Task 24: Two findings of Task 23's ship** (S)
+  - Description: Close the two points of `drive.sh`'s status check that Task 23's ship found, as recommended there, tests first (spec decisions log, 2026-12-01).
+    `type`, `key enter` and `key esc` send only when `herdr-app status` lists an overlay a run drives keys into, by its name, from one list in `drive.sh`.
+    An overlay that takes no keys, as a toast or a window, or whose terminal has them, as a peek, is not on it, and neither is a toast mod of another name.
+    A name goes on the list only once `herdr-app status` is seen listing it with its overlay open: `worktree` for New worktree and Open worktree, as seen at Task 23's build, the space menu's, and the Rename dialog's.
+    The status says which overlays are open only as one JSON object whose list holds names alone: an entry that is not a name is a status that does not say.
+    They ask `herdr-app status` again just before the send, after the looks at the app in front and at the windows, and keep the first ask, so a dialog that closes in between gets nothing and neither does the terminal under it.
+    `key` with a modifier and the pointer subcommands still ask nothing.
+    The spec's Commands section and Testing strategy row, and the plan's architecture line and risk row, say what `drive.sh` now asks.
+    At the review, at the owner's answer, the four lines before a send to an overlay go in one function, `to_overlay`, and a listed overlay beside one off the list other than a toast sends nothing, as a peek opened over the Rename dialog took its keys (spec decisions log, 2026-12-01).
+  - Acceptance:
+    - Unit tests: `type`, `key enter` and `key esc` with a status that lists no overlay, or only ones off the list (a toast, a peek, a window's mod, a toast mod of another name), exit non-zero and call neither `cliclick` nor `osascript`; with a listed one, alone or beside a toast or another listed one, they send as before, and beside one off the list other than a toast they send nothing (amended at the review).
+    - Unit tests: a list that holds an entry that is not a name, alone or beside a listed one, sends nothing, as a status that does not say.
+    - Unit tests: the call just before the send is the status ask; after a first answer that lists a listed overlay, a second that lists none of the list, fails or does not say sends nothing; `key ctrl 3` and the pointer subcommands ask no status.
+    - Live, by `drive.sh`, on a capture: `type` and `key enter` still fill and confirm New worktree, and `key esc` still closes the space menu and the Rename dialog.
+    - Live: `herdr-app status` is read with a peek open, and with that peek and no dialog, `type` refuses and `hc read` shows the peeked terminal got nothing.
+    - In a scratch copy, each of these fails a test: the list dropped, so any overlay counts again, a name off the list counted, the check that each entry is a name dropped, the second ask dropped, the second ask moved before the looks, and a failed second ask read as an overlay.
+    - Live, at the review, by `drive.sh` on a capture: with a peek opened over the Rename dialog, `type` and `key esc` refuse and `hc read` shows the peeked terminal got nothing; `type` and `key enter` still fill and confirm the Rename dialog.
+    - In a scratch copy, at the review, each of these fails a test: each change of the order in `to_overlay`, a listed one beside one off the list counted, a toast not let beside one, and a peek let beside one.
+  - Verify: unit test loop; `herdr-app check` on the three mods; `shellcheck herdr-app/e2e/drive.sh` with no finding; the shots, kept in `$TMPDIR` until the commit.
+  - Dependencies: Task 23.
+  - Files: `e2e/drive.sh`, `e2e/drive.test.js`, `docs/card-sidebar-v2/SPEC.md`, `docs/card-sidebar-v2/plan.md`.
+  - Built 2026-12-01: each acceptance line holds (spec decisions log).
+    Both points were driven first with `drive.sh` as it was, and each sent its text to a terminal; the peek is listed as `layout`, and the space menu and the Rename dialog as `menu` and `prompt`.
+    A dialog that closes after the second ask and before the key still has it go to the terminal under it, in the some 0.15 s the send takes.
+    Approved 2026-12-01, with the four things put to the owner left as recommended.
+    Reviewed 2026-12-01: the required finding and two nits fixed, and the owner's answers there, `to_overlay` and the stop for an overlay beside a listed one, built, the second driven first, and proven, approved the same day (spec decisions log).
+- [x] Test, review, ship as above.
+  Shipped 2026-12-01: the test and review steps of 2026-12-01, and the ship's three reviews, whose required finding is closed with six rows of the test of a listed overlay beside one off the list (spec decisions log).
+- [x] Commit: `fix(herdr-app): close the overlay check's ship review findings`.
+  Each file is staged by name; `settings.json`'s open change is the owner's and stays out of it (owner's answer at Task 24's build).
+
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
@@ -907,7 +951,7 @@ Numbered 12 on, so that Tasks 5 to 9 keep their numbers.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type`, `key enter` and `key esc` ask `herdr-app status` themselves and send nothing unless it lists an overlay other than a toast, nor when it fails or does not say; `key` with a modifier only for `global` bindings |
+| `drive.sh` keys land in a terminal, maybe the one this work runs in | High | `type`, `key enter` and `key esc` ask `herdr-app status` themselves, first and again just before the send, and send nothing unless it lists an overlay a run drives keys into, by its name from one list in `drive.sh`, nor while it lists beside it one off the list other than a toast, nor when it fails or does not say, an entry of its list that is not a name among that; `key` with a modifier only for `global` bindings |
 | `drive.sh` keys or presses land in another app | High | `drive.sh` sends no key and no press unless Herdr is in front, no press at a point on no display, and no press unless the element at its point is Herdr's |
 | `drive.sh` keys land in a panel that holds the keyboard over Herdr, as a launcher's, while Herdr stays the app in front | High | `key` and `type` send nothing while an app with a window in front of Herdr's has a focused window, or does not say (Task 10); a panel on the menu bar's two levels, a Window Server window on the cursor's level, or a panel of an app that reports no focused window is not seen |
 | The Accessibility grant lets anything in a Herdr terminal drive the whole Mac | Med | The owner is told before granting (Task 2) and can revoke it after Checkpoint C |

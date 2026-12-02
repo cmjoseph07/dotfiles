@@ -199,8 +199,6 @@ unveiled() {
 
 keystroke() {
   local text=$1 held=${2:+ using $2 down}
-  in_front
-  unveiled
   osascript -e "on run argv" -e "tell application \"System Events\" to keystroke (item 1 of argv)$held" -e "end run" -- "$text"
 }
 
@@ -217,25 +215,48 @@ button_held() {
   [ "$down" = true ]
 }
 
-# Stops unless Herdr shows an overlay, by its own word. `type`, `key enter` and `key esc` are
-# for a dialog or a menu, and one a run saw open can close before its keys are sent, as a dialog
-# does on its return: they would then go to the focused terminal, which may be the one this runs
-# in. So each asks herdr-app status itself, first, and sends nothing unless it lists an overlay
-# other than a toast, which takes no keys, nor when it fails or does not say: what says is one
-# JSON object, with a list of overlays.
+# The overlays a run drives keys into, by the names herdr-app status lists them under, each put
+# here only once seen listed with its overlay open: worktree, the New worktree and Open worktree
+# dialog; menu, the space menu; prompt, the Rename dialog. A name is a mod's, so it lets through
+# every overlay that mod draws: menu the menu of a tab or a pane too, prompt the Rename dialog of
+# each. A toast takes no keys, nor does a window as it opens, and a peek, listed as layout, gives
+# them to its own terminal.
+KEYED_OVERLAYS=(worktree menu prompt)
+
+# Stops unless herdr-app status lists one of KEYED_OVERLAYS open and no other overlay but a
+# toast, or when it fails or does not say: what says is one JSON object with a list of overlays
+# that holds names alone, strings, as an entry of another kind is an overlay it does not name.
+# An overlay off the list beside a listed one may hold the keys, and the status does not say
+# which has them: on this Mac a peek opened over the Rename dialog took its keys.
 overlay_open() {
-  local status count
+  local status open
   status=$(herdr-app status) || die "herdr-app status failed, so no key is sent"
-  count=$(jq -sr 'if length == 1 and (.[0] | type) == "object" and (.[0].overlays | type) == "array" then [.[0].overlays[] | select(. != "toast")] | length else empty end' <<<"$status" 2>/dev/null)
-  [[ $count =~ ^[0-9]+$ ]] || die "herdr-app status did not say which overlays are open, so no key is sent"
-  [ "$count" -gt 0 ] || die "herdr-app status lists no overlay open other than a toast, so no key is sent; open the dialog or menu first"
+  open=$(jq -sr --args 'if length == 1 and (.[0] | type) == "object" and (.[0].overlays | type) == "array" and all(.[0].overlays[]; type == "string") then .[0].overlays as $open | if any($open[]; IN($ARGS.positional[])) | not then "none" elif all($open[]; IN($ARGS.positional[]) or . == "toast") then "keyed" else "beside" end else empty end' "${KEYED_OVERLAYS[@]}" <<<"$status" 2>/dev/null)
+  case $open in
+    keyed) ;;
+    none) die "herdr-app status lists no overlay a run drives keys into (${KEYED_OVERLAYS[*]}), so no key is sent; open the dialog or menu first" ;;
+    beside) die "herdr-app status lists an overlay off the list (${KEYED_OVERLAYS[*]}) other than a toast, which may hold the keys, so no key is sent; close it first" ;;
+    *) die "herdr-app status did not say which overlays are open, so no key is sent" ;;
+  esac
 }
 
 # A key with a name, pressed by its code with no key held: a keystroke types characters.
 named_key() {
+  events "key code $1"
+}
+
+# Runs the send, "$@", of `type`, `key enter` or `key esc`, which are for a dialog or a menu. One
+# a run saw open can close before its keys are sent, as a dialog does on its return: they would
+# then go to the focused terminal, which may be the one this runs in. So herdr-app status is
+# asked first, so that a run with nothing open stops before macOS is asked anything, and again
+# as the last thing before the send, as the looks at the app in front and at the windows take
+# some 0.3 to 0.5 s.
+to_overlay() {
+  overlay_open
   in_front
   unveiled
-  events "key code $1"
+  overlay_open
+  "$@"
 }
 
 # The app macOS holds responsible for what runs in this terminal, which is the one the grant
@@ -325,8 +346,7 @@ case ${1:-} in
         esc) code=53 ;;
         *) usage ;;
       esac
-      overlay_open
-      named_key "$code"
+      to_overlay named_key "$code"
     else
       [ $# -eq 3 ] || usage
       one_key "$3" || usage
@@ -337,14 +357,15 @@ case ${1:-} in
         shift) held="shift" ;;
         *) usage ;;
       esac
+      in_front
+      unveiled
       keystroke "$3" "$held"
     fi
     ;;
   type)
     [ $# -eq 2 ] && [ -n "$2" ] || usage
     plain_text "$2" || usage
-    overlay_open
-    keystroke "$2"
+    to_overlay keystroke "$2"
     ;;
   *)
     usage
