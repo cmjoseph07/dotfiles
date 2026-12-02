@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { bandColor, describe, feedPath, parseFeed } from "./context.js";
+import { bandColor, describe, feedPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
 const NOW = 2_000_000;
@@ -92,6 +92,45 @@ test("parseFeed keeps the smallest usable tokens and window", () => {
   assert.deepEqual(parseFeed(feed({ tokens: 0, window: 1 }), STARTED, NOW), { percent: 42, tokens: 0, window: 1 });
 });
 
+test("parseModel reads the model and the effort of a fresh feed", () => {
+  assert.deepEqual(parseModel(feed({ effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max" });
+});
+
+test("parseModel keeps the one it can read when the other is missing or no text", () => {
+  assert.deepEqual(parseModel(feed(), STARTED, NOW), { model: "Fable 5.2", effort: null });
+  assert.deepEqual(parseModel(feed({ model: null, effort: "high" }), STARTED, NOW), { model: null, effort: "high" });
+  assert.deepEqual(parseModel(feed({ model: 5, effort: "high" }), STARTED, NOW), { model: null, effort: "high" });
+  assert.deepEqual(parseModel(feed({ effort: { level: "high" } }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+  assert.deepEqual(parseModel(feed({ effort: "" }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+});
+
+test("parseModel reads a feed whose percentage is not known yet, as a session's first is", () => {
+  assert.deepEqual(parseModel(feed({ used_percentage: null, effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max" });
+});
+
+test("parseModel takes the control characters out, so no name draws as one", () => {
+  assert.deepEqual(parseModel(feed({ model: "Fable\u001b[31m 5.2\n", effort: "\u0007\u009b" }), STARTED, NOW), { model: "Fable[31m 5.2", effort: null });
+});
+
+test("parseModel shows nothing when the feed names neither", () => {
+  assert.equal(parseModel(feed({ model: null }), STARTED, NOW), null);
+  assert.equal(parseModel(feed({ model: "", effort: 3 }), STARTED, NOW), null);
+});
+
+test("parseModel shows nothing for a missing or malformed feed", () => {
+  for (const text of [null, undefined, "", "{", "null", "42", '"Fable 5.2"']) assert.equal(parseModel(text, STARTED, NOW), null);
+});
+
+test("parseModel shows nothing for a feed not written between its terminal's start and now", () => {
+  assert.equal(parseModel(feed({ written_at: STARTED - 1 }), STARTED, NOW), null);
+  assert.equal(parseModel(feed({ written_at: NOW + 1 }), STARTED, NOW), null);
+  assert.equal(parseModel(feed({ written_at: undefined }), STARTED, NOW), null);
+  assert.equal(parseModel(feed(), undefined, NOW), null);
+  assert.equal(parseModel(feed(), STARTED, NaN), null);
+  assert.deepEqual(parseModel(feed({ written_at: STARTED }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+  assert.deepEqual(parseModel(feed({ written_at: NOW }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+});
+
 test("feedPath names the feed file of a local terminal", () => {
   assert.equal(feedPath("/Users/me", "t4"), "/Users/me/.cache/herdr-context/t4.json");
   assert.equal(feedPath("/Users/me", "t1b"), "/Users/me/.cache/herdr-context/t1b.json");
@@ -140,6 +179,7 @@ test("the status line writes a feed parseFeed reads, and removes it when it cann
     const started = Date.now();
     run(JSON.stringify({
       model: { display_name: "Fable 5.2" },
+      effort: { level: "max" },
       context_window: {
         used_percentage: 42.4,
         context_window_size: 200_000,
@@ -147,6 +187,10 @@ test("the status line writes a feed parseFeed reads, and removes it when it cann
       },
     }));
     assert.deepEqual(parseFeed(readFileSync(path, "utf8"), started, Date.now()), { percent: 42, tokens: 84_000, window: 200_000 });
+    assert.deepEqual(parseModel(readFileSync(path, "utf8"), started, Date.now()), { model: "Fable 5.2", effort: "max" });
+    // A session that names no effort still writes its model.
+    run(JSON.stringify({ model: { display_name: "Fable 5.2" }, context_window: { used_percentage: 1, context_window_size: 200_000 } }));
+    assert.deepEqual(parseModel(readFileSync(path, "utf8"), started, Date.now()), { model: "Fable 5.2", effort: null });
     run('{"context_window":"not an object"}');
     assert.equal(existsSync(path), false);
   } finally {

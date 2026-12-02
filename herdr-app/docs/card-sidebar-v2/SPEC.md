@@ -577,10 +577,12 @@ The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the p
 The `cards` layout: the brand, the spaces list above the agents list at 3 / 2, the footer.
 It gains one block, `usage`, between the lists and the footer, and nothing else in the file changes.
 The agents list: rows, click, right-click menu, drag reorder, machine group headers, context readout.
+From 2026-12-02 a row shows what its agent runs on in place of the context and the time, and reads its title alone (decisions log, 2026-12-02, the agents rows).
 The narrow rail (sidebar under 160px): each space's number, which is its `ctrl-N`, with its status mark, every space listed whatever is folded; and the agents rail.
 The mark has a slot of its own beside the number, and a space that speaks up shows the card's Done dot there (decisions log, 2026-11-30, the rail's dot).
 The brand header and footer.
 The context feed, which `~/.claude/statusline.sh` writes as it did.
+From 2026-12-02 it also names the effort, `effort`, beside the model (decisions log, 2026-12-02, the agents rows).
 One rule of it is new from 2026-11-30: an input that is not one JSON value removes the terminal's feed, as input `jq` or the filter cannot take does (Usage readout).
 The script gains the limits feed, its prune of old context feed files and its sweep of its own temp files, and from 2026-11-30 its line names the model, the agent when one is named, and the effort, and no more (Usage readout).
 
@@ -1963,6 +1965,17 @@ With the `wsl` key, landing with its ship:
   The proof on this Mac also runs the zoom keys' writer once, a zoom in and a zoom reset, and the key is still in the file after it; the status before and after is held to the same layout, zoom and font sizes.
 - 2026-12-02 (spec, owner's answer): the amendment is approved as written, with everything filled in at the spec step as it was filled in.
   The Windows proof stays as the grill settled it, a new terminal opening in Ubuntu, and does not look at the usage readout (open question 5).
+- 2026-12-02 (owner's ruling, outside the pipeline, the agents rows): a row of the agents list repeats nothing its space's card shows.
+  The owner asked for it as a direct fix, with no grill, spec or plan step, so it has no task in the plan.
+  The context percentage and the time in the state are gone from the row: the card has both.
+  In their place the row shows what its agent runs on, the model and the effort, as `Fable 5.2 high`, from the context feed; the status mark stays, and under the pointer the pin takes the label's place.
+  `~/.claude/statusline.sh` gains one line for it, `effort` in the context feed, null when the session names none; `context.js`, still one file in two copies, gains `parseModel`, which reads the two names of a fresh feed and does not ask for the percentage.
+  A feed written before that line names no effort, and its row shows the model alone until the session's status line runs again.
+  The row reads its title alone, without its space's name before it, so a row and its card are matched by their titles.
+  A row with no title of its own, in the priority sort or pinned, reads as its space's card does: `spaces-cards` shares each card's title as the shared state `space.titles`, and the row falls back to its space's name when none is shared.
+  Grouped by space, a row is as it was, under its space's header.
+  Shown on this Mac the same day: the unit test loop's five folders pass, both mods pass `herdr-app check`, `herdr-app status` lists no error, and a shot shows the three rows as `Poteto-mode sp...`, `Bitwarden and a...` and `Main`, each with its model and effort and its mark.
+  Not shown: the pin under the pointer, as a pointer run would have moved the owner's cursor while the owner worked.
 
 ## Open questions
 

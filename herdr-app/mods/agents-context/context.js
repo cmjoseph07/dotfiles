@@ -18,13 +18,34 @@ const amount = (n, min) => (Number.isFinite(n) && n >= min ? n : null);
  *  not written between its terminal's start (`startedMs`) and `nowMs`. A feed older than its
  *  terminal belongs to an earlier terminal that had the same address. */
 export function parseFeed(text, startedMs, nowMs) {
+  const feed = fresh(text, startedMs, nowMs);
+  if (!feed) return null;
+  const used = feed.used_percentage;
+  if (!Number.isFinite(used) || used < 0 || used > 100) return null;
+  return { percent: Math.round(used), tokens: amount(feed.tokens, 0), window: amount(feed.window, 1) };
+}
+
+/** A feed file's text as its JSON object, or null unless it was written between its
+ *  terminal's start and now. */
+function fresh(text, startedMs, nowMs) {
   let feed;
   try { feed = JSON.parse(text); } catch { return null; }
+  if (!feed || typeof feed !== "object") return null;
+  const written = feed.written_at;
+  return [written, startedMs, nowMs].every(Number.isFinite) && written >= startedMs && written <= nowMs ? feed : null;
+}
+
+// A name as text to draw: a string with its control characters out, null when nothing is left.
+const shown = (name) => (typeof name === "string" && name.replace(/[\u0000-\u001f\u007f-\u009f]/g, "")) || null;
+
+/** A feed file's text as `{ model, effort }`, what the agent runs on, each null when the feed
+ *  does not name it. Null when it names neither or is not fresh, as `parseFeed` judges that;
+ *  the percentage is not asked for, which a session's first feed does not have yet. */
+export function parseModel(text, startedMs, nowMs) {
+  const feed = fresh(text, startedMs, nowMs);
   if (!feed) return null;
-  const { used_percentage: used, written_at: written } = feed;
-  if (!Number.isFinite(used) || used < 0 || used > 100) return null;
-  if (![written, startedMs, nowMs].every(Number.isFinite) || written < startedMs || written > nowMs) return null;
-  return { percent: Math.round(used), tokens: amount(feed.tokens, 0), window: amount(feed.window, 1) };
+  const model = shown(feed.model), effort = shown(feed.effort);
+  return model || effort ? { model, effort } : null;
 }
 
 /** The warning color of a percentage, or null below the first threshold, where the caller uses

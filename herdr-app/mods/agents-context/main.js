@@ -3,7 +3,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, home, readTextFile } from "herdr";
-import { bandColor, describe, feedPath, parseFeed } from "./context.js";
+import { feedPath, parseModel } from "./context.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -68,14 +68,6 @@ const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
-function duration(ms) {
-  const m = Math.floor(ms / 60000);
-  if (m < 1) return "<1m";
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
-}
-
 // The agent's icon from the app's program table: a one-color glyph or a picture.
 function icon(p, size, color) {
   if (!p?.icon) return null;
@@ -93,27 +85,27 @@ export default class Agents extends View {
     if (!Array.isArray(this.pendingPins)) this.pendingPins = [];
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
-    cx.timer.every(30000, (cx) => cx.notify());
-    // Each Claude Code agent's context reading, by address.
-    this.context = new Map();
-    cx.timer.every(5000, (cx) => this.readContext(cx));
-    this.readContext(cx);
+    // What each Claude Code agent runs on, its model and effort, by address. The space cards
+    // show the context and the times, so a row repeats neither.
+    this.models = new Map();
+    cx.timer.every(5000, (cx) => this.readModels(cx));
+    this.readModels(cx);
   }
 
   // Rereads the feed of every Claude Code agent; redraws only when a reading changed.
-  readContext(cx) {
+  readModels(cx) {
     const claude = agents().filter((a) => a.app === "claude-code");
-    if (!claude.length && !this.context.size) return;
+    if (!claude.length && !this.models.size) return;
     const started = new Map(terminals().map((k) => [k.address, k.created_ms]));
     cx.spawn(async (cx) => {
       const readings = await Promise.all(claude.map(async (a) => {
         const path = feedPath(home(), a.address);
         const text = path ? await readTextFile(path).catch(() => null) : null;
-        return [a.address, parseFeed(text, started.get(a.address), Date.now())];
+        return [a.address, parseModel(text, started.get(a.address), Date.now())];
       }));
       const next = new Map(readings.filter(([, reading]) => reading));
-      if (JSON.stringify([...next]) === JSON.stringify([...this.context])) return;
-      this.context = next;
+      if (JSON.stringify([...next]) === JSON.stringify([...this.models])) return;
+      this.models = next;
       cx.notify();
     });
   }
@@ -304,8 +296,8 @@ export default class Agents extends View {
         .when(!open, (el) => el.child(String(subs.length)));
     };
 
-    // A row reads "space \u00b7 detail": the detail is a tab someone named or the
-    // agent's own title, never an automatic tab number unless two rows would
+    // A row reads its detail: a tab someone named or the agent's own title, the one its
+    // space's card leads with, never an automatic tab number unless two rows would
     // otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
     const leads = leadPanes(panes());
@@ -323,6 +315,7 @@ export default class Agents extends View {
       if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
     }
 
+    const titles = shared("space.titles") ?? {};
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
@@ -344,8 +337,8 @@ export default class Agents extends View {
           .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1)))
           .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
       }
-      const when = this.since(a);
-      const reading = this.context.get(a.address);
+      const on = this.models.get(a.address);
+      const runs = on && [on.model, on.effort].filter(Boolean).join(" ");
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
       const pin = div()
@@ -365,10 +358,11 @@ export default class Agents extends View {
           cx.notify();
         })
         .child(svg(`mods/workspace-chrome/${isPinned ? "pin-off" : "pin"}.svg`).size(13));
-      // Under a space header the space goes without saying; an automatic tab number says nothing.
-      // Without a space header above (priority, pinned) the row names its space.
-      const full = byPriority || isPinned;
-      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      // An automatic tab number says nothing. A row with no detail names its program under a
+      // space header, where the space goes without saying. Without one (priority, pinned) it
+      // reads as its space's card does, by the title the spaces list shares, else its space's name.
+      const numbered = /^\d+$/.test(label(a));
+      const name = more ?? (byPriority || isPinned ? titles[a.space] || a.space_name || label(a) : numbered ? a.program?.name || label(a) : label(a));
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
@@ -392,16 +386,12 @@ export default class Agents extends View {
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+        .child(div().flex_1().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
-        // Fixed widths keep the percentage and the time in straight columns down the list.
-        .when(Boolean(reading), el => el.child(div().id(`ctx-${a.address}`).flex_none().w(30).text_right().text_size(11)
-          .text_color(bandColor(reading.percent) ?? t.dim).tooltip(describe(reading)).child(`${reading.percent}%`)))
-        .when(this.hovered === a.address || Boolean(when), el => el.child(h_flex().flex_none().w(24).justify_end()
-          .child(this.hovered === a.address ? pin : div().text_size(11).text_color(t.dim).child(duration(now - when)))))
+        // The model and effort; under the pointer the pin takes their place.
+        .when(this.hovered === a.address, el => el.child(pin))
+        .when(this.hovered !== a.address && Boolean(runs), el => el.child(div().flex_none().max_w(112).truncate().text_size(11).text_color(t.dim).child(runs)))
         .child(this.status(t, a, byPriority && !isPinned));
     };
 

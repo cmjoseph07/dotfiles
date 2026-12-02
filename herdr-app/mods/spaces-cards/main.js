@@ -707,12 +707,17 @@ export default class Spaces extends View {
     });
   }
 
+  // What a row's card says its space is about (model.js `cardTitle`).
+  title({ w, g, folder, agents }) {
+    return cardTitle({ space: w, agents, branch: g?.branch ?? null, folder, menuNames: this.menuNames });
+  }
+
   // A space's card, from its row (model.js `drawnCards`). A folded parent speaks for its
   // group in its state slot and context reading (model.js `rolledUp`), and is lit in the place
   // of the shown space it hides.
   card(row, t) {
     const { w, i, g, nested, folder, agents: mine, more, group, hidden, lit: on } = row;
-    const title = cardTitle({ space: w, agents: mine, branch: g?.branch ?? null, folder, menuNames: this.menuNames });
+    const title = this.title(row);
     const { state: slot, reading } = rolledUp({ card: row, readings: this.context, now: Date.now() });
     const state = this.stateSlot(slot, t);
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
@@ -846,6 +851,10 @@ export default class Spaces extends View {
     const active = sp.find(p => p.active)?.id;
     const ordered = this.ordered();
     this.rows = ordered;
+    // Each space's title, for the agents list: a row with no title of its own reads as its
+    // space's card does, so the two are matched by eye.
+    const titles = Object.fromEntries(ordered.map((r) => [r.w.id, this.title(r)]));
+    if (JSON.stringify(titles) !== JSON.stringify(shared("space.titles") ?? {})) setShared("space.titles", titles);
     // Whatever made another space the shown one, a group that folds it away opens to show it.
     this.keep(foldsAfter({ shown: active, last: this.lastShown, rows: ordered, folded: this.groupsFolded }));
     const list = this.grouped(ordered, t, collapsed);
