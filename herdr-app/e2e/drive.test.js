@@ -60,7 +60,10 @@ const STATUS = (overlays) => ({
   out: JSON.stringify({ zoom: 1.0, font_size: 14.0, ui_font_size: 13.0, space: "sp39e0", tab: "tbbd7f", focused_pane: "p0eead", layout: "cards", agent: "t4", floats: {}, overlays, errors: [] }, null, 2),
 });
 // The overlays a run drives keys into, by the names herdr-app status gave them on this Mac with
-// each open: New worktree's and Open worktree's dialog, the space menu, and the Rename dialog.
+// each open: worktree with New worktree, menu with the space menu, and prompt with the Rename
+// dialog. A name is a mod's, so worktree holds Open worktree and Remove worktree too: the space
+// menu offers Remove worktree for a linked space, and there key enter closes the space and
+// removes its checkout, with --force when it has changes or submodules.
 const KEYED = ["worktree", "menu", "prompt"];
 // Overlays off that list: a toast, which takes no keys; a peek, listed as "layout" on this Mac,
 // whose terminal has them; a window of Herdr 98's, which takes none as it opens; and a toast mod
@@ -634,8 +637,8 @@ test("key and type read a text the same with no locale and with this Mac's", () 
 // A dialog a run saw open can close before its keys are sent, as one does on its return, and its
 // keys then go to the focused terminal, which may be the one the run is in. So the keys meant for
 // a dialog or a menu ask herdr-app status themselves, before anything else, and send nothing
-// unless it lists an overlay a run drives keys into, by its name, and no other but toasts
-// (decisions log, 2026-12-01).
+// unless it lists an overlay a run drives keys into, by its name, and none off the list but a
+// toast (decisions log, 2026-12-01).
 test("type, key enter and key esc ask herdr-app status before anything else, and send as before when it lists an overlay a run drives keys into, alone or beside another of the list or a toast", () => {
   for (const overlays of [...KEYED.map((name) => [name]), ["menu", "prompt"], ["toast", "worktree"], ["menu", "toast"], ["toast", "prompt", "toast"]]) {
     for (const args of FOR_OVERLAY) {
@@ -669,10 +672,10 @@ test("type, key enter and key esc send nothing when herdr-app status lists no ov
 // An overlay off the list beside a listed one may hold the keys, and the status does not say
 // which one has them. Seen on this Mac: with a peek opened over the Rename dialog, listed as
 // ["prompt", "layout"], type put its text at the peeked terminal's prompt (decisions log,
-// 2026-12-01, Task 24 review). A toast takes no keys, so it alone may be beside a listed one.
-// Beside a listed one, as alone, a name counts only as the list or "toast" writes it: a clone's
-// name, as mod.clone's "-copy", one in another case and an empty one are off the list
-// (decisions log, 2026-12-01, Task 24 ship).
+// 2026-12-01, Task 24 review). A toast takes no keys, so of those off the list it alone may be
+// beside a listed one, as another listed one may. Beside a listed one, as alone, a name counts
+// only as the list or "toast" writes it: a clone's name, as mod.clone's "-copy", one in another
+// case and an empty one are off the list (decisions log, 2026-12-01, Task 24 ship).
 const BESIDE = "drive.sh: herdr-app status lists an overlay off the list (worktree menu prompt) other than a toast, which may hold the keys, so no key is sent; close it first\n";
 
 test("type, key enter and key esc send nothing when herdr-app status lists a listed overlay beside one off the list other than a toast: neither osascript nor cliclick is called", () => {
@@ -699,7 +702,7 @@ test("a name counts only as the list writes it: one like it is another overlay's
 // The status names the overlays open only as a list of names: an entry of another kind is an
 // overlay it does not name, which may hold the keys (decisions log, 2026-12-01, Task 24).
 test("type, key enter and key esc send nothing when an entry of the list of overlays is not a name, alone or beside a listed one: a status that does not say", () => {
-  for (const entry of [1, null, { mod: "worktree" }, ["worktree"]]) {
+  for (const entry of [1, null, true, { mod: "worktree" }, ["worktree"]]) {
     for (const overlays of [[entry], [entry, "worktree"], ["menu", entry]]) {
       for (const args of FOR_OVERLAY) {
         const run = drive(args, instead(STATUS(overlays)));
@@ -716,7 +719,7 @@ test("type, key enter and key esc send nothing when an entry of the list of over
 // dialog closed 0.18 s into a type, and its text went to the terminal under it (decisions log,
 // 2026-12-01, Task 24 build). So each asks again, as the last thing before the send.
 test("type, key enter and key esc ask herdr-app status again just before the send, after the looks at the app in front and at the windows", () => {
-  for (const [answers, focusAsks] of [[ANSWERS, []], [instead(over(NOTE)), [["osascript", ...FOCUS_OF(31059)]]]]) {
+  for (const [answers, focusCalls] of [[ANSWERS, []], [instead(over(NOTE)), [["osascript", ...FOCUS_OF(31059)]]]]) {
     for (const args of FOR_OVERLAY) {
       const run = drive(args, answers);
       assert.equal(run.status, 0, run.stderr);
@@ -724,7 +727,7 @@ test("type, key enter and key esc ask herdr-app status again just before the sen
       assert.deepEqual(run.calls[1], ["osascript", ...FRONT_APP]);
       assert.ok(asksForWindows(run.calls[2].slice(1)), "the windows were not asked for");
       assert.equal(sent(run).length, 1);
-      assert.deepEqual(run.calls.slice(3), [...focusAsks, STATUS_ASK, ["osascript", ...sent(run)[0]]]);
+      assert.deepEqual(run.calls.slice(3), [...focusCalls, STATUS_ASK, ["osascript", ...sent(run)[0]]]);
     }
   }
 });

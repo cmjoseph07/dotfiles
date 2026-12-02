@@ -197,6 +197,9 @@ unveiled() {
   die "$APP has no window on screen, so no key is sent; run drive.sh front"
 }
 
+# Presses the keys of a text, with the modifier $2 held when one is given. It only sends: its
+# caller looks first, at the app in front and at the windows, and for type at herdr-app status
+# too, through to_overlay.
 keystroke() {
   local text=$1 held=${2:+ using $2 down}
   osascript -e "on run argv" -e "tell application \"System Events\" to keystroke (item 1 of argv)$held" -e "end run" -- "$text"
@@ -216,14 +219,17 @@ button_held() {
 }
 
 # The overlays a run drives keys into, by the names herdr-app status lists them under, each put
-# here only once seen listed with its overlay open: worktree, the New worktree and Open worktree
-# dialog; menu, the space menu; prompt, the Rename dialog. A name is a mod's, so it lets through
-# every overlay that mod draws: menu the menu of a tab or a pane too, prompt the Rename dialog of
-# each. A toast takes no keys, nor does a window as it opens, and a peek, listed as layout, gives
-# them to its own terminal.
+# here only once seen listed with its overlay open: worktree with New worktree, menu with the
+# space menu, prompt with the Rename dialog. A name is a mod's, so it lets through every overlay
+# that mod draws: worktree Open worktree and Remove worktree too, menu the menu of a tab or a
+# pane, prompt the Rename dialog of each. The space menu offers Remove worktree for a linked
+# space, and there key enter closes the space and removes its checkout, with --force when it has
+# changes or submodules: so a run opens a space menu only on a capture's card. A toast takes no
+# keys, nor does a window as it opens, and a peek, listed as layout, gives them to its own
+# terminal.
 KEYED_OVERLAYS=(worktree menu prompt)
 
-# Stops unless herdr-app status lists one of KEYED_OVERLAYS open and no other overlay but a
+# Stops unless herdr-app status lists one of KEYED_OVERLAYS open and none off the list but a
 # toast, or when it fails or does not say: what says is one JSON object with a list of overlays
 # that holds names alone, strings, as an entry of another kind is an overlay it does not name.
 # An overlay off the list beside a listed one may hold the keys, and the status does not say
@@ -231,7 +237,19 @@ KEYED_OVERLAYS=(worktree menu prompt)
 overlay_open() {
   local status open
   status=$(herdr-app status) || die "herdr-app status failed, so no key is sent"
-  open=$(jq -sr --args 'if length == 1 and (.[0] | type) == "object" and (.[0].overlays | type) == "array" and all(.[0].overlays[]; type == "string") then .[0].overlays as $open | if any($open[]; IN($ARGS.positional[])) | not then "none" elif all($open[]; IN($ARGS.positional[]) or . == "toast") then "keyed" else "beside" end else empty end' "${KEYED_OVERLAYS[@]}" <<<"$status" 2>/dev/null)
+  open=$(jq -sr --args '
+    if length == 1
+      and (.[0] | type) == "object"
+      and (.[0].overlays | type) == "array"
+      and all(.[0].overlays[]; type == "string")
+    then
+      .[0].overlays as $open
+      | if any($open[]; IN($ARGS.positional[])) | not then "none"
+        elif all($open[]; IN($ARGS.positional[]) or . == "toast") then "keyed"
+        else "beside"
+        end
+    else empty
+    end' "${KEYED_OVERLAYS[@]}" <<<"$status" 2>/dev/null)
   case $open in
     keyed) ;;
     none) die "herdr-app status lists no overlay a run drives keys into (${KEYED_OVERLAYS[*]}), so no key is sent; open the dialog or menu first" ;;
@@ -240,7 +258,8 @@ overlay_open() {
   esac
 }
 
-# A key with a name, pressed by its code with no key held: a keystroke types characters.
+# A key with a name, pressed by its code with no key held: a keystroke types characters. It only
+# sends: its caller, to_overlay, looks first.
 named_key() {
   events "key code $1"
 }

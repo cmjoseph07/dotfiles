@@ -9,6 +9,7 @@ At Checkpoint D's ship: `~/.claude/statusline.sh` prints nothing and keeps both 
 At Task 22 build's stop: the line still says the model, the agent when one is named, and the effort, and no more.
 Checkpoint C's ship approved 2026-12-01: four of its findings are closed as Task 23 of the plan, with its own commit (decisions log).
 Task 23's ship approved 2026-12-01: two of its findings are closed as Task 24 of the plan, with its own commit (decisions log).
+Task 24's ship approved 2026-12-01: ten of its findings are closed as Task 25 of the plan, with its own commit (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
 Builds on: [card sidebar spec](../card-sidebar/SPEC.md), status done, and the [clone upkeep spec](../clone-upkeep/SPEC.md), status done.
@@ -148,9 +149,9 @@ herdr-app/e2e/drive.sh click 40 61        # this and each line below but away: o
 herdr-app/e2e/drive.sh rclick 120 110
 herdr-app/e2e/drive.sh drag 120 110 120 200
 herdr-app/e2e/drive.sh key ctrl 3         # one printable ASCII character, with ctrl, cmd, alt or shift held
-herdr-app/e2e/drive.sh key enter          # return, no key held: only to an open dialog, and nothing unless herdr-app status lists worktree, menu or prompt and no other overlay but a toast, first and just before the send
-herdr-app/e2e/drive.sh key esc            # escape, no key held: only to an open dialog or menu, and nothing unless herdr-app status lists worktree, menu or prompt and no other overlay but a toast, first and just before the send
-herdr-app/e2e/drive.sh type test/v2-check # printable ASCII only, and nothing unless herdr-app status lists worktree, menu or prompt and no other overlay but a toast, first and just before the send: a control character, a return among them, or a character outside ASCII gets the usage line
+herdr-app/e2e/drive.sh key enter          # return, no key held: only to an open dialog, or to an open menu, which runs its highlighted item, and nothing unless herdr-app status lists worktree, menu or prompt and none off the list but a toast, first and just before the send
+herdr-app/e2e/drive.sh key esc            # escape, no key held: only to an open dialog or menu, and nothing unless herdr-app status lists worktree, menu or prompt and none off the list but a toast, first and just before the send
+herdr-app/e2e/drive.sh type test/v2-check # printable ASCII only, and nothing unless herdr-app status lists worktree, menu or prompt and none off the list but a toast, first and just before the send: a control character, a return among them, or a character outside ASCII gets the usage line
 herdr-app/e2e/drive.sh away               # another app to the front
 ```
 
@@ -166,13 +167,16 @@ A keystroke presses such a character as its key, so a return inside a text would
 A keystroke of a character outside ASCII reaches Herdr as the key of the letter `a`, whatever the character (decisions log, 2026-12-01).
 `key` with a modifier takes one printable ASCII character and gives the usage line for any other, a control character among them.
 `type`, `key enter` and `key esc` ask `herdr-app status` themselves before anything else, and again as the last thing before the send, after the looks at the app in front and at the windows, and send nothing unless each answer lists an overlay a run drives keys into, by its name, from one list in `drive.sh` (decisions log, 2026-12-01, Task 24).
-The list holds `worktree`, the New worktree and Open worktree dialog, `menu`, the space menu, and `prompt`, the Rename dialog, and a name goes on it only once `herdr-app status` is seen listing it with its overlay open.
-A name is a mod's, so it lets through every overlay that mod draws: `menu` the menu of a tab or a pane too, and `prompt` the Rename dialog of each.
+The list holds `worktree`, the New worktree dialog, `menu`, the space menu, and `prompt`, the Rename dialog, and a name goes on it only once `herdr-app status` is seen listing it with its overlay open.
+A name is a mod's, so it lets through every overlay that mod draws: `worktree` Open worktree and Remove worktree too, `menu` the menu of a tab or a pane, and `prompt` the Rename dialog of each.
+The space menu offers Remove worktree for a linked space, and there `key enter` closes the space and removes its checkout, with `--force` when it has changes or submodules, and in an open menu `key enter` runs its highlighted item: so a run opens a space menu only on a capture's card (decisions log, 2026-12-01, Task 24 ship).
 A toast takes no keys, nor does a window as it opens, and a peek, which the status lists as `layout`, gives them to its own terminal: none of them is on the list, and neither is a toast mod of another name.
 Nor is anything sent while the status lists, beside a listed overlay, one off the list other than a toast: a peek opened over the Rename dialog took its keys on this Mac, and the status does not say which overlay has them (decisions log, 2026-12-01, Task 24 review).
 Nothing is sent either when the status fails or does not say: what says is one JSON object with a list of overlays whose entries are names, strings, alone.
-A dialog a run saw open can close before its keys are sent, as one does on its return, and they would go to the focused terminal: the looks between the two asks take some 0.3 to 0.5 s; `key` with a modifier asks nothing, as its keys are the `global` bindings.
-Both read the text by its bytes, whatever locale the caller has, so a run refuses what the tests see refused: printable ASCII is a byte from 32 to 126 (decisions log, 2026-11-28, Task 11 review, and 2026-12-01).
+A dialog a run saw open can close before its keys are sent, as one does on its return, and they would go to the focused terminal: the looks between the two asks take some 0.3 to 0.5 s.
+One that closes after the second ask still has its key go to the terminal under it, in the some 0.15 s the send takes, as left at Task 24's build (decisions log, 2026-12-01).
+`key` with a modifier asks nothing, as its keys are the `global` bindings.
+`key` and `type` read the text by its bytes, whatever locale the caller has, so a run refuses what the tests see refused: printable ASCII is a byte from 32 to 126 (decisions log, 2026-11-28, Task 11 review, and 2026-12-01).
 `click`, `rclick` and `drag` send no press unless the element at each of their points is Herdr's, by the accessibility hit test: a window of another app over the point takes the press with Herdr still the app in front (decisions log, 2026-11-28).
 `drag` then asks macOS whether the left button is up, lets go once more at its release point when it is still held, and fails, naming the held button, when it is held after that or macOS does not say: on this Mac a release `cliclick` sent did not take in some one drag of seven (decisions log, 2026-12-01).
 
@@ -1718,6 +1722,45 @@ With the usage readout, and landing with its ship:
   The tests' comment says `worktree` was given with Open worktree open too, where this log records New worktree alone; the name holds, as both are the mod's.
   The Commands block says `key enter` is for an open dialog alone, where an open menu takes it too and runs its highlighted item.
   Left for the owner, from the tests review, three nits beyond the clash above: no boolean entry in the test of entries that are not names, no test of `herdr-app`'s own error line before the stop, and none of a `jq` missing from `PATH`, which says nothing today and so sends nothing.
+  The steps' shots and tools, and the reviews' scratch copies, in `$TMPDIR` are removed once the commit is made.
+- 2026-12-01 (Task 24 ship, owner's answer): the ship is approved, and ten of its findings are closed as Task 25 of the plan, with its own commit, as recommended.
+  The comments, this spec and the plan say that `worktree` lets Remove worktree through, and what `key enter` does there, and a run opens a space menu only on a capture's card.
+  This spec's paragraph on `drive.sh` and the plan's risk row say the some 0.15 s left after the second ask.
+  The code review's wording nits are fixed, the test of the second ask no longer hides `focusAsks`, `keystroke` and `named_key` say that they only send, the filter is spread over lines, and a boolean entry joins the test of entries that are not names.
+  The rest stay as they are: a second Herdr or `HERDR_APP_HOME`, the send by `cliclick`, a list for each subcommand, the Herdr version kept with the list, the security review's six info, and the tests of `herdr-app`'s own error line and of `jq` missing from `PATH`.
+- 2026-12-01 (Task 25 build): the ten findings are closed, tests first, with nothing committed and nothing `drive.sh` does changed.
+  A boolean entry, `true`, joins the test of entries of the list of overlays that are not names, alone, before `worktree` and after `menu`.
+  Two scratch copies read a boolean as a name, one by a check of the kind that lets a boolean through and one by a check that names the kinds it refuses: each passed the 96 tests as they were and fails that test now, and `drive.sh` as it is passes it.
+  `overlay_open`'s filter is spread over lines, each check of what says on a line of its own and a branch on each, and the 96 tests pass as before.
+  The comment over `KEYED_OVERLAYS`, the tests' comment over `KEYED` and this spec's paragraph on `drive.sh` say that `worktree` was seen listed with New worktree open, and that the name lets through Open worktree and Remove worktree too, as the mod's: the space menu offers Remove worktree for a linked space, and there `key enter` closes the space and removes its checkout, with `--force` when it has changes or submodules.
+  This spec's paragraph on `drive.sh`, the comment over `KEYED_OVERLAYS`, the plan's architecture line and a new row of its risks say a run opens a space menu only on a capture's card; this spec's paragraph and the plan's risk row say the some 0.15 s left after the second ask.
+  `drive.sh`, two comments of the tests, the Commands block and the plan's architecture line say none off the list but a toast, as two listed ones send; "Both" names `key` and `type`; the Commands block's `key enter` says that an open menu takes it too and runs its highlighted item.
+  The test of the second ask calls its list of the asks for a focused window `focusCalls`, so `focusAsks` is bound once, the helper; `keystroke` and `named_key` each say that they only send and that their caller looks first.
+- 2026-12-01 (Task 25 build, the proof): the unit loop passes in its five folders, 242, 26, 116, 179 and 96 tests, none failed and none skipped; `herdr-app check` passes the three mods, with the warnings of stranded timers the clone upkeep spec names; `shellcheck` has no finding on `drive.sh`; `herdr-app status` lists no error and no `*.error` file is there.
+  Each of five changes of a scratch copy of the spread filter fails a test: a boolean read as a name, the check that each entry is a name dropped, the toast's exception dropped, the keyed branch's `all` made `any`, and the list dropped, so that any overlay but a toast counts.
+  Live, by `drive.sh`, on a capture, its shell focused and Herdr brought to the front from Zen: with no overlay open, `type t25-none` stopped, naming the list, and the capture's shell got nothing, as `hc read` showed.
+  A `hover` on the capture's card showed its `+` in a shot; an `rclick` there opened the space menu, listed as `["menu"]`, with Rename, New worktree, Open worktree and Close and no Remove worktree, as the capture is its repo's own checkout; `key esc` closed it, the status listed no overlay, and the capture's shell got nothing.
+  The capture's space and repo are removed; `herdr-app ls`, `hc ls` and `git worktree list` show the two spaces and the one checkout as before; the shown space, `cards`, Zen in front and the pointer are as they were, the pointer's place kept before the run and put back.
+  The step's shots stay in `$TMPDIR/t25/` until the commit, and its tools and scratch copies in `$TMPDIR/t25-tools/` and `$TMPDIR/t25-mut/`.
+- 2026-12-01 (Task 25 build, owner's answer): the build is approved.
+- 2026-12-01 (Task 25 ship): at the owner's word, the test and review steps are folded into the ship, and its findings below required are logged and left, with no Task 26.
+  The ship's three reviews (code, security, tests) ran over Task 25's diff, `settings.json` left out: nothing critical, high, medium or required, and the rest optional, low, info or nits.
+  The spread filter is the one-line filter as it was: the code and security reviews found the same tokens and the same bytecode from `jq --debug-dump-disasm`, and the three reviews fed both 51, 111 and 9752 statuses, with the same output and exit each time.
+  What the comments and the docs say of the shipped mods holds: `worktree` draws Open worktree and Remove worktree, the space menu offers Remove worktree for a linked space alone, and there `key enter` closes the space and removes its checkout, with `--force` when it has changes or submodules; an open menu runs its highlighted item on `key enter`.
+  The `true` row kills a boolean read as a name, by a check that lets it through, by one that names the kinds it refuses and by one that lets `true` through, each of which passed the 96 tests as they were.
+  Of the tests review's 65 changes of a scratch copy, 60 fail a test; of the five that pass, four change nothing and one changes only what the stop prints.
+  The unit loop passes in its five folders, 242, 26, 116, 179 and 96 tests, none failed and none skipped; `herdr-app check` passes the three mods, with the warnings of stranded timers the clone upkeep spec names, `shellcheck` has no finding on `drive.sh`, `herdr-app status` lists no overlay and no error, and no `*.error` file is there.
+  The tests review ran `e2e` three times, 96 tests of 96 each, in some 11.1 to 11.2 s: nothing was seen to flake.
+  Left, from the code review, two optional and three nits.
+  The plan's Task 24 still says `worktree` was seen with New worktree and Open worktree open, where this log records New worktree alone.
+  Pointer check 2 says right-clicking opens the space menu and names no card, so the rule that a run opens a space menu only on a capture's card is not in the check a run follows, nor in the clone upkeep spec's Prove step, which points to it; the security review found this too.
+  "There", in the comments over `KEYED_OVERLAYS` and over `KEYED`, can be read as the space menu, where `key enter` runs its highlighted item, Rename when it opens.
+  "`key` with a modifier asks nothing" means no `herdr-app status`: it does ask System Events which app is in front, and each app in front of Herdr for its focused window.
+  The rewrap of the comment over `KEYED_OVERLAYS` leaves `terminal.` alone on its last line.
+  Left, from the security review, two low and one info, the first low being pointer check 2 above.
+  The plan's new risk row says a space or a checkout a stray key closes or removes is the capture's, which holds only when a run starts with no overlay open, as a Remove worktree dialog left open is listed as `worktree` too, and while the capture's shell stays in its repo, as Remove worktree takes the checkout from where the space's first terminal is now.
+  Info: a menu's highlight starts on its first item and only up and down move it, which `drive.sh` does not send, so `key enter` in a menu runs that item, Rename in the space menu, and Remove worktree is reached by a click alone.
+  Left, from the tests review, one optional and one nit: no `false` beside `true`, so a check that lets `false` through passes every test and changes only what the stop prints, and two asserts of the test of entries that are not names carry no message, as before.
   The steps' shots and tools, and the reviews' scratch copies, in `$TMPDIR` are removed once the commit is made.
 
 ## Open questions
