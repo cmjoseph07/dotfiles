@@ -10,8 +10,11 @@ At Task 22 build's stop: the line still says the model, the agent when one is na
 Checkpoint C's ship approved 2026-12-01: four of its findings are closed as Task 23 of the plan, with its own commit (decisions log).
 Task 23's ship approved 2026-12-01: two of its findings are closed as Task 24 of the plan, with its own commit (decisions log).
 Task 24's ship approved 2026-12-01: ten of its findings are closed as Task 25 of the plan, with its own commit (decisions log).
+Amended 2026-12-02 to rename the layout `cards` to `ranch`, move these documents to `docs/ranch/` as the living spec of the layout and its setup, and add the `wsl` key to `settings.json` for Windows (decisions log), amendment approved the same day.
+The spec is open again until the amendment's two phases ship; its Windows proof waits longer, for the next herdr-app release.
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
+The rename and the `wsl` key: grill session of 2026-12-02, its shared understanding confirmed by the owner the same day (decisions log).
 Builds on: [card sidebar spec](../card-sidebar/SPEC.md), status done, and the [clone upkeep spec](../clone-upkeep/SPEC.md), status done.
 Supersedes the card sidebar spec's "Space card" section; that spec stays done.
 Plan and task list: [plan.md](plan.md), approved 2026-11-24 and amended with this spec.
@@ -32,6 +35,12 @@ Build the second round for the same single user on the same Mac:
 - Pointer and key checks run by script, not by hand.
 - A usage readout above the footer shows how full each Claude Code limit is and when it resets, for pacing at a glance.
 
+From the 2026-12-02 amendment, the layout and its setup:
+
+- The layout is `ranch`, and these documents, under `docs/ranch/`, are the living spec of the layout and its setup: its mods, `settings.json` and the README's notes on it.
+- The rename leaves no `cards` behind as an alias, and this Mac keeps the clicks saved on the layout.
+- The same tracked `settings.json` serves a Windows machine, where Herdr opens its terminals in WSL's Ubuntu once a Herdr release reads the `wsl` key.
+
 ### User stories
 
 1. As the user, I see more spaces at once, each on two lines that never grow.
@@ -43,6 +52,9 @@ Build the second round for the same single user on the same Mac:
 7. ~~As the user, I see which models took the week's tokens.~~
    Dropped 2026-11-29 with the token totals, at the owner's ruling (decisions log).
 8. As the user, I am never shown a number the data does not hold: a limit whose window has ended reads `-`, not 0%.
+9. As the user, I find the layout, its spec and its plan under one name, `ranch`, and nothing answers to `cards` any more.
+10. As the user, this Mac keeps the clicks saved on the layout through the rename: the panel's width, the panel on Changes and the readout's height.
+11. As the user, on Windows, with this repo at `%USERPROFILE%\.config`, a new Herdr terminal opens in WSL's Ubuntu, under the same layout, mods and settings as on this Mac.
 
 ### Out of scope
 
@@ -64,6 +76,12 @@ Build the second round for the same single user on the same Mac:
 - Unopened checkouts as rows (the `+N` chip stays the way to them).
 - Taking a newer Herdr release into the clones; that is the clone upkeep procedure.
 - Pointer checks on a remote machine.
+- From the 2026-12-02 amendment (decisions log):
+  - An alias of `cards`, in a file, a key section or a line, and code that moves another machine from `cards` to `ranch`: the owner picks "Layout: Ranch" there once after a pull.
+  - A new name for the `spaces-cards` mod folder.
+  - Anything from `emoss08/herdr-wsl`, and an interim `hc machine add --via` before a Herdr release reads the `wsl` key.
+  - WezTerm: `wezterm/wezterm.lua` is unchanged.
+  - The space menu's check of `herdr-app status` under WSL, until the Windows proof shows it broken (Behavior, Windows).
 
 ## Assumptions
 
@@ -95,6 +113,16 @@ Build the second round for the same single user on the same Mac:
 
    One that does not hold stops the build for the owner's answer.
    Each was shown on 2026-11-29 and holds: the decisions log has one entry for each, under "Task 12, assumption 8".
+9. This Mac still runs Herdr app 0.1.18 (checked 2026-12-02, for the amendment of that day).
+10. `layout.clone` copies a layout and its clicks as they are and switches the window to the copy (`AGENTS.md`).
+    On this Mac `cards` has three clicks: `panel` at 646px, `panel-body` on `changes`, and `usage` at 78px (`layouts/.state/cards.json`, read 2026-12-02).
+    What `cloned_from` a copy of a clone records is not shown (Behavior, Ranch).
+11. What the app shows when the shown layout's file vanishes is not shown; the rename shows it in a scratch Herdr before anything is deleted on this Mac (Behavior, Ranch).
+12. Outside the tracked files, nothing under `herdr-app/` names the layout but the app's own state, `shared.json` (checked 2026-12-02).
+13. The `wsl` key comes from herdr-app PR 872, merged 2026-12-01 and in no release yet; the latest tag is v0.1.18 (grill, 2026-12-02).
+    Its code runs on Windows alone, as `wsl::init` is gated by `cfg!(windows)`, so this Mac ignores the key.
+    Every 0.1.18 writer of `settings.json`, the settings screen, the welcome screen and the zoom keys, keeps keys it does not know.
+14. On Windows the owner clones this repo at `%USERPROFILE%\.config` and runs the Windows proof there.
 
 ## Tech stack
 
@@ -104,6 +132,7 @@ Build the second round for the same single user on the same Mac:
 - Pointer and keys: `cliclick` (Homebrew) and `osascript` (System Events), wrapped by one tracked shell script.
   It reads `herdr-app status` with the `jq` macOS ships.
 - Shell lint: `shellcheck` (Homebrew), on that script.
+- From the 2026-12-02 amendment: a scratch Herdr on a home (`HERDR_APP_HOME`) and a herdr-core session (`HC_SESSION`) of its own, for the one proof of a vanished layout file; and on Windows, Herdr's `wsl` setting from the first release that reads it, with WSL and its Ubuntu distro.
 
 ## Commands
 
@@ -182,6 +211,33 @@ One that closes after the second ask still has its key go to the terminal under 
 
 Scratch repos and spaces for captures are staged and removed with the "Stage a capture" and "Remove a capture" lines of the [clone upkeep spec](../clone-upkeep/SPEC.md#commands).
 
+From the 2026-12-02 amendment:
+
+```sh
+# The rename on this Mac: the clone carries the clicks and switches the window to ranch
+herdr-app do layout.clone '{"name":"cards","as":"ranch"}'
+cmp herdr-app/layouts/cards.json herdr-app/layouts/ranch.json   # the same bytes, before the delete
+jq -c .nodes herdr-app/layouts/.state/ranch.json               # the three clicks
+herdr-app status                                               # layout ranch, no errors
+
+# The layout name and the old docs folder, left outside the docs (must print nothing)
+git grep -n -I -E "card[s]\.json|[\"'\`]card[s][\"'\`]|card[s] layout|layout:card[s]|card-sidebar-v2" -- . ':!herdr-app/docs'
+
+# Each line of the docs with the word, read one by one: one that names the layout says ranch, unless it is dated
+git grep -n -I -w cards -- herdr-app/docs
+
+# The wsl key on this Mac: status and a shot before the edit and after it, then the zoom writer once
+herdr-app status
+find herdr-app -name '*.error'
+herdr-app shot "${TMPDIR:?}/herdr-wsl.png"
+herdr-app do app.zoom_in
+herdr-app do app.zoom_reset
+jq -r .wsl herdr-app/settings.json                             # Ubuntu
+```
+
+The scratch Herdr's lines are the plan's: start a second Herdr on a scratch `HERDR_APP_HOME` and `HC_SESSION`, with scratch XDG paths as `hc --skill` asks of tests, show a scratch layout there and remove its file, restart that Herdr, and remove it all.
+Each of them names the scratch home and session, and none reaches the live app.
+
 ## Project structure
 
 ```
@@ -214,6 +270,21 @@ The repo's `.gitignore` adds `e2e/` with only `drive.sh` and `drive.test.js`.
 `.gitignore`'s rule for the tracked mods gains `mods/usage/` beside the two clones.
 Its files are `.js` files and `mod.json`, which the rule for the inside of a tracked mod already takes, the kept input among them as a `.js` module.
 `README.md`'s `herdr-app/` line names the `usage` mod beside the two clones.
+
+From the 2026-12-02 amendment the tree reads as below, and the rename rewrites the block above to match:
+
+```
+herdr-app/
+  docs/ranch/SPEC.md               this file, moved from docs/card-sidebar-v2/ by git mv
+  docs/ranch/plan.md               plan and task list, moved with it
+  layouts/ranch.json               the layout: the bytes layouts/cards.json had, cloned_from main 0.1.18
+  settings.json                    the owner's settings, tracked, with "wsl": "Ubuntu" for Windows
+  mods/spaces-cards/               the same name
+```
+
+`layouts/cards.json` and `docs/card-sidebar-v2/` are gone.
+`.gitignore` takes `layouts/ranch.json` in place of `layouts/cards.json`, and its comment on `e2e/` names `docs/ranch/SPEC.md`.
+`README.md`'s `herdr-app/` line names the `ranch` layout and links `docs/ranch/SPEC.md` as the spec of the layout and its setup, and the WSL phase adds a Windows note (Behavior, Windows).
 
 ## Behavior
 
@@ -456,6 +527,51 @@ The decisions log's entry of Task 15 stands as the record of what it was.
 - No number is forced by editing code.
 - There is no `projects` prop, and no transcript is read by anything in this work.
 
+### Ranch
+
+From the 2026-12-02 amendment the layout is `ranch`, `layouts/ranch.json`, which the owner picks as "Layout: Ranch".
+Its file has the bytes `layouts/cards.json` had, `cloned_from` main 0.1.18 among them, so its blocks, mods and look are those of `cards`.
+No `cards` is left: no layout file, no alias, no key section, and no line an agent runs or obeys, in this repo or in this Mac's `herdr-app/` beyond the app's own state.
+`mods/spaces-cards/` keeps its name.
+
+This Mac moves by `layout.clone` from `cards` to `ranch`, which copies the file and its clicks and switches the window to `ranch`.
+The copy is held to the bytes of `cards.json`: if the clone writes others, `cloned_from` among them, the file is set to the bytes of `cards.json`, and the clicks are read again after.
+The clicks are the three of `cards`: `panel` at 646px, `panel-body` on `changes`, and `usage` at 78px.
+A click lost on the way is set again by its command, `layout.resize` or `layout.select`, and recorded.
+Then `layouts/cards.json` is deleted, with the window on `ranch`.
+No file under `layouts/.state/` is removed by hand; what the app does with the one of `cards` is recorded in the decisions log.
+
+Before that delete, a scratch Herdr, on a home and a herdr-core session of its own, shows what the app does when the shown layout's file vanishes.
+A scratch layout is shown there and its file removed, and the window is read at once and again after a restart of that Herdr with the file still gone.
+What it shows is recorded in the decisions log, and the build writes it into this section.
+The delete goes ahead when the scratch Herdr keeps running and lets another layout be picked; otherwise the build stops for the owner.
+The scratch home, its core session and its folders are removed after, and nothing of the live app's home, core or terminals is touched.
+
+Another machine that shows `cards` when it pulls the rename shows what the scratch proof found, and the owner picks "Layout: Ranch" there once.
+The clicks saved there for `cards` stay behind: no code moves a machine from `cards` to `ranch`.
+
+### Windows
+
+From the 2026-12-02 amendment the tracked `settings.json` holds `"wsl": "Ubuntu"`, a key Herdr reads on Windows alone (herdr-app PR 872).
+There, from the first herdr-app release that reads it, a new terminal opens in WSL's Ubuntu.
+On this Mac the key changes nothing: `herdr-app status` lists no error and the same layout, zoom and font sizes as before, no `settings.error` is written, and a shot shows the window as before.
+The key stays in the file after a zoom in and a zoom reset, as the zoom keys' writer keeps keys it does not know.
+Nothing is taken from `emoss08/herdr-wsl`, and no machine is added with `hc machine add --via` in the meantime.
+Herdr only: WezTerm keeps its own setup, and `wezterm/wezterm.lua` is unchanged.
+
+The Windows note of `README.md` says four things:
+
+- Clone this repo at `%USERPROFILE%\.config`.
+- The `wsl` key opens Herdr's new terminals in WSL's Ubuntu, from the first herdr-app release after v0.1.18 that reads it.
+- Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`.
+- `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
+
+The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
+It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
+
+The Windows proof, a new terminal opening in Ubuntu, waits for the first herdr-app release that reads the key.
+The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
+
 ### Unchanged
 
 The `cards` layout: the brand, the spaces list above the agents list at 3 / 2, the footer.
@@ -498,6 +614,12 @@ const chevron = ({ key, nested }, folded, toggle, t) =>
 | Load | Each of the three mods loads and renders once | `herdr-app check` after every edit |
 | Pointer and keys | The check list below | `drive.sh`, then `herdr-app ls`, `herdr-app status` and a shot |
 | End to end | The real window | `herdr-app shot`, inspected at full size for spacing, alignment, clipping and theme-foreign colors |
+| Unit | The drift test reads `layouts/ranch.json`, and the stubbed `herdr-app status` of `e2e/drive.test.js` and `spaces-cards/model.test.js` names `ranch` | `node --test`, the unit test loop's five folders |
+| Repo | No layout name `cards` outside the docs; in the docs, each line that names it is dated or names it as the old name; every relative link of the repo's Markdown files resolves, and none points to `docs/card-sidebar-v2/` | the two greps of Commands, and a check of each relative link, its lines in the plan |
+| Scratch | What the app shows when the shown layout's file vanishes, at once and after a restart | a second Herdr on a scratch `HERDR_APP_HOME` and `HC_SESSION`, its lines in the plan; nothing of the live app touched |
+| Live | This Mac on `ranch`, with the three clicks of `cards` | `herdr-app status`, `jq` on `layouts/.state/ranch.json`, `herdr-app shot` read at full size |
+| Live | The `wsl` key on this Mac: no error, the window as before, the key kept by the zoom writer | `herdr-app status` and a shot before and after, `find` for `*.error`, `jq` on `settings.json` |
+| Windows | A new terminal opens in Ubuntu | the owner, on Windows, from the first herdr-app release that reads the key |
 
 Before the first test checkpoint the owner installs `cliclick` (or says to) and grants Accessibility; `drive.sh probe` passes before any pointer check runs.
 Coordinates come from the layout's fixed size above the list (brand 46), the list's header and the card height, and are checked against a shot before a run's first click.
@@ -578,6 +700,11 @@ Always:
 - Put the shown space, the shown layout, sidebar width and front app back after a pointer run or a capture.
 - Fix lint, test failures and visual defects seen along the way, even when not caused by this work.
 - Remove scratch repos, spaces, agents, checkouts, layouts and feed files after the checks.
+- From the 2026-12-02 amendment:
+  - Work also in `herdr-app/layouts/` for the move of `cards.json` to `ranch.json`, in `herdr-app/upstream/drift.js` and `drift.test.js` for the layout's name alone, in `herdr-app/settings.json` for the `wsl` key alone, and in `.gitignore` and `README.md` as Project structure says.
+  - Keep each dated line of evidence as written, `cards` and all; a line takes `ranch` when an agent acts on it from now on (Changes to the card sidebar documents).
+  - Show what the app does when the shown layout's file vanishes, in the scratch Herdr, before `layouts/cards.json` is deleted on this Mac.
+  - Run every command of the scratch Herdr with its `HERDR_APP_HOME` and `HC_SESSION`, and every command of the live app with neither; remove the scratch home, its core session and its folders after.
 
 Ask first:
 
@@ -587,6 +714,8 @@ Ask first:
 - Cloning another shipped mod.
 - Pushing, or removing any worktree or branch not made by the checks.
 - Any change to `~/.claude/statusline.sh` beyond what the Always list names, or to any other file under `~/.claude`.
+- From the 2026-12-02 amendment: any change to `settings.json` but the two the grill settled, the owner's pending edit, committed as it is, and the `wsl` key.
+  Restarting the scratch Herdr is no restart of the app.
 
 Never:
 
@@ -599,6 +728,12 @@ Never:
 - Point a capture at the real feed.
 - Show a number the data does not hold: a limit past its reset is never 0%.
 - Commit app-written state.
+- From the 2026-12-02 amendment:
+  - Leave `cards` as an alias or a fallback anywhere, or write code that moves a machine from `cards` to `ranch`.
+  - Rename `mods/spaces-cards/`, or change `cloned_from` in `layouts/ranch.json`.
+  - Take anything from `emoss08/herdr-wsl`, run `hc machine add --via`, or edit `wezterm/wezterm.lua`.
+  - Stop any herdr-core session but the scratch one, or reach the live app's home, core or terminals from the scratch Herdr.
+  - Change the space menu's check for WSL before the Windows proof shows it broken.
 
 ## Success criteria
 
@@ -632,6 +767,21 @@ Never:
     From 2026-11-30 that line is the model, the agent when one is named and the effort, and no more (decisions log), and the status line's run shows so.
 25. The readout has no click action, and `keys.json`, the palette and `herdr-app commands` are as they were.
 
+From the 2026-12-02 amendment:
+
+26. `layouts/ranch.json` is tracked with the bytes `layouts/cards.json` had, `cloned_from` main 0.1.18, and the rename's commit shows `layouts/{cards.json => ranch.json}` with no line changed; `layouts/cards.json` is in neither the tree nor this Mac's `herdr-app/`.
+27. This Mac shows `ranch` with the three clicks of `cards`: `layouts/.state/ranch.json` holds `panel` at 646, `panel-body` on `changes` and `usage` at 78, `herdr-app status` lists `ranch` and no error, and a shot read at full size shows the window as before.
+28. The decisions log records what the scratch Herdr showed when the shown layout's file vanished, at once and after a restart, before the delete; the scratch home, core session and folders are gone, and `herdr-app ls` and `hc ls` show the live spaces and terminals as before.
+29. The first grep of Commands prints nothing, and in the docs every line that names the layout says `ranch`, but dated lines and lines that name `cards` as the old name.
+30. `docs/ranch/` holds this spec and its plan, `docs/card-sidebar-v2/` is gone, and every relative link of the repo's Markdown files resolves, those of `docs/card-sidebar/` and `docs/clone-upkeep/` among them, which keep `Status: done`.
+31. `mods/spaces-cards/` keeps its name; the unit test loop passes in its five folders, the three mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, and no `*.error` file exists.
+32. The owner's pending edit of `settings.json` is a commit of its own, and in the commit after it the diff of `settings.json` is the `wsl` key alone.
+33. On this Mac the `wsl` key changes nothing: `herdr-app status` lists no error and the same layout, zoom and font sizes as before, no `settings.error` exists, a shot shows the window as before, and the key is still in the file after a zoom in and a zoom reset.
+34. `README.md` has the Windows note with its four points.
+35. On Windows, from the first herdr-app release that reads the `wsl` key, with the repo at `%USERPROFILE%\.config`, a new terminal opens in Ubuntu: the owner runs it, and the plan's box for it stays open until then.
+36. `wezterm/wezterm.lua` is unchanged, nothing of `emoss08/herdr-wsl` is in the repo, and no machine was added with `hc machine add --via`.
+37. Three commits on `main`, in order, not pushed: the rename; the owner's edit of `settings.json`; the `wsl` key with the README's note.
+
 ## Changes to the card sidebar documents
 
 - `docs/card-sidebar/SPEC.md` keeps `Status: done`.
@@ -647,6 +797,24 @@ With the usage readout, and landing with its ship:
 - `docs/clone-upkeep/SPEC.md` keeps `Status: done` and names the `usage` block of `layouts/cards.json` as a local addition: no shipped layout has it, and it is carried across each re-clone of the layout.
   Its decisions log gets one dated entry saying so.
 - `.gitignore` and `README.md` change as Project structure says.
+
+With the rename to `ranch` (2026-12-02 amendment), landing with its ship:
+
+- `git mv herdr-app/docs/card-sidebar-v2 herdr-app/docs/ranch`; this spec's title becomes "Spec: Ranch", and the plan's "Implementation plan: Ranch".
+- In every spec and plan, here and in `docs/card-sidebar/` and `docs/clone-upkeep/`, each line that names the layout is read and sorted by one test.
+  It takes `ranch` when an agent acts on it from now on: a command, a script, a scope or boundary rule, a check, a file to work in, or what the layout is now.
+  It keeps `cards` as written when it records what was seen or done on a date: a status line, an entry of a decisions log, a plan's record of a build, a test, a review or a ship.
+  The word "card" for a space's card, and `spaces-cards`, are not the layout's name and stay.
+- Every link to `docs/card-sidebar-v2/` points to `docs/ranch/`, in dated lines too, where the link's text stays.
+- `docs/card-sidebar/SPEC.md` and `docs/clone-upkeep/SPEC.md` keep `Status: done`, and each decisions log gets one dated entry: from 2026-12-02 the layout is `ranch` and the v2 spec is the ranch spec, at `docs/ranch/`, and their dated lines keep `cards`.
+- `e2e/drive.sh`'s header comment names `../docs/ranch/SPEC.md`.
+- `upstream/drift.js` takes the clone of `main` from `layouts/ranch.json`, and the fixture and test names of `drift.test.js` say `ranch`.
+- The stubbed `herdr-app status` of `e2e/drive.test.js` and `mods/spaces-cards/model.test.js` says `"layout": "ranch"`.
+- `.gitignore` and `README.md` change as Project structure says.
+
+With the `wsl` key, landing with its ship:
+
+- `README.md` gains the Windows note (Behavior, Windows).
 
 ## Decisions log
 
@@ -1762,6 +1930,39 @@ With the usage readout, and landing with its ship:
   Info: a menu's highlight starts on its first item and only up and down move it, which `drive.sh` does not send, so `key enter` in a menu runs that item, Rename in the space menu, and Remove worktree is reached by a click alone.
   Left, from the tests review, one optional and one nit: no `false` beside `true`, so a check that lets `false` through passes every test and changes only what the stop prints, and two asserts of the test of entries that are not names carry no message, as before.
   The steps' shots and tools, and the reviews' scratch copies, in `$TMPDIR` are removed once the commit is made.
+- 2026-12-02 (grill): the layout `cards` is renamed `ranch`, these documents become the living spec of the layout and its setup under `docs/ranch/`, and `settings.json` gains the `wsl` key for Windows, as an amendment of this spec and its plan.
+  Grilled 2026-12-02, and the owner confirmed the shared understanding the same day; the spec step writes down what was settled and reopens none of it.
+  One wave, with no `cards` alias left anywhere: `layouts/cards.json` becomes `layouts/ranch.json` with the same content, `cloned_from` staying main 0.1.18, and `.gitignore`, `README.md`, `upstream/drift.js` and `drift.test.js`, `e2e/drive.sh` and `drive.test.js`, `mods/spaces-cards/model.test.js`, and the scripts and commands of the docs say `ranch`.
+  This Mac moves with `herdr-app do layout.clone '{"name":"cards","as":"ranch"}'`, which carries the saved clicks, `panel` at 646, `panel-body` on `changes` and `usage` at 78, and then `layouts/cards.json` is deleted.
+  Before that delete, a scratch `HERDR_APP_HOME` and `HC_SESSION` show what the app shows when the shown layout's file vanishes.
+  Another machine that shows `cards` picks "Layout: Ranch" once after a pull, and no code moves it.
+  The mod folder `mods/spaces-cards/` keeps its name.
+  `docs/card-sidebar-v2/` becomes `docs/ranch/` by `git mv`, the living spec of the layout and its setup, and this work is its first amendment under the new name.
+  `docs/card-sidebar/` and `docs/clone-upkeep/` stay as done history, with their links fixed.
+  In every spec and plan, a line an agent runs or obeys, a command, a scope or Never rule, a script, takes `ranch`, and a dated line of evidence keeps `cards` verbatim.
+  WSL: nothing is adopted from `emoss08/herdr-wsl`.
+  The tracked `settings.json` gains `"wsl": "Ubuntu"`, the Windows-only key of herdr-app PR 872, merged 2026-12-01 and in no release yet; the latest tag is v0.1.18.
+  macOS ignores it, as `wsl::init` is gated by `cfg!(windows)`, and every 0.1.18 writer of `settings.json`, the settings screen, the welcome screen and the zoom keys, keeps keys it does not know.
+  No interim `hc machine add --via`.
+  The proof on this Mac: the live app ignores the key, `herdr-app status` shows `errors: []`, and the window is unchanged.
+  The proof on Windows, a new terminal opening in Ubuntu, waits for the next herdr-app release, and the owner runs it there with the repo at `%USERPROFILE%\.config`; the plan keeps its box open until then.
+  Herdr only: `wezterm/wezterm.lua` is unchanged.
+  The README gains a Windows note: the clone at `%USERPROFILE%\.config`, what the `wsl` key does, the IoskeleyMonoTerm Nerd Font to install, and `~/.claude/statusline.sh`, outside this repo, which must exist inside WSL for the usage readout.
+  Out of scope until the Windows proof: the space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail; it is fixed only if the proof shows it broken.
+  The plan has two phases, the rename and then WSL, each ending at a checkpoint.
+  Three commits: the rename; then the owner's pending edit of `settings.json`, the font IoskeleyMonoTerm Nerd Font, `font_ligatures` true and its numbers written `1` where they were `1.0`, on its own; then the `wsl` key with the README's note.
+  Filled in at the spec step, where the grill had left a detail open, and the owner's to change with the amendment's approval.
+  The titles become "Spec: Ranch" and "Implementation plan: Ranch" with the move.
+  The test of a line: it takes `ranch` when an agent acts on it from now on, a check, a file to work in and what the layout is now among that, and keeps `cards` when it records what was seen or done on a date.
+  A link to the old folder is fixed in dated lines too, as one that does not resolve records nothing, and keeps its text there.
+  The two done specs each get one dated entry in their decisions log, saying so.
+  If the clone writes `layouts/ranch.json` with other bytes than `layouts/cards.json` has, `cloned_from` among them, the file is set to the bytes of `cards.json` before the delete and the clicks are read again; a click lost on the way is set again by its command and recorded.
+  The scratch proof reads the window at once and again after a restart of the scratch Herdr with the file still gone, as another machine may pull with the app closed.
+  The delete goes ahead when the scratch Herdr keeps running and lets another layout be picked; otherwise the build stops for the owner.
+  No file under `layouts/.state/` is removed by hand, as the Never line has it; what the app does with the one of `cards` is recorded.
+  The proof on this Mac also runs the zoom keys' writer once, a zoom in and a zoom reset, and the key is still in the file after it; the status before and after is held to the same layout, zoom and font sizes.
+- 2026-12-02 (spec, owner's answer): the amendment is approved as written, with everything filled in at the spec step as it was filled in.
+  The Windows proof stays as the grill settled it, a new terminal opening in Ubuntu, and does not look at the usage readout (open question 5).
 
 ## Open questions
 
@@ -1771,3 +1972,7 @@ With the usage readout, and landing with its ship:
    Answered 2026-11-25: Herdr Core (decisions log).
 3. ~~**Pointer check 13 under AeroSpace.**~~
    Answered 2026-11-25 at Checkpoint A's test step: Herdr is brought back with `front` before the move (decisions log).
+4. **What the app shows when the shown layout's file vanishes.**
+   The scratch proof answers it at the rename's first step, before `layouts/cards.json` is deleted on this Mac (Behavior, Ranch).
+5. ~~**The usage readout under WSL.**~~
+   Answered 2026-12-02 at the amendment's approval: the Windows proof stays as the grill settled it and does not look at the readout (decisions log).

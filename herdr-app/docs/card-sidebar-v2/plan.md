@@ -80,6 +80,8 @@ The ship approved 2026-12-01, with the owner's answer: ten of its findings, what
 Task 25 built 2026-12-01, build approved the same day: nothing `drive.sh` does changed, a boolean entry joins the test of entries that are not names, and the docs say what the ship's findings asked (spec decisions log).
 Task 25's ship step run 2026-12-01, its test and review folded in at the owner's word: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck` and `herdr-app status` pass on the committed files (spec decisions log).
 Task 25 shipped 2026-12-01 as one commit on `main`, not pushed, `settings.json` left out: the plan is complete, every box checked, and at the owner's word the reviews' lower findings are logged and left, with no Task 26.
+The rename of the layout `cards` to `ranch` and the `wsl` key of `settings.json` grilled 2026-12-02, the shared understanding confirmed the same day: an amendment of the spec and of this plan, with no new docs folder, which the rename moves to `docs/ranch/` (spec decisions log).
+The spec's amendment approved 2026-12-02 as written, the Windows proof as the grill settled it (spec decisions log); this plan gains its two phases at the plan step, the rename and then WSL, each with its checkpoint.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/card-sidebar-v2/`, not in `tasks/`).
 
 ## Overview
