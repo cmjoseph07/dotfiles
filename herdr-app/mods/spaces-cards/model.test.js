@@ -348,7 +348,7 @@ test("cardTooltip flattens its title too, and keeps the end of a folder too long
 });
 
 // `herdr-app status` as the app prints it, cut to what is read.
-const status = (overlays) => ran(JSON.stringify({ layout: "cards", overlays, errors: [] }));
+const status = (overlays) => ran(JSON.stringify({ layout: "Ranch", overlays, errors: [] }));
 
 test("overlayShown: the app shows the mod's overlay when its status lists it", () => {
   assert.equal(overlayShown(status(["menu"]), "menu"), true);

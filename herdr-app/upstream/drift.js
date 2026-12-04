@@ -126,7 +126,7 @@ export const namesMod = (mod) => {
 export const CLONE_OF = {
   spaces: "mods/spaces-cards/mod.json",
   agents: "mods/agents-context/mod.json",
-  main: "layouts/cards.json",
+  main: "layouts/Ranch.json",
 };
 
 // What the live test of a name does: null to pass, or the message to skip with. What is

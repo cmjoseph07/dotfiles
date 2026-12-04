@@ -301,7 +301,7 @@ Highest risk first: T2 (does the clone workflow and test layout work at all) and
     From Checkpoint D: the chip's click and choosing a checkout in its dialog, the `+` showing on hover and going on leave, the `+` click with a typed branch, that neither click selects or drags the card, and the `+` tooltip inside the card's tooltip area.
     From the Checkpoint D ship fixes: a drag still reorders and a click still selects, a drag let go on the header or a terminal loses its drop line at the next move, the `+` goes when another app comes to the front and is back at the first move over the card, a second click on the `+` opens no second dialog, and the pointer leaving the window straight off a card.
     Also open: whether a space is wrongly sent last on a cold start of the app, which needs one restart to see.
-    Taken 2026-11-30 into the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#testing-strategy)'s pointer and key checks and restart checks, which run them by `drive.sh`.
+    Taken 2026-11-30 into the [card sidebar v2 spec](../ranch/SPEC.md#testing-strategy)'s pointer and key checks and restart checks, which run them by `drive.sh`.
     Two are not passed there: the second click on the `+` cannot be driven and is not run, and the pointer leaving the window fails as an app limit (its checks 14 and 15).
   - Found while closing: the app is now 0.1.18 and its `spaces` and `agents` mods have changed since the clones were made from 0.1.16; see the spec's decisions log.
     Nothing was taken into the clones here.

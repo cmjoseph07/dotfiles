@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pointer and key driver for the Herdr window, over cliclick and System Events.
 # Coordinates are points from the top left of the Herdr window.
-# Subcommands and their use: ../docs/card-sidebar-v2/SPEC.md, "Commands".
+# Subcommands and their use: ../docs/ranch/SPEC.md, "Commands".
 # Runs under the bash macOS ships, 3.2.
 set -u
 

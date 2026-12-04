@@ -1,7 +1,7 @@
 # Spec: Herdr card sidebar
 
 Status: done 2026-11-24 (approved 2026-11-22).
-Its "Space card" section is superseded by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#space-card-spaces-cards).
+Its "Space card" section is superseded by the [card sidebar v2 spec](../ranch/SPEC.md#space-card-spaces-cards).
 Plan and task list: [plan.md](plan.md).
 Source: grill session of 2026-11-22, decisions Q1 to Q21.
 
@@ -35,7 +35,7 @@ Build a personal sidebar for one user on one Mac that keeps what already works a
 - Showing unopened checkouts as rows in the tree.
 - Tabs or agents as tree levels under a space.
 - Cost, rate limit or lifetime token totals.
-  The [card sidebar v2 spec](../card-sidebar-v2/SPEC.md) takes in the rate limits Claude Code's status line names, as a usage readout above the footer; cost, token totals and lifetime totals stay out.
+  The [Ranch spec](../ranch/SPEC.md) takes in the rate limits Claude Code's status line names, as a usage readout above the footer; cost, token totals and lifetime totals stay out.
 - Agents other than Claude Code for the context readout (none are installed).
 - Remote machines for the context readout (the feed file is local).
 - Any new keybinding.
@@ -54,7 +54,7 @@ Build a personal sidebar for one user on one Mac that keeps what already works a
 ## Tech stack
 
 - Herdr mods: JavaScript on gpui-kit (GPUI elements, no DOM), API in `herdr-app/herdr.d.ts` and `herdr-app/gpui-kit.d.ts`.
-- Layout: `herdr-app/layouts/cards.json`.
+- Layout: `herdr-app/layouts/Ranch.json`.
 - Git facts: `exec("git", ...)` from the mod, as the shipped `spaces` mod already does.
 - Context feed: bash + `jq` in `~/.claude/statusline.sh`.
 - Unit tests: `node --test` (Node 26, built in, no dependencies).
@@ -65,7 +65,7 @@ All paths are relative to `~/.config`.
 
 ```sh
 # Create the clones (once)
-herdr-app do layout.clone '{"name":"main","as":"cards"}'
+herdr-app do layout.clone '{"name":"main","as":"Ranch"}'
 herdr-app do mod.clone '{"name":"spaces","as":"spaces-cards"}'
 herdr-app do mod.clone '{"name":"agents","as":"agents-context"}'
 
@@ -86,7 +86,7 @@ herdr-app status
 find herdr-app -name '*.error'
 
 # See the window
-herdr-app do layout.switch '{"name":"cards"}'
+herdr-app do layout.switch '{"name":"Ranch"}'
 herdr-app shot "${TMPDIR:?}/herdr-cards.png"
 
 # Context feed, without a live agent
@@ -101,7 +101,7 @@ rm ~/.cache/herdr-context/spec-test.json
 herdr-app/
   docs/card-sidebar/SPEC.md        this file
   docs/card-sidebar/plan.md        plan and task list
-  layouts/cards.json               clone of main, points at the two mods below
+  layouts/Ranch.json               clone of main, points at the two mods below
   mods/spaces-cards/
     main.js                        the view: init, refresh, render
     model.js                       pure logic, no herdr or gpui imports
@@ -120,7 +120,7 @@ herdr-app/
 ~/.cache/herdr-context/<id>.json   feed files, one per terminal (not tracked)
 ```
 
-Tracked in the `~/.config` repo: `herdr-app/docs/`, `herdr-app/layouts/cards.json`, `herdr-app/mods/spaces-cards/`, `herdr-app/mods/agents-context/`, `herdr-app/settings.json`.
+Tracked in the `~/.config` repo: `herdr-app/docs/`, `herdr-app/layouts/Ranch.json`, `herdr-app/mods/spaces-cards/`, `herdr-app/mods/agents-context/`, `herdr-app/settings.json`.
 Everything else under `herdr-app/` is ignored: app-written state, shipped mods and layouts, `*.d.ts`, `jsconfig.json`, sockets.
 
 ## Keeping the clones current
@@ -131,7 +131,7 @@ How the clones take a newer release is in the [clone upkeep spec](../clone-upkee
 
 ## Behavior
 
-### Layout `cards`
+### Layout `Ranch`
 
 - Clone of `main` with `spaces` replaced by `spaces-cards` and `agents` by `agents-context`.
 - Sidebar width is drag-resizable as in shipped, same 44 to 480px limits, default 268px.
@@ -303,7 +303,7 @@ Never:
 
 All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint D in [plan.md](plan.md), with the pointer and key checks still to be done by hand.
 
-1. `herdr-app do layout.switch '{"name":"cards"}'` shows the new sidebar, and `cmd-shift-l` cycles back to an unchanged shipped `main`.
+1. `herdr-app do layout.switch '{"name":"Ranch"}'` shows the new sidebar, and `cmd-shift-l` cycles back to an unchanged shipped `main`.
 2. Both spaces open today show a 3-line card with a title that is not just the folder name.
 3. A 40+ character branch shows its first and last parts, and the full name on hover.
 4. A worktree space is drawn indented under its repo space.
@@ -618,12 +618,18 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
 - 2026-11-24 (clone upkeep): Keeping the clones current is now a pointer to the [clone upkeep spec](../clone-upkeep/SPEC.md), which took Herdr 0.1.18 into the clones.
   Its tracked snapshots replace the re-diff from commit `9a7be8c`, so the commands that stood here are gone, and the note that no test ties `tellingTitle` to the agents list went with them.
   Open questions 3 and 4 are closed by it; this spec stays done.
-- 2026-11-29 (card sidebar v2, usage readout): The out of scope line on cost, rate limit and lifetime token totals points at the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md), which takes in the rate limits Claude Code's status line names.
+- 2026-11-29 (card sidebar v2, usage readout): The out of scope line on cost, rate limit and lifetime token totals points at the [card sidebar v2 spec](../ranch/SPEC.md), which takes in the rate limits Claude Code's status line names.
   Cost, token totals and lifetime totals stay out of both.
-- 2026-11-30 (card sidebar v2, owner's ruling): `~/.claude/statusline.sh` prints the model, the agent when one is named, and the effort, and no more, from here on and writes the context feed as it did, but for one rule: an input that is not one JSON value removes the terminal's feed ([card sidebar v2 spec](../card-sidebar-v2/SPEC.md), decisions log).
+- 2026-11-30 (card sidebar v2, owner's ruling): `~/.claude/statusline.sh` prints the model, the agent when one is named, and the effort, and no more, from here on and writes the context feed as it did, but for one rule: an input that is not one JSON value removes the terminal's feed ([card sidebar v2 spec](../ranch/SPEC.md), decisions log).
   What this spec says of the printed line, its `sev_color` ramp, success criterion 7's 2 points of it and criterion 8's byte-identical output, stands as checked on 2026-11-24 and describes the script as it was then; the bands keep the ramp's two colors.
-- 2026-11-30 (card sidebar v2, worktree groups): The "Space card" section is superseded by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#space-card-spaces-cards), whose cards are two lines and fold a repo's worktree spaces into its card, and open question 5 is closed by that spec's check list, which takes in every hand check left open here.
+- 2026-11-30 (card sidebar v2, worktree groups): The "Space card" section is superseded by the [card sidebar v2 spec](../ranch/SPEC.md#space-card-spaces-cards), whose cards are two lines and fold a repo's worktree spaces into its card, and open question 5 is closed by that spec's check list, which takes in every hand check left open here.
   This spec stays done.
+- 2026-12-02 (ranch, the rename): from 2026-12-02 the layout is `ranch`, `layouts/ranch.json`, and the card sidebar v2 spec is the [ranch spec](../ranch/SPEC.md), at `docs/ranch/`.
+  Each line of this spec an agent acts on from now on names `ranch`; its dated lines keep `cards` as written, and their links to the old folder point to `docs/ranch/` with their text kept.
+  This spec keeps `Status: done`.
+- 2026-12-03 (Ranch, the capital): from the capital of 2026-12-02 the layout is `Ranch`, `layouts/Ranch.json`, so Settings names it "Ranch", and the spec of the layout and its setup is the [Ranch spec](../ranch/SPEC.md), still at `docs/ranch/`.
+  Each line of this spec an agent acts on from now on names `Ranch`; its dated lines keep `ranch` as written, as they keep `cards`.
+  This spec keeps `Status: done`.
 
 ## Open questions
 
@@ -636,5 +642,5 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
 4. ~~**A test tying `tellingTitle` to the agents list's title rule.**~~
    Settled 2026-11-24 in the [clone upkeep spec](../clone-upkeep/SPEC.md#tying-test): `model.test.js` compares the three regexes `model.js` copies with the literals in `agents-context/main.js`, and `clone.test.js` ties those lines to the `agents` snapshot.
 5. ~~**Hand checks.**~~
-   Settled 2026-11-30 by the [card sidebar v2 spec](../card-sidebar-v2/SPEC.md#testing-strategy): its pointer and key checks and its restart checks take in each check listed under Checkpoint D in [plan.md](plan.md), cold start among them, and run them by `drive.sh`, with no person at the window.
+   Settled 2026-11-30 by the [card sidebar v2 spec](../ranch/SPEC.md#testing-strategy): its pointer and key checks and its restart checks take in each check listed under Checkpoint D in [plan.md](plan.md), cold start among them, and run them by `drive.sh`, with no person at the window.
    Two of them are not passed there, as its decisions log of 2026-11-25 has it: a second click on the `+` while the first is asking, its check 14, cannot be driven and is not run, and the pointer leaving the window straight off a card, its check 15, fails as an app limit.

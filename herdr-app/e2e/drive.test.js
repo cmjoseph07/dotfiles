@@ -57,7 +57,7 @@ const button = (out, after = 0) => ({ tool: "osascript", when: BUTTON, out, afte
 const STATUS = (overlays) => ({
   tool: "herdr-app",
   when: "status",
-  out: JSON.stringify({ zoom: 1.0, font_size: 14.0, ui_font_size: 13.0, space: "sp39e0", tab: "tbbd7f", focused_pane: "p0eead", layout: "cards", agent: "t4", floats: {}, overlays, errors: [] }, null, 2),
+  out: JSON.stringify({ zoom: 1.0, font_size: 14.0, ui_font_size: 13.0, space: "sp39e0", tab: "tbbd7f", focused_pane: "p0eead", layout: "Ranch", agent: "t4", floats: {}, overlays, errors: [] }, null, 2),
 });
 // The overlays a run drives keys into, by the names herdr-app status gave them on this Mac with
 // each open: worktree with New worktree, menu with the space menu, and prompt with the Rename

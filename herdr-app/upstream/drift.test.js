@@ -538,7 +538,7 @@ const cloneOf = (name, version) => `${JSON.stringify({ place: "none", cloned_fro
 const CLONES = {
   "mods/spaces-cards/mod.json": cloneOf("spaces", "0.1.18"),
   "mods/agents-context/mod.json": cloneOf("agents", "0.1.17"),
-  "layouts/cards.json": cloneOf("main", "0.1.16"),
+  "layouts/Ranch.json": cloneOf("main", "0.1.16"),
 };
 
 test("verdict passes every name whose shipped files are their snapshots", (t) => {
@@ -610,15 +610,15 @@ const modsIn = (node) =>
   node !== null && typeof node === "object" ? Object.entries(node).flatMap(([key, value]) => (key === "mod" ? [value] : modsIn(value))) : [];
 
 // A block carried by hand from the shipped layout names the clone, never the shipped mod.
-test("the cards layout never opens the shipped mods the clones stand in for", () => {
+test("the Ranch layout never opens the shipped mods the clones stand in for", () => {
   const named = modsIn(JSON.parse(readFileSync(join(APP, CLONE_OF.main), "utf8")));
   assert.deepEqual(named.filter((mod) => mod === "spaces" || mod === "agents"), []);
 });
 
 // The check above passes on a layout it read nothing from: this one shows it read the blocks.
-test("the cards layout opens both clones", () => {
+test("the Ranch layout opens both clones", () => {
   const named = modsIn(JSON.parse(readFileSync(join(APP, CLONE_OF.main), "utf8")));
-  for (const clone of ["spaces-cards", "agents-context"]) assert.ok(named.includes(clone), `the cards layout opens no ${clone}`);
+  for (const clone of ["spaces-cards", "agents-context"]) assert.ok(named.includes(clone), `the Ranch layout opens no ${clone}`);
 });
 
 for (const name of Object.keys(CLONE_OF)) {

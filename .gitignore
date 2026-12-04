@@ -21,7 +21,7 @@ herdr-app/docs/**
 !herdr-app/settings.json
 !herdr-app/layouts/
 herdr-app/layouts/*
-!herdr-app/layouts/cards.json
+!herdr-app/layouts/Ranch.json
 !herdr-app/mods/
 herdr-app/mods/*
 !herdr-app/mods/spaces-cards/
@@ -53,7 +53,7 @@ herdr-app/upstream/mods/*/*
 herdr-app/upstream/layouts/*
 !herdr-app/upstream/layouts/main.json
 # e2e: the pointer and key driver for checks against the live window, and its
-# test (docs/card-sidebar-v2/SPEC.md). Only those two, whatever else lands there
+# test (docs/ranch/SPEC.md). Only those two, whatever else lands there
 !herdr-app/e2e/
 herdr-app/e2e/*
 !herdr-app/e2e/drive.sh

@@ -27,7 +27,7 @@ Each ends in test, review and one ship commit on `main`, not pushed.
   `model.js` writes the `clean` literal as Herdr does, with `\uFE0F` and `\u20E3` escapes: `source` keeps the spelling, so the raw characters shown in the spec's code sample would not compare equal.
 - **The mutation checks run on scratch copies**, never on the tracked files.
   A save in a mod folder reloads the live window this work runs inside, and a scratch tree needs no restore.
-  The tests find their neighbours by relative path, so a copy of `mods/spaces-cards`, `mods/agents-context`, `upstream/`, the shipped files and `layouts/cards.json` under one scratch folder runs unchanged.
+  The tests find their neighbours by relative path, so a copy of `mods/spaces-cards`, `mods/agents-context`, `upstream/`, the shipped files and `layouts/Ranch.json` under one scratch folder runs unchanged.
 - **The merge is written to a scratch file first** (`git merge-file -p`), checked, and only then run in place.
 - **End to end states are staged in a scratch repo** (`~/Development/scratch/upkeep-e2e`, kept as `upkeep-e2e/.bare` with one worktree), never in a real repo.
   It, its spaces and its terminals are removed before Checkpoint B ships.
