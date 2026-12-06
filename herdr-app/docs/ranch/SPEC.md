@@ -13,6 +13,8 @@ Task 24's ship approved 2026-12-01: ten of its findings are closed as Task 25 of
 Amended 2026-12-02 to rename the layout `cards` to `ranch`, move these documents to `docs/ranch/` as the living spec of the layout and its setup, and add the `wsl` key to `settings.json` for Windows (decisions log), amendment approved the same day.
 The spec is open again until the amendment's two phases ship; its Windows proof waits longer, for the next herdr-app release.
 Amended again 2026-12-02 for the capital, folded into Checkpoint E before its review: the layout is `Ranch`, so Settings names it "Ranch" (decisions log), amendment approved the same day.
+Amended 2026-12-03 at Task 33, at the owner's word: herdr-app v0.1.19 is the first release that reads the `wsl` key, so the Windows proof waits for the owner on Windows alone (decisions log).
+Done again 2026-12-05, at Checkpoint F's ship: the amendment's two phases are shipped, and its Windows proof, success criterion 35, stays open for the owner on Windows (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
 The rename and the `wsl` key: grill session of 2026-12-02, its shared understanding confirmed by the owner the same day (decisions log).
@@ -42,7 +44,7 @@ From the 2026-12-02 amendment, the layout and its setup:
 
 - The layout is `Ranch`, which Settings names with a capital as it names the shipped ones, and these documents, under `docs/ranch/`, are the living spec of the layout and its setup: its mods, `settings.json` and the README's notes on it.
 - The rename leaves no `cards` behind as an alias, and this Mac keeps the clicks saved on the layout.
-- The same tracked `settings.json` serves a Windows machine, where Herdr opens its terminals in WSL's Ubuntu once a Herdr release reads the `wsl` key.
+- The same tracked `settings.json` serves a Windows machine, where Herdr opens its terminals in WSL's Ubuntu from herdr-app v0.1.19, the first release that reads the `wsl` key.
 
 ### User stories
 
@@ -129,6 +131,8 @@ From the 2026-12-02 amendment, the layout and its setup:
 13. The `wsl` key comes from herdr-app PR 872, merged 2026-12-01 and in no release yet; the latest tag is v0.1.18 (grill, 2026-12-02).
     Its code runs on Windows alone, as `wsl::init` is gated by `cfg!(windows)`, so this Mac ignores the key.
     Every 0.1.18 writer of `settings.json`, the settings screen, the welcome screen and the zoom keys, keeps keys it does not know.
+    Shown 2026-12-03 at Task 33: PR 872 is in v0.1.19 and v0.1.20, so v0.1.19 is the first release that reads the key, a string naming the distro; this Mac runs 0.1.20 (decisions log).
+    Shown the same day: the 0.1.20 zoom keys' writer keeps the key, and writes the keys the app knows again in its own order, with or without it (decisions log).
 14. On Windows the owner clones this repo at `%USERPROFILE%\.config` and runs the Windows proof there.
 15. This Mac's disk is APFS, which ignores case in file names and keeps the case a file was made with, and git's `core.ignorecase` is `true` in this repo (checked 2026-12-02).
     What the app does there with a clone whose name differs from its source's by case alone is not shown; the capital shows it in a scratch Herdr before anything on this Mac moves (Behavior, Ranch).
@@ -143,7 +147,7 @@ From the 2026-12-02 amendment, the layout and its setup:
 - Pointer and keys: `cliclick` (Homebrew) and `osascript` (System Events), wrapped by one tracked shell script.
   It reads `herdr-app status` with the `jq` macOS ships.
 - Shell lint: `shellcheck` (Homebrew), on that script.
-- From the 2026-12-02 amendment: a scratch Herdr on a home (`HERDR_APP_HOME`) and a herdr-core session (`HC_SESSION`) of its own, for the one proof of a vanished layout file; and on Windows, Herdr's `wsl` setting from the first release that reads it, with WSL and its Ubuntu distro.
+- From the 2026-12-02 amendment: a scratch Herdr on a home (`HERDR_APP_HOME`) and a herdr-core session (`HC_SESSION`) of its own, for the one proof of a vanished layout file; and on Windows, Herdr's `wsl` setting from herdr-app v0.1.19, the first release that reads it, with WSL and its Ubuntu distro.
 
 ## Commands
 
@@ -594,23 +598,26 @@ The clicks saved there for `cards` stay behind: no code moves a machine from `ca
 ### Windows
 
 From the 2026-12-02 amendment the tracked `settings.json` holds `"wsl": "Ubuntu"`, a key Herdr reads on Windows alone (herdr-app PR 872).
-There, from the first herdr-app release that reads it, a new terminal opens in WSL's Ubuntu.
+There, from herdr-app v0.1.19, the first release that reads it, a new terminal opens in WSL's Ubuntu.
 On this Mac the key changes nothing: `herdr-app status` lists no error and the same layout, zoom and font sizes as before, no `settings.error` is written, and a shot shows the window as before.
-The key stays in the file after a zoom in and a zoom reset, as the zoom keys' writer keeps keys it does not know.
+The key stays in the file after a zoom in and a zoom reset, as the zoom keys' writer keeps it.
+With Herdr 0.1.20 that writer writes the whole file again, with or without the key: the keys the app knows in its own order, each `1` as `1.0`, and `"terminal_rtl": false` added.
+That is left as it is: the tracked file keeps the owner's form with the key, and after a zoom on this Mac the working copy holds the writer's form (decisions log, Task 33).
 Nothing is taken from `emoss08/herdr-wsl`, and no machine is added with `hc machine add --via` in the meantime.
 Herdr only: WezTerm keeps its own setup, and `wezterm/wezterm.lua` is unchanged.
 
 The Windows note of `README.md` says four things:
 
 - Clone this repo at `%USERPROFILE%\.config`.
-- The `wsl` key opens Herdr's new terminals in WSL's Ubuntu, from the first herdr-app release after v0.1.18 that reads it.
+- The `wsl` key of `settings.json` opens Herdr's new terminals in WSL's Ubuntu, from herdr-app v0.1.19, the first release that reads it.
 - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`.
 - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
 
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
+If Herdr's setup screen asks there for herdr-core in Ubuntu, its "Continue without WSL" takes the `wsl` key out of the tracked `settings.json`, and "Choose herdr-core" adds a `core` path to it (`src/setup.rs` and `src/settings.rs` at v0.1.20), so `git status` is read after the proof.
 
-The Windows proof, a new terminal opening in Ubuntu, waits for the first herdr-app release that reads the key.
+The Windows proof, a new terminal opening in Ubuntu, runs from herdr-app v0.1.19, the first release that reads the key.
 The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
 
 ### Unchanged
@@ -662,7 +669,7 @@ const chevron = ({ key, nested }, folded, toggle, t) =>
 | Scratch | What the app shows when the shown layout's file vanishes, at once and after a restart; what it does with a clone whose name differs by case alone, by each way of the move it tries, read in Settings > Look | a second Herdr on a scratch `HERDR_APP_HOME` and `HC_SESSION`, its lines in the plan; nothing of the live app touched |
 | Live | This Mac on `Ranch`, with the three clicks of `cards`, and Settings naming its tile "Ranch" | `herdr-app status`, `cksum` and `ls` of `layouts/`, `jq` on `layouts/.state/Ranch.json`, `herdr-app shot` of the window and of Settings > Look, read at full size |
 | Live | The `wsl` key on this Mac: no error, the window as before, the key kept by the zoom writer | `herdr-app status` and a shot before and after, `find` for `*.error`, `jq` on `settings.json` |
-| Windows | A new terminal opens in Ubuntu | the owner, on Windows, from the first herdr-app release that reads the key |
+| Windows | A new terminal opens in Ubuntu | the owner, on Windows, from herdr-app v0.1.19, the first release that reads the key |
 
 On this Mac a path's case changes nothing a file read, git's ignore rules or a test sees, as the disk and `core.ignorecase` ignore it (assumption 15).
 So the third grep holds the lines to `Ranch`, the commit's `--stat` the tracked name, and the Settings shot the name the app lists.
@@ -826,7 +833,7 @@ From the 2026-12-02 amendment:
 32. The owner's pending edit of `settings.json` is a commit of its own, and in the commit after it the diff of `settings.json` is the `wsl` key alone.
 33. On this Mac the `wsl` key changes nothing: `herdr-app status` lists no error and the same layout, zoom and font sizes as before, no `settings.error` exists, a shot shows the window as before, and the key is still in the file after a zoom in and a zoom reset.
 34. `README.md` has the Windows note with its four points.
-35. On Windows, from the first herdr-app release that reads the `wsl` key, with the repo at `%USERPROFILE%\.config`, a new terminal opens in Ubuntu: the owner runs it, and the plan's box for it stays open until then.
+35. On Windows, from herdr-app v0.1.19, the first release that reads the `wsl` key, with the repo at `%USERPROFILE%\.config`, a new terminal opens in Ubuntu: the owner runs it, and the plan's box for it stays open until then.
 36. `wezterm/wezterm.lua` is unchanged, nothing of `emoss08/herdr-wsl` is in the repo, and no machine was added with `hc machine add --via`.
 37. Three commits on `main`, in order, not pushed: the rename, `refactor(herdr-app): rename the cards layout to Ranch`; the owner's edit of `settings.json`; the `wsl` key with the README's note.
 
@@ -2184,6 +2191,65 @@ With the `wsl` key, landing with its ship:
   The app's sound files stay, as do `herdrwsl-clone.qtXsr7GCkM` and `herdrwsl-work.R9DrqniXea`, for Checkpoint F.
   `/tmp` holds no `ranch-scratch` folder, no process runs as `herdr-app`, and `herdr-app ls`, `hc ls` and `git worktree list` show the live spaces and terminals alone.
   `git diff --cached -M --stat`, read on what was staged, showed `herdr-app/layouts/{cards.json => Ranch.json}` with no line changed.
+- 2026-12-03 (ship, Checkpoint E, owner's answer): the ship is approved, and its lower findings are closed as recommended: each stays logged above and left, with no new task.
+- 2026-12-03 (build, Task 33, assumption 13): before the edit `herdr-app status` listed zoom 1, font sizes 14 and 13, layout `Ranch`, no overlay and no error, `find` found no `*.error` file, `hc machine ls` listed no machine, and the shot was `${TMPDIR:?}/herdr-wsl-before.png`.
+  Herdr had updated itself to 0.1.20, and herdr-app PR 872 is in v0.1.19 and v0.1.20, where `settings.json`'s `wsl` is a string naming the distro, as the key here is (`src/settings.rs` at v0.1.20).
+  `jq '. + {wsl: "Ubuntu"}'` wrote a scratch file whose last key is `wsl` and whose diff with the file is that line and the comma before it, and it was copied over `herdr-app/settings.json` once.
+  After it the status read the same bytes as before, no `settings.error` or other `*.error` file was there, and the second shot, `${TMPDIR:?}/herdr-wsl-after.png`, read at full size beside the first, showed the same window at 3436 by 2156, with the terminal's text, the cards' ages and the readout's percent alone moved.
+  `app.zoom_in` wrote `zoom` as `1.100000023841858` and `app.zoom_reset` wrote `1.0`, with `wsl` read as `Ubuntu` after each.
+  But `git diff` then held the whole file written again: `worktrees` first, then the keys the app knows in its own order, `wsl` after `sounds`, every `1` written `1.0`, and `"terminal_rtl": false` added, so the build stopped for the owner.
+  The cause, read at v0.1.20: the zoom keys' writer, `person_text` in `src/settings.rs`, takes out every key the app knows and puts them back from the settings it holds, and keeps the keys it does not know, `worktrees` among them, where they stand.
+  The file was put back to the scratch file's bytes, and the writer's version kept in `$TMPDIR` for the owner.
+- 2026-12-03 (build, Task 33, owner's answer): the key is committed alone, as the plan has it, once a zoom round trip on the committed file, with no `wsl` key, shows the writer does the same; and the README names v0.1.19.
+  The proof: the committed file copied over `settings.json`, the status read two seconds later in a call of its own, and the zoom keys pressed five seconds after the copy, `app.zoom_in` and then `app.zoom_reset`, as before.
+  The writer left a file with no `wsl` key that is the writer's version with the key less its `wsl` line, byte for byte: the rewrite is the 0.1.20 writer's on a file of this form, and the key adds its one line.
+  A first try, with the zoom keys pressed in the same call as the copy, wrote `"wsl": "Ubuntu"` back, as the app writes the settings it holds and had not yet read the file again (`write_person` and `read_config` in `src/window.rs`); it is not counted.
+  The file was then put back to the scratch file's bytes, and the status listed zoom 1, `Ranch` and no error, with no `*.error` file.
+  The rewrite is left: with 0.1.20 a zoom on this Mac leaves `settings.json` changed whether or not it holds the key, and the file the plan commits is the owner's form with the key.
+  The README's second point, Behavior's Windows section, the Objective's line on Windows and assumption 13 name v0.1.19 as the first release that reads the key, and the Windows proof waits for the owner alone; dated lines stay as written.
+- 2026-12-03 (build, Tasks 33 and 34, owner's answer): the build is approved, with the four things put to the owner as built: v0.1.19 named in the undated lines that waited for a release, in the plan too, the README's second point saying "of `settings.json`", Behavior's line on the zoom keys' writer, and the scratch in `$TMPDIR`, the upstream clone `herdr-src.R18tVK` among it, left for Checkpoint F.
+- 2026-12-03 (test, Checkpoint F): the unit loop passed in its five folders, 242, 33, 116, 178 and 96 tests, with the one skip in `upstream`, "shipped main is the version taken", as it stood after Task 36; `herdr-app check` passed the three mods, with the warnings of stranded timers the clone upkeep spec names, `shellcheck` had no finding on `drive.sh`, `herdr-app status` listed `Ranch`, zoom 1, font sizes 14 and 13, no overlay and no error, and no `*.error` file was there.
+  The shot, 3436 by 2156, read at full size in tiles, showed the sidebar, the agents rows and the readout as Task 33's did, with a toast of Herdr's own, "Updated to 0.1.20", over the right end of the status bar; no pointer was sent to close it.
+  `settings.json` read the same `cksum`, `2550489396 317`, before and after the shot, and no zoom key was pressed, as the 0.1.20 writer writes the file again.
+  The first grep and the link check printed nothing, the link check in bash and in zsh over 33 relative links in the 9 tracked Markdown files.
+  The second grep held 425 lines to the 424 at `HEAD`, and its one new line, in the build's entry on Task 33, names the cards' ages, not the layout; the third held 257 lines, the same as at `HEAD`.
+  `jq -r .wsl herdr-app/settings.json` printed `Ubuntu`, `git diff herdr-app/settings.json` held the `wsl` line and the comma before it alone, and `git diff README.md` the five lines of the Windows note alone.
+  `git show --stat 7226eb4` named `herdr-app/settings.json` alone, and `git log --oneline 7226eb4..HEAD -- herdr-app/settings.json` listed nothing.
+  `git diff 7226eb4~1 -- wezterm/` and `git grep -n -i herdr-wsl -- . ':!herdr-app/docs'` printed nothing, `hc machine ls` listed no machine, and `git log origin/main..main --oneline` listed Checkpoint E's commit alone.
+- 2026-12-03 (test, Checkpoint F, owner's answer): the test step is approved.
+- 2026-12-03 (review, Checkpoint F): a fresh reviewer read the checkpoint's diff on five axes, with no zoom key pressed: no critical and no required finding, three optional, four nits and some FYIs.
+  It found `settings.json` valid, with `wsl` last and the diff the key and the comma alone, the same bytes as the scratch file, and `cksum` `2550489396 317`; and the writer's form with the key, less its `wsl` line, the same bytes as the writer's form without it.
+  In the upstream clone `herdr-src.R18tVK`, `CHANGELOG.md`'s `[0.1.19]` entry names the WSL setting with `(#872)`: that is where v0.1.19 shows as the first release that reads the key.
+  The README's four points match this spec's, no added line holds an em dash or two sentences, no removed line starts with a date, and every relative link resolves.
+  Optional, fixed: Behavior's line on the 0.1.20 writer read as a garbled list, and is now two sentences that say the working copy holds the writer's form after a zoom on this Mac.
+  Optional, fixed: three undated lines still said "the first release that reads" the key, the Tech stack's, the Testing strategy's Windows row and success criterion 35, and name v0.1.19 now, as the Objective's line does.
+  Optional, answered: the README's clone point could say "too", as the clone at `~/.config` inside WSL is the Setup section's; left, as it sits under the `herdr-app/` line and changing it changes the spec's four points.
+  Nits, answered: the status lines and the Task 33 entry that chain clauses with semicolons, "on Windows alone", and the 2026-12-03 amendment line with no approval clause are dated and stay as written, the last as the 2026-11-30 amendment line has none.
+  FYI, fixed: at v0.1.20 Herdr's setup screen, when it asks for herdr-core in the distro, takes the `wsl` key out of the file at "Continue without WSL" (`clear_wsl`) and adds a `core` path at "Choose herdr-core" (`remember_core`); Behavior's Windows section and the proof's box now read `git status` after the proof.
+  FYI, answered: the status line of 2026-12-02 on the next herdr-app release, the plan's status line on the proof and the out of scope line on an interim `--via` are dated or still true, and stay.
+  The simplification pass found nothing more to take out: the diff holds no code, the key is one line and the note five; the clause "the first release that reads it" after each v0.1.19 stays, as the build approved it.
+- 2026-12-04 (review, Checkpoint F, owner's answer): the review step is approved, each as recommended: the fixes stand, the `git status` line after the proof among them, and the answered findings stay as written.
+- 2026-12-04 (ship, Checkpoint F): three fresh reviewers (code, security, tests) read the checkpoint's diff, with no zoom key pressed, and found nothing critical, high or required.
+  The unit loop passed in its five folders, 242, 33, 116, 178 and 96 tests, with the one skip in `upstream`.
+  The three mods passed `herdr-app check`, with the warnings of stranded timers the clone upkeep spec names, `shellcheck` had no finding on `drive.sh`, `herdr-app status` listed `Ranch`, zoom 1, font sizes 14 and 13, no overlay and no error, and no `*.error` file was there.
+  The first grep and the link check printed nothing, the link check in bash and in zsh over 33 relative links in the 9 tracked Markdown files.
+  `jq -r .wsl herdr-app/settings.json` printed `Ubuntu`, and the file's `cksum` read `2550489396 317`, as at the test step.
+  `git show --stat 7226eb4` named `herdr-app/settings.json` alone, `git log --oneline 7226eb4..HEAD -- herdr-app/settings.json` listed nothing, and `git log origin/main..main --oneline` listed Checkpoint E's commit alone.
+  `git diff 7226eb4~1 -- wezterm/` and `git grep -n -i herdr-wsl -- . ':!herdr-app/docs'` printed nothing, and `hc machine ls` listed no machine, as before the phase.
+  The security reviewer read the distro's path at v0.1.20: it goes to `wsl.exe` as an argument of its own, and no command is built from it as text (`src/wsl.rs`).
+  The lower findings, each left unless the owner asks:
+  Medium (tests): the Windows proof's box does not check the distro's name.
+  Herdr runs `wsl -d Ubuntu`, a Store install can name the distro `Ubuntu-24.04`, and then the setup screen's "Continue without WSL" takes the key out of the file; the box could read `wsl -l -q` before the proof and `git diff -- herdr-app/settings.json` after it.
+  Medium (tests), taken at the ship: the staging check is pass or fail, `cksum` of the file before `git add` and `git diff --cached --numstat` after it, not a diff read by eye alone.
+  Optional (code): the Commands block's zoom lines carry no comment that Herdr 0.1.20's writer writes `settings.json` again, which Behavior's Windows section says.
+  Nit (code): the plan's status line on v0.1.19 is the one with no date, and it starts in lower case.
+  FYI (code): on Windows, Settings > Machines and the zoom writer write `settings.json` too, as do `clear_wsl` and `remember_core`, which may write its keys in another order; the `git status` read after the proof covers each.
+  Info (security): the README names no source for the IoskeleyMonoTerm Nerd Font.
+  Info (security): a `core` path the setup screen writes is the Windows machine's own, and stays out of a commit.
+  Low (tests): an empty `wsl` is read as none, so the next write drops the key; and the Herdr home is `%USERPROFILE%\.config\herdr-app` unless `HERDR_APP_HOME` or `XDG_CONFIG_HOME` is set on Windows (`src/mods.rs` at v0.1.20).
+- 2026-12-05 (ship, Checkpoint F, before the commit): at the owner's word, each looked at first, `.audit/rename-and-wsl.todo.md` was removed, and `.audit/` with it, as it held nothing else.
+  So were `herdrwsl-work.R9DrqniXea`, `herdrwsl-clone.qtXsr7GCkM`, the upstream clone `herdr-src.R18tVK` at v0.1.20, and Task 33's `herdr-wsl-*` shots, status reads and settings scratch, from `$TMPDIR`.
+  `cksum` of `settings.json` read `2550489396 317` before `git add`, and on what was staged `git diff --cached --numstat` printed `2` and `1` for the file, the `wsl` line and the comma before it alone.
 
 ## Open questions
 

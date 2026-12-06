@@ -11,5 +11,6 @@
   "worktrees": {
     "directory": "~/Development/worktrees"
   },
-  "font": "IoskeleyMonoTerm Nerd Font"
+  "font": "IoskeleyMonoTerm Nerd Font",
+  "wsl": "Ubuntu"
 }

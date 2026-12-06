@@ -103,6 +103,13 @@ At the owner's word the Risks row on the layout's file and the scratch Herdr's `
 Checkpoint E's review step run 2026-12-03, approved the same day: no critical and no required finding, one optional and two nits, each fixed or answered, then a simplification pass; no dated line changed by more than a link's path but four of the spec's amendment lines, each by its approved amendment (spec decisions log).
 Checkpoint E's ship step run 2026-12-03: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck`, the status pass, the first grep and the link check pass on the committed files (spec decisions log).
 Checkpoint E shipped 2026-12-03 as one commit on `main`, not pushed, `.audit/` left out: Phase E is done, and the reviews' lower findings wait on the owner's answer.
+The ship approved 2026-12-03, with the owner's answer: the reviews' lower findings are closed as recommended, logged and left, with no new task (spec decisions log).
+Tasks 33 and 34 built 2026-12-03, build approved the same day: the `wsl` key is `settings.json`'s last, its diff the key alone, and this Mac's status and window are as before; Herdr 0.1.20's zoom writer writes the file again in its own order with or without the key, shown on the committed file, so at the owner's word the key is committed alone and the rewrite left; the README has its Windows note, and the link check prints nothing (spec decisions log).
+herdr-app v0.1.19 is the first release that reads the `wsl` key, so the Windows proof's box waits for the owner on Windows alone, and the lines that waited for a release name it (spec decisions log).
+Checkpoint F's test step run 2026-12-03, approved the same day: the unit loop, the load check, `shellcheck` and the status pass, with the one skip in `upstream` as it stands, the shot is read at full size with no zoom key pressed, the first grep and the link check print nothing, the second and third greps add no line that names the layout, `jq -r .wsl` prints `Ubuntu`, the two diffs hold the key and the note alone, `7226eb4` is the file's last commit and names it alone, and `wezterm/`, the `herdr-wsl` grep and `hc machine ls` are as before (spec decisions log).
+Checkpoint F's review step run 2026-12-03, approved 2026-12-04: no critical and no required finding, three optional and four nits, each fixed or answered, then a simplification pass; three undated lines of the spec name v0.1.19 now, and the proof's box reads `git status` after it, as Herdr's setup screen can write `settings.json` (spec decisions log).
+Checkpoint F's ship step run 2026-12-04: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck`, the status pass, the first grep and the link check pass on the committed files (spec decisions log).
+Checkpoint F shipped 2026-12-05 as one commit on `main`, not pushed, its scratch removed at the owner's word: the plan is done but for the Windows proof's box, and the reviews' lower findings wait on the owner's answer.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -113,7 +120,7 @@ A usage readout above the footer, a mod of its own, shows how full each Claude C
 Four phases: the driver first, as it decides whether any pointer check can run, then two-line cards, then the usage readout, then worktree groups.
 Each ends in a checkpoint that runs test, review and one ship commit on `main`, not pushed.
 Two phases more from the 2026-12-02 amendment: the layout `cards` becomes `ranch`, with these documents moved to `docs/ranch/`, and then `settings.json` gains the `wsl` key for Windows.
-Each ends in a checkpoint as the four before them do, and the Windows proof waits for a Herdr release after both.
+Each ends in a checkpoint as the four before them do, and the Windows proof, from herdr-app v0.1.19, waits for the owner on Windows after both.
 The capital of the same day makes the layout `Ranch`, the name Settings shows on its tile, within Phase E and its one commit.
 
 ## Where Phase D sits
@@ -137,7 +144,7 @@ After everything else: the plan was complete at Task 25's ship, and the amendmen
 The rename runs first.
 It moves the documents and renames the layout that the WSL phase writes about, so Phase F names each of them once, by its new name.
 The owner's edit of `settings.json`, which the spec has between the two, is on `main` already as `7226eb4`, and pushed, so Phase F checks that commit and makes one.
-Checkpoint F is the plan's last, but for one box: the Windows proof, which the owner runs on Windows once a Herdr release reads the key.
+Checkpoint F is the plan's last, but for one box: the Windows proof, which the owner runs on Windows, from herdr-app v0.1.19, the first release that reads the key.
 The capital joins Phase E as Tasks 35 to 38, after Task 32 and before Checkpoint E, as Phase F holds 33 and 34: the rename ships as one commit, under the name Settings shows.
 
 ## Architecture decisions
@@ -1657,7 +1664,7 @@ Its test ran on 2026-12-02 before the capital (status lines); its boxes are unti
 Runs after Checkpoint E's ship.
 The owner's edit of `settings.json` is `7226eb4` already, so this phase starts from a `settings.json` with no open change.
 
-- [ ] **Task 33: The `wsl` key, and this Mac unchanged by it** (S)
+- [x] **Task 33: The `wsl` key, and this Mac unchanged by it** (S)
   - Description: Before the edit, run the spec's lines: keep `herdr-app status`, look for `*.error` files, and take a shot.
     The spec's line names one file for the shot, so each shot here gets its own, `${TMPDIR:?}/herdr-wsl-before.png` and `${TMPDIR:?}/herdr-wsl-after.png`, and the second does not take the first's place.
     What `hc machine ls` lists is kept too.
@@ -1674,11 +1681,12 @@ The owner's edit of `settings.json` is `7226eb4` already, so this phase starts f
   - Verify: the spec's lines for the `wsl` key; `git diff herdr-app/settings.json`; `git status --short`; `hc machine ls`; the two shots.
   - Dependencies: Checkpoint E.
   - Files: `settings.json`.
+  - Built 2026-12-03, approved with the build: the status read the same bytes before and after the edit, no `*.error` file was there, the two shots showed the same window, and `hc machine ls` listed no machine both times; after the zoom round trip `jq -r .wsl` printed `Ubuntu`, but Herdr 0.1.20's zoom writer had written the file again in its own order, so the build stopped for the owner; a round trip on the committed file with no key gave the same file less the `wsl` line, so at the owner's word the key is committed alone and the rewrite left, and `settings.json` holds the scratch file's bytes (spec decisions log).
 
-- [ ] **Task 34: The README's Windows note** (XS)
+- [x] **Task 34: The README's Windows note** (XS)
   - Description: `README.md` gains the Windows note under its `herdr-app/` line, with the four points of the spec's "Windows" section.
     Clone this repo at `%USERPROFILE%\.config`.
-    The `wsl` key opens Herdr's new terminals in WSL's Ubuntu, from the first herdr-app release after v0.1.18 that reads it.
+    The `wsl` key of `settings.json` opens Herdr's new terminals in WSL's Ubuntu, from herdr-app v0.1.19, the first release that reads it.
     Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`.
     `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
     The note is read beside the README's own line on Windows and WSL2, and says nothing that line contradicts.
@@ -1688,24 +1696,33 @@ The owner's edit of `settings.json` is `7226eb4` already, so this phase starts f
   - Verify: `git diff README.md`; the link check.
   - Dependencies: Task 33.
   - Files: `../README.md`.
+  - Built 2026-12-03, approved with the build: the note's four points sit under the `herdr-app/` line as a sub-bullet "On Windows:", the second naming herdr-app v0.1.19 at the owner's word, `git diff README.md` adds those five lines alone, and the link check prints nothing over 33 relative links in 9 tracked Markdown files.
 
 ### Checkpoint F: WSL
 
-- [ ] Test, review, ship as above.
-- [ ] The owner's edit of `settings.json` is a commit of its own: `git show --stat 7226eb4` names `herdr-app/settings.json` alone.
+- [x] Test, review, ship as above.
+- [x] The owner's edit of `settings.json` is a commit of its own: `git show --stat 7226eb4` names `herdr-app/settings.json` alone.
   The next commit that changes the file is this checkpoint's: before it, `git log --oneline 7226eb4..HEAD -- herdr-app/settings.json` lists nothing, and what is staged of the file, read with `git diff --cached -- herdr-app/settings.json`, is the `wsl` key alone (spec success criterion 32).
   Both are read before the commit, as the commit carries this tick, and the ship's stop reads them again on the commit: that log then lists it alone.
-- [ ] Spec success criteria 32 to 34, 36 and 37 checked off with evidence.
+- [x] Spec success criteria 32 to 34, 36 and 37 checked off with evidence.
   Criterion 37 is read as the plan step recorded it: the owner's edit made and pushed first, then the rename, then the `wsl` key with the README's note.
   Before the commit, `git log origin/main..main --oneline` lists Checkpoint E's commit and nothing else, unless the owner pushed, and the ship's stop reads it again with this checkpoint's commit added.
-- [ ] `git diff 7226eb4~1 -- wezterm/` prints nothing, `git grep -n -i herdr-wsl -- . ':!herdr-app/docs'` prints nothing, and `hc machine ls` lists what it listed before the phase (spec success criterion 36).
-- [ ] Spec status set to done again, with its Windows proof open; this plan checked but for the Windows proof's box.
-- [ ] With the owner's word, each looked at first: `.audit/rename-and-wsl.todo.md` is removed, as it says of itself, and so are the two folders an earlier session left in `$TMPDIR`, `herdrwsl-work.R9DrqniXea` and `herdrwsl-clone.qtXsr7GCkM`.
-- [ ] Commit: `feat(herdr-app): add the wsl key for Windows`.
+  Run 2026-12-04 and 2026-12-05 at the ship, each shown (spec decisions log).
+  32: `git show --stat 7226eb4` names `herdr-app/settings.json` alone, `git log --oneline 7226eb4..HEAD -- herdr-app/settings.json` lists nothing, and what is staged of the file is the `wsl` line and the comma before it, `2` and `1` by `--numstat`.
+  33: Task 33's reads stand, the status, the two shots and the zoom round trip with `wsl` read as `Ubuntu` after each; at the ship `herdr-app status` lists `Ranch`, zoom 1, font sizes 14 and 13 and no error, and no `*.error` file is there.
+  34: `README.md` holds the Windows note's four points under its `herdr-app/` line, as the spec's Windows section has them, and the link check prints nothing.
+  36: `git diff 7226eb4~1 -- wezterm/` and the `herdr-wsl` grep print nothing, and `hc machine ls` lists no machine, as before the phase.
+  37: `7226eb4` is on `origin/main`, and `git log origin/main..main --oneline` lists Checkpoint E's commit alone.
+- [x] `git diff 7226eb4~1 -- wezterm/` prints nothing, `git grep -n -i herdr-wsl -- . ':!herdr-app/docs'` prints nothing, and `hc machine ls` lists what it listed before the phase (spec success criterion 36).
+- [x] Spec status set to done again, with its Windows proof open; this plan checked but for the Windows proof's box.
+- [x] With the owner's word, each looked at first: `.audit/rename-and-wsl.todo.md` is removed, as it says of itself, and so are the two folders an earlier session left in `$TMPDIR`, `herdrwsl-work.R9DrqniXea` and `herdrwsl-clone.qtXsr7GCkM`.
+  Removed 2026-12-05 at the owner's word, with `herdr-src.R18tVK` and Task 33's `herdr-wsl-*` scratch (spec decisions log).
+- [x] Commit: `feat(herdr-app): add the wsl key for Windows`.
   It carries `settings.json`, `README.md`, the spec and this plan, each staged by name.
-- [ ] **The Windows proof** (owner, on Windows): with the repo at `%USERPROFILE%\.config` and the first herdr-app release that reads the `wsl` key, a new Herdr terminal opens in WSL's Ubuntu (spec success criterion 35).
+- [ ] **The Windows proof** (owner, on Windows): with the repo at `%USERPROFILE%\.config` and herdr-app v0.1.19 or later, the first release that reads the `wsl` key, a new Herdr terminal opens in WSL's Ubuntu (spec success criterion 35).
   This box stays open until then, and nothing in this plan waits on it.
   The space menu's check of `herdr-app status` is looked at there too, and is fixed only if the proof shows it broken.
+  `git status` is read after it, as Herdr's setup screen can write `settings.json` there (spec, Windows).
 
 ## Parallelization
 

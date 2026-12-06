@@ -48,6 +48,11 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
 - `herdr-app/` - Herdr desktop app: only the personal `Ranch` layout, its two cloned sidebar mods, the `usage` mod (the Claude Code limits, read out in the sidebar), `upstream/` (the shipped files the clones last took, and the drift test that compares them), `e2e/` (the pointer and key driver for checks against the live window, and its test), `settings.json`, and `docs/` are tracked; shipped layouts, mods, type files, and app state are rewritten by the app
   - The clones do not follow Herdr updates; the [card sidebar spec](herdr-app/docs/card-sidebar/SPEC.md) covers the design and the [clone upkeep spec](herdr-app/docs/clone-upkeep/SPEC.md) how to take a newer release into them
   - The [Ranch spec](herdr-app/docs/ranch/SPEC.md) is the spec of the layout and its setup: the two-line cards, the worktree groups, the usage readout and the driver's commands
+  - On Windows:
+    - Clone this repo at `%USERPROFILE%\.config`
+    - The `wsl` key of `settings.json` opens Herdr's new terminals in WSL's Ubuntu, from herdr-app v0.1.19, the first release that reads it
+    - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`
+    - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `wezterm/` - terminal config, platform-aware
 - `bootstrap.fish` - new machine setup
