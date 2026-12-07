@@ -16,6 +16,7 @@ Amended again 2026-12-02 for the capital, folded into Checkpoint E before its re
 Amended 2026-12-03 at Task 33, at the owner's word: herdr-app v0.1.19 is the first release that reads the `wsl` key, so the Windows proof waits for the owner on Windows alone (decisions log).
 Done again 2026-12-05, at Checkpoint F's ship: the amendment's two phases are shipped, and its Windows proof, success criterion 35, stays open for the owner on Windows (decisions log).
 Checkpoint F's ship approved 2026-12-05: two of its findings are closed as Task 39 of the plan, with its own commit (decisions log).
+Task 39 shipped 2026-12-07, its ship approved the same day: its lower findings are logged and left, `main` is pushed at the owner's word, and the Windows proof stays open for the owner on Windows (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
 The rename and the `wsl` key: grill session of 2026-12-02, its shared understanding confirmed by the owner the same day (decisions log).
@@ -2303,6 +2304,10 @@ With the `wsl` key, landing with its ship:
   Info (security): this Mac's zsh has no `interactivecomments`, so a comment line pasted at its prompt may be read as a command named `#`; the two new lines hold no shell mark.
   The commit is `docs(herdr-app): check the distro name at the Windows proof, and warn at the zoom lines`, on `main`, not pushed, with this spec and the plan alone, each staged by name, and it carries the plan's two ticks.
   The scratch `herdr-src-t39.hjN3Bb`, `t39-added.txt` and the three `herdr-*-v0.1.20.rs` stay in `$TMPDIR` until the owner's word.
+- 2026-12-07 (ship, Task 39, owner's answer): the ship is approved, and the lower findings stay logged above and left, the one medium among them, with no new task.
+  At the owner's word `main` was pushed, `f3cb1e9..aea567d`: Checkpoint E's commit `7bb4fca`, Checkpoint F's `2e4d8b2` and Task 39's `aea567d`, and `origin/main` read `aea567d` after it.
+  At the owner's word, each looked at first, the scratch was removed from `$TMPDIR`: the clone `herdr-src-t39.hjN3Bb`, at v0.1.20 with no change of its own, `t39-added.txt`, the 57 lines the task's diff added, and `herdr-commands-v0.1.20.rs`, `herdr-main-v0.1.20.rs` and `herdr-settings-v0.1.20.rs`, each the same bytes as the clone's file.
+  The ship's own scratch, `t39-ship.g3Ikwu`, was removed at the ship, and the reviewers removed theirs.
 
 ## Open questions
 

@@ -116,6 +116,7 @@ Task 39's test step run 2026-12-07, approved the same day: the link check, in ba
 Task 39's review step run 2026-12-07, approved the same day with its fixes: no critical and no required finding, four optional and three nits, each fixed or answered, then a simplification pass; the spec's Windows section names the screen that cannot reach WSL, the proof's box ends at "prints nothing", and the task's description and acceptance read as the box does (spec decisions log).
 Task 39's ship step run 2026-12-07: the three reviews (code, security, tests) found nothing critical, high or required, `git diff` held additions alone before the ticks, the link check, in bash and in zsh, and the first grep printed nothing, and `settings.json` and `README.md` are as committed (spec decisions log).
 Task 39 shipped 2026-12-07 as one commit on `main`, not pushed, with the spec and this plan alone: the plan is done but for the Windows proof's box, the reviews' lower findings are logged and left unless the owner asks, and the task's scratch stays in `$TMPDIR` until the owner's word.
+The ship approved 2026-12-07, with the owner's answer: the reviews' lower findings, the one medium among them, are logged and left with no new task, and at the owner's word `main` is pushed, with the commits of Checkpoint E, Checkpoint F and Task 39, and the task's scratch is removed from `$TMPDIR` (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
