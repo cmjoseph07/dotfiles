@@ -15,6 +15,7 @@ The spec is open again until the amendment's two phases ship; its Windows proof 
 Amended again 2026-12-02 for the capital, folded into Checkpoint E before its review: the layout is `Ranch`, so Settings names it "Ranch" (decisions log), amendment approved the same day.
 Amended 2026-12-03 at Task 33, at the owner's word: herdr-app v0.1.19 is the first release that reads the `wsl` key, so the Windows proof waits for the owner on Windows alone (decisions log).
 Done again 2026-12-05, at Checkpoint F's ship: the amendment's two phases are shipped, and its Windows proof, success criterion 35, stays open for the owner on Windows (decisions log).
+Checkpoint F's ship approved 2026-12-05: two of its findings are closed as Task 39 of the plan, with its own commit (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
 The rename and the `wsl` key: grill session of 2026-12-02, its shared understanding confirmed by the owner the same day (decisions log).
@@ -263,6 +264,8 @@ git grep -n -I -w ranch -- .
 herdr-app status
 find herdr-app -name '*.error'
 herdr-app shot "${TMPDIR:?}/herdr-wsl.png"
+# The two zoom lines have Herdr 0.1.20 write settings.json again in its own order, with or without the wsl key:
+# read git diff -- herdr-app/settings.json after them, and put the file back
 herdr-app do app.zoom_in
 herdr-app do app.zoom_reset
 jq -r .wsl herdr-app/settings.json                             # Ubuntu
@@ -616,6 +619,8 @@ The Windows note of `README.md` says four things:
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
 If Herdr's setup screen asks there for herdr-core in Ubuntu, its "Continue without WSL" takes the `wsl` key out of the tracked `settings.json`, and "Choose herdr-core" adds a `core` path to it (`src/setup.rs` and `src/settings.rs` at v0.1.20), so `git status` is read after the proof.
+Herdr runs `wsl -d Ubuntu`, and a Store install can name the distro `Ubuntu-24.04`: then the setup screen says it cannot reach WSL (Ubuntu), with the same "Continue without WSL".
+So before the proof `wsl -l -q` lists `Ubuntu`, a line with that name alone, and after it `git diff -- herdr-app/settings.json` prints nothing.
 
 The Windows proof, a new terminal opening in Ubuntu, runs from herdr-app v0.1.19, the first release that reads the key.
 The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
@@ -2250,6 +2255,54 @@ With the `wsl` key, landing with its ship:
 - 2026-12-05 (ship, Checkpoint F, before the commit): at the owner's word, each looked at first, `.audit/rename-and-wsl.todo.md` was removed, and `.audit/` with it, as it held nothing else.
   So were `herdrwsl-work.R9DrqniXea`, `herdrwsl-clone.qtXsr7GCkM`, the upstream clone `herdr-src.R18tVK` at v0.1.20, and Task 33's `herdr-wsl-*` shots, status reads and settings scratch, from `$TMPDIR`.
   `cksum` of `settings.json` read `2550489396 317` before `git add`, and on what was staged `git diff --cached --numstat` printed `2` and `1` for the file, the `wsl` line and the comma before it alone.
+- 2026-12-05 (ship, Checkpoint F, owner's answer): the ship is approved; the Windows proof's check of the distro's name and a comment on the Commands block's zoom lines are closed as Task 39 of the plan, with its own commit, and the other lower findings stay logged above and left, with no new task.
+- 2026-12-07 (build, Task 39, owner's answer): the build is approved as built.
+  Behavior's Windows section and the proof's box in the plan read `wsl -l -q` before the proof, with "a line with that name alone" added so that `Ubuntu-24.04` does not pass for `Ubuntu`, and `git diff -- herdr-app/settings.json` after it, printing nothing; the `git status` line stays as written.
+  The Commands block's two zoom lines have their comment as two lines above them, not at the end of each, and it holds no `'`.
+  The three were counted before the edits, none found, and after them; `git diff` added lines alone, so no dated line changed, the link check printed nothing in bash and in zsh over 33 relative links in the 9 tracked Markdown files, and the first grep printed nothing.
+  `git diff -- herdr-app/settings.json` and `git diff -- README.md` printed nothing, `cksum` of `settings.json` read `2550489396 317`, and no zoom key was pressed.
+  Success criterion 35 and Task 33's lines are left as they are.
+- 2026-12-07 (test, Task 39): the link check printed nothing in bash and in zsh over 33 relative links in the 9 tracked Markdown files, and the first grep printed nothing.
+  On a scratch repo the link check named a link with no file, one with no heading and one into the old folder, in both shells.
+  The second grep held 426 lines, the same as at `HEAD`; the third held 258 to the 257 at `HEAD`, and its one new line, the Files line of Task 39 in the plan, names the docs folder, not the layout.
+  `git diff --numstat` read 12 and 0 for this spec and 24 and 0 for the plan, so no line was removed and no dated line changed, and `git diff --check` had no finding.
+  The proof's box reads `wsl -l -q` before the proof and `git diff -- herdr-app/settings.json` after it, with the `git status` line between them as it was; Behavior's Windows section reads the two after its `git status` line, which is as it was.
+  The Commands block's two comment lines stand above its zoom lines, and their block parses under `bash -n` and `zsh -n`.
+  No comment in a block holds a `'`: 34 comments were read in the 5 blocks of this spec and 101 in the 3 of the plan.
+  `git diff -- herdr-app/settings.json` and `git diff -- README.md` printed nothing, `cksum` of `settings.json` read `2550489396 317`, nothing was staged, and no zoom key was pressed, with no pointer check and no restart check.
+- 2026-12-07 (test, Task 39, owner's answer): the test step is approved.
+- 2026-12-07 (review, Task 39): a fresh reviewer read the task's diff on five axes, additions alone, against a new clone of herdr-app at v0.1.20, with no zoom key pressed: no critical and no required finding, four optional, three nits and some FYIs.
+  In the clone the distro's name goes to `wsl.exe -d` as written, trimmed and matched against nothing (`src/wsl.rs`), "Continue without WSL" takes the `wsl` key out (`clear_wsl`), and the zoom writer writes the file in its own order with the key or without it (`person_text`).
+  Microsoft's docs say `wsl -l -q` shows the names alone, and its list of distros holds the name `Ubuntu-24.04`; the output is UTF-16LE, so the list is read by eye.
+  The proof's box, Behavior's Windows section and Task 39's acceptance agree, the `git status` line is as it was in both, the comment is true and holds no `'`, `git diff` held additions alone, no added line holds an em dash, two sentences or an old name of the layout, and `settings.json` and `README.md` are as committed, `cksum` `2550489396 317`.
+  Optional, fixed: Behavior's line said "that screen" of a wrong name's case, but a name that matches no distro brings the screen that cannot reach WSL (Ubuntu), not the one that asks for herdr-core, and the line says so now, with the same button.
+  Optional, fixed: the task's description said "when" the screen's button takes the key out, and says "and then" now.
+  Optional, fixed: the proof's box gave the button as the reason its diff prints nothing, and ends at "prints nothing" now, the simplification pass's one cut.
+  Optional, answered: "The three were counted", in the build's entry, names no three, and stays as written, as the owner named none.
+  Nit, fixed: the task's acceptance says "as a line with that name alone" now, as the box and Behavior do.
+  Nits, answered: "a Store install" stays, as the ship's finding says it too, and "put the file back" stays with no command named.
+  The clone `herdr-src-t39.hjN3Bb` and `t39-added.txt` stay in `$TMPDIR` until the owner's word.
+- 2026-12-07 (review, Task 39, owner's answer): the review step is approved with the fixes: the four fixes stand, and the answered findings stay as written.
+- 2026-12-07 (ship, Task 39): three fresh reviewers (code, security, tests) read the task's diff, with no zoom key pressed, no pointer check and no restart check, and found nothing critical, high or required.
+  `git diff --numstat` read 33 and 0 for this spec and 26 and 0 for the plan before the ticks, and 53 and 0 and 29 and 0 with them and this entry: additions alone, as the two boxes are new with this task.
+  The link check printed nothing in bash and in zsh over 33 relative links in the 9 tracked Markdown files, and the first grep printed nothing.
+  No added line holds an em dash or two sentences, `git diff -- herdr-app/settings.json` and `git diff -- README.md` printed nothing, and `cksum` of `settings.json` read `2550489396 317`.
+  The reviewers read the clone at v0.1.20 again: the distro's name goes to `wsl.exe -d` as an argument of its own, a name that matches no distro brings the screen that cannot reach WSL (Ubuntu), "Continue without WSL" takes the key out, and the zoom writer writes the file again with the key or without it.
+  The lower findings, each logged and left unless the owner asks:
+  Medium (tests), nit (code): `git diff -- herdr-app/settings.json` prints nothing too from a folder that is not the repo's root, and after a `git add`; the `git status` line beside it shows both.
+  Optional (code): on Windows a zoom key or Settings > Machines writes the file again in Herdr's order with `wsl` kept, so a diff after the proof can hold more than a lost key.
+  Low (security, tests): the proof names no step for a diff that prints something or for a distro named otherwise, and "put the file back" names no command, as answered at the review.
+  Low (tests): `wsl -l -q` shows the name is there, not that the distro starts, and "read by eye" stands in this log alone.
+  Low (tests): the proof has no read that the terminal is Ubuntu's, such as `WSL_DISTRO_NAME`, and success criterion 35 stays as written.
+  Low (tests): Task 39's Verify line names no check of a `'` in a comment and no parse of the block, both run at the test step.
+  Low (tests), FYI (code): Behavior's Windows section calls a button "Choose herdr-core", and v0.1.20's label for it starts "I have it somewhere" (`src/setup.rs`); the line is older than this task.
+  Low (tests): `HERDR_APP_HOME` or `XDG_CONFIG_HOME`, set on Windows, has Herdr read another `settings.json`, as the ship of Checkpoint F logged.
+  Nit (code): the test step's count of 34 comments is of the spec's two `sh` blocks, and its `js` block holds two more, none with a `'`.
+  Nit (code): the task's description says "and then" of the button, which takes the key out only when it is pressed.
+  Nit (code): the plan's status line "The ship approved 2026-12-05" names no checkpoint.
+  Info (security): this Mac's zsh has no `interactivecomments`, so a comment line pasted at its prompt may be read as a command named `#`; the two new lines hold no shell mark.
+  The commit is `docs(herdr-app): check the distro name at the Windows proof, and warn at the zoom lines`, on `main`, not pushed, with this spec and the plan alone, each staged by name, and it carries the plan's two ticks.
+  The scratch `herdr-src-t39.hjN3Bb`, `t39-added.txt` and the three `herdr-*-v0.1.20.rs` stay in `$TMPDIR` until the owner's word.
 
 ## Open questions
 

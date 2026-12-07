@@ -110,6 +110,12 @@ Checkpoint F's test step run 2026-12-03, approved the same day: the unit loop, t
 Checkpoint F's review step run 2026-12-03, approved 2026-12-04: no critical and no required finding, three optional and four nits, each fixed or answered, then a simplification pass; three undated lines of the spec name v0.1.19 now, and the proof's box reads `git status` after it, as Herdr's setup screen can write `settings.json` (spec decisions log).
 Checkpoint F's ship step run 2026-12-04: the three reviews (code, security, tests) found nothing critical, high or required, and the unit loop, the load check, `shellcheck`, the status pass, the first grep and the link check pass on the committed files (spec decisions log).
 Checkpoint F shipped 2026-12-05 as one commit on `main`, not pushed, its scratch removed at the owner's word: the plan is done but for the Windows proof's box, and the reviews' lower findings wait on the owner's answer.
+The ship approved 2026-12-05, with the owner's answer: two of its findings, the Windows proof's check of the distro's name and a comment on the Commands block's zoom lines, are closed as Task 39, with its own commit, and the rest are left (spec decisions log).
+Task 39 built 2026-12-07, build approved the same day: the Windows proof's box and the spec's Windows section read `wsl -l -q` before the proof and `git diff -- herdr-app/settings.json` after it, the Commands block's zoom lines carry their comment, no line of either document is changed or removed, and `settings.json` is as committed (spec decisions log).
+Task 39's test step run 2026-12-07, approved the same day: the link check, in bash and in zsh, and the first grep print nothing, the second and third greps add no line that names the layout, `git diff` holds additions alone, the proof's box and the spec's Windows section read as built with the `git status` line kept, no comment in a block holds a `'`, and `settings.json` and `README.md` are as committed (spec decisions log).
+Task 39's review step run 2026-12-07, approved the same day with its fixes: no critical and no required finding, four optional and three nits, each fixed or answered, then a simplification pass; the spec's Windows section names the screen that cannot reach WSL, the proof's box ends at "prints nothing", and the task's description and acceptance read as the box does (spec decisions log).
+Task 39's ship step run 2026-12-07: the three reviews (code, security, tests) found nothing critical, high or required, `git diff` held additions alone before the ticks, the link check, in bash and in zsh, and the first grep printed nothing, and `settings.json` and `README.md` are as committed (spec decisions log).
+Task 39 shipped 2026-12-07 as one commit on `main`, not pushed, with the spec and this plan alone: the plan is done but for the Windows proof's box, the reviews' lower findings are logged and left unless the owner asks, and the task's scratch stays in `$TMPDIR` until the owner's word.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -1722,7 +1728,30 @@ The owner's edit of `settings.json` is `7226eb4` already, so this phase starts f
 - [ ] **The Windows proof** (owner, on Windows): with the repo at `%USERPROFILE%\.config` and herdr-app v0.1.19 or later, the first release that reads the `wsl` key, a new Herdr terminal opens in WSL's Ubuntu (spec success criterion 35).
   This box stays open until then, and nothing in this plan waits on it.
   The space menu's check of `herdr-app status` is looked at there too, and is fixed only if the proof shows it broken.
+  Before it `wsl -l -q` lists `Ubuntu`, a line with that name alone: Herdr runs `wsl -d Ubuntu`, and a Store install can name the distro `Ubuntu-24.04`.
   `git status` is read after it, as Herdr's setup screen can write `settings.json` there (spec, Windows).
+  So is `git diff -- herdr-app/settings.json`, which prints nothing.
+
+### Checkpoint F's ship findings
+
+- [x] **Task 39: Two findings of Checkpoint F's ship** (XS)
+  - Description: Close two findings of Checkpoint F's ship, as recommended there (spec decisions log, 2026-12-04 and 2026-12-05).
+    The Windows proof checks the distro's name: Herdr runs `wsl -d Ubuntu`, a Store install can name the distro `Ubuntu-24.04`, and then the setup screen's "Continue without WSL" takes the key out of the file.
+    So before the proof `wsl -l -q` lists `Ubuntu`, and after it `git diff -- herdr-app/settings.json` prints nothing; the proof's box in Checkpoint F and the spec's Behavior, Windows, say so, and the `git status` line stays.
+    The spec's Commands block gives its two zoom lines a comment: Herdr 0.1.20's writer writes `settings.json` again in its own order, with or without the `wsl` key, so the file's diff is read after them and the file put back.
+  - Acceptance:
+    - The Windows proof's box and Behavior, Windows, read `wsl -l -q` before the proof, listing `Ubuntu` as a line with that name alone, and `git diff -- herdr-app/settings.json` after it, printing nothing.
+    - The Commands block's zoom lines carry the comment, and no comment in a block holds a `'`.
+    - No dated line changes, and the README's four points are as they are.
+    - No zoom key is pressed, and `settings.json` is unchanged.
+  - Verify: `git diff`; the link check and the first grep print nothing; `git diff -- herdr-app/settings.json` prints nothing.
+  - Dependencies: Checkpoint F.
+  - Files: `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+  - Built 2026-12-07, approved with the build: the proof's box and Behavior's Windows section read `wsl -l -q` before the proof, a line with the name `Ubuntu` alone, and `git diff -- herdr-app/settings.json` after it, with the `git status` line as it was; the two zoom lines have two comment lines above them; `git diff` adds lines alone, and the link check and the first grep print nothing.
+- [x] Test, review, ship as above.
+  Shipped 2026-12-07: the test and review steps of 2026-12-07, and the ship's three reviews, with nothing critical, high or required (spec decisions log).
+- [x] Commit: `docs(herdr-app): check the distro name at the Windows proof, and warn at the zoom lines`.
+  The spec and this plan, each staged by name.
 
 ## Parallelization
 
