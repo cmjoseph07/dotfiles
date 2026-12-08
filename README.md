@@ -54,5 +54,6 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
     - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`
     - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
+- `nvim/` - LazyVim config, with the `herdr` module, made for Herdr's `Ranch` layout to call for its two views, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup
 - `wezterm/` - terminal config, platform-aware
 - `bootstrap.fish` - new machine setup

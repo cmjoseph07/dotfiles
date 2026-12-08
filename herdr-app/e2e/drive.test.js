@@ -156,7 +156,7 @@ const STATUS_ASK = ["herdr-app", "status"];
 // What goes to whichever window holds the keyboard, the presses of the pointer, the two
 // together, which is what goes to the front app, and the pointer subcommands.
 const KEYS = [["key", "ctrl", "3"], ["key", "enter"], ["key", "esc"], ["type", "test/v2-check"]];
-const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["drag", "120", "110", "120", "200"]];
+const PRESSES = [["click", "40", "61"], ["rclick", "120", "110"], ["cmdclick", "40", "61"], ["drag", "120", "110", "120", "200"]];
 const SENDS = [...KEYS, ...PRESSES];
 // The keys meant for a dialog or a menu, which ask herdr-app status whether one is open before
 // anything else and again just before the send, and a run's calls but those asks.
@@ -208,6 +208,33 @@ test("rclick right-clicks at the screen point, once Herdr is seen in front", () 
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.of("osascript")[0], FRONT_APP);
   assert.deepEqual(run.of("cliclick"), [["rc:220,160"]]);
+});
+
+// A click with Cmd held, as a link in a terminal takes: Cmd down, the click and Cmd up are one
+// call, in that order, so no other event of the run comes between them.
+test("cmdclick presses Cmd, clicks at the screen point and releases Cmd, in one call and that order, once Herdr is seen in front", () => {
+  const run = drive(["cmdclick", "40", "61"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.of("osascript")[0], FRONT_APP);
+  assert.deepEqual(run.of("cliclick"), [["kd:cmd", "c:140,111", "ku:cmd"]]);
+  assert.deepEqual(run.calls.at(-1), ["cliclick", "kd:cmd", "c:140,111", "ku:cmd"]);
+});
+
+// A Cmd left held turns the next keys into shortcuts, cmd-q among them: cliclick stops at the
+// command that fails, so its own release may never have been sent.
+test("cmdclick releases Cmd once more when its call fails, and ends with that call's status", () => {
+  const run = drive(["cmdclick", "40", "61"], instead({ tool: "cliclick", when: "kd:cmd", exit: 3 }));
+  assert.equal(run.status, 3, run.stderr);
+  assert.deepEqual(run.of("cliclick"), [["kd:cmd", "c:140,111", "ku:cmd"], ["ku:cmd"]]);
+  assert.deepEqual(run.calls.at(-1), ["cliclick", "ku:cmd"]);
+  assert.equal(run.stderr, "");
+});
+
+test("cmdclick says that Cmd may still be held when the release after a failed call fails too, and ends with the first status", () => {
+  const run = drive(["cmdclick", "40", "61"], instead({ tool: "cliclick", when: "kd:cmd", exit: 3 }, { tool: "cliclick", when: "ku:cmd", exit: 4 }));
+  assert.equal(run.status, 3, run.stderr);
+  assert.deepEqual(run.of("cliclick"), [["kd:cmd", "c:140,111", "ku:cmd"], ["ku:cmd"]]);
+  assert.equal(run.stderr, "drive.sh: Cmd may still be held: the click with Cmd held failed, and so did the release after it; press and release Cmd by hand\n");
 });
 
 test("drag presses at the first point, moves to the second and lets go there, once Herdr is seen in front", () => {
@@ -344,7 +371,7 @@ test("drag fails when macOS does not say whether the button is up after the seco
 });
 
 test("a click and a move ask nothing after they are sent", () => {
-  for (const args of [["hover", "120", "110"], ["click", "40", "61"], ["rclick", "120", "110"]]) {
+  for (const args of [["hover", "120", "110"], ["click", "40", "61"], ["rclick", "120", "110"], ["cmdclick", "40", "61"]]) {
     const run = drive(args);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.calls.at(-1)[0], "cliclick");
@@ -1151,6 +1178,10 @@ test("a missing, extra, non-numeric or overlong argument, or an unknown subcomma
     ["click", "123456", "61"],
     ["click", "18446744073709551656", "61"],
     ["rclick", "120"],
+    ["cmdclick"],
+    ["cmdclick", "40"],
+    ["cmdclick", "40", "x"],
+    ["cmdclick", "40", "61", "7"],
     ["drag", "120", "110", "120"],
     ["drag", "x", "110", "120", "200"],
     ["drag", "120", "y", "120", "200"],

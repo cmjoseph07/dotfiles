@@ -8,7 +8,7 @@ set -u
 APP=Herdr
 
 usage() {
-  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY (one printable ASCII character) | key enter|esc | type TEXT (printable ASCII)" >&2
+  echo "usage: drive.sh probe | front | away | hover X Y | click X Y | rclick X Y | cmdclick X Y | drag X1 Y1 X2 Y2 | key ctrl|cmd|alt|shift KEY (one printable ASCII character) | key enter|esc | type TEXT (printable ASCII)" >&2
   exit 2
 }
 
@@ -322,12 +322,12 @@ case ${1:-} in
     [ $# -eq 1 ] || usage
     events "set frontmost of process \"Finder\" to true"
     ;;
-  hover | click | rclick)
+  hover | click | rclick | cmdclick)
     [ $# -eq 3 ] || usage
     whole_numbers "$2" "$3"
     case $1 in
       hover) action=m ;;
-      click) action=c ;;
+      click | cmdclick) action=c ;;
       rclick) action=rc ;;
     esac
     # A move may go anywhere, off the window too; a press may not. The app in front is looked
@@ -339,6 +339,16 @@ case ${1:-} in
     point "$2" "$3"
     [ "$1" = hover ] || in_front
     [ "$1" = hover ] || on_top_at "$2" "$3" "$POINT"
+    if [ "$1" = cmdclick ]; then
+      # Cmd down, the click and Cmd up are one call, so nothing of the run comes between them.
+      # cliclick stops at the command that fails, so its own release may not have been sent,
+      # and a Cmd left held turns the next keys into shortcuts, cmd-q among them: it is
+      # released once more.
+      cliclick kd:cmd "$action:$POINT" ku:cmd && exit
+      status=$?
+      cliclick ku:cmd || echo "drive.sh: Cmd may still be held: the click with Cmd held failed, and so did the release after it; press and release Cmd by hand" >&2
+      exit "$status"
+    fi
     cliclick "$action:$POINT"
     ;;
   drag)
