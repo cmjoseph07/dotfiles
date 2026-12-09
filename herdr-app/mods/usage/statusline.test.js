@@ -87,12 +87,20 @@ test("a session seen for the first time writes nothing: when it last heard from 
   });
 });
 
-test("a session whose time with the API starts again from 0, as after /clear under one id, writes at its next answer", { skip }, () => {
+// A time that falls is no answer: the session has the limits of its last one still, however old.
+test("a session whose time with the API falls back writes nothing then, and writes at its next answer", { skip }, () => {
   scratch(({ run, fed }) => {
-    run(input("s1", 0, 20));
-    run(input("s1", 1500, 20));
-    run(input("s1", 0, 20));
-    run(input("s1", 700, 22));
+    run(input("idle", 0, 82));
+    run(input("idle", 1500, 82));
+    run(input("busy", 0, 14));
+    run(input("busy", 900, 14));
+    const written = fed();
+    assert.deepEqual(written.rate_limits, limits(14));
+    run(input("idle", 0, 82));
+    assert.deepEqual(fed(), written);
+    run(input("idle", 0, 82));
+    assert.deepEqual(fed(), written);
+    run(input("idle", 700, 22));
     assert.deepEqual(fed().rate_limits, limits(22));
   });
 });
