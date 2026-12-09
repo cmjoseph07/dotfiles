@@ -47,7 +47,10 @@ local function retitle()
     vim.o.titlestring = (vim.fn.strtrans(title):gsub("%%", "%%%%"))
   end)
   if not ok then
-    vim.api.nvim_del_augroup_by_name(TITLE)
+    -- an event that waited while the first one failed comes here too: the group is gone and the owner is told
+    if not pcall(vim.api.nvim_del_augroup_by_name, TITLE) then
+      return
+    end
     vim.o.titlestring = ""
     vim.notify("herdr: the title is Neovim's own from here on: " .. err, vim.log.levels.ERROR)
   end
@@ -187,6 +190,8 @@ end
 ---Turns the title on and keeps it to the view, the current file and the working directory, however they change.
 function M.setup()
   vim.o.title = true
+  -- whole: a title with a % in it is cut from the left at titlelen, the word of the view first, in a narrow pane
+  vim.o.titlelen = 0
   vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "DirChanged", "WinClosed" }, {
     group = vim.api.nvim_create_augroup(TITLE, { clear = true }),
     -- once the change is done: a picker is listed after its windows open, and a window is counted until it closed

@@ -75,9 +75,21 @@ end
 
 ---The config's Neovim, started in cwd with no screen, and how to ask it. It is listed in `started` before anything
 ---is asked of it, so one that fails as it starts is ended with its case too.
-local function start(s, cwd, started)
+---With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
+local function start(s, cwd, started, columns)
   local env = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" }
-  local nvim = { job = vim.fn.jobstart({ vim.v.progpath, "--headless", "--listen", s.sock }, { cwd = cwd, env = env }) }
+  local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
+  local opts = { cwd = cwd, env = env }
+  local written = {}
+  if columns then
+    cmd = { vim.v.progpath, "--listen", s.sock }
+    env.TERM = "xterm-256color"
+    opts.pty, opts.width, opts.height = true, columns, 24
+    opts.on_stdout = function(_, data)
+      table.insert(written, table.concat(data, "\n"))
+    end
+  end
+  local nvim = { job = vim.fn.jobstart(cmd, opts) }
   table.insert(jobs, nvim.job)
   table.insert(started, nvim)
   till("the socket", function()
@@ -97,6 +109,15 @@ local function start(s, cwd, started)
   ---The title as a terminal is given it.
   function nvim.title()
     return nvim.ask("return vim.o.title and vim.api.nvim_eval_statusline(vim.o.titlestring, {}).str")
+  end
+
+  ---The title the terminal was last given, by the sequence that sets a window's title.
+  function nvim.given_title()
+    local last
+    for title in table.concat(written):gmatch("\27%][02];(.-)[\7\27]") do
+      last = title
+    end
+    return last
   end
 
   function nvim.title_is(want)
@@ -193,6 +214,13 @@ local function start(s, cwd, started)
     return nvim.ask("return vim.v.vim_did_enter == 1")
   end)
   same(nvim.ask("return vim.fn.stdpath('state')"), s.root .. "/state/nvim")
+  if columns then
+    -- a Neovim with a screen fires User VeryLazy itself
+    till("the config's autocmds", function()
+      return nvim.ask("return package.loaded['config.autocmds'] ~= nil")
+    end)
+    return nvim
+  end
   nvim.ask("vim.api.nvim_exec_autocmds('User', { pattern = 'VeryLazy', modeline = false })")
   same(nvim.ask("return package.loaded['config.autocmds'] ~= nil"), true)
   return nvim
@@ -209,8 +237,8 @@ end
 local function case(name, fn)
   local s = scratch()
   local started = {}
-  local ok, err = pcall(fn, s, function(cwd)
-    return start(s, cwd or s.repo, started)
+  local ok, err = pcall(fn, s, function(cwd, columns)
+    return start(s, cwd or s.repo, started, columns)
   end)
   for _, nvim in ipairs(started) do
     -- one that failed as it started may have no channel to be asked through
@@ -407,6 +435,23 @@ case("a name with a percent sign is in the title as it is", function(s, start_nv
   nvim.title_is("nvim · 100%.txt")
 end)
 
+case(
+  "a long name with a percent sign is whole in the title a terminal 40 columns wide is given",
+  function(s, start_nvim)
+    local name = "the 100% of a name that is longer than its pane is wide.txt"
+    write(s.repo .. "/" .. name, "all\n")
+    local nvim = start_nvim(s.repo, 40)
+    same(nvim.ask("return vim.o.columns"), 40)
+    nvim.ask("vim.cmd.edit(vim.fn.fnameescape(...))", s.repo .. "/" .. name)
+    local got
+    local ok = pcall(till, "the terminal's title", function()
+      got = nvim.given_title()
+      return got == "nvim · " .. name
+    end)
+    same({ ok, got }, { true, "nvim · " .. name })
+  end
+)
+
 case("the title names the working directory while the window holds a help page", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
@@ -434,6 +479,23 @@ case("the title, once Snacks no longer answers, is Neovim's own and the owner is
   same({ #notices, notices[1] and notices[1]:find("moved", 1, true) ~= nil }, { 1, true })
   same(nvim.ask("return { vim.o.titlestring, vim.v.errmsg }"), { "", "" })
 end)
+
+case(
+  "two events that wait at once, once Snacks no longer answers, tell the owner once and raise nothing",
+  function(s, start_nvim)
+    local nvim = start_nvim()
+    nvim.keep_notices()
+    nvim.ask("Snacks.picker.get = function() error('moved') end")
+    nvim.ask("vim.v.errmsg = ''")
+    -- in one call, so the second waits while the first is seen to
+    nvim.ask("for _ = 1, 2 do vim.api.nvim_exec_autocmds('DirChanged', { modeline = false }) end")
+    till("the notice", function()
+      return #nvim.notices() > 0
+    end)
+    vim.wait(100)
+    same({ #nvim.notices(), nvim.ask("return vim.v.errmsg") }, { 1, "" })
+  end
+)
 
 case("go to Changes lists the staged and the unstaged file with the keyboard in it", function(s, start_nvim)
   change_two(s)
@@ -689,6 +751,26 @@ case("a path with a ', a space and a letter beyond ASCII arrives whole by --remo
   local with_no_line = ("v:lua.require'herdr'.open(%s, v:null, v:null, %s)"):format(quoted(path), quoted(dir))
   same(remote(with_no_line), { 0, "files", "" })
   same(nvim.at(), { file = path, line = 1, col = 1, holds_a_file = true })
+end)
+
+case("a caller of --remote-expr tells a call that failed from an answer of no view", function(s, start_nvim)
+  start_nvim()
+  local function remote(expr)
+    local done = vim.system({ vim.v.progpath, "--server", s.sock, "--remote-expr", expr }, { text = true }):wait()
+    return done
+  end
+  ---What a caller sees of a call that failed: its status, its standard output, and whether its standard error
+  ---holds the module's text.
+  local function failure(expr, text)
+    local done = remote(expr)
+    return { done.code, done.stdout, done.stderr:find(text, 1, true) ~= nil }
+  end
+  same(failure(("v:lua.require'herdr'.go('nope', '%s')"):format(s.repo), "herdr: no view nope"), { 2, "", true })
+  local none = s.repo .. "/none.txt"
+  local open = ("v:lua.require'herdr'.open('%s', 1, 1, '%s')"):format(none, s.repo)
+  same(failure(open, "herdr: no file " .. none), { 2, "", true })
+  local no_view = remote(("v:lua.require'herdr'.go('changes', '%s')"):format(s.other))
+  same({ no_view.code, no_view.stdout, no_view.stderr }, { 0, "", "" })
 end)
 
 -- Not a case, as a case has a scratch folder of its own while it runs.

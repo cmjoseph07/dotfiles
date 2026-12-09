@@ -4,6 +4,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CLONE_OF, filesBelow } from "./drift.js";
 
 // "Move the snapshots" and "Remove the staging folder of a stopped move" are run by hand at an
 // uptake, and they write. Each is taken from the spec as it is written there, from its title
@@ -18,6 +20,9 @@ const block = (title) => {
 };
 const MOVE = block("# Move the snapshots to the version taken.");
 const CLEAN = block("# Remove the staging folder of a stopped move:");
+const CHANGED = block("# What Herdr changed since the version taken:");
+const SET = block("# Set cloned_from.version in the");
+const NAMED = block("# The version the clones name");
 
 // The shipped files the move takes, as its own list names them, in its order: an uptake that
 // adds one adds it there alone.
@@ -192,6 +197,27 @@ const STOPS = {
 
 // An interactive zsh runs a # line as a command unless interactive_comments is set: a ' there
 // opens a quote that swallows the lines below it, so a pasted block runs other than it reads.
+// The lists of the Commands are one: a clone taken up later joins each of them, or its snapshots
+// stay at the version before and its clone names the version after.
+const HELD = ["mods", "layouts"]
+  .flatMap((folder) => filesBelow(fileURLToPath(new URL(folder, import.meta.url))).map((file) => join(folder, file)))
+  .filter((file) => !file.endsWith(".DS_Store"));
+const CLONES = Object.values(CLONE_OF);
+
+test("Move the snapshots takes every snapshot this repo holds, and nothing else", () => {
+  assert.deepEqual(FILES.toSorted(), HELD.toSorted());
+});
+
+test("What Herdr changed reads every file the move takes, and lists every shipped mod folder it takes from", () => {
+  assert.deepEqual(CHANGED.match(/for f in (.+); do$/m)?.[1].split(" "), FILES);
+  const mods = [...new Set(FILES.filter((file) => file.startsWith("mods/")).map((file) => dirname(file)))].join(" ");
+  assert.deepEqual([...CHANGED.matchAll(/find (mods\/.+?) !/g)].map((found) => found[1]), [mods, mods]);
+});
+
+test("The version the clones name reads every clone", () => {
+  for (const clone of CLONES) assert.ok(NAMED.includes(` herdr-app/${clone}`), clone);
+});
+
 test("no comment in a block of the spec's Commands holds a '", () => {
   const start = SPEC.indexOf("## Commands");
   const end = SPEC.findIndex((line, i) => i > start && line.startsWith("## "));
@@ -208,7 +234,7 @@ for (const shell of Object.keys(SHELLS)) {
   const skip = offMac || (!has(shell) && `no ${shell}`);
 
   for (const [name, arrange] of Object.entries(MOVES_ALL)) {
-    test(`${shell}: Move the snapshots moves all five with ${name}`, { skip }, (t) => {
+    test(`${shell}: Move the snapshots moves every file with ${name}`, { skip }, (t) => {
       const s = scratch(t);
       arrange(s);
       const [before, outside] = [tree(s.app), tree(s.outside)];
@@ -276,6 +302,19 @@ for (const shell of Object.keys(SHELLS)) {
     const before = tree(s.app);
     assertMovedAll(s, run(shell, s.root, lines.join("\n"), { LINKED: LAYOUT, AWAY: join(s.outside, "away") }), before);
     assert.deepEqual(tree(s.outside), { away: null, file: OUTSIDE });
+  });
+
+  test(`${shell}: Set cloned_from.version sets the version the app is at in every clone, and changes no other line`, { skip }, (t) => {
+    const s = scratch(t);
+    const clone = (version) => `${JSON.stringify({ title: "Tabs", cloned_from: { name: "tabs", version }, place: "none" }, null, 2)}\n`;
+    for (const path of CLONES) write(join(s.app, path), clone("0.0.1"));
+    write(join(s.root, "bin/herdr-app"), "#!/bin/sh\necho herdr-app 9.8.7\n");
+    chmodSync(join(s.root, "bin/herdr-app"), 0o755);
+    const before = tree(s.app);
+    const result = run(shell, s.root, SET, { PATH: `${join(s.root, "bin")}:${process.env.PATH}` });
+    assert.equal(result.status, 0, why(result));
+    assert.equal(result.stderr, "");
+    assert.deepEqual(tree(s.app), { ...before, ...Object.fromEntries(CLONES.map((path) => [path, clone("9.8.7")])) });
   });
 
   test(`${shell}: Remove the staging folder of a stopped move removes only a staging folder`, { skip }, (t) => {

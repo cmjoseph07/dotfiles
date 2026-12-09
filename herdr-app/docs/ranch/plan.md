@@ -131,6 +131,16 @@ With the approval, the owner's answer: the install line builds `markdown-preview
 Checkpoint G's review step run 2026-12-07, approved the same day: no critical finding, five required, six optional and seven nits, each fixed or answered, then a simplification pass; `open` and `go` end Insert mode, a control character of a name no longer reaches the terminal through the title, the module's test keeps its state in its scratch folder, `open` fails for what is no file there, the title hears four events, and the two test files pass with 13 and 40 cases (spec decisions log).
 Checkpoint G's ship step run 2026-12-07: the three reviews (code, security, tests) found nothing critical and two things high or required, each fixed tests first before the commit: `open` ran a name that begins `term://` when the path came from `dir` and a file of that name was there, and the module's test left a Neovim running when one failed as it started; on a fresh scratch Neovim the lines of "A scratch Neovim" then pass, with 13 and 41 cases, `diff -r` of the base and `nvim/` names this work's files alone, and the two files of the config are the base's bytes (spec decisions log).
 Checkpoint G shipped 2026-12-07 as one commit on `main`, not pushed: `nvim/` is tracked, Task 41's base and each scratch Neovim are removed, spec success criteria 39 to 41 are met, and the reviews' lower findings are logged and wait on the owner's answer.
+Checkpoint G's ship approved 2026-12-07, with the owner's answer: two of its findings are carried into Phase H, what a caller of `--remote-expr` sees of a failure to Task 49 and the title of a long name with a `%` to Task 50, and the rest are logged and left with no new task (spec decisions log).
+The owner's answers of 2026-12-08, before Task 50: a hide of a Neovim that is its tab's only pane gives a toast and the pane stays, and a Neovim with no shell pane beside it is shown in its own folder (spec decisions log).
+Tasks 47 to 52 built 2026-12-08, build approved the same day: `tabs-nvim` is the shipped `tabs` of 0.1.20 with its imports and one command loop, its rules in `model.js` with 126 cases and its herdr calls in `nvim.js`; each press of Tasks 49 to 51 is seen live by the mod's two commands in a capture on a scratch layout, the two lone cases among them; a press at work is marked before its first wait, found and shown live before its fix; the title of a long name with a `%` is whole, and its failure path runs once; the upkeep document takes the third clone, with 203 cases in `upstream`; the unit loop passes for six folders and the load check for four mods, and `Ranch.json` is the same bytes (spec decisions log).
+With the approval, the words of the six toasts the spec did not have and the one look a second in `nvim.js` stand as built; the usage fix of the same day, kept at the owner's word, waits for a commit of its own.
+Checkpoint H's test step run 2026-12-08, approved the same day: the unit loop passes for six folders and the load check for four mods, with `shellcheck`, the status, the first grep and the link check clean, and the second and third greps with no line that names the layout by an old name; on a fresh scratch Neovim the 41 plugins install as pinned, both `cmp` are silent, the health check names no error, and the two test files pass with 13 and 44 cases, on HEAD's pins too; each press of Tasks 49 to 51 is seen again on the final code by the mod's two commands in a fresh capture, the two lone cases among them; of 40 mutations one passed every case, a Neovim that did not answer looked at before one that is lost, and a new case holds it, so the mod's folder has 127; `diff` of the shipped `tabs/main.js` shows the imports and the command loop alone, `Ranch.json` is the same bytes, and every scratch thing is removed (spec decisions log).
+With the approval, the owner's answers: the new case stays, and `nvim/lazy-lock.json`, which the owner's `:Lazy` wrote that day with six pins moved, waits for a commit of its own, outside Checkpoint H's.
+One thing waits on the owner: `herdr-app check` warns of timers stranded by a reload in `spaces-cards` and `agents-context`, which no phase of this plan made, fixed now or as a task of its own.
+Checkpoint H's review step run 2026-12-08, approved the same day: a fresh code reviewer found nothing critical, four things required and five optional; the four and one optional are fixed tests first and seen live in a fresh capture, a wait held to the clock, a case for another tab's zoom, no pane kept while a press is at work, a step that ends badly said in a toast, and a press that opens no pane and takes no keyboard once its tab is left; `model.test.js` holds 137 cases, the unit loop passes for six folders and the load check for four mods, `diff` of the shipped `tabs/main.js` is as the test step read it, `Ranch.json` is the same bytes, and every scratch thing is removed (spec decisions log).
+With the approval, the owner's answers to its four points: a Neovim whose socket refuses with its process alive is logged and gets no task; a hidden Neovim that does not answer gets its pane, as Task 58, before Task 53; the clone's `clone.test.js` comes with Task 53; and the usage fix's commit lands before Checkpoint H's.
+Checkpoint H shipped 2026-12-08 as one commit on `main`, not pushed: the ship's three reviews (code, security, tests) found nothing critical, and nothing high or required in the code or its security; the tests review has two things high, `nvim.js` with no test of its own and the words it reads of a real Neovim held by none, proposed for Task 58 and waiting on the owner's answer with the lower findings; the commit is the code the review step left, the unit loop passes for six folders and the load check for four mods, the two test files pass on a fresh scratch Neovim at HEAD's pins, and nothing of a check is left (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -353,7 +363,8 @@ T52 the upkeep takes the third clone
 
                      ── Checkpoint H: nvim-pane ──
 
-T53 the two buttons ──> T54 the two keys ──> T55 links ──> T56 Ranch in its three places
+T58 a hidden Neovim that does not answer gets its pane ──> T53 the two buttons
+T53 ──> T54 the two keys ──> T55 links ──> T56 Ranch in its three places
 T57 the amendment's documents
 
                      ── Checkpoint I: nvim-entry, complete ──
@@ -2111,8 +2122,12 @@ A close does not end a hidden Neovim, so the mod sweeps, at the owner's answer: 
 A Neovim is started by `terminal.open` with `argv`, which runs the program itself, and not by `tab.new`, which runs it inside a shell that stays.
 A parked pane that was its tab's only one takes the tab with it, which the press table does not have: what a press does there is put to the owner before Task 50.
 `Ranch` does not name `tabs-nvim` in this phase, so it is as it was at every step: `git diff -- herdr-app/layouts/Ranch.json` prints nothing throughout.
+Amended 2026-12-07 at the approval of Checkpoint G's ship, at the owner's word: two of that ship's findings are carried here, each to the task that leans on it (spec decisions log).
+Task 49 holds, by a case of `nvim/tests/herdr.test.lua`, what a caller of `--remote-expr` sees of a failure, as its press tells a failure from no view by it.
+Task 50 keeps the title of a long name with a `%` whole, tests first in the `herdr` module, as its press reads the view from the title.
+So the phase changes two files of `nvim/` too, and its checkpoint runs the lines of "A scratch Neovim" on them.
 
-- [ ] **Task 47: The clone, as the shipped tab bar** (M)
+- [x] **Task 47: The clone, as the shipped tab bar** (M)
   - Description: Make `mods/tabs-nvim/` as the shipped `tabs` at 0.1.20, byte for byte, and have the upkeep know it as a third clone.
     `mod.json` first: `"place": "none"`, the shipped title, and `cloned_from` naming `tabs` at `0.1.20`, with `herdr-app status` read first to show the app is at that version.
     Then `main.js` by `cp`, not by `mod.clone` (Architecture decisions), so `diff herdr-app/mods/tabs/main.js herdr-app/mods/tabs-nvim/main.js` prints nothing.
@@ -2132,7 +2147,7 @@ A parked pane that was its tab's only one takes the tab with it, which the press
   - Dependencies: Checkpoint G.
   - Files: `mods/tabs-nvim/mod.json`, `mods/tabs-nvim/main.js`, `upstream/mods/tabs/` with its six files, `upstream/drift.js`, `upstream/drift.test.js`, `../.gitignore`.
 
-- [ ] **Task 48: The rules of a tab's Neovim, pure** (M)
+- [x] **Task 48: The rules of a tab's Neovim, pure** (M)
   - Description: `mods/tabs-nvim/model.js`, tests first in `model.test.js`, importing nothing of `herdr` or `gpui-kit`.
     The socket's path for a tab id, under `~/.cache/herdr-ranch-nvim/`, and its length held under the 104 bytes a socket's path may have, for the longest tab id the app gives.
     The folder of a press: from the tab's terminal pane that last had the keyboard, Neovim's own left out, and none for a tab of a mod alone; the pane that last had the keyboard is kept by a pure step from one read of `panes()` to the next.
@@ -2150,7 +2165,7 @@ A parked pane that was its tab's only one takes the tab with it, which the press
   - Dependencies: Task 47.
   - Files: `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`.
 
-- [ ] **Task 49: The first press starts a tab's Neovim** (M)
+- [x] **Task 49: The first press starts a tab's Neovim** (M)
   - Description: `mods/tabs-nvim/nvim.js`, the `herdr` calls of a press, with its first row: none yet.
     It finds the tab's Neovim by its label and, finding none, takes the folder, makes `~/.cache/herdr-ranch-nvim/` readable by its owner alone, removes a socket no Neovim answers on, starts `nvim --listen <socket>` in that folder in a pane at the right, as Task 40 found the right to be, labels its terminal `herdr.nvim=<tab id>`, waits for the socket to answer, bounded, and calls `go`.
     What can go wrong is said in a toast and nothing else happens: the space is on another machine, `nvim` is not found, and the Neovim that answers has no `herdr` module, whose pane is shown as it is.
@@ -2158,16 +2173,20 @@ A parked pane that was its tab's only one takes the tab with it, which the press
     A press is sent from a shell, `herdr-app do tabs-nvim.files`, with a scratch layout shown, `nvim-pane-proof`: a copy of `Ranch` whose tab bar is drawn by `tabs-nvim`, and nothing else changed.
     The scratch layout is built in a scratch folder, copied in once, whole, and shown; afterwards `Ranch` is shown again and the layout's file removed.
     Every press is in a capture, staged and dressed, and each Neovim a press started is ended by its socket before its capture goes.
+    First, carried from Checkpoint G's ship: what a caller of `--remote-expr` sees is held by a case of `nvim/tests/herdr.test.lua`, beside the one that asks the whole way, before `nvim.js` reads it.
+    A call that fails ends with 2, nothing on its standard output, and the module's text on its standard error, `herdr: no view` for an unknown view and `herdr: no file` for what is no file; an answer of no view ends with 0 and nothing on its standard output.
+    The case changes no line of the module unless it shows one wrong.
   - Acceptance:
+    - The new case of `nvim/tests/herdr.test.lua` passes on a scratch Neovim, and fails in a scratch copy where `go` answers an unknown view with no error; `nvim.js` tells a failure from no view by the status, and its tests say so.
     - `herdr-app do tabs-nvim.files` in a tab with no Neovim starts one in a pane at the right with the keyboard in the explorer at the repo's top; `hc ls --json` lists one terminal with the tab's label, and the pane's header reads `Files`.
     - The socket's folder reads `drwx------`, and a socket file left by an ended Neovim is gone before the start.
     - With a `--clean` Neovim put on the tab's socket and label by hand, a press shows its pane as it is and gives the toast "This Neovim has no herdr module: see nvim/README.md."
     - `herdr-app check` passes for four mods and starts no Neovim, `diff` of the shipped `main.js` against the clone's shows the imports and the command loop and no other line, and the unit test loop passes.
-  - Verify: `herdr-app do tabs-nvim.files`; shots read at full size; `hc ls --json`; `ls -ld ~/.cache/herdr-ranch-nvim`; `diff`.
+  - Verify: `herdr-app do tabs-nvim.files`; shots read at full size; `hc ls --json`; `ls -ld ~/.cache/herdr-ranch-nvim`; `diff`; the lines of "A scratch Neovim".
   - Dependencies: Task 48.
-  - Files: `mods/tabs-nvim/main.js`, `mods/tabs-nvim/nvim.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`; scratch only besides: `layouts/nvim-pane-proof.json`, a capture.
+  - Files: `mods/tabs-nvim/main.js`, `mods/tabs-nvim/nvim.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`, `../nvim/tests/herdr.test.lua`; scratch only besides: `layouts/nvim-pane-proof.json`, a capture.
 
-- [ ] **Task 50: Hide and show** (M)
+- [x] **Task 50: Hide and show** (M)
   - Description: The other three rows of the press table, in `nvim.js`, each rule of `model.js` it leans on tests first.
     Hidden: `terminal.keep` gives the Neovim its pane at the right again, then `go`, then the keyboard.
     Shown on another view or without the keyboard: `go`, then the keyboard.
@@ -2175,16 +2194,20 @@ A parked pane that was its tab's only one takes the tab with it, which the press
     A tab zoomed on another pane has its zoom ended first.
     A press while one is at work is dropped.
     The view of a shown Neovim is read from its pane's title, or asked, as Task 40 settled it.
+    First, carried from Checkpoint G's ship: the title of a long name with a `%` is kept whole.
+    A `%` in a name has Neovim read the title as a status line and cut it from the left at `titlelen`, so in a pane 40 columns wide the word of the view was lost, and a press would read no view where one is shown.
+    The `herdr` module's `setup` keeps the title whole, tests first: a case of `nvim/tests/herdr.test.lua` reads the title as a terminal 40 columns wide is given it, for a name with a `%` that is longer than the pane.
   - Acceptance:
+    - The new case fails before the change and passes after it, the two test files pass on a scratch Neovim, and the format check prints nothing.
     - By the two commands, each row is seen: a second `files` from Neovim's pane hides it, with the keyboard back in the pane it came from and `hc ls` still listing the terminal; `changes` shows it again on the git status picker with both files listed; `files` from there shows the explorer and hides nothing.
     - A line typed into a buffer and not saved is there after a hide and a show, read by `--remote-expr`.
     - Two `files` sent with no wait between them, on a tab with no Neovim, start one: `hc ls --json` lists one terminal with the label.
     - A press in a tab zoomed on another pane ends the zoom and shows Neovim.
-  - Verify: `herdr-app do tabs-nvim.files` and `tabs-nvim.changes`; shots; `hc ls --json`; the unit test loop; `herdr-app check`.
+  - Verify: `herdr-app do tabs-nvim.files` and `tabs-nvim.changes`; shots; `hc ls --json`; the unit test loop; `herdr-app check`; the lines of "A scratch Neovim".
   - Dependencies: Task 49.
-  - Files: `mods/tabs-nvim/nvim.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`.
+  - Files: `mods/tabs-nvim/nvim.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`, `../nvim/lua/herdr/init.lua`, `../nvim/tests/herdr.test.lua`.
 
-- [ ] **Task 51: Another folder, a lost Neovim, a second tab** (M)
+- [x] **Task 51: Another folder, a lost Neovim, a second tab** (M)
   - Description: What is left of a tab's Neovim, each rule tests first.
     A press from a pane in another repo moves Neovim's working directory there, with its buffers kept, and Changes shows that repo: seen with a second scratch repo, dressed, in a second pane of the capture's tab.
     A labeled terminal that no longer runs Neovim, or whose socket does not answer, is lost: the next press closes its pane and starts a Neovim again.
@@ -2202,7 +2225,7 @@ A parked pane that was its tab's only one takes the tab with it, which the press
   - Dependencies: Task 50.
   - Files: `mods/tabs-nvim/nvim.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`.
 
-- [ ] **Task 52: The upkeep takes the third clone** (S)
+- [x] **Task 52: The upkeep takes the third clone** (S)
   - Description: `docs/clone-upkeep/SPEC.md` keeps `Status: done` and names `tabs-nvim` as a third clone, of the shipped `tabs` at 0.1.20, with its snapshots and `main.js` going through `git merge-file` at an uptake.
     Its two lines that an uptake runs, "Move the snapshots" and "Set cloned_from.version", name five files and three clones today: each takes the third clone, tests first in `upstream/move.test.js`, which runs the lines as that document writes them.
     It gains the one line Open question 18 asks for, on the version the clones name.
@@ -2218,20 +2241,45 @@ A parked pane that was its tab's only one takes the tab with it, which the press
 
 ### Checkpoint H: `nvim-pane`
 
-- [ ] Test, review, ship as above.
+- [x] Test, review, ship as above.
   The unit test loop runs for six folders and the load check for four mods.
-- [ ] The presses of Tasks 49 to 51 run again on the final code, by the mod's two commands, in a fresh capture, each with its shot read at full size.
-- [ ] The mutation checks of the press decision and of the quoting, in a scratch copy.
-- [ ] `diff` of the shipped `tabs/main.js` against `tabs-nvim/main.js` shows the imports and the command loop and no other line, `git diff -- herdr-app/layouts/Ranch.json` prints nothing, `grep -rn 'remote-send' herdr-app/mods/tabs-nvim` prints nothing, and nothing under `herdr-app/mods/` or `herdr-app/layouts/` is named `-edited`.
-- [ ] No spec success criterion is checked off whole here: 44 to 47 are held by the real buttons at Checkpoint I, and this checkpoint's reads of the press, of a hide that loses nothing and of one Neovim a tab are kept in the decisions log for it.
-- [ ] Before the commit, each looked at first: the scratch layout, the captures and their Neovims are gone, `~/.cache/herdr-ranch-nvim/` holds no socket, and `herdr-app ls`, `hc ls`, `ls herdr-app/mods herdr-app/layouts` and `git status` are clean of leftovers.
-- [ ] Commit: `feat(herdr-app): add tabs-nvim, a tab bar clone that keeps one Neovim a tab`.
-  It carries `mods/tabs-nvim/mod.json`, `main.js`, `model.js`, `model.test.js` and `nvim.js`, `upstream/mods/tabs/` with its six files, `upstream/drift.js`, `upstream/drift.test.js`, `upstream/move.test.js`, `.gitignore`, `README.md`, `docs/clone-upkeep/SPEC.md`, the spec and this plan, each staged by name.
+  Shipped 2026-12-08: the test and review steps of that day, and the ship's three reviews, with nothing critical, nothing high or required in the code or its security, and two things high in the tests, both of `nvim.js`, logged and put to the owner with no change to the code (spec decisions log).
+- [x] The presses of Tasks 49 to 51 run again on the final code, by the mod's two commands, in a fresh capture, each with its shot read at full size.
+  Run 2026-12-08 at the test step: each press of the three tasks and the two lone cases, by `herdr-app do`, with 16 shots read, whole at the reader's 0.7 or as a cut of the work area at 0.9 (spec decisions log).
+- [x] The mutation checks of the press decision and of the quoting, in a scratch copy.
+  Run 2026-12-08 at the test step: 19 of 19 of the quoting fail a case, and 21 of 21 of the press decision once `model.test.js` gained its 127th case, for the one that passed before it.
+- [x] `diff` of the shipped `tabs/main.js` against `tabs-nvim/main.js` shows the imports and the command loop and no other line, `git diff -- herdr-app/layouts/Ranch.json` prints nothing, `grep -rn 'remote-send' herdr-app/mods/tabs-nvim` prints nothing, and nothing under `herdr-app/mods/` or `herdr-app/layouts/` is named `-edited`.
+  Run 2026-12-08 at the test step: each as written, with `cksum` of `Ranch.json` at `2213421775 4327` before the runs and after them.
+- [x] No spec success criterion is checked off whole here: 44 to 47 are held by the real buttons at Checkpoint I, and this checkpoint's reads of the press, of a hide that loses nothing and of one Neovim a tab are kept in the decisions log for it.
+  Kept 2026-12-08 in the spec's entry of the test step.
+- [x] Before the commit, each looked at first: the scratch layout, the captures and their Neovims are gone, `~/.cache/herdr-ranch-nvim/` holds no socket, and `herdr-app ls`, `hc ls`, `ls herdr-app/mods herdr-app/layouts` and `git status` are clean of leftovers.
+  Read 2026-12-08 at the ship, after its three reviews and its scratch Neovim: no Neovim runs with `--listen`, `~/.cache/herdr-ranch-nvim/` is empty, and `$TMPDIR` holds no scratch Neovim and no capture; `herdr-app ls` and `hc ls` list the owner's three spaces and three terminals alone; `herdr-app/mods` and `herdr-app/layouts` hold no probe, no scratch layout and nothing named `-edited`; `herdr-app status` names `Ranch` and no error; and `git status` names the eleven changed files and the two new folders.
+- [x] First, the usage fix's commit, of its own (owner's answer at the review step, 2026-12-08): `mods/usage/model.js`, `model.test.js` and `statusline.test.js`, `mods/agents-context/context.js` and `context.test.js`, and `mods/spaces-cards/context.js`, each staged by name.
+  The spec and this plan hold that fix's lines and go whole with the commit below, so HEAD's documents never name code it does not hold.
+  Shipped 2026-12-08, approved the same day: `bc29e93` with the six files, and `8d7802b` with `statusline.test.js` alone for the script's second change, at the owner's yes; no push (spec decisions log).
+  `README.md` gained its line on the script's copy inside WSL at that ship, and goes with the commit below as it was to.
+- [x] Commit: `feat(herdr-app): add tabs-nvim, a tab bar clone that keeps one Neovim a tab`.
+  It carries `mods/tabs-nvim/mod.json`, `main.js`, `model.js`, `model.test.js` and `nvim.js`, `upstream/mods/tabs/` with its six files, `upstream/drift.js`, `upstream/drift.test.js`, `upstream/move.test.js`, `.gitignore`, `README.md`, `docs/clone-upkeep/SPEC.md`, `nvim/lua/herdr/init.lua` and `nvim/tests/herdr.test.lua` as Tasks 49 and 50 change them, the spec and this plan, each staged by name.
+  `git diff --cached --stat` is read before the commit, and names those 21 files and no other; `nvim/lazy-lock.json` stays out, for a commit of its own.
 
 ### Phase I: `nvim-entry`
 
 Runs after Checkpoint H's ship.
 Until Task 56 every press is seen in a scratch layout, `nvim-entry-proof`: a copy of `Ranch` with its tab bar drawn by `tabs-nvim` and its `panel` out, built in a scratch folder, copied in once, whole, and removed with `Ranch` shown again when the task ends.
+
+- [ ] **Task 58: A hidden Neovim that does not answer gets its pane** (S)
+  - Description: Carried from Checkpoint H's review, at the owner's word (spec decisions log, 2026-12-08).
+    A press on a tab whose Neovim is hidden and does not answer in time says so and nothing else, so what holds that Neovim, a prompt it waits at, cannot be seen, and no press can show it.
+    The press table gains the row, in the spec first and in `model.js` tests first: hidden and not answering, the press gives it its pane at the right again, by `terminal.keep`, and then says "Neovim did not answer."
+    Nothing is closed and no view is asked for; a shown one that does not answer gets the toast alone, as built, and one that is lost is still looked at first.
+  - Acceptance:
+    - The new case of `model.test.js` fails before the rule and passes after it, and in a scratch copy the rule changed, one way at a time, fails a case.
+    - In a capture on a scratch layout, a hidden Neovim stopped by `SIGSTOP` gets its pane and the toast at a press, with `hc ls` still listing its terminal; continued, it answers, and a line typed before and not saved is still there.
+    - A shown Neovim stopped the same way gets the toast alone, and its pane stays.
+    - The unit test loop passes for six folders, `herdr-app check` for four mods, and `diff` of the shipped `main.js` against the clone's is as Checkpoint H left it.
+  - Verify: the unit test loop; `herdr-app check`; `herdr-app do tabs-nvim.files`; shots; `hc ls --json`; `--remote-expr` asks.
+  - Dependencies: Checkpoint H.
+  - Files: `docs/ranch/SPEC.md`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`, `mods/tabs-nvim/nvim.js`; scratch only besides: a scratch layout, a capture.
 
 - [ ] **Task 53: The two buttons** (M)
   - Description: The clone's `main.js` leads its two buttons to Neovim, each rule tests first in `model.js`.
@@ -2241,15 +2289,17 @@ Until Task 56 every press is seen in a scratch layout, `nvim-entry-proof`: a cop
     The buttons follow the shared `workspace.panels` as the shipped ones do.
     The shipped bar's memory of each space's panel is left as shipped, `syncPanel` and its `localStorage`: it returns at once in a layout with no `panel`, so on `Ranch` it remembers and restores nothing, and the diff against the shipped file stays the press, the light and the imports.
     `main.js` keeps the shipped file's style line for line, and all else stays in the files beside it.
+    Carried from Checkpoint H's review, at the owner's word: `mods/tabs-nvim/clone.test.js`, as the other two mod clones have one, written first, holds the clone to its snapshot, `main.js` with its own lines taken out being the snapshot's lines, and holds that no file the mod runs names the shipped `tabs` where it means itself.
   - Acceptance:
     - `diff` of the shipped `main.js` against the clone's shows the press and the light of the two buttons, the command loop of Task 49 among the press, the imports, and no other line (spec success criterion 43, in part).
     - In the scratch layout, in a capture: a click on Files starts Neovim and lights Files; a second click hides it and no button is lit; a click on Changes lights Changes and not Files; a view changed by hand moves the light within a second; and closing the pane puts both out.
     - A click on a button neither selects nor drags a tab or the window, and the tabs, the `+` and a drag of the bar do as before.
     - In a tab of a mod alone both buttons are dim, and a click gives its toast and no pane.
     - The tab bar with neither lit, Files lit, Changes lit and both dim, and at a narrow window, each beside a shot of the shipped bar at the same width: the same to the pixel but for the light and the dim, by a compare of the two shots where a tool on `PATH` can, and read at full size.
+    - `clone.test.js` passes, fails in a scratch copy where one line of the snapshot's is changed in the clone, and the upkeep document's table of tests names it.
   - Verify: `drive.sh click` and `drag`; shots; the unit test loop; `herdr-app check`; `diff`.
-  - Dependencies: Checkpoint H.
-  - Files: `mods/tabs-nvim/main.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`; scratch only besides: `layouts/nvim-entry-proof.json`, a capture.
+  - Dependencies: Checkpoint H, Task 58.
+  - Files: `mods/tabs-nvim/main.js`, `mods/tabs-nvim/model.js`, `mods/tabs-nvim/model.test.js`, `mods/tabs-nvim/clone.test.js`, `docs/clone-upkeep/SPEC.md`; scratch only besides: `layouts/nvim-entry-proof.json`, a capture.
 
 - [ ] **Task 54: The two keys** (S)
   - Description: The mod hears its two commands since Task 49, so this task is the binding alone.

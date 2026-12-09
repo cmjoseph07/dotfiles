@@ -59,6 +59,7 @@ const layoutDiffers = (snapshot, shipped) => !same(snapshot, shipped);
 const SHIPPED = {
   spaces: { path: "mods/spaces", differs: modDiffers },
   agents: { path: "mods/agents", differs: modDiffers },
+  tabs: { path: "mods/tabs", differs: modDiffers },
   main: { path: "layouts/main.json", differs: layoutDiffers },
 };
 
@@ -126,6 +127,7 @@ export const namesMod = (mod) => {
 export const CLONE_OF = {
   spaces: "mods/spaces-cards/mod.json",
   agents: "mods/agents-context/mod.json",
+  tabs: "mods/tabs-nvim/mod.json",
   main: "layouts/Ranch.json",
 };
 

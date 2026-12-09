@@ -11,6 +11,8 @@ const SHIPPED = {
   "mods/spaces/mod.json": '{ "place": "none", "title": "Spaces" }\n',
   "mods/agents/main.js": "export default class Agents {}\n",
   "mods/agents/mod.json": '{ "place": "none", "title": "Agents" }\n',
+  "mods/tabs/main.js": "export default class Tabs {}\n",
+  "mods/tabs/mod.json": '{ "place": "none", "title": "Tabs" }\n',
   "layouts/main.json": '{ "id": "root", "type": "row" }\n',
 };
 const NAME_OF = {
@@ -18,8 +20,12 @@ const NAME_OF = {
   "mods/spaces/mod.json": "spaces",
   "mods/agents/main.js": "agents",
   "mods/agents/mod.json": "agents",
+  "mods/tabs/main.js": "tabs",
+  "mods/tabs/mod.json": "tabs",
   "layouts/main.json": "main",
 };
+const MODS = ["spaces", "agents", "tabs"];
+const NAMES = [...MODS, "main"];
 const without = (files, path) => Object.fromEntries(Object.entries(files).filter(([p]) => p !== path));
 const withoutMod = (files, mod) => Object.fromEntries(Object.entries(files).filter(([path]) => !path.startsWith(`mods/${mod}/`)));
 // The files of one mod moved to elsewhere/<mod>, for a link where its folder was to lead to.
@@ -59,11 +65,11 @@ for (const [path, name] of Object.entries(NAME_OF)) {
   });
 }
 
-test("drift reports all three names when there is no snapshot at all", (t) => {
-  assert.deepEqual(drift(...folders(t, {}, SHIPPED)), ["spaces", "agents", "main"]);
+test("drift reports every name when there is no snapshot at all", (t) => {
+  assert.deepEqual(drift(...folders(t, {}, SHIPPED)), NAMES);
 });
 
-for (const mod of ["spaces", "agents"]) {
+for (const mod of MODS) {
   test(`drift reports ${mod} when a file was added to its shipped folder`, (t) => {
     const added = { ...SHIPPED, [`mods/${mod}/icon.svg`]: "<svg/>\n" };
     assert.deepEqual(drift(...folders(t, SHIPPED, added)), [mod]);
@@ -129,7 +135,7 @@ test("drift reports nothing for a mod with no snapshot folder whose shipped fold
   assert.deepEqual(drift(...folders(t, withoutMod(SHIPPED, "spaces"), written)), []);
 });
 
-for (const mod of ["spaces", "agents"]) {
+for (const mod of MODS) {
   test(`drift reports ${mod} when a snapshot file's shipped path is now a folder`, (t) => {
     const folder = { ...without(SHIPPED, `mods/${mod}/mod.json`), [`mods/${mod}/mod.json/part.json`]: "{}\n" };
     assert.deepEqual(drift(...folders(t, SHIPPED, folder)), [mod]);
@@ -155,7 +161,7 @@ test("drift reports main when a link that leads nowhere is where the shipped lay
   assert.deepEqual(drift(snapshots, app), ["main"]);
 });
 
-for (const mod of ["spaces", "agents"]) {
+for (const mod of MODS) {
   test(`drift reports ${mod} when a link that leads nowhere is where its shipped folder was`, (t) => {
     const [snapshots, app] = folders(t, SHIPPED, withoutMod(SHIPPED, mod));
     symlinkSync("gone", join(app, `mods/${mod}`));
@@ -227,10 +233,10 @@ test("drift reports main when the shipped layouts folder is a file", (t) => {
   assert.deepEqual(drift(snapshots, app), ["main"]);
 });
 
-test("drift reports both mods when the shipped mods folder is a file", (t) => {
+test("drift reports every mod when the shipped mods folder is a file", (t) => {
   const [snapshots, app] = folders(t, SHIPPED, { "layouts/main.json": SHIPPED["layouts/main.json"] });
   writeFileSync(join(app, "mods"), "{}\n");
-  assert.deepEqual(drift(snapshots, app), ["spaces", "agents"]);
+  assert.deepEqual(drift(snapshots, app), MODS);
 });
 
 test("drift reports main when layouts/main.json is shipped as a folder", (t) => {
@@ -416,7 +422,7 @@ test("codeIn lists a file it may not read with no text", refusable, (t) => {
   assert.deepEqual(byFile(codeIn(folder)), [{ file: "main.js", text: "a\n" }, { file: "secret.js", text: null }]);
 });
 
-for (const mod of ["spaces", "agents"]) {
+for (const mod of MODS) {
   test(`drift reports ${mod} when one of its shipped files is now a link that leads back to itself`, (t) => {
     const [snapshots, app] = folders(t, SHIPPED, without(SHIPPED, `mods/${mod}/main.js`));
     symlinkSync("main.js", join(app, `mods/${mod}/main.js`));
@@ -448,12 +454,12 @@ test("drift reports main when the shipped layouts/main.json cannot be read", ref
   assert.deepEqual(drift(snapshots, app), ["main"]);
 });
 
-test("drift reports both mods when the shipped mods folder cannot be searched", refusable, (t) => {
+test("drift reports every mod when the shipped mods folder cannot be searched", refusable, (t) => {
   const [snapshots, app] = folders(t, SHIPPED, SHIPPED);
   const mods = join(app, "mods");
   chmodSync(mods, 0o000);
   try {
-    assert.deepEqual(drift(snapshots, app), ["spaces", "agents"]);
+    assert.deepEqual(drift(snapshots, app), MODS);
   } finally {
     chmodSync(mods, 0o755);
   }
@@ -538,24 +544,27 @@ const cloneOf = (name, version) => `${JSON.stringify({ place: "none", cloned_fro
 const CLONES = {
   "mods/spaces-cards/mod.json": cloneOf("spaces", "0.1.18"),
   "mods/agents-context/mod.json": cloneOf("agents", "0.1.17"),
+  "mods/tabs-nvim/mod.json": cloneOf("tabs", "0.1.20"),
   "layouts/Ranch.json": cloneOf("main", "0.1.16"),
 };
 
 test("verdict passes every name whose shipped files are their snapshots", (t) => {
   const [snapshots, app] = folders(t, SHIPPED, { ...SHIPPED, ...CLONES });
-  for (const name of ["spaces", "agents", "main"]) assert.equal(verdict(snapshots, app, name), null, name);
+  for (const name of NAMES) assert.equal(verdict(snapshots, app, name), null, name);
 });
 
 test("verdict skips a changed name with the message that names it, its clone's version and the uptake", (t) => {
-  const [snapshots, app] = folders(t, SHIPPED, { ...SHIPPED, ...CLONES, "mods/agents/main.js": "changed\n", "layouts/main.json": "changed\n" });
+  const changed = { "mods/agents/main.js": "changed\n", "mods/tabs/main.js": "changed\n", "layouts/main.json": "changed\n" };
+  const [snapshots, app] = folders(t, SHIPPED, { ...SHIPPED, ...CLONES, ...changed });
   assert.equal(verdict(snapshots, app, "spaces"), null);
   assert.equal(verdict(snapshots, app, "agents"), "agents changed in Herdr since 0.1.17: run the uptake in herdr-app/docs/clone-upkeep/SPEC.md");
+  assert.equal(verdict(snapshots, app, "tabs"), "tabs changed in Herdr since 0.1.20: run the uptake in herdr-app/docs/clone-upkeep/SPEC.md");
   assert.equal(verdict(snapshots, app, "main"), "main changed in Herdr since 0.1.16: run the uptake in herdr-app/docs/clone-upkeep/SPEC.md");
 });
 
 test("verdict passes every name whose shipped files are absent", (t) => {
   const [snapshots, app] = folders(t, SHIPPED, CLONES);
-  for (const name of ["spaces", "agents", "main"]) assert.equal(verdict(snapshots, app, name), null, name);
+  for (const name of NAMES) assert.equal(verdict(snapshots, app, name), null, name);
 });
 
 // A clone file is this repo's, never Herdr's: what is wrong with one is red, changed or not.
@@ -589,8 +598,13 @@ const APP = join(SNAPSHOTS, "..");
 
 const clonedFrom = (clone) => JSON.parse(readFileSync(join(APP, clone), "utf8")).cloned_from;
 
-test("the three clones name one version: an uptake moves all three together", () => {
-  const taken = Object.values(CLONE_OF).map((clone) => ({ clone, version: clonedFrom(clone).version }));
+// tabs-nvim was cloned at the version the app was then at, after the last uptake of the other
+// three: it names its own version until the next uptake moves all four to one, and this test
+// back to every clone (docs/clone-upkeep/SPEC.md).
+const TAKEN_TOGETHER = ["spaces", "agents", "main"];
+
+test("the three clones of the last uptake name one version: an uptake moves them together", () => {
+  const taken = TAKEN_TOGETHER.map((name) => CLONE_OF[name]).map((clone) => ({ clone, version: clonedFrom(clone).version }));
   const named = taken.map(({ clone, version }) => `${clone} ${version}`).join(", ");
   assert.equal(new Set(taken.map(({ version }) => version)).size, 1, `the clones name more than one version: ${named}`);
 });

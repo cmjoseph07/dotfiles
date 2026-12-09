@@ -26,6 +26,7 @@ herdr-app/layouts/*
 herdr-app/mods/*
 !herdr-app/mods/spaces-cards/
 !herdr-app/mods/agents-context/
+!herdr-app/mods/tabs-nvim/
 !herdr-app/mods/usage/
 # inside a tracked mod only its own sources: the app adds type files and
 # jsconfig.json to every mod folder
@@ -35,8 +36,10 @@ herdr-app/mods/*/*
 !herdr-app/mods/*/mod.json
 # upstream: the shipped files the clones were last merged from, the drift test
 # that compares them with what Herdr ships now, and the test of the hand-run move
-# of the snapshots (docs/clone-upkeep/SPEC.md). Only the five snapshots, the
-# drift test's two files and the move test, whatever else lands there
+# of the snapshots (docs/clone-upkeep/SPEC.md). Only the eleven snapshots, the
+# drift test's two files and the move test, whatever else lands there. The
+# shipped tab bar's four pictures are snapshots too: the drift test counts
+# every file of a shipped mod folder
 !herdr-app/upstream/
 herdr-app/upstream/*
 !herdr-app/upstream/drift.js
@@ -46,9 +49,11 @@ herdr-app/upstream/*
 herdr-app/upstream/mods/*
 !herdr-app/upstream/mods/spaces/
 !herdr-app/upstream/mods/agents/
+!herdr-app/upstream/mods/tabs/
 herdr-app/upstream/mods/*/*
 !herdr-app/upstream/mods/*/main.js
 !herdr-app/upstream/mods/*/mod.json
+!herdr-app/upstream/mods/tabs/*.svg
 !herdr-app/upstream/layouts/
 herdr-app/upstream/layouts/*
 !herdr-app/upstream/layouts/main.json

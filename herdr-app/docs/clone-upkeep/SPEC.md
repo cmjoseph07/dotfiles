@@ -8,6 +8,7 @@ Lands before card sidebar v2.
 ## Objective
 
 The `Ranch` layout runs on three clones of shipped Herdr files: the mods `spaces-cards` and `agents-context`, and the layout `Ranch.json`.
+A third mod clone, `tabs-nvim`, of the shipped `tabs` at 0.1.20, is kept up the same way: the tab bar that keeps one Neovim a tab ([Ranch spec](../ranch/SPEC.md#neovim-in-place-of-files-and-changes)).
 Herdr replaces its own files on every update and never touches a clone, so each clone keeps the code of the version it was made from.
 The clones were made from 0.1.16, the app is now 0.1.18, and nothing but a hand-run diff says so.
 
@@ -74,15 +75,19 @@ herdr-app/
     mods/spaces/mod.json             pristine snapshot
     mods/agents/main.js              pristine snapshot
     mods/agents/mod.json             pristine snapshot
+    mods/tabs/main.js                pristine snapshot
+    mods/tabs/mod.json               pristine snapshot
+    mods/tabs/win-*.svg              pristine snapshots: the four pictures of the shipped tab bar, as drift.js counts every file of a shipped mod folder
     layouts/main.json                pristine snapshot
     drift.js                         which snapshots differ from the shipped files, what each live test does, links among the snapshots; the clones' tests' code reader and name pattern
     drift.test.js                    node --test; one version and each one's shipped name in the clones; no link among the snapshots; no shipped mod in layouts/Ranch.json, and both clones in it
-    move.test.js                     node --test; Move the snapshots and the removal of its staging folder, as this file writes them, in bash and zsh against scratch trees; no ' in a comment of the Commands
+    move.test.js                     node --test; Move the snapshots, the removal of its staging folder and Set cloned_from.version, as this file writes them, in bash and zsh against scratch trees; the move's list is the snapshots held, and each list of the Commands names every clone; no ' in a comment of the Commands
   mods/spaces-cards/model.js         clean follows the agents list; hidden bare repo name
   mods/spaces-cards/model.test.js    tying test, emoji rows, bare repo rows
   mods/spaces-cards/clone.test.js    its scan reads main.js and every file it lists; no shipped spaces name in its code
   mods/agents-context/main.js        the four 0.1.18 changes, by merge
   mods/agents-context/clone.test.js  the tied lines are the snapshot's; the sort menu's own name; its scan reads main.js and every file it lists; no shipped agents name in its code
+  mods/tabs-nvim/main.js             the shipped tab bar, its imports and the command loop that ends init aside, by merge
   mods/*/mod.json, layouts/Ranch.json   cloned_from.version
 ```
 
@@ -94,9 +99,13 @@ A snapshot's path under `upstream/` is the shipped file's path under `herdr-app/
 | `mods/spaces-cards/mod.json` | `upstream/mods/spaces/mod.json` | `mods/spaces/mod.json` |
 | `mods/agents-context/main.js` | `upstream/mods/agents/main.js` | `mods/agents/main.js` |
 | `mods/agents-context/mod.json` | `upstream/mods/agents/mod.json` | `mods/agents/mod.json` |
+| `mods/tabs-nvim/main.js` | `upstream/mods/tabs/main.js` | `mods/tabs/main.js` |
+| `mods/tabs-nvim/mod.json` | `upstream/mods/tabs/mod.json` | `mods/tabs/mod.json` |
 | `layouts/Ranch.json` | `upstream/layouts/main.json` | `layouts/main.json` |
 
-The repo's `.gitignore` tracks `herdr-app/upstream/` with the same care as the mod folders: only the five snapshots, `drift.js`, `drift.test.js` and `move.test.js`.
+The four `win-*.svg` under `upstream/mods/tabs/` have no clone: `tabs-nvim` draws the shipped pictures by their shipped paths, and their snapshots say when Herdr changes one.
+
+The repo's `.gitignore` tracks `herdr-app/upstream/` with the same care as the mod folders: only the eleven snapshots, `drift.js`, `drift.test.js` and `move.test.js`.
 
 ## Commands
 
@@ -108,7 +117,7 @@ A temporary path is written `${TMPDIR:?}/...`, which stops the command when `TMP
 
 ```sh
 # Unit tests: one run per folder. A folder with 0 tests fails, and every skip is printed.
-(for dir in mods/spaces-cards mods/agents-context upstream; do
+(for dir in mods/spaces-cards mods/agents-context mods/tabs-nvim upstream; do
   out=$(node --test --test-reporter=tap "herdr-app/$dir/") && ! grep -qx '# tests 0' <<<"$out" \
     || { echo "$out"; echo "FAIL $dir"; exit 1; }
   echo "$dir: $(grep -x '# pass [0-9]*' <<<"$out")"
@@ -118,11 +127,11 @@ done)
 # What Herdr changed since the version taken: a diff per snapshot, then the files of the shipped mod folders, at any depth,
 # that have no snapshot (>) or whose snapshot has no shipped file (<). Prints nothing when nothing changed.
 # gpui-kit.d.ts and jsconfig.json are written by the app, .DS_Store by Finder: none is a shipped file.
-(cd ./herdr-app || exit 1; for f in mods/spaces/main.js mods/spaces/mod.json mods/agents/main.js mods/agents/mod.json layouts/main.json; do
+(cd ./herdr-app || exit 1; for f in mods/spaces/main.js mods/spaces/mod.json mods/agents/main.js mods/agents/mod.json mods/tabs/main.js mods/tabs/mod.json mods/tabs/win-close.svg mods/tabs/win-max.svg mods/tabs/win-min.svg mods/tabs/win-restore.svg layouts/main.json; do
   diff -u "upstream/$f" "$f"
 done
-diff <(cd ./upstream && find mods/spaces mods/agents ! -type d ! -name .DS_Store | sort) \
-  <(find mods/spaces mods/agents ! -type d ! -name gpui-kit.d.ts ! -name jsconfig.json ! -name .DS_Store | sort))
+diff <(cd ./upstream && find mods/spaces mods/agents mods/tabs ! -type d ! -name .DS_Store | sort) \
+  <(find mods/spaces mods/agents mods/tabs ! -type d ! -name gpui-kit.d.ts ! -name jsconfig.json ! -name .DS_Store | sort))
 
 # Stage a capture: a throwaway repo in $TMPDIR and a space shown on it. One line, as a shell keeps no variable for the next
 # command: it prints the id of the space and the path of the repo as "space=<id> repo=<path>", which the removal takes back.
@@ -141,6 +150,12 @@ git merge-file -p herdr-app/mods/agents-context/main.js herdr-app/upstream/mods/
   <(diff <(cat herdr-app/upstream/mods/agents/main.js) <(cat herdr-app/mods/agents/main.js) | grep '^[<>]' | sort)
 # Then, once read, copy it over the clone: the live mod is written once, whole.
 cp "${TMPDIR:?}/agents-context.main.js" herdr-app/mods/agents-context/main.js
+
+# Merge tabs-nvim/main.js: the same three steps, with the same reading of each hunk where it landed.
+git merge-file -p herdr-app/mods/tabs-nvim/main.js herdr-app/upstream/mods/tabs/main.js herdr-app/mods/tabs/main.js > "${TMPDIR:?}/tabs-nvim.main.js"
+: "${TMPDIR:?}" && diff <(diff <(cat herdr-app/mods/tabs-nvim/main.js) <(cat "${TMPDIR:?}/tabs-nvim.main.js") | grep '^[<>]' | sort) \
+  <(diff <(cat herdr-app/upstream/mods/tabs/main.js) <(cat herdr-app/mods/tabs/main.js) | grep '^[<>]' | sort)
+cp "${TMPDIR:?}/tabs-nvim.main.js" herdr-app/mods/tabs-nvim/main.js
 
 # The shipped title rule run over titles, for the "after" of the title table: per title, what the shipped clean leaves,
 # then "path" when the shipped path test rejects the title. Both are the shipped lines, run as they are (the titles are examples).
@@ -176,12 +191,12 @@ EOF
 # file, each snapshot one or not there yet, neither a link, and each folder on the way to either a real folder or not there
 # yet, as cp copies what a link leads to and waits on a pipe, a link on the way leads a write elsewhere, and no folder can be
 # made where a file is. Then the folder of each snapshot is made, and it, the snapshot when there, and upstream/ must take
-# a write. Then every shipped file is copied into a staging folder in upstream/, and only once all five are copied is each
+# a write. Then every shipped file is copied into a staging folder in upstream/, and only once all eleven are copied is each
 # renamed over its snapshot: a rename never writes into what was there, so a hard link at a snapshot leaves its other name
 # as it was, and mv -h replaces a link put at a snapshot after the checks, where mv alone moves into the folder it leads to.
 # Up to the renames, a stop moves nothing, and the staging folder is removed. upstream/move.test.js runs this block and the
 # next one as they are written here, in bash and zsh, against scratch trees.
-(cd ./herdr-app || exit 1; set -- mods/spaces/main.js mods/spaces/mod.json mods/agents/main.js mods/agents/mod.json layouts/main.json
+(cd ./herdr-app || exit 1; set -- mods/spaces/main.js mods/spaces/mod.json mods/agents/main.js mods/agents/mod.json mods/tabs/main.js mods/tabs/mod.json mods/tabs/win-close.svg mods/tabs/win-max.svg mods/tabs/win-min.svg mods/tabs/win-restore.svg layouts/main.json
 realway() { local way=$1; [ ! -L "$way" ] || return 1
   while way=$(dirname "$way"); [ "$way" != . ] && [ "$way" != / ]; do
     [ ! -L "$way" ] && { [ -d "$way" ] || [ ! -e "$way" ]; } || return 1
@@ -205,18 +220,19 @@ rm -rf -- "$stage")
 # a ? never takes a /, and a link of that name is not a folder to it.
 find herdr-app/upstream -maxdepth 1 -type d -name '.move.??????' -exec rm -rf -- {} +
 
-# Set cloned_from.version in the three clones to the version the app is at (only that line changes)
+# Set cloned_from.version in the four clones to the version the app is at (only that line changes)
 v=$(herdr-app --version | awk '{print $2}')
-for j in herdr-app/mods/spaces-cards/mod.json herdr-app/mods/agents-context/mod.json herdr-app/layouts/Ranch.json; do
+for j in herdr-app/mods/spaces-cards/mod.json herdr-app/mods/agents-context/mod.json herdr-app/mods/tabs-nvim/mod.json herdr-app/layouts/Ranch.json; do
   out=$(jq --arg v "$v" '.cloned_from.version = $v' "$j") && printf '%s\n' "$out" > "$j"
 done
 
-# The version the clones name (the same version on three lines)
-jq -r '.cloned_from.version' herdr-app/mods/spaces-cards/mod.json herdr-app/mods/agents-context/mod.json herdr-app/layouts/Ranch.json
+# The version the clones name (the same version on four lines, once an uptake has moved all four)
+jq -r '.cloned_from.version' herdr-app/mods/spaces-cards/mod.json herdr-app/mods/agents-context/mod.json herdr-app/mods/tabs-nvim/mod.json herdr-app/layouts/Ranch.json
 
 # Load check and errors, as in the card sidebar spec
 herdr-app check herdr-app/mods/spaces-cards
 herdr-app check herdr-app/mods/agents-context
+herdr-app check herdr-app/mods/tabs-nvim
 herdr-app status
 find herdr-app -name '*.error'
 ```
@@ -258,7 +274,8 @@ Before step 1:
    `agents-context/main.js` is merged, with "Merge agents-context/main.js": into a scratch file, any conflict resolved there, then its check, which prints nothing when the merge changed the clone's lines exactly as Herdr changed its own.
    Each hunk of the merge is also read where it landed: a hunk can land, with no conflict, in code of the clone's own that only looks like Herdr's.
    A change that merged cleanly but was decided against is taken back out of the scratch file by hand, and only then is the scratch file copied over the clone.
-   `spaces-cards/main.js`, both `mod.json` files and `layouts/Ranch.json` are carried by hand, change by change from step 1's diff, never merged.
+   `tabs-nvim/main.js` is merged the same way, with "Merge tabs-nvim/main.js": the clone's own lines are its imports and the command loop that ends `init`, and everything else is Herdr's.
+   `spaces-cards/main.js`, the three `mod.json` files and `layouts/Ranch.json` are carried by hand, change by change from step 1's diff, never merged.
    `layouts/Ranch.json` holds one block that is a local addition, `usage`, between `sidebar-lists` and `sidebar-footer` ([Ranch spec](../ranch/SPEC.md#usage-readout-usage)): no shipped layout has it, and it is carried across each re-clone of the layout.
    `spaces-cards/main.js` is rewritten past a merge's reach (330 of its 756 lines are not its snapshot's, where `agents-context/main.js` has 34 of 501), so a merge can put a hunk in the wrong function with no conflict; the JSON files' format and key order are not their snapshots', so a merge conflicts on any change.
    Shipped code the cards carry in `model.js` is marked by its comments ("Herdr's rule", "the shipped agents list's"): the repo name in `gitInfo` and the title rule's three regexes; a change to it is carried there, with a unit test.
@@ -283,8 +300,8 @@ Before step 1:
    In the table, "before" takes the old "after", and the line under the table names the version.
 5. **Stamp.**
    First read `herdr-app --version` again: if it is not the version step 1 read, the app updated itself meanwhile, and the uptake goes back to step 1 with the clones as they are now.
-   Then "Move the snapshots" copies every shipped file and renames each copy over its snapshot, and "Set cloned_from.version" sets the version in both `mod.json` files and `layouts/Ranch.json`.
-   All three move together on every uptake, whichever files changed: the version says what `upstream/` holds.
+   Then "Move the snapshots" copies every shipped file and renames each copy over its snapshot, and "Set cloned_from.version" sets the version in the three `mod.json` files and `layouts/Ranch.json`.
+   All four move together on every uptake, whichever files changed: the version says what `upstream/` holds.
    If "Move the snapshots" stops before its renames, it has moved nothing: a check failed, or a copy into its staging folder did (a full disk), and the staging folder is removed.
    A shipped file that is missing, not a regular file, or has a link or something other than a folder on its way is not as Herdr ships it: a link of the person's own on the way is taken out first, then Herdr is restarted, as it writes its shipped files whole on every start, and the uptake goes back to step 1 with the clones as they are now.
    A snapshot that is not a regular file, has a link or something other than a folder on its way, or cannot be written, nor its folder or `upstream/`, is this repo's to put right before the move is run again.
@@ -401,6 +418,7 @@ A name whose files or folders the file system refuses to look at (no permission,
 
 The version in the message is read from the clone's `cloned_from.version`.
 What a live test does is one function, `verdict` in `drift.js`: pass, skip with the message, or throw, red, when a clone file cannot be read or names no version, which is this repo's fault and never Herdr's.
+`tabs-nvim` was cloned at 0.1.20, after the last uptake left the other three at 0.1.18: the next uptake moves all four to one version, and the test of one version, which holds the three until then, back to every clone.
 Beside the live tests, one test checks that the three clones name one version, one that each clone's `cloned_from.name` is the name it stands in for, which the clones' own tests look for (see Tying test), one that no snapshot is a link or has one on its way, one that the Ranch layout opens no shipped mod the clones stand in for (see Tying test), and one that it opens both clones, so the check before it is known to have read the blocks.
 
 It is never a red failure: the app updates itself, and a red test after an update would block work that has nothing to do with the clones.
@@ -482,8 +500,8 @@ Snapshots are never edited: each is written only by `cp` from the shipped file, 
 | Unit | The tie between the title rule's regexes in the two mods: `clean`, the path test and its glyph strip | `node --test`, `spaces-cards/model.test.js` |
 | Unit | The tied lines of `agents-context` against its snapshot; its sort menu's own name; its scan reads `main.js` and every file it lists, and finds no `mod: "agents"` or `mods/agents/` in its code | `node --test`, `agents-context/clone.test.js` |
 | Unit | The scan of `spaces-cards` reads `main.js` and every file it lists, and finds no `mod: "spaces"` or `mods/spaces/` in its code | `node --test`, `spaces-cards/clone.test.js` |
-| Unit | `drift`, `verdict`, `snapshotLinks`, `filesBelow` and `codeIn` against temporary folders; `namesMod` against the ways code names a mod; the three live tests; one version in the three clones, and each one's shipped name; no link or hard link among the snapshots; no block of `layouts/Ranch.json` opens `spaces` or `agents`, and blocks open both clones, which shows the layout's scan read its blocks | `node --test`, `upstream/drift.test.js` |
-| Unit | "Move the snapshots" and "Remove the staging folder of a stopped move", taken from this file as written, in bash and zsh against scratch trees: each tree the move moves all five in, each check it stops on with its message, a rename an ACL refuses and the move run again, a link put at a snapshot after its checks, `CDPATH`, the wrong folder, and what the removal leaves; no `'` in a comment of the Commands | `node --test`, `upstream/move.test.js` |
+| Unit | `drift`, `verdict`, `snapshotLinks`, `filesBelow` and `codeIn` against temporary folders; `namesMod` against the ways code names a mod; the four live tests; one version in the three clones, and each one's shipped name; no link or hard link among the snapshots; no block of `layouts/Ranch.json` opens `spaces` or `agents`, and blocks open both clones, which shows the layout's scan read its blocks | `node --test`, `upstream/drift.test.js` |
+| Unit | "Move the snapshots" and "Remove the staging folder of a stopped move", taken from this file as written, in bash and zsh against scratch trees: each tree the move moves every file in, each check it stops on with its message, a rename an ACL refuses and the move run again, a link put at a snapshot after its checks, `CDPATH`, the wrong folder, and what the removal leaves; "Set cloned_from.version" against a scratch tree with a stand-in `herdr-app`, every clone given the version and no other line changed; the move's list held to the snapshots this repo holds, and the lists of "What Herdr changed" and "The version the clones name" to it and to the clones; no `'` in a comment of the Commands | `node --test`, `upstream/move.test.js` |
 | Mutation | The tying test, the drift test, the clones' names, `snapshotLinks`, `codeIn` and the move test do fail or skip when they should | in a scratch copy: change one regex alone, then one shipped byte, then put a shipped name into a clone or the layout, then a link, a hard link or a pipe where a test says none goes, then a fault into `snapshotLinks` or `codeIn`, then one into "Move the snapshots" or the removal of its staging folder, and run |
 | Load | Each mod loads and renders once | `herdr-app check <mod>` after every edit |
 | End to end | The real window | `herdr-app shot`, inspected at full size |
@@ -502,7 +520,7 @@ Scratch repos, spaces and agents made for these captures are removed afterwards.
 Always:
 
 - Run the unit tests and `herdr-app check` after every edit, and confirm no `*.error` file exists.
-- Work only in the two clones, `layouts/Ranch.json`, `herdr-app/upstream/`, `herdr-app/docs/`, and the `herdr-app` entries of the repo's `.gitignore` and `README.md`.
+- Work only in the three mod clones, `layouts/Ranch.json`, `herdr-app/upstream/`, `herdr-app/docs/`, and the `herdr-app` entries of the repo's `.gitignore` and `README.md`.
 - Commit a clone change, its snapshot and the version together.
 - Record every skipped Herdr change in the decisions log with its reason.
 - Fix lint, test failures and visual defects seen along the way, even when not caused by this work.
