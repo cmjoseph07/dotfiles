@@ -1,8 +1,9 @@
 // Pure decisions for the usage readout: no herdr or gpui-kit import, so Node can test them.
 //
 // The limits feed is one JSON file, written by every Claude Code session through
-// ~/.claude/statusline.sh, which compares nothing. This is the judge: an idle session that
-// reruns its status line writes the reading it last got, which may be older than another's.
+// ~/.claude/statusline.sh, each time the session has heard from the API and at no other time: an
+// idle session that reruns its status line writes nothing. So a write is as new as its time says,
+// and this, the judge, holds the reading written last.
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -34,8 +35,8 @@ function parse(text) {
 const PLAIN_KEY = /^[a-z0-9][a-z0-9_]{0,31}$/;
 
 // The longest a reset may lie after the write that gave it: five weeks, as no limit is known to
-// run past a month. The later reset wins, so a far one, a reset in milliseconds for one, would be
-// held for good and keep every true reading out.
+// run past a month. A reading is held until 8 days past its reset, so a far one, a reset in
+// milliseconds for one, would be held long after its limit was last named.
 const MAX_WINDOW = 35 * DAY;
 
 const isReading = (r) => Boolean(r)
@@ -76,10 +77,10 @@ export function parseHeld(text, nowMs) {
 const own = (object, key) => (Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
 
 /** The readings to hold after the feed's text is read: per limit the feed names, of the held one
- *  and the feed's, the one with the later reset, and of two with the same reset the one with the
- *  higher percent. A reading keeps the write time of the write that first gave it. A feed written
- *  after now, or a limit of another shape or with its reset beyond any window, gives no reading.
- *  With a feed or with none, what is held is kept to the readings worth holding now. */
+ *  and the feed's, the one written later, whatever the percent and the reset of each. A feed read
+ *  again is no later write, and changes nothing. A feed written after now, or a limit of another
+ *  shape or with its reset beyond any window, gives no reading. With a feed or with none, what is
+ *  held is kept to the readings worth holding now. */
 export function judge(held, text, nowMs) {
   const feed = parse(text);
   const limits = feed?.rate_limits;
@@ -89,7 +90,7 @@ export function judge(held, text, nowMs) {
       const fed = { percent: limit?.used_percentage, resets_at: limit?.resets_at, written_at: feed.written_at };
       if (!PLAIN_KEY.test(key) || !isReading(fed)) continue;
       const mine = own(held, key);
-      if (!mine || fed.resets_at > mine.resets_at || (fed.resets_at === mine.resets_at && fed.percent > mine.percent)) next[key] = fed;
+      if (!mine || fed.written_at > mine.written_at) next[key] = fed;
     }
   }
   return kept(next, nowMs);

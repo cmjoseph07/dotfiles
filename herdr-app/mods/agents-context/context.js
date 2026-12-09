@@ -22,7 +22,28 @@ export function parseFeed(text, startedMs, nowMs) {
   if (!feed) return null;
   const used = feed.used_percentage;
   if (!Number.isFinite(used) || used < 0 || used > 100) return null;
-  return { percent: Math.round(used), tokens: amount(feed.tokens, 0), window: amount(feed.window, 1) };
+  const tokens = amount(feed.tokens, 0);
+  return { percent: Math.round(used), tokens, window: windowOf(used, tokens, amount(feed.window, 1)) };
+}
+
+/** The window a percentage is of. The feed's own counts only while the tokens are that percentage
+ *  of it, to the whole number: Claude Code 2.1.339 names 1M beside a percentage of 400k
+ *  (2026-12-08, 18% at 71,909 tokens). Otherwise it is the roundest number the tokens are that
+ *  percentage of, and null when two as round would do, as under 3% of 400k. At 100% the tokens
+ *  may be past the window, so the feed's own counts however far under them it is. Without the
+ *  tokens there is nothing to hold the feed's window to. */
+function windowOf(used, tokens, named) {
+  if (tokens == null) return named;
+  const least = (tokens * 100) / (used + 0.5), most = used > 0.5 ? (tokens * 100) / (used - 0.5) : Infinity;
+  if (named != null && (named >= least || used >= 100) && named <= most) return named;
+  if (most < 1 || most === Infinity) return null;
+  let step = 1;
+  while (step * 10 <= most) step *= 10;
+  for (; step >= 1; step /= 10) {
+    const first = Math.ceil(least / step) * step;
+    if (first <= most) return first + step > most ? first : null;
+  }
+  return null;
 }
 
 /** A feed file's text as its JSON object, or null unless it was written between its

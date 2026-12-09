@@ -28,6 +28,56 @@ test("parseFeed rounds the percentage to a whole number, so the band is of what 
   assert.equal(parseFeed(feed({ used_percentage: 69.4 }), STARTED, NOW).percent, 69);
 });
 
+// Claude Code 2.1.339 handed its status line these on 2026-12-08, for sessions of Fable 5.2: a
+// percentage of 400k tokens beside a window of 1M.
+test("parseFeed takes the window the percentage is of when the feed names another", () => {
+  const window = (fields) => parseFeed(feed({ window: 1_000_000, ...fields }), STARTED, NOW).window;
+  assert.equal(window({ used_percentage: 18, tokens: 71_909 }), 400_000);
+  assert.equal(window({ used_percentage: 15, tokens: 59_895 }), 400_000);
+  assert.equal(window({ used_percentage: 68, tokens: 271_000 }), 400_000);
+  assert.equal(window({ used_percentage: 50, tokens: 100_000, window: 1 }), 200_000);
+});
+
+test("parseFeed keeps the feed's window when the tokens are that percentage of it, rounded", () => {
+  const window = (fields) => parseFeed(feed({ window: 1_000_000, ...fields }), STARTED, NOW).window;
+  assert.equal(window({ used_percentage: 11, tokens: 108_895 }), 1_000_000);
+  assert.equal(window({ used_percentage: 18, tokens: 184_378 }), 1_000_000);
+  assert.equal(window({ used_percentage: 42.4, tokens: 84_000, window: 200_000 }), 200_000);
+  assert.equal(window({ used_percentage: 0, tokens: 0 }), 1_000_000);
+  assert.equal(window({ used_percentage: 0, tokens: 4999 }), 1_000_000);
+  // A window that is no round number is the feed's to name.
+  assert.equal(window({ used_percentage: 50, tokens: 64_000, window: 128_000 }), 128_000);
+});
+
+test("parseFeed names no window when the feed's is not the percentage's and two as round would be", () => {
+  const window = (fields) => parseFeed(feed({ window: 1_000_000, ...fields }), STARTED, NOW).window;
+  // 2% of 400k and of 500k both.
+  assert.equal(window({ used_percentage: 2, tokens: 8000 }), null);
+  // No percent of a window is 0 with this many tokens in it, short of one too large to tell.
+  assert.equal(window({ used_percentage: 0, tokens: 84_000 }), null);
+  assert.equal(window({ used_percentage: 5, tokens: 0 }), null);
+  // 127k, 128k and 129k, and nothing rounder.
+  assert.equal(window({ used_percentage: 50, tokens: 64_000 }), null);
+  // The half percent each way is the whole of the slack: 999 tokens are no 0% of 128k, and 187k no 18% of 1M.
+  assert.equal(window({ used_percentage: 0, tokens: 999, window: 128_000 }), null);
+  assert.equal(window({ used_percentage: 18, tokens: 187_000 }), null);
+});
+
+test("parseFeed keeps the feed's window at 100%, where the tokens may be past it", () => {
+  const window = (fields) => parseFeed(feed({ used_percentage: 100, ...fields }), STARTED, NOW).window;
+  assert.equal(window({ tokens: 210_000, window: 200_000 }), 200_000);
+  assert.equal(window({ tokens: 200_000, window: 200_000 }), 200_000);
+  // A window the tokens are not yet 99.5% of is still not the percentage's.
+  assert.equal(window({ tokens: 400_000, window: 1_000_000 }), 400_000);
+  // Under 100% the tokens are inside the window, so one they are past is not it.
+  assert.equal(window({ used_percentage: 99, tokens: 210_000, window: 200_000 }), null);
+});
+
+test("parseFeed has no window to check without the tokens, and finds one the feed does not name", () => {
+  assert.equal(parseFeed(feed({ tokens: null, window: 1_000_000 }), STARTED, NOW).window, 1_000_000);
+  assert.equal(parseFeed(feed({ used_percentage: 18, tokens: 71_909, window: null }), STARTED, NOW).window, 400_000);
+});
+
 test("parseFeed accepts the edges of the range", () => {
   assert.equal(parseFeed(feed({ used_percentage: 0 }), STARTED, NOW).percent, 0);
   assert.equal(parseFeed(feed({ used_percentage: 100 }), STARTED, NOW).percent, 100);
@@ -89,7 +139,7 @@ test("parseFeed keeps the percentage when tokens or window are unusable", () => 
 });
 
 test("parseFeed keeps the smallest usable tokens and window", () => {
-  assert.deepEqual(parseFeed(feed({ tokens: 0, window: 1 }), STARTED, NOW), { percent: 42, tokens: 0, window: 1 });
+  assert.deepEqual(parseFeed(feed({ used_percentage: 0, tokens: 0, window: 1 }), STARTED, NOW), { percent: 0, tokens: 0, window: 1 });
 });
 
 test("parseModel reads the model and the effort of a fresh feed", () => {

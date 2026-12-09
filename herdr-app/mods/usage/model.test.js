@@ -30,34 +30,44 @@ test("judge takes a limit it has no name for, as the feed names it", () => {
   assert.deepEqual(held, { seven_day_opus: reading(12, TUESDAY), five_hour: reading(41.5, NOW + HOUR) });
 });
 
-test("judge takes the reading with the later reset, though its percent is lower", () => {
-  const held = { five_hour: reading(88, NOW + HOUR, NOW - HOUR) };
-  const next = judge(held, feed({ five_hour: limit(3, NOW + 5 * HOUR) }), NOW);
-  assert.deepEqual(next.five_hour, reading(3, NOW + 5 * HOUR));
+// The status line writes only what a session has just heard from the API (statusline.test.js), so of two
+// readings the one written later is the truer, whatever each says.
+for (const [name, fed, resets] of [
+  ["a higher percent", 89, TUESDAY],
+  ["a lower percent: the limit was reset or raised inside its window", 11, TUESDAY],
+  ["the same percent, which is then read that much later", 88, TUESDAY],
+  ["a later reset", 3, TUESDAY + 7 * DAY],
+  ["an earlier reset", 3, TUESDAY - DAY],
+]) {
+  test(`judge takes the reading written later, with ${name}`, () => {
+    const held = { seven_day: reading(88, TUESDAY, NOW - HOUR) };
+    const next = judge(held, feed({ seven_day: limit(fed, resets) }, NOW - MINUTE), NOW);
+    assert.deepEqual(next, { seven_day: reading(fed, resets, NOW - MINUTE) });
+  });
+}
+
+test("judge keeps the held reading over one written before it, whatever its percent and reset", () => {
+  const held = { seven_day: reading(14, TUESDAY, NOW - MINUTE) };
+  for (const [fed, resets] of [[82, TUESDAY], [3, TUESDAY], [14, TUESDAY], [82, TUESDAY + 7 * DAY]]) {
+    assert.deepEqual(judge(held, feed({ seven_day: limit(fed, resets) }, NOW - HOUR), NOW), held);
+  }
 });
 
-test("judge keeps the held reading over one with an earlier reset, though its percent is higher", () => {
-  const held = { five_hour: reading(3, NOW + 5 * HOUR, NOW - HOUR) };
-  const next = judge(held, feed({ five_hour: limit(88, NOW + HOUR) }), NOW);
-  assert.deepEqual(next, held);
+test("judge keeps the held reading over another with the same write time: only a later write is newer", () => {
+  const held = { seven_day: reading(14, TUESDAY, NOW - MINUTE) };
+  assert.deepEqual(judge(held, feed({ seven_day: limit(82, TUESDAY) }, NOW - MINUTE), NOW), held);
 });
 
-test("judge takes the higher percent of two readings with the same reset", () => {
-  const held = { seven_day: reading(27, TUESDAY, NOW - HOUR) };
-  const next = judge(held, feed({ seven_day: limit(28, TUESDAY) }), NOW);
-  assert.deepEqual(next.seven_day, reading(28, TUESDAY));
+test("judge keeps the held reading when the feed is read again: the write it came from is no later one", () => {
+  const first = judge({}, feed({ five_hour: limit(41.5, NOW + HOUR) }, NOW - HOUR), NOW - HOUR);
+  const again = judge(first, feed({ five_hour: limit(41.5, NOW + HOUR) }, NOW - HOUR), NOW);
+  assert.equal(JSON.stringify(again), JSON.stringify(first));
 });
 
-test("judge keeps the held reading over a lower percent with the same reset: an idle session's older one", () => {
-  const held = { seven_day: reading(28, TUESDAY, NOW - HOUR) };
-  const next = judge(held, feed({ seven_day: limit(27, TUESDAY) }), NOW);
-  assert.deepEqual(next, held);
-});
-
-test("judge does not make a reading younger when the same one is written again", () => {
-  const held = { five_hour: reading(41.5, NOW + HOUR, NOW - 2 * HOUR) };
-  const next = judge(held, feed({ five_hour: limit(41.5, NOW + HOUR) }, NOW - SECOND), NOW);
-  assert.equal(next.five_hour.written_at, NOW - 2 * HOUR);
+test("judge settles each limit by itself", () => {
+  const held = { five_hour: reading(40, NOW + HOUR, NOW - SECOND), seven_day: reading(88, TUESDAY, NOW - HOUR) };
+  const next = judge(held, feed({ five_hour: limit(39, NOW + HOUR), seven_day: limit(11, TUESDAY) }, NOW - MINUTE), NOW);
+  assert.deepEqual(next, { five_hour: reading(40, NOW + HOUR, NOW - SECOND), seven_day: reading(11, TUESDAY, NOW - MINUTE) });
 });
 
 test("judge keeps a held limit the feed does not name, up to 8 days past its reset", () => {
@@ -77,7 +87,7 @@ test("judge holds a reading for the whole of the 8 days past its reset", () => {
   assert.deepEqual(judge(held, null, NOW), held);
 });
 
-test("judge takes no reading whose reset passed more than 8 days ago: an idle session's, written again", () => {
+test("judge takes no reading whose reset passed more than 8 days ago", () => {
   assert.deepEqual(judge({}, feed({ five_hour: limit(10, NOW - 8 * DAY - SECOND) }), NOW), {});
 });
 
@@ -94,16 +104,15 @@ test("judge counts the six after a stale reading is dropped, so the limit behind
 });
 
 test("judge leaves the readings it was handed as they were: the view tells a change by comparing the two", () => {
-  const held = Object.freeze({ five_hour: Object.freeze(reading(10, NOW + HOUR)) });
+  const held = Object.freeze({ five_hour: Object.freeze(reading(10, NOW + HOUR, NOW - HOUR)) });
   const next = judge(held, feed({ five_hour: limit(20, NOW + 5 * HOUR), seven_day: limit(63, TUESDAY) }), NOW);
-  assert.deepEqual(held, { five_hour: reading(10, NOW + HOUR) });
+  assert.deepEqual(held, { five_hour: reading(10, NOW + HOUR, NOW - HOUR) });
   assert.deepEqual(next, { five_hour: reading(20, NOW + 5 * HOUR), seven_day: reading(63, TUESDAY) });
 });
 
 test("judge gives back the same text for a feed that changes nothing, in whatever order it names the limits", () => {
   const held = parseHeld(JSON.stringify({ seven_day_opus: reading(5, TUESDAY), seven_day: reading(63, TUESDAY), five_hour: reading(41.5, NOW + HOUR) }), NOW);
-  // Written a minute after what is held: a reading taken from it would not be the same text.
-  const same = feed({ seven_day: limit(63, TUESDAY), seven_day_opus: limit(5, TUESDAY), five_hour: limit(41.5, NOW + HOUR) }, NOW);
+  const same = feed({ seven_day: limit(63, TUESDAY), seven_day_opus: limit(5, TUESDAY), five_hour: limit(41.5, NOW + HOUR) });
   assert.equal(JSON.stringify(judge(held, same, NOW)), JSON.stringify(held));
 });
 
@@ -135,7 +144,7 @@ for (const [name, fields] of [
   });
 }
 
-test("judge takes a reset up to five weeks after the write, and none beyond: a far one would keep every later reading out", () => {
+test("judge takes a reset up to five weeks after the write, and none beyond: a far one would be held long after its limit was last named", () => {
   const written = NOW - MINUTE;
   assert.deepEqual(Object.keys(judge({}, feed({ monthly: limit(41, written + 35 * DAY) }, written), NOW)), ["monthly"]);
   assert.deepEqual(judge({}, feed({ monthly: limit(41, written + 35 * DAY + SECOND) }, written), NOW), {});
