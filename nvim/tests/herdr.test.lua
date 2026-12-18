@@ -76,7 +76,8 @@ end
 ---The config's Neovim, started in cwd with no screen, and how to ask it. It is listed in `started` before anything
 ---is asked of it, so one that fails as it starts is ended with its case too.
 ---With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
-local function start(s, cwd, started, columns)
+---With `file` it is started on that file, as `nvim <file>` starts it.
+local function start(s, cwd, started, columns, file)
   local env = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" }
   local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
   local opts = { cwd = cwd, env = env }
@@ -89,6 +90,7 @@ local function start(s, cwd, started, columns)
       table.insert(written, table.concat(data, "\n"))
     end
   end
+  table.insert(cmd, file)
   local nvim = { job = vim.fn.jobstart(cmd, opts) }
   table.insert(jobs, nvim.job)
   table.insert(started, nvim)
@@ -178,6 +180,8 @@ local function start(s, cwd, started, columns)
   end
 
   ---Keeps what the module says to the owner, to be read with nvim.notices().
+  ---Noice looks once a second at whether vim.notify is its own, and says so through it when it is not, so a case that
+  ---runs that long would keep a notice of Noice's: Noice is told this one is its own.
   function nvim.keep_notices()
     nvim.ask([[
       _G.notices = {}
@@ -186,11 +190,58 @@ local function start(s, cwd, started, columns)
         table.insert(_G.notices, text)
         return notify(text, ...)
       end
+      local ok, source = pcall(require, "noice.source.notify")
+      if ok then
+        source.notify = vim.notify
+      end
     ]])
   end
 
   function nvim.notices()
     return nvim.ask("return _G.notices")
+  end
+
+  ---The buffers a file could be read into or a window could leave behind: each one with a name, and each one with no
+  ---name and no type. A plugin's own has a type and no name, as a notice has that pops up while mason installs a
+  ---language server.
+  function nvim.buffers()
+    return nvim.ask([[
+      return vim.tbl_filter(function(buf)
+        return vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].filetype == ""
+      end, vim.api.nvim_list_bufs())
+    ]])
+  end
+
+  ---Makes the terminal that wide, as a window dragged or tiled does, and waits until Neovim's screen is.
+  function nvim.resize(to)
+    vim.fn.jobresize(nvim.job, to, 24)
+    till("a screen of " .. to .. " columns", function()
+      return nvim.ask("return vim.o.columns") == to
+    end)
+  end
+
+  ---How wide the explorer's column is once it has settled there: the same in ten asks in a row.
+  function nvim.explorer_width()
+    local last, times = nil, 0
+    return till("the explorer's column at one width", function()
+      local width = nvim.ask([[
+        local picker = Snacks.picker.get({ source = "explorer" })[1]
+        return picker and vim.api.nvim_win_get_width(picker.list.win.win)
+      ]])
+      times = width == last and times + 1 or 1
+      last = width
+      return times >= 10 and width
+    end)
+  end
+
+  ---How wide the window of a file is.
+  function nvim.file_width(path)
+    return nvim.ask("return vim.api.nvim_win_get_width(vim.fn.bufwinid(...))", path)
+  end
+
+  ---Gives the explorer's column a width, as a drag of its edge does.
+  function nvim.drag_explorer(to)
+    nvim.ask("vim.api.nvim_win_set_width(Snacks.picker.get({ source = 'explorer' })[1].layout.root.win, ...)", to)
   end
 
   function nvim.open(path, line, col, dir)
@@ -237,8 +288,8 @@ end
 local function case(name, fn)
   local s = scratch()
   local started = {}
-  local ok, err = pcall(fn, s, function(cwd, columns)
-    return start(s, cwd or s.repo, started, columns)
+  local ok, err = pcall(fn, s, function(cwd, columns, file)
+    return start(s, cwd or s.repo, started, columns, file)
   end)
   for _, nvim in ipairs(started) do
     -- one that failed as it started may have no channel to be asked through
@@ -379,6 +430,293 @@ case("go to Files from Insert mode in a file ends in Normal mode in the list", f
   same(nvim.explorer().filetype, "snacks_picker_list")
 end)
 
+-- which-key waits for the next key of Visual and Operator-pending mode in an event of its own, in which no other
+-- event is heard, and a call may come while it waits.
+case(
+  "go to Files from Visual mode in a file ends in Normal mode in the list, and the title follows",
+  function(s, start_nvim)
+    local nvim = start_nvim()
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+    vim.rpcrequest(nvim.chan, "nvim_input", "V")
+    nvim.mode_is("V")
+    same(nvim.go("files", s.repo), "files")
+    nvim.mode_is("n")
+    same(nvim.explorer().filetype, "snacks_picker_list")
+    nvim.title_is("Files · one.txt")
+  end
+)
+
+---Opens a float that takes the keyboard, as lazygit's or :Lazy's does, with a terminal in it when `term`.
+---@return integer buf the float's buffer
+---@return integer? job its terminal's
+local function float(nvim, term)
+  return unpack(nvim.ask(
+    [[
+      local buf = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_open_win(buf, true, { relative = "editor", row = 1, col = 1, width = 40, height = 10 })
+      if not ... then
+        return { buf }
+      end
+      local job = vim.fn.jobstart({ "sh" }, { term = true })
+      vim.cmd.startinsert()
+      return { buf, job }
+    ]],
+    term
+  ))
+end
+
+case("go to Files from a float that has the keyboard hides the float and shows the explorer", function(s, start_nvim)
+  local nvim = start_nvim()
+  local buf = float(nvim)
+  same(nvim.go("files", s.repo), "files")
+  same(nvim.explorer().filetype, "snacks_picker_list")
+  same(nvim.ask("return #vim.fn.win_findbuf(...)", buf), 0)
+end)
+
+-- Seen 2026-12-09 with a second window tiled beside Herdr's: the pane was 29 columns wide for a while, and the
+-- explorer's column was 6 wide from then on.
+case("the explorer's column is as wide after the screen was narrow as it was before", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  local before = nvim.explorer_width()
+  nvim.resize(29)
+  nvim.explorer_width()
+  nvim.resize(120)
+  same(nvim.explorer_width(), before)
+end)
+
+-- With the keyboard in a file Neovim keeps that file's window 20 columns, by 'winwidth', and squeezes the column more.
+case(
+  "the explorer's column is as wide again after the keyboard went to a file on a narrow screen",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    same(nvim.explorer_width(), 40)
+    nvim.resize(29)
+    nvim.open("one.txt", 1, 1, s.repo)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 8, 20 })
+    nvim.resize(120)
+    same(nvim.explorer_width(), 40)
+  end
+)
+
+case("the explorer's column is as wide again after a screen made narrow in two steps", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  nvim.resize(29)
+  nvim.resize(12)
+  same(nvim.explorer_width(), 6)
+  nvim.resize(120)
+  same(nvim.explorer_width(), 40)
+end)
+
+case("an explorer opened on a narrow screen has its layout's width once the screen is wide", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 29)
+  same(nvim.go("files", s.repo), "files")
+  same(nvim.explorer_width() < 40, true)
+  nvim.resize(120)
+  same(nvim.explorer_width(), 40)
+end)
+
+case(
+  "a width the owner gave the explorer's column is the one it has again after a narrow screen",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.drag_explorer(25)
+    same(nvim.explorer_width(), 25)
+    nvim.resize(29)
+    nvim.open("one.txt", 1, 1, s.repo)
+    same(nvim.explorer_width(), 8)
+    nvim.resize(120)
+    same(nvim.explorer_width(), 25)
+    nvim.drag_explorer(60)
+    same(nvim.explorer_width(), 60)
+    nvim.resize(29)
+    nvim.resize(120)
+    same(nvim.explorer_width(), 60)
+  end
+)
+
+case(
+  "the columns a screen gains go to the explorer's column first, and a file's window keeps its own",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.open("one.txt", 1, 1, s.repo)
+    nvim.resize(29)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 8, 20 })
+    nvim.resize(50)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 29, 20 })
+    nvim.resize(70)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 40, 29 })
+  end
+)
+
+-- Neovim squeezes the column for a new window too, and a window that closes gives its columns to a file's window.
+case(
+  "the explorer's column squeezed for a split that closed again is not held to be that narrow",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.open("one.txt", 1, 1, s.repo)
+    nvim.resize(60)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 39, 20 })
+    nvim.ask("vim.cmd.vsplit()")
+    same(nvim.explorer_width(), 33)
+    nvim.ask("vim.cmd.close()")
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 33, 26 })
+    nvim.resize(120)
+    same(nvim.explorer_width(), 40)
+  end
+)
+
+-- Neovim takes from the windows of fixed width in turn, so one of them can still be wide while the column is squeezed.
+case("another window of fixed width beside the explorer's column is no room to spare", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  nvim.open("one.txt", 1, 1, s.repo)
+  nvim.ask([[
+    local file = vim.api.nvim_get_current_win()
+    vim.cmd("topleft vsplit two.txt")
+    vim.wo.winfixwidth = true
+    vim.api.nvim_win_set_width(0, 30)
+    vim.api.nvim_set_current_win(file)
+  ]])
+  same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/two.txt") }, { 40, 30 })
+  nvim.resize(80)
+  same(
+    { nvim.explorer_width(), nvim.file_width(s.repo .. "/two.txt"), nvim.file_width(s.repo .. "/one.txt") },
+    { 28, 30, 20 }
+  )
+  nvim.resize(120)
+  same(nvim.explorer_width(), 40)
+end)
+
+-- As a window manager tiles it, in one step. With the keyboard in a file so narrow a screen leaves the column nothing.
+case(
+  "the explorer's column is as wide again after a screen so narrow that it had no column left",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.open("one.txt", 1, 1, s.repo)
+    for _, narrow in ipairs({ 25, 24, 23, 22, 21 }) do
+      nvim.resize(narrow)
+      same(nvim.explorer_width() < 20, true)
+      nvim.resize(120)
+      same({ narrow, nvim.explorer_width() }, { narrow, 40 })
+    end
+  end
+)
+
+-- A window under the others is as wide as the screen, and has no column to give to the one beside a file.
+case("a window under the explorer's column and the file is no room to spare", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  nvim.open("one.txt", 1, 1, s.repo)
+  nvim.ask("vim.cmd('botright 5split two.txt') vim.cmd.wincmd('p')")
+  for _, narrow in ipairs({ 60, 45, 29, 24 }) do
+    nvim.resize(narrow)
+    same(nvim.explorer_width() < 40, true)
+    nvim.resize(120)
+    same({ narrow, nvim.explorer_width() }, { narrow, 40 })
+  end
+end)
+
+case("the columns the explorer's column is given back come from every file's window alike", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  nvim.open("one.txt", 1, 1, s.repo)
+  nvim.ask("vim.cmd('vsplit two.txt')")
+  -- at 24 and 29 columns Neovim lays the windows out past the screen's edge
+  for _, narrow in ipairs({ 24, 29, 35, 60 }) do
+    nvim.resize(narrow)
+    same(nvim.explorer_width() < 40, true)
+    nvim.resize(120)
+    same(
+      { narrow, nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt"), nvim.file_width(s.repo .. "/two.txt") },
+      { narrow, 40, 39, 39 }
+    )
+  end
+end)
+
+case(
+  "a width the owner gave the explorer's column is kept while a file's window has 21 columns left",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 80)
+    same(nvim.go("files", s.repo), "files")
+    nvim.open("one.txt", 1, 1, s.repo)
+    nvim.drag_explorer(58)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 58, 21 })
+    nvim.resize(29)
+    nvim.resize(80)
+    same(nvim.explorer_width(), 58)
+  end
+)
+
+-- The column stays as narrow as the split made it, and a window that opens under it changes its height alone.
+case("a new height of the explorer's column is no new width", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  same(nvim.go("files", s.repo), "files")
+  nvim.open("one.txt", 1, 1, s.repo)
+  nvim.resize(60)
+  same(nvim.explorer_width(), 39)
+  nvim.ask("vim.cmd.vsplit()")
+  same(nvim.explorer_width(), 33)
+  nvim.ask("vim.cmd.close()")
+  same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 33, 26 })
+  nvim.ask("vim.cmd('botright 5split two.txt') vim.cmd.wincmd('p')")
+  same(nvim.explorer_width(), 33)
+  -- five columns more are not all it lost, and the width they give it is none the owner gave
+  nvim.resize(65)
+  same(nvim.explorer_width(), 38)
+  nvim.resize(120)
+  same(nvim.explorer_width(), 40)
+end)
+
+case("a column wider than its layout says is not made narrower by a screen that gains columns", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 60)
+  same(nvim.go("files", s.repo), "files")
+  nvim.open("one.txt", 1, 1, s.repo)
+  -- with no column to spare in the file's window the width is not kept, and it stays all the same
+  nvim.drag_explorer(45)
+  same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 45, 14 })
+  nvim.resize(120)
+  same(nvim.explorer_width(), 45)
+end)
+
+case(
+  "a screen that only loses columns leaves the explorer's column and a file's window to Neovim",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.open("one.txt", 1, 1, s.repo)
+    nvim.resize(70)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 40, 29 })
+    nvim.resize(40)
+    same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 19, 20 })
+  end
+)
+
+case(
+  "the explorer's column, once Snacks no longer answers, is Neovim's own and the owner is told once",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.repo, 120)
+    same(nvim.go("files", s.repo), "files")
+    nvim.keep_notices()
+    -- the title asks Snacks too, and would be told of first
+    nvim.ask("vim.api.nvim_del_augroup_by_name('herdr_title')")
+    nvim.ask("Snacks.picker.get = function() error('moved') end")
+    nvim.ask("vim.v.errmsg = ''")
+    nvim.resize(100)
+    nvim.resize(110)
+    vim.wait(200)
+    local notices = nvim.notices()
+    same({ #notices, notices[1] and notices[1]:find("moved", 1, true) ~= nil }, { 1, true })
+    same(nvim.ask("return vim.v.errmsg"), "")
+  end
+)
+
 case("go to a view the module does not have fails and opens nothing", function(s, start_nvim)
   local nvim = start_nvim()
   local ok, err = pcall(nvim.go, "nope", s.repo)
@@ -465,6 +803,14 @@ case("a name with control characters is in the title as Neovim prints them", fun
   local nvim = start_nvim()
   nvim.ask("vim.api.nvim_set_current_buf(vim.fn.bufadd(...))", s.repo .. "/a\27]2;x\7b\nc.txt")
   nvim.title_is("nvim · a^[]2;x^Gb^@c.txt")
+end)
+
+-- LazyVim reads lua/config/autocmds.lua as it starts when Neovim is given a file, before Snacks is loaded.
+case("a Neovim started on a file has its title from the start and keeps it", function(s, start_nvim)
+  local nvim = start_nvim(nil, nil, s.repo .. "/one.txt")
+  nvim.title_is("nvim · one.txt")
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/two.txt")
+  nvim.title_is("nvim · two.txt")
 end)
 
 case("the title, once Snacks no longer answers, is Neovim's own and the owner is told once", function(s, start_nvim)
@@ -641,6 +987,167 @@ case("open from Insert mode in a file ends in Normal mode at the line and column
   same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
 end)
 
+case("open from Replace mode in a file ends in Normal mode at the line and column", function(s, start_nvim)
+  local nvim = start_nvim()
+  local deep = s.repo .. "/sub/deep.txt"
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  nvim.ask("vim.cmd.startreplace()")
+  nvim.mode_is("R")
+  nvim.open(deep, 3, 7, s.repo)
+  nvim.mode_is("n")
+  same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+end)
+
+case(
+  "open from Visual mode in a file ends in Normal mode, and the file has its type and the title",
+  function(s, start_nvim)
+    local nvim = start_nvim()
+    local deep = s.repo .. "/sub/deep.txt"
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+    vim.rpcrequest(nvim.chan, "nvim_input", "V")
+    nvim.mode_is("V")
+    nvim.open(deep, 3, 7, s.repo)
+    nvim.mode_is("n")
+    same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+    same(nvim.ask("return vim.bo.filetype"), "text")
+    nvim.title_is("nvim · deep.txt")
+  end
+)
+
+-- A selection left on would stretch to the place opened.
+case(
+  "open of the file shown, from Visual mode, ends it at the line and column with nothing selected",
+  function(s, start_nvim)
+    local nvim = start_nvim()
+    local deep = s.repo .. "/sub/deep.txt"
+    nvim.ask("vim.cmd.edit(...)", deep)
+    vim.rpcrequest(nvim.chan, "nvim_input", "vl")
+    nvim.mode_is("v")
+    nvim.open(deep, 3, 7, s.repo)
+    nvim.mode_is("n")
+    same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+  end
+)
+
+-- An operator left waiting would take the next key as its motion, in the file opened.
+case("open while an operator waits for its motion ends it, so the next key changes nothing", function(s, start_nvim)
+  local nvim = start_nvim()
+  local deep = s.repo .. "/sub/deep.txt"
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  vim.rpcrequest(nvim.chan, "nvim_input", "d")
+  till("Operator-pending mode", function()
+    return nvim.ask("return vim.fn.mode(1)") == "no"
+  end)
+  nvim.open(deep, 1, 1, s.repo)
+  nvim.mode_is("n")
+  vim.rpcrequest(nvim.chan, "nvim_input", "j")
+  till("the cursor on the next line", function()
+    return nvim.at().line == 2
+  end)
+  same(nvim.ask("return { vim.bo.modified, vim.api.nvim_buf_get_lines(0, 0, -1, true) }"), {
+    false,
+    { "alpha", "beta", "gamma delta" },
+  })
+end)
+
+-- Over the file it would hide it, and the keys typed would go where the owner cannot see.
+case("open from a float that has the keyboard hides the float, and the terminal in it runs on", function(s, start_nvim)
+  local nvim = start_nvim()
+  local deep = s.repo .. "/sub/deep.txt"
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  local buf, job = float(nvim, true)
+  nvim.mode_is("t")
+  nvim.open(deep, 3, 7, s.repo)
+  nvim.mode_is("n")
+  same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+  local buf_job = "local buf, job = ... return { #vim.fn.win_findbuf(buf), vim.fn.jobwait({ job }, 0)[1] }"
+  same(nvim.ask(buf_job, buf, job), { 0, -1 })
+end)
+
+-- Zen's window is the one a file is edited in.
+case("open in zen mode opens the file in zen's window", function(s, start_nvim)
+  local nvim = start_nvim()
+  local deep = s.repo .. "/sub/deep.txt"
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  local zen = nvim.ask("Snacks.zen() return vim.api.nvim_get_current_win()")
+  same(nvim.ask("return vim.api.nvim_win_get_config(...).relative ~= ''", zen), true)
+  nvim.open(deep, 3, 7, s.repo)
+  same(nvim.ask("return { vim.api.nvim_get_current_win(), vim.api.nvim_buf_get_name(0) }"), { zen, deep })
+end)
+
+-- Filetype rules and plugins set a window's own options as a file is read into it.
+for name, text in pairs({ ["a.md"] = "# a\n\nb\n", ["a.json"] = '{ "a": 1 }\n', ["a.lua"] = "local a = 1\n" }) do
+  case("open gives the window of " .. name .. " the options :edit gives it", function(s, start_nvim)
+    local path = s.repo .. "/" .. name
+    write(path, text)
+    local function options(show)
+      local nvim = start_nvim()
+      show(nvim)
+      local got = nvim.ask([[
+        local got = {}
+        for option, info in pairs(vim.api.nvim_get_all_options_info()) do
+          -- lualine writes the status line by the clock
+          if info.scope == "win" and option ~= "statusline" then
+            got[option] = vim.wo[option]
+          end
+        end
+        return got
+      ]])
+      vim.rpcnotify(nvim.chan, "nvim_command", "qa!")
+      same(vim.fn.jobwait({ nvim.job }, 5000)[1] ~= -1, true)
+      nvim.chan = nil
+      return got
+    end
+    local edited = options(function(nvim)
+      nvim.ask("vim.cmd.edit(...)", path)
+    end)
+    local opened = options(function(nvim)
+      nvim.open(path, 1, 1, s.repo)
+    end)
+    local differ = vim.tbl_filter(function(option)
+      return not vim.deep_equal(opened[option], edited[option])
+    end, vim.tbl_keys(edited))
+    same(differ, {})
+    same(vim.tbl_count(edited) > 40, true)
+  end)
+end
+
+-- As :edit does: a line that reads as a modeline is no reason to show nothing.
+case(
+  "open of a file that raises an error as it is read in opens it all the same and tells the owner",
+  function(s, start_nvim)
+    local nvim = start_nvim()
+    local path = s.repo .. "/notes.txt"
+    write(path, "a list\n    vim: the editor\n")
+    nvim.keep_notices()
+    same(nvim.open(path, 2, 5, s.repo), "")
+    same(nvim.at(), { file = path, line = 2, col = 5, holds_a_file = true })
+    local notices = nvim.notices()
+    same({ #notices, notices[1] and notices[1]:find("E518", 1, true) ~= nil }, { 1, true })
+  end
+)
+
+case("open in a window that takes no other file fails with its reason and leaves that file", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...) vim.wo.winfixbuf = true", s.repo .. "/one.txt")
+  nvim.ask("vim.fn.bufload(vim.fn.bufadd(...))", s.repo .. "/two.txt")
+  local ok, err = pcall(nvim.open, s.repo .. "/two.txt", 1, 1, s.repo)
+  same({ ok, tostring(err):find("E1513", 1, true) ~= nil }, { false, true })
+  same(nvim.at().file, s.repo .. "/one.txt")
+end)
+
+case("open beside the explorer left alone gives its column the width it is meant to have", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  nvim.go("files", s.repo)
+  nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
+  same(nvim.explorer_width() > 100, true)
+  local buffers = #nvim.buffers()
+  nvim.open("two.txt", 1, 1, s.repo)
+  same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/two.txt") }, { 40, 79 })
+  same(#nvim.buffers(), buffers + 1)
+end)
+
 case("open with the explorer alone left gives the file a window beside it", function(s, start_nvim)
   local nvim = start_nvim()
   local deep = s.repo .. "/sub/deep.txt"
@@ -652,16 +1159,28 @@ case("open with the explorer alone left gives the file a window beside it", func
   same(nvim.explorer().open, 1)
 end)
 
+case("open with a view alone left that is no explorer gives the file a window beside it", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  nvim.ask("Snacks.picker.files({ layout = 'sidebar', auto_close = false })")
+  till("the list", function()
+    return nvim.ask("return #vim.api.nvim_tabpage_list_wins(0) > 1")
+  end)
+  nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
+  same(nvim.open("two.txt", 1, 1, s.repo), "")
+  same(nvim.at(), { file = s.repo .. "/two.txt", line = 1, col = 1, holds_a_file = true })
+  same(nvim.ask("return #Snacks.picker.get({ source = 'files' })"), 1)
+end)
+
 case("open of what is no file there fails, opens nothing and runs nothing", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  local buffers = nvim.ask("return #vim.api.nvim_list_bufs()")
+  local buffers = #nvim.buffers()
   for _, path in ipairs({ "", s.repo .. "/sub", s.repo .. "/none.txt", "term://touch " .. s.root .. "/ran" }) do
     local ok, err = pcall(nvim.open, path, 1, 1, s.repo)
     same({ path, ok, tostring(err):find("herdr: no file", 1, true) ~= nil }, { path, false, true })
   end
-  local after = nvim.ask("return { vim.api.nvim_buf_get_name(0), #vim.api.nvim_list_bufs() }")
-  same(after, { s.repo .. "/one.txt", buffers })
+  same({ nvim.ask("return vim.api.nvim_buf_get_name(0)"), #nvim.buffers() }, { s.repo .. "/one.txt", buffers })
   same(vim.uv.fs_stat(s.root .. "/ran"), nil)
 end)
 
@@ -675,6 +1194,53 @@ case("open of a path from its folder opens that file, and runs no name Neovim wo
   nvim.open("term://touch ran", 1, 1, s.repo)
   same(nvim.at(), { file = named, line = 1, col = 1, holds_a_file = true })
   same(nvim.ask("return vim.api.nvim_buf_get_lines(0, 0, -1, false)"), { "not run" })
+end)
+
+-- A Neovim that is ended with no time to tidy up leaves the swap files of its buffers, and Neovim removes one by
+-- itself only where nothing unsaved is in it. It asks what to do with one where it can ask, and through a call it
+-- cannot: it raises E325 with the file in its window all the same.
+
+---Leaves the swap file of a file behind, with a line in it that was not saved, and the socket free for the next
+---Neovim. Gives how many swap files the file has.
+local function leave_swap(s, start_nvim, file)
+  local first = start_nvim()
+  first.open(file, 1, 1, s.repo)
+  first.ask("vim.api.nvim_buf_set_lines(0, 0, 0, false, { 'not saved' }) vim.cmd.preserve()")
+  vim.uv.kill(vim.fn.jobpid(first.job), "sigkill")
+  same(vim.fn.jobwait({ first.job }, 5000)[1] ~= -1, true)
+  first.chan = nil
+  vim.fn.delete(s.sock)
+  return function()
+    return #vim.fn.glob(s.root .. "/state/nvim/swap/*" .. vim.fs.basename(file) .. ".sw?", false, true)
+  end
+end
+
+case("open at a swap file left behind opens the file at its line and keeps the swap file", function(s, start_nvim)
+  local deep = s.repo .. "/sub/deep.txt"
+  local swaps = leave_swap(s, start_nvim, deep)
+  same(swaps(), 1)
+  local nvim = start_nvim()
+  nvim.keep_notices()
+  same(nvim.open(deep, 3, 7, s.repo), "")
+  same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+  same(nvim.ask("return vim.api.nvim_buf_get_lines(0, 0, -1, false)"), { "alpha", "beta", "gamma delta" })
+  same(swaps(), 2)
+  -- Neovim's own words on the swap file are enough
+  same(nvim.notices(), {})
+  -- the file is in a buffer by now, and Neovim asks of a swap file once, as it reads a file in
+  same(nvim.open(deep, 1, 1, s.repo), "")
+  same(nvim.at(), { file = deep, line = 1, col = 1, holds_a_file = true })
+end)
+
+case("open at a swap file left behind gives the file a window beside a view left alone", function(s, start_nvim)
+  local deep = s.repo .. "/sub/deep.txt"
+  leave_swap(s, start_nvim, deep)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  nvim.go("files", s.repo)
+  nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
+  same(nvim.open(deep, 2, 1, s.repo), "files")
+  same(nvim.at(), { file = deep, line = 2, col = 1, holds_a_file = true })
 end)
 
 case("open with no line puts the file at its top, and with no column at the line's start", function(s, start_nvim)
@@ -771,6 +1337,65 @@ case("a caller of --remote-expr tells a call that failed from an answer of no vi
   same(failure(open, "herdr: no file " .. none), { 2, "", true })
   local no_view = remote(("v:lua.require'herdr'.go('changes', '%s')"):format(s.other))
   same({ no_view.code, no_view.stdout, no_view.stderr }, { 0, "", "" })
+end)
+
+-- The words herdr-app/mods/tabs-nvim reads of a Neovim, asked of a real one as the mod asks: its model.test.js and
+-- its nvim.test.js hold them written by hand.
+
+---One question by --remote-expr, as it ended: the status, the standard output and the standard error.
+local function remote(sock, expr)
+  local done = vim.system({ vim.v.progpath, "--server", sock, "--remote-expr", expr }, { text = true }):wait()
+  return { done.code, done.stdout, done.stderr }
+end
+
+---What a caller is told of a socket nothing listens on.
+local function refusal(sock)
+  return ("E247: Failed to connect to '%s': connection refused. Send expression failed.\n"):format(sock)
+end
+
+case("the config's Neovim answers a ping, that the module is loaded, and its folder", function(s, start_nvim)
+  start_nvim()
+  same(remote(s.sock, "1"), { 0, "1", "" })
+  same(remote(s.sock, "luaeval('package.loaded.herdr ~= nil')"), { 0, "true", "" })
+  same(remote(s.sock, "getcwd()"), { 0, s.repo, "" })
+end)
+
+case("the error that stopped a call is the last one on the first line the caller is told", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...) vim.wo.winfixbuf = true", s.repo .. "/one.txt")
+  local code, out, err = unpack(remote(s.sock, ("v:lua.require'herdr'.open('two.txt', 1, 1, '%s')"):format(s.repo)))
+  local named = vim.split(err, "\n")[1]:match(".*(E%d+: .*)")
+  same({ code, out, named }, { 2, "", "E1513: Cannot switch buffer. 'winfixbuf' is enabled" })
+end)
+
+case("a socket that is not there refuses a call with E247", function(s)
+  local missing = s.root .. "/missing.sock"
+  same(remote(missing, "1"), { 2, "", refusal(missing) })
+end)
+
+case("a Neovim with no config has no herdr module, and once it is ended its socket stays and refuses", function(s)
+  local sock = s.root .. "/bare.sock"
+  local opts = { cwd = s.other, env = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" } }
+  local job = vim.fn.jobstart({ vim.v.progpath, "--clean", "--headless", "--listen", sock }, opts)
+  table.insert(jobs, job)
+  local ok, err = pcall(function()
+    till("the socket", function()
+      return vim.uv.fs_stat(sock)
+    end)
+    same(remote(sock, "luaeval('package.loaded.herdr ~= nil')"), { 0, "false", "" })
+    local go = remote(sock, ("v:lua.require'herdr'.go('files', '%s')"):format(s.repo))
+    same({ go[1], go[2], go[3]:find("module 'herdr' not found", 1, true) ~= nil }, { 2, "", true })
+    -- ended with no time to take its socket with it, as a Neovim is when its Mac goes down
+    vim.uv.kill(vim.fn.jobpid(job), "sigkill")
+    same(vim.fn.jobwait({ job }, 5000)[1] ~= -1, true)
+    same(vim.uv.fs_stat(sock) ~= nil, true)
+    same(remote(sock, "1"), { 2, "", refusal(sock) })
+  end)
+  pcall(vim.fn.jobstop, job)
+  vim.fn.jobwait({ job }, 5000)
+  if not ok then
+    error(err, 0)
+  end
 end)
 
 -- Not a case, as a case has a scratch folder of its own while it runs.

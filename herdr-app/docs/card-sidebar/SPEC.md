@@ -138,6 +138,7 @@ How the clones take a newer release is in the [clone upkeep spec](../clone-upkee
   The sidebar's own `"resizable": false` stays: it locks the brand and footer heights, not the width.
 - Spaces block and agents block share the sidebar 60 / 40, with a draggable divider.
 - Brand header, footer, tab bar, panes, right panels and status bar are unchanged.
+  From 2026-12-08 the layout has no right panels, and its tab bar is `tabs-nvim`, a clone of the shipped one whose Files and Changes buttons lead to a Neovim of the tab ([Ranch spec](../ranch/SPEC.md#neovim-in-place-of-files-and-changes)).
 
 ### Space card (`spaces-cards`)
 
@@ -629,6 +630,9 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
   This spec keeps `Status: done`.
 - 2026-12-03 (Ranch, the capital): from the capital of 2026-12-02 the layout is `Ranch`, `layouts/Ranch.json`, so Settings names it "Ranch", and the spec of the layout and its setup is the [Ranch spec](../ranch/SPEC.md), still at `docs/ranch/`.
   Each line of this spec an agent acts on from now on names `Ranch`; its dated lines keep `ranch` as written, as they keep `cards`.
+  This spec keeps `Status: done`.
+- 2026-12-08 (Ranch, Neovim in place of the panels): by the 2026-12-07 amendment of the [Ranch spec](../ranch/SPEC.md), the layout's right panels are gone and its tab bar is `tabs-nvim`, a clone of the shipped `tabs`: the Files and Changes buttons, two keys and a Cmd-click on a file's path lead to a Neovim of the tab, at the right of its panes.
+  The Layout section's line that has the tab bar and the right panels unchanged gets one line under it saying so, and no dated line of this spec is changed.
   This spec keeps `Status: done`.
 
 ## Open questions

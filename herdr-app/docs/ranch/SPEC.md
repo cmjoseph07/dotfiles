@@ -21,6 +21,8 @@ Amended 2026-12-07 to put Neovim in place of the Files and Changes panels: a clo
 Changed the same day at the owner's word, before the approval: Changes is LazyVim's own git status picker and no plugin is added for it, the config is the LazyVim starter the owner downloaded that day, and the open questions take their proposed answers (decisions log).
 The spec is open again until that amendment's phases ship.
 Checkpoint G shipped 2026-12-07, its ship approved the same day: two of its findings are carried into Phase H of the plan, Tasks 49 and 50, and the rest are logged and left (decisions log).
+Done again 2026-12-17, at Checkpoint I's ship: the 2026-12-07 amendment's three phases are shipped, and the Windows proof, success criterion 35, stays open for the owner on Windows (decisions log).
+At the owner's word the same day, the four routes by which a Cmd-click on a path in a file tree somebody else wrote runs code of that tree, through the Neovim and git config, are a known risk until the next task hardens that config (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -481,10 +483,13 @@ herdr-app/
   mods/tabs-nvim/
     mod.json                       place "none", cloned_from tabs 0.1.20, the link rule
     main.js                        the shipped tab bar, its two buttons led to Neovim
-    nvim.js                        the herdr calls: find, start, show, hide, ask
-    model.js                       pure: the press decision, the folder, the socket's path, the expression and its quoting, the view from a title, the link decision
+    clone.test.js                  main.js held to its snapshot but for its own lines; no shipped tabs name in the mod's code
+    nvim.js                        the herdr calls: find, start, show, hide, ask, and the mod's commands, a link handed over among them
+    nvim.test.js                   nvim.js in Node, with a stand-in for the herdr module
+    model.js                       pure: the press decision, the folder, the socket's path, the expression and its quoting, the view from a title, the link decision, the lights of the two buttons
     model.test.js
-    link.js                        handleLink
+    link.js                        handleLink: asks model.js, looks for the file, hands the click to the shown tab bar
+    link.test.js                   link.js in Node, with the same stand-in
   upstream/mods/tabs/              main.js and mod.json, the shipped tab bar the clone was made from
   upstream/drift.js                takes the third clone
   docs/clone-upkeep/SPEC.md        names tabs-nvim as a third clone, and the layout's three places as local changes
@@ -853,6 +858,14 @@ Corrected 2026-12-08 at Checkpoint H's review: the mod looks once a second and a
 After a restart of the Mac, Herdr puts a shell where a lost terminal was.
 A labeled terminal that no longer runs Neovim, or whose socket does not answer, is such a one: the next press closes its pane and starts a Neovim again.
 Corrected 2026-12-08 at Checkpoint H's review: lost is a labeled terminal that was not started as a Neovim on the tab's socket, or whose socket refuses a call; one that is only slow to answer is not lost, and nothing of it is closed, as the build's entry has it (decisions log).
+Corrected 2026-12-08 at Task 58: a refusal alone no longer counts, as a socket whose file was removed by hand refuses too, with its Neovim running and what it has not saved.
+Lost is a labeled terminal that was not started as a Neovim on the tab's socket, or one whose socket refuses a call while a shell runs in it, by `program.key` of the terminal as the mod reads it, which is `shell` for the shell Herdr puts in a lost terminal's place and `nvim` for a Neovim, shown, hidden or stopped.
+A Neovim that still runs is never ended as lost (A press; decisions log).
+Corrected 2026-12-16 at Checkpoint I's review: Herdr puts that shell there after a crash of Neovim as well, at the same address, with the tab's label still on it and in the folder Neovim was last in, so it is a shell a person goes on in.
+It is theirs when the link was clicked in it, when another program runs in it, or when its pane is the tab's only one with a shell.
+Such a shell is not ended: the tab's label comes off it, it is a shell pane as any other from then on, and the press or the link goes on as in a tab that has no Neovim yet.
+Any other one, hidden or at its prompt beside another shell, is closed and Neovim is started in its place, as before (decisions log).
+Corrected 2026-12-17 at Checkpoint I's ship: what runs in that shell is read again once the socket has answered the press, so a program the person starts there while the press waits makes it theirs too (decisions log).
 The mod closes no other pane and ends no other terminal, but the hidden Neovim of a tab that is gone.
 
 #### The folder
@@ -874,6 +887,15 @@ A press is a click on the button or its key, and both run one decision:
 | Hidden | Gives it its pane at the right again, shows the view, and gives it the keyboard |
 | Shown, on another view or without the keyboard | Shows the view and gives it the keyboard |
 | Shown on that view, with the keyboard | Hides it: the pane goes, Neovim keeps running with its buffers, and the keyboard goes back to the pane that had it before |
+| Hidden, and it does not answer in time | Gives it its pane at the right again, and then says "Neovim did not answer.": nothing is closed and no view is asked for |
+| Shown, and it does not answer in time | Says "Neovim did not answer.", and nothing else |
+| Lost, and the shell in its place is a person's by now | Ends nothing: takes the label off that shell, and starts a Neovim as for none yet |
+| Lost otherwise | Closes what is left of it, by its terminal, and starts one again |
+
+The two rows of a Neovim that does not answer are from Task 58 (decisions log, 2026-12-08): hidden, what holds it, a prompt it waits at, could not be seen, and no press could show it.
+A Neovim that still runs and whose socket refuses a call, as one whose socket's file was removed by hand, is as one that does not answer: it is given its pane and the toast, and nothing of it is closed.
+One that is lost is looked at first, before one that does not answer.
+The first of the two rows of a lost one is from Checkpoint I's review (A tab's Neovim; decisions log, 2026-12-16).
 
 If the tab is zoomed on another pane, the press ends the zoom, so Neovim is seen.
 A press while one is still at work is dropped, so two presses never start two.
@@ -887,6 +909,8 @@ What can go wrong is said in a toast, and nothing else happens:
 - Neovim's pane is its tab's only pane, shown on that view with the keyboard: the pane stays, as hiding it would close the tab, with "Neovim is this tab's only pane, and hiding it would close the tab." (the owner's answer, 2026-12-08).
 - Five more, each of a case the table does not have, their words this build's, standing with its approval (decisions log, 2026-12-08): a tab with no shell pane and no Neovim yet, a tab id that names no socket, a pane that does not open, a Neovim that does not answer in time, and a folder with a control character in its name.
 - A step of a start that ends badly, the folder of sockets not made or not set to its owner alone, a socket left behind not removed, the label not set, or a program that cannot run: "Neovim: " and what the step wrote, cut to 200 characters, and no Neovim is started (decisions log, 2026-12-08, Checkpoint H's review).
+- A view or a file that Neovim answered for with an error: "Neovim: " and the error it names, cut to 200 characters (corrected 2026-12-16 at Checkpoint I's review, as it said that Neovim did not answer).
+  "Neovim did not answer." is said of a call that was refused or did not end in time, and of no other.
 
 A tab's Neovim with no shell pane beside it is shown in its own folder, as it answers `getcwd()`: there is no pane to take one from (the owner's answer, 2026-12-08).
 
@@ -894,6 +918,12 @@ A tab's Neovim with no shell pane beside it is shown in its own folder, as it an
 
 Files is Snacks explorer, LazyVim's default: the tree of the working directory, with the keyboard in it and the current buffer's file shown in the tree.
 Its icons, its git marks and its keys are the explorer's own.
+Corrected 2026-12-10 at Task 59, at the owner's word: the explorer's column keeps its width through a screen made narrow, as a pane is while a second window is tiled beside Herdr's (decisions log).
+Neovim takes columns from a window of fixed width, as Snacks makes the explorer's, once the screen has no room for it, and gives none back when the screen is wide again, and Snacks lays the explorer out in whatever width that window has.
+So the module keeps the width the column is meant to have: the one its layout names, 40 columns as shipped, or the one the owner last gave it by hand while a file's window had columns to spare.
+When the screen gains columns they go to the column first, until it has that width again, so no file's window is left narrower than it was.
+A screen that loses columns is left to Neovim, and so is a column in a tab page that is not the shown one.
+Corrected 2026-12-16 at Checkpoint I's review: which window has columns to spare depends on its place, as one that lies under the explorer and a file is as wide as both and has none to give, and the files' windows side by side are alike again once the column has its width, as LazyVim makes them at each change of the screen (decisions log).
 
 Changes is LazyVim's own git status picker, what `<leader>gs` opens: the changed files with their icons and marks, and the picked file's diff beside the list.
 Its keys are the picker's own: Enter opens the file, `<Tab>` stages it, `<c-r>` restores it.
@@ -903,6 +933,8 @@ In a folder outside a repo it shows a notice, "Not a git repository", and the Ch
 No plugin is added for either view, and the module calls what LazyVim's own keys call.
 The rest of LazyVim's git is the owner's as shipped: the hunks by `<leader>gd`, a file old and new side by side by `<leader>ghd`, and lazygit by `<leader>gg` for commits; there is no commit box.
 A file opened from a link goes to a window that holds a file, never to the explorer's or the picker's.
+Corrected 2026-12-16 at Checkpoint I's review: it opens there as `:edit` opens it, with the options its type sets for the window, and an error that comes up as it is read, a line taken for a modeline or a plugin's own, is told and leaves the file open (decisions log).
+With the explorer alone in the tab page, the file gets a window beside it and the column its width.
 
 A Neovim's view, for the buttons, is what it shows: `changes` while the git status picker is open, `files` while the explorer is open and that picker is not, and none otherwise.
 
@@ -914,10 +946,14 @@ The config has one Lua module, `herdr`, and the mod calls nothing else:
 - `open(path, line, col, dir)`: opens the file at that line and column.
 - The title: Neovim's `titlestring` is `Files · <name>`, `Changes · <name>` or `nvim · <name>`, by its view, where the name is the current file's, or the working directory's last part when no file is current.
 
+Corrected 2026-12-17 at Checkpoint I's ship: `go` and `open` first end Insert, Replace, Visual, Select and Operator-pending mode, and hide a float that has the keyboard, as lazygit's or `:Lazy`'s, which runs on hidden; zen's window keeps a file opened in it.
+Each call is done in an event of the module's own, so a file it opens has its type and the title follows, also while which-key waits for a key in Visual or Operator-pending mode (decisions log).
+
 The mod reads a Neovim's view from its pane's title in `panes()`, by the word before ` · ` (assumption 22).
 So the pane's header names the view too.
 The mod calls the module through `nvim --server <socket> --remote-expr` and no other way.
 A path travels as one Vim string, with each `'` doubled; a path with a control character is refused.
+Corrected 2026-12-10 at Task 59, at the owner's word: a control character is a code point from U+0000 to U+001F or from U+007F to U+009F, so those of U+0080 to U+009F are refused as the others are (decisions log).
 The mod never types keys into a Neovim.
 Another plugin behind a view changes `nvim/` alone, and no line of the mod.
 
@@ -931,6 +967,7 @@ The light follows within a second, also when the view changes inside Neovim by h
 A button is dim, with no hover, while the tab has no folder or its space is on another machine.
 The clone's memory of each space's panel goes with the panel: each tab's Neovim is shown or hidden by itself.
 `main.js` differs from the shipped file by the press and the light of the two buttons and by its imports; all else is in files beside it, so a newer shipped tab bar merges in cleanly.
+Corrected 2026-12-16 at Checkpoint I's review: and by the command loop that ends `init`, for the two keys and the links; `clone.test.js` has each of those lines written out.
 
 #### The keys
 
@@ -938,6 +975,7 @@ The clone's memory of each space's panel goes with the panel: each tab's Neovim 
 A key works from any pane, Neovim's among them, which is how Neovim is put away from inside it.
 `keys.json` is not tracked: the build adds the two lines on this Mac, and `nvim/README.md` gives them for another machine.
 There is no palette entry and no other key.
+Seen 2026-12-08 at Task 54: the keys are in `global`, and a mod's command needs a shown copy of the mod, so in a layout that holds no `tabs-nvim` each key gives Herdr's own toast, "tabs-nvim.files failed", with "unknown command" under it (decisions log).
 
 #### Links
 
@@ -949,6 +987,21 @@ A Cmd-click on the path of a file, in a terminal of a tab on this computer, open
 It starts or shows the Neovim as a press does, and gives it the keyboard.
 The handler passes, so the click goes where it went before, when the path did not resolve, the terminal is on another machine or in no tab, the path is a directory, or no file is there.
 A link never hides a Neovim.
+Corrected 2026-12-08 at Task 55, each a rule of the link decision and seen in the capture (decisions log):
+
+- The handler passes three clicks more: one in a terminal of a tab that is not the shown one, as Herdr opens a pane in the shown tab alone; one on a path that does not begin at the root; and one on a path with a control character, which no call carries to Neovim.
+- The endings that pass, in any case of their letters, by the file's own name: `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `tif`, `tiff`, `heic`, `heif`, `avif`, `ico`, `icns`, `svg` and `psd`; `pdf`; `zip`, `tar`, `gz`, `tgz`, `bz2`, `xz`, `zst`, `7z`, `rar`, `dmg`, `pkg`, `jar` and `iso`; `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`, `mp4`, `mov`, `mkv`, `avi`, `webm` and `m4v`.
+- Whether a file is there is asked by `test -f`, the path one word of it, so a directory and a missing file pass, and a link to a file is a file.
+- `link.js` has no view, so it opens nothing itself: it puts the click in the mod's own `localStorage`, under `link`, and runs the mod's command `tabs-nvim.open`, which the shown tab bar hears in the loop that hears the two keys.
+  The tab bar takes the click out as it reads it and runs it as it runs a press, one at a time: a link that comes while a press is at work is dropped, and a press that comes while a link is at work is dropped.
+  In a layout whose root names the mod in `link_handlers` and that shows no `tabs-nvim`, the command gives Herdr's toast that it failed.
+- A Neovim is started in the top of the repo of the clicked terminal's folder, and the file opens with the working directory there; a terminal that names no folder gives the file's own.
+- A file whose swap file an ended Neovim left, with unsaved work in it, opens all the same: Neovim shows its own words on the swap file, which is kept for `:recover`, and `open` no longer fails there.
+
+Corrected 2026-12-10 at Task 59, at the owner's word, each a rule of the link decision (decisions log):
+
+- A control character is a code point from U+0000 to U+001F or from U+007F to U+009F, as a Vim string has it, so a path with one of U+0080 to U+009F passes too.
+- A name's ending is what follows its last dot, where the name has something before that dot: `a..png` ends in `png` and passes as a picture, `a.b.txt` ends in `txt` and is Neovim's, and a dot file as `.png` has no ending and is Neovim's as before.
 
 #### The layout
 
@@ -1018,7 +1071,7 @@ The Lua follows `nvim/stylua.toml`, 2 spaces and 120 columns, with the pure rule
 // tabs-nvim/model.js - pure, testable
 // A path travels as one Vim string: a quote is doubled, a control character is refused.
 export const vimString = (text) => {
-  if (/[\u0000-\u001f\u007f]/.test(text)) throw new Error("control character in a path");
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(text)) throw new Error("control character in a path");
   return `'${text.replaceAll("'", "''")}'`;
 };
 const VIEWS = { Files: "files", Changes: "changes" };
@@ -1062,6 +1115,8 @@ return M
 | Unit | The title's text for each view and name; the view from what is open | headless Neovim with no plugin, `nvim/tests/`, its line in the plan |
 | Headless | The `herdr` module in the real config, in a scratch repo with one staged and one unstaged change: `go` to Files puts the keyboard in the explorer, `go` to Changes opens the git status picker with both files listed, `go` with another folder moves the working directory, `open` puts a file at its line in a file's window from each view, the title follows each, and Changes outside a repo gives the notice | headless Neovim on the tracked config, `nvim/tests/herdr.test.lua`, its line in the plan |
 | Config | The plugins install as `lazy-lock.json` pins them on a fresh data folder, the health check of lazy and of LazyVim names no error, and no AI helper is among the plugins or the extras | `nvim --headless "+Lazy! restore" +qa` with scratch XDG paths, the health check's line in the plan, the `grep` of Commands |
+| Unit | From Phase I's build: what `nvim.js` and `link.js` do with those decisions, their calls, their order, their guards and what they hand on, against a stand-in for the `herdr` module and a made-up window whose clock moves only as a press waits; and `main.js` held to its snapshot but for its own lines, each written out | `node --test`, `tabs-nvim/nvim.test.js`, `tabs-nvim/link.test.js`, `tabs-nvim/clone.test.js` |
+| Headless | From Phase I's build: the words the mod reads of a Neovim, asked of a real one as the mod asks, by `--remote-expr`: a ping, whether the module is loaded, its folder, a socket that is not there, a Neovim with no config, and one ended with its socket left; and `open` at a swap file an ended Neovim left | `nvim/tests/herdr.test.lua`, its line in the plan |
 | Mutation | The press decision, the quoting of a path and the link decision fail a test when changed | in a scratch copy: change one rule at a time and run |
 | Load | `tabs-nvim` loads and renders once, and its `link.js` exports `handleLink` | `herdr-app check` after every edit |
 | Scratch | The nine things of assumption 22 | a scratch space and tab on the live app, and for the layout a scratch layout; the restart with the owner's go-ahead |
@@ -1300,6 +1355,7 @@ criterion 27 holds the clicks of `panel` and `panel-body`, which no longer count
 41. The headless tests of the `herdr` module pass on the tracked config: both views, the folder moved, a file opened at its line from each view, the title after each, and the notice outside a repo.
 42. `git diff` on `layouts/Ranch.json` shows its three places and no other line, `cloned_from` is as it was, `herdr-app status` lists `Ranch` and no error, and no `layout.error` exists.
 43. `diff` of the shipped `tabs/main.js` against `tabs-nvim/main.js` shows the press and the light of the two buttons, the imports, and no other line, and the shots of state 14 are the same to the pixel but for the light and the dim.
+    Corrected 2026-12-16 at Checkpoint I's review: and the command loop that ends `init`.
 44. Each row of the press table is shown by `drive.sh`, by the button and by the key: pointer and key checks 18 to 21.
 45. The lit button tells the truth within a second, after a change made inside Neovim by hand and after the pane is closed: check 22.
 46. Hiding loses nothing: check 23, with `hc ls` listing the same terminal before and after.
@@ -3228,6 +3284,225 @@ With Neovim in place of the panels (2026-12-07 amendment), landing with its ship
   Looked at before the commit: no Neovim on `--listen`, `~/.cache/herdr-ranch-nvim/` empty, no scratch Neovim and no capture in `$TMPDIR`, `herdr-app ls` and `hc ls` with the owner's three spaces and three terminals alone, no probe, scratch layout or `-edited` name among the mods and the layouts, and `git status` with the eleven changed files and the two new folders.
   Seen and left: `herdr-app ls` keeps four captures of earlier steps among its recent spaces, their folders gone; and `$TMPDIR` keeps three shots of earlier steps, of 2026-12-03, 2026-12-07 and this morning.
   The commit carries the five files of the mod, the six snapshots, `upstream/drift.js`, `drift.test.js` and `move.test.js`, `.gitignore`, `README.md`, the upkeep document, the two files of `nvim/`, this spec and the plan, each staged by name; `nvim/lazy-lock.json` is not in it, and nothing is pushed.
+- 2026-12-08 (ship, Checkpoint H, owner's answer): the ship is approved, three of its findings are carried into Task 58, and the rest stay logged above and left, with no new task.
+  The test of `nvim.js` of its own goes to Task 58 as its first step, before any other line of that file is changed: the task is the first to edit it.
+  The words the mod reads of a Neovim are asked of a real one there too, in `nvim/tests/herdr.test.lua`.
+  A Neovim that still runs is never ended as lost, in the same task, whose rule is the same row of the press table: one that still runs and is refused is as one that does not answer, given its pane and the toast, with nothing closed.
+  This takes the place of the answer of the review step, that a refusal with the process alive counts as lost; what tells a running Neovim from the shell Herdr puts in its place is seen live at the task before the rule is written, and the press table's row is written there.
+  Logged and left: the pane opened before the toast for a folder with a control character, the command loop and the numbers of the clock with no case, the four low mutations, the three points of test quality, the low and the info of the security review, the four optional points of the code review, and its eight nits.
+  Task 58 is M now, and names a test file of `nvim.js` and `nvim/tests/herdr.test.lua` among its files.
+  The commit of Checkpoint H is `e2f747d`, on `main`, not pushed; this entry, the plan's line for it and Task 58's new lines are not in it, and wait for the next commit of the two documents.
+- 2026-12-08 (Tasks 58 and 53 to 57, Phase I's build, approved 2026-12-09): the three ways in are built, and `Ranch` shows Neovim in place of its panels.
+  Task 58, the test of `nvim.js` first: `nvim.test.js` runs the file in Node as it is, no line of it changed for the test, with a stand-in for the `herdr` module that a resolve hook of `node:module` puts in its place, a made-up window, and a clock that moves only as a press waits.
+  The 18 changes of Checkpoint H's ship are not written down beyond the ten its entry names, and their list is in a transcript under `~/.claude/projects`, which is not read: 40 changes of this build's own, the ten among them, were run in a scratch copy, and 39 fail a case.
+  The one that does not, a Neovim looked for in a space of another machine, changes nothing that can be seen: a tab's id there carries the machine's name and a `/`, and names no socket.
+  Three first failed no case and each got one: a pane kept while a press is at work, a restart that does not wait for the end, and a start that takes up a terminal that is ending.
+  The words the mod reads of a Neovim are asked of a real one in `nvim/tests/herdr.test.lua`, by `--remote-expr`: a ping, whether the module is loaded, its folder, a socket that is not there, a Neovim with no config, and one ended with its socket left.
+  Both faults were seen live on Checkpoint H's code before the rule changed, in a capture on a scratch layout: a hidden Neovim that did not answer got the toast and no pane, and with its socket's file removed one press ended a live Neovim that held a line not saved.
+  Seen there: Neovim 0.12 runs as two processes, the one a terminal has in front and the server it starts, `nvim --embed --listen`, which answers the socket, so a Neovim is stopped for a check by its server.
+  Seen there, by a probe mod: `terminals()` gives `program.key` `nvim` for a Neovim shown, hidden, stopped and with its socket's file removed, and `shell` for a shell under a Neovim's argv.
+  So lost is a labeled terminal not started as a Neovim on the tab's socket, or one whose socket refuses a call while a shell runs in it; a program not known is not lost.
+  A lost terminal as Herdr's core leaves one was not staged, as that takes the core down: a program named `nvim` that is a shell stood in for it.
+  On the new code: the shell is ended and a Neovim started, a hidden Neovim that does not answer gets its pane and the toast some 2 s after the press and has its unsaved line when it goes on, a shown one gets the toast alone, and one whose socket's file is gone is given its pane and the toast, shown or hidden, and is not ended.
+  One thing follows and is left: the mod cannot reach a Neovim whose socket's file is gone ever again, and each press says so until the owner closes its pane.
+  Task 53: `lights` in `model.js` gives the two buttons their light and their dim, and `main.js` calls a press from a click through `cx.spawn`, as the context of a click is good for that call alone.
+  `clone.test.js` holds `main.js` to its snapshot by a diff of their lines, with the clone's own lines and the snapshot's lines they stand in place of each written out, and fails in a scratch copy where one line of the snapshot's is changed in the clone.
+  By `drive.sh` in the capture: a click on Files starts Neovim and lights Files, a second hides it, Changes lights Changes alone, a view changed inside Neovim and a closed pane move the light within 0.9 s, a click or a drag on a button moves no tab and no window, and the tabs, the `+` and a drag of the bar do as before.
+  A tab of a mod alone has both dim, no hover, and a click gives "This tab has no folder to open Neovim in." and no pane.
+  The shots were compared pixel by pixel by a scratch script over the bitmaps `sips` writes, as no compare tool is on `PATH`: with Files lit, with Changes lit, and at a narrow window with six long tabs, the clone's bar and the shipped bar on `Ranch` differ in no pixel, and both dim differs in the two buttons' own pixels alone.
+  The compare found a fault of this build's first cut: a hover taken off a dim button with `.when` stayed drawn on the button after the tab changed under the pointer, and the hover is now always there and paints nothing while dim.
+  Ten changes of `lights` fail a case, three of them only once a case was added.
+  Task 54: `keys.json` gained the two lines by one copy of a scratch file, `diff` of the kept copy shows them alone, no `keys.error` came, and `herdr-app commands` is the same bytes before and after.
+  The file was Herdr's own until then: byte for byte one of the four default key files the program of 0.1.21 holds, the one with 58 keys in `global` (open question 7).
+  `drive.sh type` does not drive the palette, by its own list, so `FILES` was typed there with `key shift`, five keys, each sent after the status listed the palette open: the palette's box differs before and after in the text cursor's 108 pixels alone.
+  A real `cmd-e` and `cmd-g` do as the clicks do, from the shell's pane and from Neovim's, where the same key puts Neovim away and the other goes to its view; the capture had no agent, and its shell's pane stood for one.
+  On `Ranch` before Task 56 each key gave Herdr's toast, "tabs-nvim.files failed", "unknown command", for more than six seconds, and so will each in any layout with no `tabs-nvim`: put to the owner.
+  Task 55: `link.js` asks the link decision of `model.js`, asks `test -f` for the file, and hands the click to the shown tab bar through the mod's `localStorage` and the command `tabs-nvim.open`, as a link handler has no view and no context to wait with, and the tab bar holds the one flag that keeps a press and a link from running at once.
+  So `main.js`'s loop hands every command to `nvim.js`, shorter than it was, and `nvim.js` runs a press or a link by the same steps, a link with no view, which never hides, and with its folder from the clicked terminal.
+  `link.test.js` holds `link.js` with the same stand-in.
+  The endings are this build's list, `svg` among the pictures by the spec's word, though it is text: put to the owner.
+  By `drive.sh cmdclick` in the capture, the paths printed with a folder part, as a bare name is no link: `./staged.txt:2:1` opens at 2:1 with the keyboard in Neovim, hidden, shown, with the keyboard already in it on Files, and with none started; `./sub` opens a Finder window and `./pic.png` Preview, as each did on `Ranch` before the rule; `./gone.txt:3` opens nothing.
+  A window an app opened is tiled beside Herdr's by AeroSpace and the terminal's lines move, so the lines were printed again and held to the first shot, pixel for pixel, before each click.
+  One fault of Phase H was found by a click and fixed at its root, tests first: `open` failed with E325 on a file whose swap file an ended Neovim had left with unsaved work, which the checks of Task 58 had left, and the mod then said "Neovim did not answer." and gave no keyboard.
+  `open` now reads the file in first and takes E325 for what it is, the file read in and the swap file kept, so the file opens, and Neovim shows its own words on the swap file; two cases hold it, and fail with the line taken out.
+  A swap file with nothing unsaved in it Neovim removes by itself, and one of a Neovim that still runs it passes by with its own notice.
+  Changes run in a scratch copy: 31 of the link decision, 14 of the link's work in `nvim.js` and 13 of `link.js`, each failing a case, two of them only once a case was added; and the lists of Task 58 again, 14 of 14, 10 of 10 and 38 of 39, the same one over.
+  `herdr-app check` passes with the rule and `link.js`, `grep` finds no `remote-send`, and `layouts/Ranch.json` kept its `cksum` while the rule came in with the scratch layout shown, whose root named the mod.
+  Task 56: the three places were made with `jq` in a scratch file and copied over once; `git diff` shows them alone, `cloned_from` as it was, no error and no `-edited` name.
+  The app itself then wrote the layout's file of clicks, without the two clicks of the panel, as Task 40 saw; nothing of this work wrote there.
+  A shot with Neovim hidden and the earlier shot of `Ranch` with the same pane differ right of the sidebar in the scrollbar's thumb alone, and on `Ranch` the two keys, a Cmd-click and both lights do as in the scratch layout.
+  `shared.json` kept its `cksum` through the edit, `2687582451 3775`, and `workspace.panels` is as it was; it changed once the capture was closed, by the app, which drops a closed space's color and title.
+  Task 57: the upkeep document names the three places and reads a release's default keys, the card sidebar spec has its one line and its entry, both read `Status: done`, and the `README.md` has its point on Windows.
+  The link check and the first grep print nothing, the second adds no line, and the third adds four, each the path `docs/ranch/` or `../ranch/` and none the layout's name.
+  The unit loop passes in its six folders, 242, 38, 128, 261, 203 with its one skip as it stands, and 99; the load check passes for four mods, two with the warning of stranded timers as before; `shellcheck` is clean; both Lua test files pass on the scratch Neovim, 49 cases and the view's, and the format check prints nothing.
+  Slips of this build, each put right: `layout.switch` run once with no name went on to `terminals`, and `Ranch` was shown again at once; the case that takes the line out of `open` ran on the tracked file, as the scratch config reads it by a link, and the file was put back from its copy; a first cut of the fix said a line of its own and was cut down to Neovim's.
+  Not staged for this build and kept across its tasks, against the plan's one task each: the scratch layout and the capture, removed at Task 56 and at the build's end.
+  Removed, each looked at: the scratch layout and its file of clicks, the probe mod, the capture by its line, with its hidden Neovim ended by the mod's own sweep within 3 s of the close, the two swap files of the capture still in the owner's Neovim state, the scratch Neovim by its line, and the two scratch folders in `$TMPDIR`.
+  Left: `${TMPDIR:?}/keys-before.json`, for the test step's `diff`; and what the owner's Neovim keeps of the capture's files in its history.
+  The window was put back on `Ranch`, on the owner's space `.config` and its pane, and read there; some minutes on it showed the owner's space `usage-checker`, by no command of this work, and was left so.
+  `~/.cache/herdr-ranch-nvim/` is empty, `hc ls` lists the owner's three terminals alone, and the front app was set to Zen.
+  Nothing is committed, and `nvim/lazy-lock.json` is the owner's and not of this work.
+  Approved 2026-12-09 as it stands: asked whether the two keys move to a section of `Ranch` alone, the owner's answer was the approval, so they stay in `global`; `svg` passes as a picture, a link from a tab that is not shown passes, the click is handed over through the mod's storage, and a Neovim whose socket's file is gone is left to the owner's hand.
+  Checkpoint I's commit carries the files the build added beyond its list, as the plan now says.
+- 2026-12-09 (test, Checkpoint I): the unit loop passed in its six folders, 242, 38, 128, 261, 203 with its one skip as it stands, and 99, and 268 in `mods/tabs-nvim` once it had the cases below.
+  The load check passed for the four mods, `herdr-app status` named `Ranch` and no error, no `*.error` file was there, and `shellcheck` had no finding.
+  The first grep and the link check, in bash and in zsh over 40 relative links in the 10 tracked Markdown files, printed nothing; the second grep added no line and the third six, each a path or the name of the folder of sockets and none the layout's name.
+  The lines of Commands for the amendment: `git diff` of the layout shows the three places alone, `diff` of the shipped `tabs/main.js` against the clone's shows the imports, `init(_props, cx)`, the command loop, the read of `lights` and the two buttons' press and light, the six snapshots are the shipped bytes, `grep` finds no `remote-send`, `diff` of the kept copy of `keys.json` shows the two lines, and nothing is named `-edited`.
+  On a fresh scratch Neovim the install took 18 seconds: 41 plugins each at its pin, six tools of mason, 26 parsers, no `mise` folder, the binary of `markdown-preview.nvim`, both `cmp` silent, a health text of 34 lines with no error and no warning, the format check and the `grep` for AI helpers silent.
+  `nvim/tests/view.test.lua` passed its 13 cases and `nvim/tests/herdr.test.lua` its 50, with the plugins at the working copy's pins and again at HEAD's, as `nvim/lazy-lock.json` is the owner's and differs from HEAD in six lines, `cksum` `1007928496 3917`.
+  The mutation checks, by a fresh agent on a scratch copy with no link into the repo: 244 changes of one rule each, 97 of the press decision and what feeds it, 38 of the quoting and 109 of the link decision, its 41 endings one at a time and `link.js` among them, and 235 failed a case.
+  Of the nine that failed none, six now fail one of five new cases of `model.test.js`, each red against its change and green against the code: a program whose name only begins as Neovim's, every control character from 0 to 31 and 127 in `vimString` and in a link's path, the view of `goExpr` as one Vim string, and a link's path with a letter beyond ASCII kept whole.
+  One is no change that can be seen, the `?? null` of `link.js`.
+  Two are put to the owner, as each asks what the rule should be: `vimString` and the link decision refuse 0 to 31 and 127 and let 128 to 159 through, and a name with a dot before its last dot, `a..png`, is taken for Neovim though its ending is a picture's.
+  The pointer and key checks 18 to 30, by `drive.sh` on `Ranch` in a capture staged and dressed, the coordinates read off a shot before the first click, each read by `hc ls`, `herdr-app status`, an ask of the Neovim through its socket and a shot.
+  18 to 20: a click on Files started one labeled Neovim at the right with the keyboard in the explorer at the repo's top and Files lit; a second click hid it, with the keyboard back in the shell's pane, the terminal still listed and the bar the same pixels as before the first click; a click on Changes showed the picker with both files and the diff, Changes lit and Files not.
+  21: a real `cmd-e` and `cmd-g`, seven presses from the shell's pane and from Neovim's, did as the clicks do; the capture had no agent, and its shell's pane stood for one, as at the build.
+  22: with the picker closed by a key typed into Neovim the light was on Files in the shot 0.14 s after the key, and with the pane closed both were out in the shot 0.07 s after.
+  23: a line typed and not saved was there, the buffer still modified and the file on disk as it was, after a hide and a show.
+  24: a Cmd-click on `./staged.txt:2:1` opened it at 2:1 with the keyboard in Neovim, shown, hidden and with none started; `./sub` opened a Finder window and `./pic.png` Preview, as before; `./gone.txt:3` opened nothing; the lines were printed again and held to the first shot, pixel for pixel, before each click.
+  25 and 28: two clicks sent at once in a second tab, and two keys in a row, each started one Neovim, and the first tab's was as it was left, its unsaved line with it.
+  26: a press from a pane in a second repo, from a folder below its top, moved the working directory to that repo's top and Changes showed its file, with the first repo's unsaved buffer kept.
+  27: with the tab zoomed on the shell's pane a click on Files ended the zoom and showed Neovim with the keyboard.
+  29: a click and a drag begun on a button moved no tab and no window; a click on a tab selected it, a drag of a tab onto the next moved it, the `+` opened its menu, and a drag of the bar's empty part left the window at its place in every sample, as it did on the shipped bar, the window being tiled.
+  30: in a tab of the `usage` mod alone both buttons were dim, a hover changed no pixel, and a click on each gave "This tab has no folder to open Neovim in." and no pane.
+  States 14 to 19, read at full size or as cuts at full size: the clone's bar and the shipped bar, in a scratch layout of HEAD's bytes shown on the same tab, differ in no pixel with neither lit, with Files lit and with Changes lit, and at a window of 854 points with six long tabs; both dim differs from the shipped bar in 1,901 pixels, all in the two labels.
+  The Files view has its tree, icons and git marks and the header "Files", the Changes view both files, the diff and the header "Changes", and with Neovim hidden `main` fills `work-body` with no gap and no line.
+  The three toasts: "This Neovim has no herdr module: see nvim/README.md." from a Neovim started with `--clean` on the tab's socket and label, its pane kept, and "nvim was not found." and "Neovim panes open on this computer's spaces only." each from a scratch copy of the mod with one input changed, in a scratch layout.
+  Found, and put to the owner: once Herdr's window has been narrow, as it is while a second window is tiled beside it, the explorer's column stays some 6 characters wide after the window is wide again, 40 before, 23 at 29 columns and 6 after, and neither a press, a hide and a show, `VimResized` nor `wincmd =` gives it its width back.
+  Seen besides: a tab zoomed on another pane keeps the button of a Neovim behind the zoom lit; a file open in two tabs' Neovims gives the second Neovim's own swap file prompt, in the Changes picker's preview too; and a new tab goes in after the shown one, not last.
+  One slip of the run: a tab's place was taken from the order the tabs were made in, so two keys went to the tab of the mod alone and gave its toast twice, with nothing started.
+  Restart check 4 was not run: it waits for the owner's go-ahead.
+  Afterwards the three scratch layouts and the clicks the app wrote for them, the two scratch mods, the capture and the second repo, every Neovim and socket, 13 finished terminals, the scratch Neovim, the scratch copy and two session files of captures in the owner's Neovim state, one left by the build, were removed; the shown space, its pane, the layout, `herdr-app ls`, `hc ls`, the listing of the mods and the layouts, `shared.json` by its `cksum` and `git status` were as before, and the folder of sockets was empty with no Neovim on `--listen`.
+  Left: the shots in `${TMPDIR:?}/ckI-shots` and `${TMPDIR:?}/keys-before.json` until the commit, the two scratch mods' names in the app's `seen.json`, and what the owner's Neovim keeps of the capture's files in its history.
+  No criterion is checked off here: 42 to 54 wait for the approval, and 51 for the restart.
+- 2026-12-10 (test, Checkpoint I, restart check 4): passes, run last, on the owner's go-ahead of the test step's stop.
+  Before it, in a capture staged and dressed, with `Ranch` shown: the first tab's Neovim shown by a click on Files, with `staged.txt` open at 2:1 and one unsaved line, its Files button lit, and the second tab's Neovim started the same way, with `unstaged.txt` and one unsaved line, then hidden by a second click, the first tab shown again.
+  `app.restart` gave a new process and a window that answered within two seconds, on `Ranch`, on the same space, tab and pane, with no error, no overlay and no `*.error` file, at 5, 33 and 1718 by 1078 as before.
+  The shown Neovim was in its pane, with the same pane id and the same process, its socket answered with `staged.txt` modified and its unsaved line, its title read `Files · staged.txt`, and the shot of the window after the restart shows its pane, the line and Files lit, as the shot before it does.
+  The hidden one was as Task 40 found it: its terminal live with its label, the same process, its socket answering with `unstaged.txt` modified and its unsaved line, and no pane in its tab, where a shot shows neither button lit.
+  A click on Files in that tab then gave it a pane at the right again, with the buffer and its line, and Files lit.
+  What the app listed of the two tabs, the two terminals and the two sockets' answers was the same text before the restart and after it, by `diff`.
+  For criterion 51: `ls herdr-app/mods herdr-app/layouts | grep -e '-edited'` printed nothing after the restart, the listing of `mods`, `layouts` and `layouts/.state` was as before it, `layouts/Ranch.json`, `keys.json` and `settings.json` were at their first `cksum`, and `shared.json` holds `workspace.panels` as `["changes","files"]`, as it did.
+  `shared.json` itself is the app's and was written by it: it held the capture's space among its colors and titles while the capture stood, and has its first size and another `cksum` now that the capture is gone.
+  Seen besides: `herdr-app ls` named `claude-code` as the app of a terminal that runs a shell before the restart and names none after it, the app's own held report of a session that had ended.
+  One slip of the run: `drive.sh away` was taken for a move of the pointer off the bar, and it puts Finder in front, so `drive.sh` refused the next click as it should, and `drive.sh front` put Herdr in front again, with no Finder window opened.
+  Afterwards both Neovims were quit by their sockets, the capture removed by "Remove a capture", its four finished terminals and the session file the owner's Neovim wrote for it removed, and the owner's space shown again: `herdr-app status` reads as before the check, `hc ls --all` lists the three live terminals and no finished one, the sockets folder is empty, and `git status` lists what it did.
+  Left until the commit: the eight shots and the lists of this check in `${TMPDIR:?}/ckI-r4`.
+  No criterion is checked off here: 42 to 54 wait for the owner's approval.
+- 2026-12-10 (test, Checkpoint I, owner's answer): the test step is approved, and its five points are answered, each with a yes.
+  The explorer's column that stays narrow once the window has been narrow is fixed before the review, tests first, the cause found before the fix.
+  Control characters U+0080 to U+009F are refused by `vimString` and by the link decision, as U+0000 to U+001F and U+007F are.
+  A name as `a..png` passes on as a picture: the ending is what follows the last dot of a name with something before that dot, and a dot file as `.png` stays Neovim's.
+  The five new cases of `model.test.js` stay.
+  The shell's pane that stood in for an agent's pane in check 21 stands.
+  The first three are the plan's Task 59, built before Checkpoint I's review, with the Behavior's lines corrected there where they stand; its Verify stands for a second test step of what it changes, the agent's proposal, the owner's to change.
+  Checked off in the plan with the approval: pointer and key checks 18 to 30, restart check 4, states 14 to 19, the mutation checks and the lines of Commands.
+  Success criteria 42 to 53 are shown by the entries above, and their box, with 54 and the spec's status, waits for the ship: criterion 48 is seen again once Task 59 has changed the link decision.
+- 2026-12-10 (build, Task 59): the test step's three corrections, each with its line of the Behavior corrected first, then its cases red, then its code.
+  The explorer's column, seen again first: a case of `nvim/tests/herdr.test.lua` starts the config's Neovim in a terminal 120 columns wide, shows Files, makes the terminal 29 wide and 120 again, and read 23 where it wanted 40.
+  The cause, found by a probe on the scratch Neovim before any fix: Snacks makes the explorer's split a window of fixed width, `winfixwidth`; on a screen with no room for it Neovim takes its columns, 23 left at 29 columns, 6 at 12, and 8 at 29 with the keyboard in a file, whose window keeps the 20 of `winwidth`; when the screen is wide again Neovim gives every gained column to the file's window, and Snacks lays the explorer out in whatever width its split has, so nothing gives the 40 back.
+  Those are the test step's 23 and 6.
+  The fix is at that cause, in `nvim/lua/herdr/init.lua`, and sets no width at a press: the module holds the width the column is meant to have and, at `VimResized`, gives the columns the screen gained to the column first, up to that width.
+  The width meant is the one the explorer's layout names, so an explorer opened on a narrow screen has its 40 once there is room, or the one the column was last given while a file's window had more than `winwidth` columns, which tells the owner's drag from a width Neovim made for room.
+  A screen that loses columns is left to Neovim, and so is an explorer in a tab page that is not the shown one.
+  The guard of the title is now one function for both: should Snacks no longer answer, the column is as wide as Neovim leaves it and the owner is told once.
+  Ten new cases: seven red before the fix, one, a screen that only loses columns, green before and after as it holds what is left alone, and two written after the fix, below.
+  `nvim/tests/herdr.test.lua` passes its 60, where it had 50, and `view.test.lua` its 13, on a fresh scratch Neovim with the plugins at the working copy's pins; the format check prints nothing and both `cmp` are silent.
+  Eight changes of one rule each, in a scratch copy of `nvim/lua`, each fail a case; two of them passed every case at first, and the two cases were written for them, each red against its change: a column squeezed for a split that closed again, and a second window of fixed width beside the column.
+  Control characters: `vimString` and the link decision share one pattern, U+0000 to U+001F and U+007F to U+009F.
+  A name's ending: the character before the last dot may be a dot, so `a..png` passes as a picture, and `.png`, `a.b.txt`, `a..txt` and `a.png.` are Neovim's; `..png` passes too, as its last dot has a dot before it.
+  Six new cases of `model.test.js`, four red before their rule: each code point of U+0080 to U+009F in `vimString`, in the view of `goExpr` and in a link's path, U+007E and U+00A0 kept, `a..png` passing, and the names that stay Neovim's.
+  In a scratch copy with no link into the repo, B13 and C09 changed back each fail a case, and so do five changes more: the pattern one code point short and one long, a dot file given an ending, and either check taken out.
+  Live, in a capture staged and dressed on `Ranch`, on AeroSpace's workspace 2, with a Finder window opened beside Herdr's as the second window, so Herdr's window went from 1718 to 854 points and back: Files, 40 columns before, 23 at a pane of 29 columns, 40 after; with the keyboard in a file, 40, 8 and 40; Changes, its picker 78 wide before, 27 during and 78 after, as it is a float Snacks lays out from the screen each time, with the explorer under it 40 again.
+  A Cmd-click by `drive.sh cmdclick` on `./a..png` opened Preview on it and nothing in Neovim, whose list of buffers was empty before and after; one on `./staged.txt:2:1` opened it at 2:1 in Neovim, so criterion 48 is seen again.
+  Found on the way and fixed, as it failed the unit loop: `mods/usage/statusline.test.js` handed the judge limits that reset on the fixture's day, 2026-12-02 at 04:00, and the judge drops a reading 8 days past its reset, so one case failed from 04:00 today on, at each of six runs; the test's limits now reset after the run, and the folder passes its 128.
+  The unit loop passes in its six folders, 242, 38, 128, 274, 203 with its one skip as it stands, and 99; the load check passes for four mods; `shellcheck` is clean; `diff` of the shipped `tabs/main.js` against the clone's is the same 25 lines, the clone's file not written since 2026-12-08; `layouts/Ranch.json` is `3191916382 3452` as before; and the `grep` for `remote-send` prints nothing.
+  `nvim/README.md` has a part on the column, beyond the task's list of files.
+  One slip of the run: the first Finder window opened on workspace 1, beside the owner's browser, as the switch to workspace 2 had not taken; it was moved to workspace 2 at once.
+  Afterwards the capture is removed by its line, its Neovim quit by its socket, its two finished terminals and the session file the owner's Neovim wrote for it removed, Preview quit, the Finder windows closed, the owner's space and workspace 1 shown again, the scratch Neovim removed by its line and the scratch copies gone: `herdr-app status` and `hc ls --all` read as before the check, the folder of sockets is empty, and no Neovim runs on `--listen`.
+  Left until the commit: the shots in `${TMPDIR:?}/t59-shots`.
+- 2026-12-10 (build, Task 59, owner's answer): the build is approved, and its three points are answered, each with a yes.
+  The fix of `mods/usage/statusline.test.js` is a commit of its own, made at the ship before Checkpoint I's, as the usage fix of 2026-12-08 was.
+  The part of `nvim/README.md` on the explorer's column stays.
+  `..png` passes as a picture, as built: its last dot has a dot before it.
+  The guard shared by the title and the column, and the two things the fix leaves to Neovim, an explorer in a tab page that is not the shown one and a column squeezed for a split with no change of the screen, stand as built.
+- 2026-12-16 (review, Checkpoint I): a fresh code reviewer read the checkpoint's diff on five axes and found nothing critical, four things required, two optional and three nits, and `mods/usage/statusline.test.js`, the commit of its own, it approved.
+  Each was seen here before it was believed, and each fix had its case first, red on the code as it was.
+  Required, a shell that is a person's by now: Herdr puts a shell where a Neovim was lost, and a Cmd-click on a path in that very shell ended it and opened nothing, and took the tab with it when that was the tab's only pane; a press ended it too while another program ran in it.
+  Seen on a core of its own and then in a capture: Herdr does so after a crash of Neovim as after a restart, at the same address, with the tab's label kept and the shell's own words in place of Neovim's, so a crash is enough to leave one.
+  Such a shell is left now, its label taken off and a Neovim started beside it, when the link was clicked in it, when another program runs in it, or when it is the tab's only shell; one at its prompt beside another shell is replaced as before, and so is a hidden one.
+  This changes the press table's row for a lost one, which the owner settled on 2026-12-08, so it is put to the owner.
+  Required, the window of a linked file: `open` read the file in before it had a window, so the window had none of the options its type sets, as the wrap and the spell check of a Markdown file or the folds of a Lua file: of 11 types 10 differed from `:edit`, and none does now.
+  Required, a line taken for a modeline: a file whose last lines hold one as `vim: the editor`, or `any fruit, ex: apples`, opened nothing, and the toast said that Neovim did not answer; it opens now, and Neovim's own words on the line are told.
+  Required, the explorer's column, the fix of Task 59: the width was still lost with a window under the explorer and the file, with two files side by side, and on a screen of 21 to 25 columns.
+  Of 344 pairs of a width, a layout and a place of the keyboard 136 lost it, and none does now; over the same 40 random walks of 60 steps it was lost in 1210 steps on the code of `e2f747d`, in 450 as Task 59 built it and in none now.
+  Two files side by side are alike again after such a change, where they stood 23 and 55 columns wide.
+  Optional, fixed: with the explorer alone in its tab page a linked file left the column at 59 of 120 columns, and it stayed so; it has its 40 now.
+  Optional, fixed: nothing held the three places of `layouts/Ranch.json`, nor the link rule of `tabs-nvim/mod.json`, and each could be lost with every test green; `drift.test.js` holds them now, and that the shipped `files` and `changes` stay out, and six ways to lose one each fail it.
+  Nit, fixed: the title heard `VimEnter` with no need, as it is the same without it over 22 ways to start on a file.
+  Nits not of this diff, fixed along the way: Replace mode stayed on after a press or a link, where Insert mode ends; and with its command-line window open, where Neovim opens nothing, the toast said that it did not answer.
+  `answerOf` now tells the error Neovim names, and "Neovim did not answer." is said of a call that was refused or did not end in time, and of no other.
+  Nit, left: a button is not dim for the moment a new shell pane has no folder yet, and a press in that moment says that the tab has no folder.
+  Fixed beside these: "What each clone changes" of the upkeep document had no line for `tabs-nvim`, so an uptake would have shown nothing of that clone, and `move.test.js` holds now that the block names each; and `README.md` said of a WSL without this repo's `nvim/` that the toast misses `nvim`, where it misses the module.
+  Written and taken out again: a rule for a Cmd-click inside Neovim's own pane, on the belief that its terminal names the folder Neovim was started in; Herdr hands such a click over with the folder Neovim is in now, so the file opens there with no rule.
+  Corrected in this spec, each with its line: a lost Neovim and its two rows of the press table, the toasts, the column, a linked file's window, and the command loop, which `main.js` has of its own too and criterion 43 left out.
+  Then a simplification pass: two lines of the fixes went again, as no case could tell the code without them from the code with them.
+  In scratch copies 30 changes of the mod's new lines each fail a case, and so do 31 of 32 of the module's; the one that does not, the keyboard put in the file's window after the file is shown and not before, changes nothing that can be seen.
+  Neovim 0.12.6 itself ended under the walks, in 1, 4 and 1 of the 40 on the three versions and in 1 of 24 walks more, in the drawing of its screen by three of the four crash reports that macOS wrote: it is none of this work, as it came on the code of `e2f747d` too.
+  In the capture, by `herdr-app do`: the Neovim killed as a crash ends one, and the idle shell beside another replaced at the press; killed again and `sleep` run in its shell, which ran on with its label off and a new Neovim beside it; and killed once more as the tab's only pane, where the shell and the tab stayed and the new Neovim opened beside it.
+  And by three Cmd-clicks of `drive.sh`, at the owner's go-ahead: in Neovim's own pane, its folder moved to another repo before, where the file opened at its line and the folder stayed; in the shell a crash left beside another, which lived on, the file in a new Neovim beside it and its window wrapped and spell checked as a Markdown file's is; and in such a shell alone in its tab, where the tab stayed too.
+  Two slips of that run: the first three clicks opened nothing, as the paths on the screen named no file from the folder the shells came up in, so they passed as they should and were run again; and before the go-ahead Herdr was brought to the front once while the owner read on another workspace.
+  Run on the repo as it stands: the unit loop in its six folders, 242, 38, 128, 293, 205 with its one skip as it stands, and 99; the load check for the four mods; `view.test.lua` 13 and `herdr.test.lua` 75, on the owner's pins and with the owner's files of `nvim/`; the format check of the Lua; the first grep and the link check, in bash and in zsh.
+  Run again on the tree the two commits will make, without the owner's three files and on the pins of `HEAD`: all of it the same.
+  Checkpoint I's commit carries `upstream/drift.test.js` and `upstream/move.test.js` too, beyond the plan's list.
+  The reviewer removed 25 crash reports that macOS had written of its own scratch Neovims, and those of the walks here are removed too.
+  Afterwards the capture, its Neovims, its eight finished terminals and the session file the owner's Neovim wrote for it are gone, and so is every scratch copy, scratch Neovim and shot of this step; `herdr-app status` reads as at its start, `hc ls --all` lists the owner's three terminals, the folder of sockets is empty and no Neovim runs on `--listen`.
+  Not undone: the live Neovims ran on the owner's own config, so its shada and the history files of Snacks have seen the capture's files.
+  Nothing is committed.
+- 2026-12-16 (review, Checkpoint I, owner's answer): the review step is approved, and its two points are answered, each with a yes.
+  The press table's changed row for a lost Neovim stands: a shell that is a person's by now is left and a Neovim is started beside it, and an idle one beside another shell is replaced as before.
+  Checkpoint I's commit carries `upstream/drift.test.js` and `upstream/move.test.js` too (plan, Checkpoint I).
+  For the ship's cleanup, beside what the entries above leave until the commit, each looked at first: `${TMPDIR:?}/ckI-cmp.py`, and the empty folders `data/ckI-tabs-a`, `data/ckI-tabs-b` and `data/nvim-probe` under `herdr-app/`, left by scratch mods of this phase.
+- 2026-12-17 (ship, Checkpoint I): three fresh reviewers (code, security, tests) read the checkpoint's diff, the twenty files of its commit and `mods/usage/statusline.test.js` for the commit before it.
+  Code, required, fixed: a float that has the keyboard, as lazygit's or `:Lazy`'s, stayed over the file or the view a call showed, so what the call showed was hidden.
+  `go` and `open` now hide that float first, and a terminal in it runs on; the window a file goes to is kept, as zen's is, and so is a picker's.
+  Code, required, fixed: which-key waits for the next key of Visual and Operator-pending mode in an event of its own, in which no other event is heard, so a call then read the file with no type, no syntax and no language server, and left the title as it was.
+  Each call is now done in an event of the module's own, which hears them.
+  Code, optional, fixed with it, as the tests reviewer found it too: Visual and Select mode stayed on, so a selection stretched to the place opened, and an operator waiting for its motion took the next key typed in the file opened.
+  Each call now ends those modes first.
+  Code, required, and a nit of the security reviewer's, fixed: `find` decided on the terminal as it was read before the ping, so a program the person started in a lost Neovim's shell while the ping was out was ended with it.
+  The terminal is read again after the ping, and the stand-in of `nvim.test.js` now gives copies of the terminals, as Herdr does, where its live objects hid this.
+  Tests, required, fixed: Noice checks once a second that `vim.notify` is its own and says so through the test's hook when it is not, so a case that ran that long kept a notice too many; the hook is now Noice's own to Noice.
+  Tests, required, fixed: the test of the layout's link rule passed with the rule taken out, made a URL's, cut to pictures, matching nothing, with no pattern, `true`, or a place; it now holds the rule whole, and each of the seven fails it.
+  Tests, required, fixed: no case held `lone`, so a press could have parked a Neovim alone in its tab and closed the tab, and the sweep would then have ended it with what it had not saved; a case of `nvim.test.js` now holds it.
+  Each new case was red before its fix and green after, and each part of each fix, taken out alone in a scratch copy, turned its cases red: the event of the module's own, the end of the modes, the hide of the float, the window it keeps, and the read after the ping.
+  Security, critical, outside this commit's files, answered by the owner below: a Cmd-click on a path in a file tree somebody else wrote runs code of that tree through the owner's Neovim and git config, by four routes.
+  First, the linter runs `markdownlint-cli2` in Neovim's working folder, and it runs the code a config file there holds or names.
+  Second, a bare repo set out in the file's folder runs its `core.fsmonitor` once git runs there for the file, as `git/config` sets no `safe.bareRepository`.
+  Third, a folder whose name holds a `%{}` expression has it run, as LazyVim's lualine puts the root's name in the status line with its `%` not escaped.
+  Fourth, `./?.lua` leads Neovim's `package.path`, so a `require` of a module no plugin holds runs a file of that name from the working folder.
+  A save of a Markdown file runs a `prettier` the repo holds, too.
+  Each is as true of a file opened there by hand: the link makes it one click on a path any terminal prints.
+  Seen here too: `./?.lua` is first in a clean Neovim's `package.path`, and `git config` sets no `safe.bareRepository`.
+  Security, low, logged and left: a folder whose name holds a `$NAME` chooses part of a toast's words, and a file in it cannot be opened; and a file's modeline sets global options that stay for the tab's Neovim's whole life.
+  Code, optional, logged and left: the sweep ends a Neovim that peek's keep took into another tab, once its own tab closes.
+  Tests, optional, logged and left: a tab closed while its Neovim starts holds every button for ten seconds, and `release` does not read what its wait gives.
+  Nits, logged and left: `go` from the command-line window, the match of a swap file's E325, a column past 2^31, the toast of a `.lazy.lua`, and the optional cases the tests reviewer proposed.
+  Found at the ship, beside the reviews: `herdr.test.lua` failed on its first run after a fresh install in 2 of 4 tries.
+  Two causes: Noice's check above, and mason-lspconfig, which installs its five language servers in a Neovim with a screen alone, so the install line never installed them and each case's Neovim, which has a screen, began them again, reaching the network, with each install's notice a buffer of its own.
+  So the two cases that count buffers count the named ones and the unnamed ones with no type, and the install line of "A scratch Neovim" runs mason-lspconfig's install step itself (plan).
+  On fresh scratch data at the pins of `HEAD` the install took 21 seconds and left eleven packages of mason, the five servers among them, every plugin at its pin, 26 parsers, no `mise` folder and the binary of `markdown-preview.nvim`, with a health text of 34 lines and no error or warning.
+  There the two test files passed 13 and 82 cases as their first run, mason was the same after, and the format check printed nothing; on the owner's pins and files of `nvim/` all of it was the same, the install in 19 seconds.
+  Run on the repo as it stands: the unit loop in its six folders, 242, 38, 128, 205 with its one skip as it stands, 99, and 295; the load check for the four mods; `shellcheck`; `herdr-app status`; the first grep and the link check, in bash and in zsh.
+  The tests reviewer left three node test runners at full speed for fourteen hours, ended here by their ids, and one of its runs had mise fetch a node into its scratch folder, since removed.
+  Removed at the ship, each looked at first: `ckI-shots`, `ckI-r4`, `t59-shots`, `ckI-cmp.py` and, after criterion 49's `diff`, `keys-before.json` from `$TMPDIR`, the three empty folders under `herdr-app/data/`, a cache folder the code reviewer's run left in `/tmp`, and every scratch Neovim and scratch copy of the step.
+  A slip of the ship's own, found at once: the link check, taken from the plan by a pattern that matched nothing, was the whole of this spec, and it was run as a script in bash, which stopped at its fifth line, and in zsh, which ran its lines 1 to 128 before a parse error.
+  There zsh ran `at` with words it could not read as a time, so no job was queued, and twenty command substitutions of the text's code spans, each failing: `hc machine add --via` was refused for its missing value and added no machine, and `~/.claude/hooks/stop-usage.ps1` and `wezterm/wezterm.lua` were refused as not executable, so neither was read or changed.
+  Its one redirect, "Settings > Look" of line 118, made an empty file `Look` at the repo's top, now removed; a file of that name had stood there untracked before.
+  Nothing else changed: no file was written after it but `Look` and the state the running apps keep, `atq` is empty, `hc ls`, `hc machine ls` and `herdr-app status` read as before, and `git status` names what it did before.
+  The link check was then run from its exact lines, 792 to 800 of the plan, checked to begin with `slugs` and end with `done`, and printed nothing in bash and in zsh.
+  Left: four crash reports that macOS wrote during the reviews, three of Neovim 0.12.6 in the code reviewer's resize runs, by the build id of its scratch Neovim, and one of node out of memory.
+- 2026-12-17 (ship, Checkpoint I, owner's answer): the ship's decision is approved as proposed: the critical finding is a known risk for this local commit, hardening the Neovim and git config is the next task, the fixes made at the ship stand, and the lower findings are logged and left, with no new task.
 
 ## Open questions
 
@@ -3253,6 +3528,7 @@ Answered 2026-12-07 at the owner's word, each as proposed (decisions log); quest
    Herdr sends its new default shortcuts to an untouched `keys.json` only, and the two keys are an edit.
    If this Mac's file is still untouched, new shortcuts of later releases stop arriving by themselves from the edit on.
    Proposed: take that, and have the upkeep's read of a release look at its default keys.
+   Seen 2026-12-08 at Task 54: the file was untouched, byte for byte the default file the program of 0.1.21 holds, so the two keys are the freeze, and the upkeep's Read step now reads a release's default keys.
 8. **Windows.**
    A pull takes the panels out of `Ranch` there too, and the buttons say "nvim was not found" until Neovim and this config are inside WSL.
    Proposed: no Windows proof for this amendment, and one more point in `README.md`'s Windows note.

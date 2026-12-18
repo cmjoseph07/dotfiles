@@ -80,14 +80,15 @@ herdr-app/
     mods/tabs/win-*.svg              pristine snapshots: the four pictures of the shipped tab bar, as drift.js counts every file of a shipped mod folder
     layouts/main.json                pristine snapshot
     drift.js                         which snapshots differ from the shipped files, what each live test does, links among the snapshots; the clones' tests' code reader and name pattern
-    drift.test.js                    node --test; one version and each one's shipped name in the clones; no link among the snapshots; no shipped mod in layouts/Ranch.json, and both clones in it
+    drift.test.js                    node --test; one version and each one's shipped name in the clones; no link among the snapshots; no shipped mod a clone or Neovim stands in for in layouts/Ranch.json, every clone of a mod in it, and the one link handler
     move.test.js                     node --test; Move the snapshots, the removal of its staging folder and Set cloned_from.version, as this file writes them, in bash and zsh against scratch trees; the move's list is the snapshots held, and each list of the Commands names every clone; no ' in a comment of the Commands
   mods/spaces-cards/model.js         clean follows the agents list; hidden bare repo name
   mods/spaces-cards/model.test.js    tying test, emoji rows, bare repo rows
   mods/spaces-cards/clone.test.js    its scan reads main.js and every file it lists; no shipped spaces name in its code
   mods/agents-context/main.js        the four 0.1.18 changes, by merge
   mods/agents-context/clone.test.js  the tied lines are the snapshot's; the sort menu's own name; its scan reads main.js and every file it lists; no shipped agents name in its code
-  mods/tabs-nvim/main.js             the shipped tab bar, its imports and the command loop that ends init aside, by merge
+  mods/tabs-nvim/main.js             the shipped tab bar, its imports, the command loop that ends init and the press and the light of the two buttons aside, by merge
+  mods/tabs-nvim/clone.test.js       main.js is the snapshot but for its own lines, each written there; its scan reads main.js and every file it lists; no shipped tabs name in its code, the snapshot's own lines that draw its pictures aside
   mods/*/mod.json, layouts/Ranch.json   cloned_from.version
 ```
 
@@ -183,6 +184,8 @@ mods/spaces-cards/main.js mods/spaces/main.js
 mods/spaces-cards/mod.json mods/spaces/mod.json
 mods/agents-context/main.js mods/agents/main.js
 mods/agents-context/mod.json mods/agents/mod.json
+mods/tabs-nvim/main.js mods/tabs/main.js
+mods/tabs-nvim/mod.json mods/tabs/mod.json
 layouts/Ranch.json layouts/main.json
 EOF
 )
@@ -258,6 +261,7 @@ Before step 1:
 1. **Read.**
    Run "What Herdr changed": a diff of each snapshot against its shipped file, then each file a release added to a shipped mod folder (`>`) or removed from one (`<`).
    Read Herdr's notes for every version after the one taken, in `herdr-app/update-notes-cache.md` (written by the app), else in What's new (`herdr-app do app.whats_new`): they say what a change is for, which a diff does not.
+   Read the release's default keys for new ones, in the Keys section of `herdr-app/AGENTS.md` and in the notes: `keys.json` on this Mac is the owner's own since it gained the two keys of `tabs-nvim`, and Herdr adds a release's new default shortcuts to an untouched file only, so one worth having is added by hand, at the owner's word.
 2. **Decide.**
    Every change is taken unless the clone has no place for it: the clone no longer draws or does the thing the change is about.
    A change that is skipped is named in this spec's decisions log with the reason; skipping one that does have a place is asked first.
@@ -274,13 +278,16 @@ Before step 1:
    `agents-context/main.js` is merged, with "Merge agents-context/main.js": into a scratch file, any conflict resolved there, then its check, which prints nothing when the merge changed the clone's lines exactly as Herdr changed its own.
    Each hunk of the merge is also read where it landed: a hunk can land, with no conflict, in code of the clone's own that only looks like Herdr's.
    A change that merged cleanly but was decided against is taken back out of the scratch file by hand, and only then is the scratch file copied over the clone.
-   `tabs-nvim/main.js` is merged the same way, with "Merge tabs-nvim/main.js": the clone's own lines are its imports and the command loop that ends `init`, and everything else is Herdr's.
+   `tabs-nvim/main.js` is merged the same way, with "Merge tabs-nvim/main.js": the clone's own lines are its imports, the command loop that ends `init`, and the press and the light of the two buttons, and everything else is Herdr's.
+   `tabs-nvim/clone.test.js` holds those lines, and the snapshot's lines they stand in place of, each written out: a merge that changes one, or leaves a line of Herdr's changed, is red until the list is carried by hand.
    `spaces-cards/main.js`, the three `mod.json` files and `layouts/Ranch.json` are carried by hand, change by change from step 1's diff, never merged.
    `layouts/Ranch.json` holds one block that is a local addition, `usage`, between `sidebar-lists` and `sidebar-footer` ([Ranch spec](../ranch/SPEC.md#usage-readout-usage)): no shipped layout has it, and it is carried across each re-clone of the layout.
+   From 2026-12-08 the layout holds three local changes more, carried across each re-clone the same way ([Ranch spec](../ranch/SPEC.md#neovim-in-place-of-files-and-changes)): its `tabs` block opens `tabs-nvim`, its `panel` column is gone, with the `panel-body` stack and the `files` and `changes` blocks, so `work-body` holds `main` alone, and its root names `tabs-nvim` in `link_handlers`.
+   `drift.test.js` fails where one of the three is lost, and where `tabs-nvim/mod.json`, carried by hand too, has lost its link rule: with either of the two gone a click on a path goes to the system's own app again, and nothing else says so.
    `spaces-cards/main.js` is rewritten past a merge's reach (330 of its 756 lines are not its snapshot's, where `agents-context/main.js` has 34 of 501), so a merge can put a hunk in the wrong function with no conflict; the JSON files' format and key order are not their snapshots', so a merge conflicts on any change.
    Shipped code the cards carry in `model.js` is marked by its comments ("Herdr's rule", "the shipped agents list's"): the repo name in `gitInfo` and the title rule's three regexes; a change to it is carried there, with a unit test.
    Taken code that names a shipped mod the clones stand in for names the clone instead: `mod: "agents"` becomes `mod: "agents-context"`, `mods/agents/` becomes `mods/agents-context/`, the same for `spaces` and `spaces-cards`, and a layout block's `"mod"` the same way.
-   A shipped name left in is red: each clone's `clone.test.js` fails while a `.js` file the clone runs (its tests aside) names the shipped mod it stands in for (`mod: "agents"` or `mods/agents/` in `agents-context`, `mod: "spaces"` or `mods/spaces/` in `spaces-cards`, the `mod` key and its value in any quote and with any spacing), and `drift.test.js` fails while a block of `layouts/Ranch.json` opens `spaces` or `agents`.
+   A shipped name left in is red: each clone's `clone.test.js` fails while a `.js` file the clone runs (its tests aside) names the shipped mod it stands in for (`mod: "agents"` or `mods/agents/` in `agents-context`, `mod: "spaces"` or `mods/spaces/` in `spaces-cards`, the `mod` key and its value in any quote and with any spacing), and `drift.test.js` fails while a block of `layouts/Ranch.json` opens `spaces`, `agents` or `tabs`, or one of the shipped panel's two, `files` and `changes`.
    The clone's own name is not counted: a taken overlay that opens the clone, renamed, needs no test change.
    A file a release added to a shipped mod folder is copied into the clone when the clone needs it, before the clone file that uses it is saved.
    It gets a snapshot whether or not the clone takes it: a shipped file with no snapshot keeps the drift test skipping.
@@ -419,7 +426,7 @@ A name whose files or folders the file system refuses to look at (no permission,
 The version in the message is read from the clone's `cloned_from.version`.
 What a live test does is one function, `verdict` in `drift.js`: pass, skip with the message, or throw, red, when a clone file cannot be read or names no version, which is this repo's fault and never Herdr's.
 `tabs-nvim` was cloned at 0.1.20, after the last uptake left the other three at 0.1.18: the next uptake moves all four to one version, and the test of one version, which holds the three until then, back to every clone.
-Beside the live tests, one test checks that the three clones name one version, one that each clone's `cloned_from.name` is the name it stands in for, which the clones' own tests look for (see Tying test), one that no snapshot is a link or has one on its way, one that the Ranch layout opens no shipped mod the clones stand in for (see Tying test), and one that it opens both clones, so the check before it is known to have read the blocks.
+Beside the live tests, one test checks that the three clones name one version, one that each clone's `cloned_from.name` is the name it stands in for, which the clones' own tests look for (see Tying test), one that no snapshot is a link or has one on its way, one that the Ranch layout opens no shipped mod a clone or Neovim stands in for (see Tying test), one that it opens every clone of a mod, so the check before it is known to have read the blocks, and one that it hands links to `tabs-nvim`, the one clone whose `mod.json` has a rule for them.
 
 It is never a red failure: the app updates itself, and a red test after an update would block work that has nothing to do with the clones.
 The test run in Commands prints every skip, so the message is seen on the next run after an update.
@@ -449,11 +456,12 @@ In `agents-context/clone.test.js`, the other end of the tie:
 The clones' names are tested where they are carried by hand too, where nothing else would see a shipped name left in:
 
 - `spaces-cards/clone.test.js`: no `.js` file the clone runs (its tests aside) holds `mod: "spaces"` (key and value in any quote, any spacing) or `mods/spaces/`.
-- `upstream/drift.test.js`, beside the version check: no block of `layouts/Ranch.json`, at any depth (pane headers and floating blocks included), opens `spaces` or `agents`, and blocks open both clones.
+- `tabs-nvim/clone.test.js`: no `.js` file the clone runs (its tests aside) holds `mod: "tabs"` or `mods/tabs/`, but on the snapshot's own lines that draw the four shipped pictures, which the clone has no copy of.
+- `upstream/drift.test.js`, beside the version check: no block of `layouts/Ranch.json`, at any depth (pane headers and floating blocks included), opens `spaces`, `agents`, `tabs`, `files` or `changes`, blocks open the three clones of a mod, its root's `link_handlers` is `tabs-nvim` alone, and of the clones that mod alone has a link rule.
 
 Each scan shows it read something: `main.js` is among the files a `clone.test.js` read, and the clones among the layout's mods.
 A scan that read nothing would pass every check that looks for a name.
-Both `clone.test.js` read the mod's code with `codeIn` from `drift.js`, which lists the mod folder with `filesBelow`, never walking into a link, and reads each file by its path, and both look with `namesMod` for the shipped name, read from the clone's own `cloned_from.name` and never typed in the test, so the two scans cannot drift apart.
+The three `clone.test.js` read the mod's code with `codeIn` from `drift.js`, which lists the mod folder with `filesBelow`, never walking into a link, and reads each file by its path, and each looks with `namesMod` for the shipped name, read from the clone's own `cloned_from.name` and never typed in the test, so the scans cannot drift apart.
 `drift.test.js` pins each `cloned_from.name` to the name the clone stands in for, so a wrong one is red rather than a scan for the wrong name.
 `codeIn` reads only a regular file, through a link too, so a pipe never hangs the scan, and lists unread a `.js` file it cannot read (a pipe, a link that leads nowhere or back to itself, a file the file system refuses) and anything else below the mod that is not a regular file, whatever its name, such as a link to a folder, which may hold code the mod runs and is never walked into.
 What it lists unread is red in a test of its own, as the scan cannot say what it names.
@@ -500,7 +508,8 @@ Snapshots are never edited: each is written only by `cp` from the shipped file, 
 | Unit | The tie between the title rule's regexes in the two mods: `clean`, the path test and its glyph strip | `node --test`, `spaces-cards/model.test.js` |
 | Unit | The tied lines of `agents-context` against its snapshot; its sort menu's own name; its scan reads `main.js` and every file it lists, and finds no `mod: "agents"` or `mods/agents/` in its code | `node --test`, `agents-context/clone.test.js` |
 | Unit | The scan of `spaces-cards` reads `main.js` and every file it lists, and finds no `mod: "spaces"` or `mods/spaces/` in its code | `node --test`, `spaces-cards/clone.test.js` |
-| Unit | `drift`, `verdict`, `snapshotLinks`, `filesBelow` and `codeIn` against temporary folders; `namesMod` against the ways code names a mod; the four live tests; one version in the three clones, and each one's shipped name; no link or hard link among the snapshots; no block of `layouts/Ranch.json` opens `spaces` or `agents`, and blocks open both clones, which shows the layout's scan read its blocks | `node --test`, `upstream/drift.test.js` |
+| Unit | `tabs-nvim/main.js` is its snapshot but for its own lines, and the snapshot's lines it does not have are the ones it stands changed in, each list written out; its scan reads `main.js` and every file it lists, and finds no `mod: "tabs"` or `mods/tabs/` in its code but on the snapshot's own lines that draw the shipped pictures | `node --test`, `tabs-nvim/clone.test.js` |
+| Unit | `drift`, `verdict`, `snapshotLinks`, `filesBelow` and `codeIn` against temporary folders; `namesMod` against the ways code names a mod; the four live tests; one version in the three clones, and each one's shipped name; no link or hard link among the snapshots; no block of `layouts/Ranch.json` opens `spaces`, `agents`, `tabs`, `files` or `changes`, and blocks open the three clones of a mod, which shows the layout's scan read its blocks; its one link handler, and the clone's rule it goes by | `node --test`, `upstream/drift.test.js` |
 | Unit | "Move the snapshots" and "Remove the staging folder of a stopped move", taken from this file as written, in bash and zsh against scratch trees: each tree the move moves every file in, each check it stops on with its message, a rename an ACL refuses and the move run again, a link put at a snapshot after its checks, `CDPATH`, the wrong folder, and what the removal leaves; "Set cloned_from.version" against a scratch tree with a stand-in `herdr-app`, every clone given the version and no other line changed; the move's list held to the snapshots this repo holds, and the lists of "What Herdr changed" and "The version the clones name" to it and to the clones; no `'` in a comment of the Commands | `node --test`, `upstream/move.test.js` |
 | Mutation | The tying test, the drift test, the clones' names, `snapshotLinks`, `codeIn` and the move test do fail or skip when they should | in a scratch copy: change one regex alone, then one shipped byte, then put a shipped name into a clone or the layout, then a link, a hard link or a pipe where a test says none goes, then a fault into `snapshotLinks` or `codeIn`, then one into "Move the snapshots" or the removal of its staging folder, and run |
 | Load | Each mod loads and renders once | `herdr-app check <mod>` after every edit |
@@ -784,6 +793,14 @@ Never:
   This spec keeps `Status: done`.
 - 2026-12-03 (Ranch, the capital): from the capital of 2026-12-02 the layout is `Ranch`, `layouts/Ranch.json`, so Settings names it "Ranch", and the spec of the layout and its setup is the [Ranch spec](../ranch/SPEC.md), still at `docs/ranch/`.
   Each line of this spec an agent acts on from now on names `Ranch`; its dated lines keep `ranch` as written, as they keep `cards`.
+  This spec keeps `Status: done`.
+- 2026-12-08 (Ranch, Neovim in place of the panels): `tabs-nvim` is a third mod clone, of the shipped `tabs` at 0.1.20, kept up as the other two are, with its snapshot under `upstream/mods/tabs/` and a `clone.test.js` of its own that holds `main.js` to that snapshot but for its own lines.
+  `layouts/Ranch.json` has three local changes for it, beside the `usage` block: its `tabs` block opens `tabs-nvim`, its `panel` column is gone, and its root names `tabs-nvim` in `link_handlers`.
+  No shipped layout has them, so step 1's diff never names them: each is carried across each re-clone of the layout, and the Behavior section says so where the layout is carried by hand.
+  `keys.json`, which is not tracked, gained the two keys of `tabs-nvim` on this Mac that day, and was Herdr's own until then, byte for byte the default file of 0.1.21: it is the owner's own from then on, so the Read step reads a release's default keys for new ones.
+  This spec keeps `Status: done`.
+- 2026-12-16 (Ranch, Checkpoint I's review): "What each clone changes" had no line for `tabs-nvim`, so an uptake would have shown nothing of that clone; its `main.js` and `mod.json` are compared now, and `move.test.js` holds that the block names every clone.
+  The three local changes of `layouts/Ranch.json` and the link rule of `tabs-nvim/mod.json`, each carried by hand, are held by `drift.test.js`: with one of them lost in a re-clone every test was green before.
   This spec keeps `Status: done`.
 
 ## Open questions

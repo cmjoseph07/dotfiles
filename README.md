@@ -52,6 +52,7 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
     - Clone this repo at `%USERPROFILE%\.config`
     - The `wsl` key of `settings.json` opens Herdr's new terminals in WSL's Ubuntu, from herdr-app v0.1.19, the first release that reads it
     - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`
+    - Neovim and this repo's `nvim/` must be inside WSL for the Files and Changes buttons, their two keys and a click on a file's path: without Neovim each says "nvim was not found.", and without `nvim/` that this Neovim has no herdr module
     - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout, as the copy of 2026-12-08 or a later one: it writes the limits only when a session's `cost.total_api_duration_ms` has risen, and with an older copy an idle session's old reading wins in the readout
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `nvim/` - LazyVim config, with the `herdr` module, made for Herdr's `Ranch` layout to call for its two views, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup

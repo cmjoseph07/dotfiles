@@ -38,7 +38,7 @@ export const socketOf = (home, tab) => {
 /** What a tab's Neovim is started as: the program itself, so its pane closes when it ends. */
 export const nvimArgv = (socket) => ["nvim", "--listen", socket];
 
-/** The label of a tab's Neovim, as `hc label` takes it. */
+/** The label of a tab's Neovim, as `hc label` takes it. With "" for the tab it takes the label off. */
 export const labelOf = (tab) => `${LABEL}=${tab}`;
 
 const carries = (terminal, tab) => terminal.state === "live" && terminal.labels?.[LABEL] === tab;
@@ -52,14 +52,28 @@ export const startedOn = (terminal, socket) => {
   return /(^|\/)nvim$/.test(argv[0] ?? "") && argv.some((word, i) => word === "--listen" && argv[i + 1] === socket);
 };
 
+const runsShell = (terminal) => terminal.program?.key === "shell";
+
+/** The live terminal of a Neovim started on the socket, labeled or not, as a start waits for it. */
+export const started = (terminals, socket) => terminals.find((terminal) => terminal.state === "live" && startedOn(terminal, socket) && !runsShell(terminal));
+
 /** Every live terminal labeled as a Neovim of this work, by its address. */
 export const nvimTerminals = (terminals) =>
   terminals.filter((terminal) => terminal.state === "live" && typeof terminal.labels?.[LABEL] === "string").map((terminal) => terminal.address);
 
 /** A labeled terminal that is no longer the tab's Neovim: Herdr puts a shell where a lost terminal was, with its
- *  labels, and a Neovim that ended leaves a socket that refuses a call. One that is slow to answer is not lost:
- *  a Neovim that waits at a prompt answers no call, and has its buffers. */
-export const lost = (terminal, socket, ping) => !startedOn(terminal, socket) || ping === "refused";
+ *  labels, and a Neovim that ended leaves a socket that refuses a call. A refusal alone does not tell: a socket
+ *  whose file was removed by hand refuses too, and its Neovim runs on with what it has not saved. So a shell has
+ *  to run there, by the key of the program Herdr reads in the terminal now. */
+export const lost = (terminal, socket, ping) => !startedOn(terminal, socket) || (ping === "refused" && runsShell(terminal));
+
+/** Whether what is left of a lost Neovim, the shell Herdr put there, is the person's by now, so no press ends it: the
+ *  link was `clicked` in it, another program runs in it, or its pane is the `only` one of a shell in the tab. */
+export const theirs = (terminal, clicked, only) => terminal.address === clicked || !runsShell(terminal) || only;
+
+/** Whether a tab's Neovim that is not lost does not answer: one that waits at a prompt answers no call in time,
+ *  and one whose socket's file is gone refuses every call. Each has its buffers, and nothing of it is closed. */
+export const silent = (ping) => ping !== "answers";
 
 /** The live terminals labeled for a tab that is gone: a close ends a shown Neovim and not a hidden one. */
 export const orphans = (terminals, tabs) =>
@@ -107,10 +121,25 @@ export const viewOf = (title) => {
   return VIEWS.get(title.split(SEPARATOR)[0]) ?? null;
 };
 
+/** What the two buttons show. `lit` is the view the shown tab's Neovim is shown on, by its pane's title, and null
+ *  for none. `dim` is whether a press can open nothing there: a space of another machine, or a tab with no folder,
+ *  which is one with no shell pane and no Neovim to show in its own. */
+export const lights = (space, panes, terminals) => {
+  const tab = space?.tabs.find((one) => one.active)?.id;
+  if (tab === undefined || space.machine !== null) return { lit: null, dim: true };
+  const mine = nvimOf(terminals, tab).map((terminal) => terminal.address);
+  const shown = panes.find((pane) => pane.tab === tab && mine.includes(pane.terminal));
+  const folder = keyboardPane(panes, tab, new Map(), nvimTerminals(terminals)) !== null;
+  return { lit: viewOf(shown?.title), dim: !folder && mine.length === 0 };
+};
+
+// A control character: both blocks of them, U+0000 to U+001F and U+0080 to U+009F, and the delete between.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+
 /** A path travels as one Vim string: a quote is doubled, a control character is refused. */
 export const vimString = (text) => {
   if (typeof text !== "string") throw new Error("no text where a path goes");
-  if (/[\u0000-\u001f\u007f]/.test(text)) throw new Error("control character in a path");
+  if (CONTROL.test(text)) throw new Error("control character in a path");
   return `'${text.replaceAll("'", "''")}'`;
 };
 
@@ -123,16 +152,59 @@ export const goExpr = (view, dir) => `${CALL}.go(${vimString(view)}, ${vimString
 /** The expression that opens a file at a line and a column, each a whole number from 1 or left out. */
 export const openExpr = (path, line, col, dir) => `${CALL}.open(${vimString(path)}, ${whole(line)}, ${whole(col)}, ${vimString(dir)})`;
 
-/** What a press does, one row of the spec's table each. `nvim` is the tab's Neovim, null for none yet, with its
- *  pane, null while hidden, whether that pane is its tab's only one, and whether it is lost; `zoomed` is the pane the tab is zoomed on
- *  when that hides Neovim; `folder` is null for a tab with no shell pane. */
+// What a Cmd-click on a path goes on to as it did before: pictures, PDFs, archives and media, by their endings.
+const PASSED = new Set([
+  ...["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif", "avif", "ico", "icns", "svg", "psd"],
+  "pdf",
+  ...["zip", "tar", "gz", "tgz", "bz2", "xz", "zst", "7z", "rar", "dmg", "pkg", "jar", "iso"],
+  ...["mp3", "wav", "flac", "ogg", "m4a", "aac", "mp4", "mov", "mkv", "avi", "webm", "m4v"],
+]);
+
+// A name's ending: what follows its last dot, where the name has something before that dot. A dot file has none.
+const endingOf = (path) => /[^/]\.([^/.]+)$/.exec(path)?.[1].toLowerCase() ?? "";
+const folderOf = (path) => path.slice(0, path.lastIndexOf("/")) || "/";
+
+/** What a Cmd-click on a path in a terminal asks of the tab's Neovim: the file, where in it, the tab, the terminal,
+ *  and the folder a Neovim is started in for it, which is the terminal's. Null for a click that passes, and so goes
+ *  where it went before: no path of a file from the root, a terminal on another machine, in no tab or in a
+ *  tab that is not the shown one, where Herdr opens no pane, a path with a control character, or one of the
+ *  endings above. Whether a file is there is not known here: link.js asks. */
+export const linkOf = ({ link, source }, shown) => {
+  const path = link?.kind === "file" ? link.path : null;
+  if (typeof path !== "string" || !path.startsWith("/") || CONTROL.test(path)) return null;
+  if (source?.machine !== null || typeof source.tab !== "string" || source.tab !== shown) return null;
+  if (PASSED.has(endingOf(path))) return null;
+  return { path, line: link.line ?? null, column: link.column ?? null, tab: source.tab, terminal: source.terminal, folder: source.cwd ?? folderOf(path) };
+};
+
+/** How link.js hands a click to the shown tab bar, which runs it as it runs a press, one at a time: the click
+ *  goes into the mod's own storage as text, under the key, and the mod's command says it is there. */
+export const HANDOFF = { key: "link", command: "open" };
+
+const place = (number) => number === null || (Number.isSafeInteger(number) && number >= 1);
+
+/** What link.js handed over, read back from its text, or null for what is no click of its. */
+export const handed = (text) => {
+  let click;
+  try { click = JSON.parse(text); } catch { return null; }
+  const { path, line, column, tab, terminal, folder } = click ?? {};
+  if (typeof path !== "string" || !path.startsWith("/") || ![tab, terminal, folder].every((text) => typeof text === "string")) return null;
+  return place(line) && place(column) ? { path, line, column, tab, terminal, folder } : null;
+};
+
+/** What a press does, one row of the spec's table each. `view` is the view pressed, and null for a link, which
+ *  asks for none and never hides a Neovim. `nvim` is the tab's Neovim, null for none, with its pane, null
+ *  while hidden, whether that pane is its tab's only one, whether it is lost and whether it does not answer;
+ *  `zoomed` is the pane the tab is zoomed on when that hides Neovim; `folder` is null for a tab with no shell
+ *  pane. */
 export const press = ({ view, busy, machine, socket, folder, zoomed, nvim }) => {
   if (busy) return { act: "drop" };
   if (machine !== null) return { act: "toast", say: TOAST.remote };
   if (socket === null) return { act: "toast", say: TOAST.tab };
   if (nvim?.lost) return folder === null ? { act: "toast", say: TOAST.folder } : { act: "restart", unzoom: zoomed };
-  if (nvim?.silent) return { act: "toast", say: TOAST.silent };
-  if (nvim?.pane && nvim.focused && nvim.view === view) return nvim.lone ? { act: "toast", say: TOAST.lone } : { act: "hide" };
+  // Hidden, what holds a Neovim that does not answer cannot be seen: it gets its pane, and no view is asked for.
+  if (nvim?.silent) return nvim.pane === null ? { act: "reveal", say: TOAST.silent, unzoom: zoomed } : { act: "toast", say: TOAST.silent };
+  if (view !== null && nvim?.pane && nvim.focused && nvim.view === view) return nvim.lone ? { act: "toast", say: TOAST.lone } : { act: "hide" };
   // A Neovim with no shell pane beside it is shown in its own folder.
   if (folder === null && nvim === null) return { act: "toast", say: TOAST.folder };
   return { act: nvim === null ? "start" : nvim.pane === null ? "show" : "go", unzoom: zoomed };
@@ -159,15 +231,16 @@ const SAID = 200;
 
 /** What a call through --remote-expr answered, from how it ended: the view Neovim then shows, null for none, or
  *  what to say of a call that failed. A call that fails and an answer of no view both write nothing to the
- *  standard output, so the status tells them apart (nvim/tests/herdr.test.lua). */
+ *  standard output, so the status tells them apart (nvim/tests/herdr.test.lua). A failure is told in the module's
+ *  words, or else as the last error its first line names, which an error of Lua's is wrapped around. */
 export const answerOf = (result) => {
-  if (result === null) return { ok: false, say: TOAST.silent };
-  const { code, stdout, stderr } = result;
-  const answer = stdout.trim();
-  if (code === 0) return { ok: true, view: NAMES.has(answer) ? answer : null };
-  if (stderr.includes("module 'herdr' not found")) return { ok: false, say: TOAST.bare };
-  const told = /herdr: [^\n]*/.exec(stderr)?.[0];
-  return { ok: false, say: told ? `Neovim: ${told}`.slice(0, SAID) : TOAST.silent };
+  const answer = result?.stdout.trim();
+  if (result?.code === 0) return { ok: true, view: NAMES.has(answer) ? answer : null };
+  const wrote = result?.stderr ?? "";
+  if (wrote === "" || pingOf(result) === "refused") return { ok: false, say: TOAST.silent };
+  if (wrote.includes("module 'herdr' not found")) return { ok: false, say: TOAST.bare };
+  const told = /herdr: .*/.exec(wrote)?.[0] ?? wrote.split("\n")[0].replace(/^.*(?=E\d+: )/, "");
+  return { ok: false, say: `Neovim: ${told}`.slice(0, SAID) };
 };
 
 /** What is said of a press that ended where no rule foresaw it: a program that could not run, or ended badly. */

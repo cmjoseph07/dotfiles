@@ -623,16 +623,30 @@ test("no snapshot is a link, nor has one on its way", () => {
 const modsIn = (node) =>
   node !== null && typeof node === "object" ? Object.entries(node).flatMap(([key, value]) => (key === "mod" ? [value] : modsIn(value))) : [];
 
-// A block carried by hand from the shipped layout names the clone, never the shipped mod.
-test("the Ranch layout never opens the shipped mods the clones stand in for", () => {
+// Each shipped mod that has a clone, with the clone's name.
+const CLONED = Object.entries(CLONE_OF).filter(([, clone]) => clone.startsWith("mods/")).map(([shipped, clone]) => [shipped, clone.split("/")[1]]);
+
+// A block carried by hand from the shipped layout names the clone, never the shipped mod, and the shipped panel of
+// files and changes is not carried: a tab's Neovim is in its place (docs/ranch/SPEC.md).
+test("the Ranch layout opens no shipped mod a clone stands in for, nor the two Neovim stands in for", () => {
   const named = modsIn(JSON.parse(readFileSync(join(APP, CLONE_OF.main), "utf8")));
-  assert.deepEqual(named.filter((mod) => mod === "spaces" || mod === "agents"), []);
+  const replaced = [...CLONED.map(([shipped]) => shipped), "files", "changes"];
+  assert.deepEqual(named.filter((mod) => replaced.includes(mod)), []);
 });
 
 // The check above passes on a layout it read nothing from: this one shows it read the blocks.
-test("the Ranch layout opens both clones", () => {
+test("the Ranch layout opens every clone of a mod", () => {
   const named = modsIn(JSON.parse(readFileSync(join(APP, CLONE_OF.main), "utf8")));
-  for (const clone of ["spaces-cards", "agents-context"]) assert.ok(named.includes(clone), `the Ranch layout opens no ${clone}`);
+  for (const [, clone] of CLONED) assert.ok(named.includes(clone), `the Ranch layout opens no ${clone}`);
+});
+
+// Both are carried by hand, and with either gone a Cmd-click goes to the system's own app and nothing says so.
+test("the Ranch layout hands links to the one clone with a rule for them", () => {
+  const rules = (path) => JSON.parse(readFileSync(join(APP, path), "utf8")).link_handlers;
+  assert.deepEqual(CLONED.filter(([shipped]) => rules(CLONE_OF[shipped])).map(([, clone]) => clone), ["tabs-nvim"]);
+  assert.deepEqual(rules(CLONE_OF.main), ["tabs-nvim"]);
+  // The rule itself: the path of every file, as the Ranch spec settles it.
+  assert.deepEqual(rules(CLONE_OF.tabs), [{ kind: "file", pattern: "." }]);
 });
 
 for (const name of Object.keys(CLONE_OF)) {

@@ -23,6 +23,7 @@ const CLEAN = block("# Remove the staging folder of a stopped move:");
 const CHANGED = block("# What Herdr changed since the version taken:");
 const SET = block("# Set cloned_from.version in the");
 const NAMED = block("# The version the clones name");
+const COMPARED = block("# What each clone changes, before and after:");
 
 // The shipped files the move takes, as its own list names them, in its order: an uptake that
 // adds one adds it there alone.
@@ -216,6 +217,12 @@ test("What Herdr changed reads every file the move takes, and lists every shippe
 
 test("The version the clones name reads every clone", () => {
   for (const clone of CLONES) assert.ok(NAMED.includes(` herdr-app/${clone}`), clone);
+});
+
+test("What each clone changes compares every clone with its snapshot, main.js and mod.json of a mod each", () => {
+  const pairs = Object.entries(CLONE_OF).flatMap(([name, clone]) =>
+    clone.startsWith("mods/") ? ["main.js", "mod.json"].map((file) => `${dirname(clone)}/${file} mods/${name}/${file}`) : [`${clone} layouts/${name}.json`]);
+  assert.deepEqual(COMPARED.split("\n").filter((line) => /^(mods|layouts)\//.test(line)).toSorted(), pairs.toSorted());
 });
 
 test("no comment in a block of the spec's Commands holds a '", () => {

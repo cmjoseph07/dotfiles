@@ -14,6 +14,20 @@ It adds no plugin and holds no key: both views are LazyVim's own.
 - Files is the Snacks explorer, what `<leader>E` opens: the tree of the working directory.
 - Changes is the git status picker, what `<leader>gs` opens: the changed files, with the picked file's diff beside the list.
 
+### Herdr's two keys
+
+Herdr's `keys.json` is not in this repo, so another Mac gets the two keys by hand, in `global` of `~/.config/herdr-app/keys.json`:
+
+```json
+"cmd-e": "tabs-nvim.files",
+"cmd-g": "tabs-nvim.changes"
+```
+
+`cmd-e` is a press of Files and `cmd-g` a press of Changes, each as a click on the button of that name in the tab bar: it shows the view, and pressed in that view it puts Neovim away.
+Herdr takes both keys, so Neovim gets neither.
+In a layout that holds no `tabs-nvim`, each gives Herdr's toast that the command failed.
+An edit makes the whole of `keys.json` that Mac's own: Herdr adds a later release's new default shortcuts to an untouched file only, so from then on they are added by hand.
+
 ### What Herdr calls
 
 The calls are made for `nvim --server <socket> --remote-expr`, so Herdr types no key into Neovim.
@@ -27,10 +41,15 @@ The calls are made for `nvim --server <socket> --remote-expr`, so Herdr types no
   With no line the file opens at its top.
   An open git status picker closes, and an open explorer stays: with the explorer alone left, the file gets a window beside it.
   What is no file there fails and opens nothing: a folder or a missing file.
+  An error that comes up as a file is read, at a line taken for a modeline say, is told and leaves the file open, as with `:edit`.
+  A file whose swap file an ended Neovim left, with unsaved work in it, opens all the same: Neovim shows its own words on the swap file, which is kept for `:recover`.
   A path from `dir` is made whole before it is read, so no name is one Neovim would run, as it runs a name that begins `term://`.
 
 Both answer with the view Neovim then shows: `files`, `changes`, or nothing for none.
-Both end Insert mode, as a file picked in a picker does.
+Both end Insert mode and Replace mode, as a file picked in a picker does, and Visual, Select and Operator-pending mode too, so no selection stretches and no operator takes the next key.
+Both hide a float that has the keyboard, as lazygit's or `:Lazy`'s, so what they show is seen: a terminal in it runs on, and `<leader>gg` brings lazygit back.
+Zen's window keeps the file opened in it.
+Both are done in an event of the module's own, so a file opened has its type, and the title follows, even while which-key waits for a key.
 A link to a folder, or a `/` after it, is that folder, so nothing moves when Neovim is there already.
 A folder whose name holds a `$NAME` that is set cannot be gone to: Neovim's own `:cd` reads the variable there.
 
@@ -42,6 +61,15 @@ The name is the current file's, or the working directory's last part when no fil
 The title follows a view opened or closed by hand too, so Herdr can read the view from it.
 A control character of a name is in it as Neovim prints one, `^[` for an escape, so none reaches the terminal.
 Should Snacks no longer answer as it did, after an update say, the title is Neovim's own from then on, and the module says so once.
+
+### The explorer's column
+
+The module keeps the explorer's column to its width through a screen made narrow, as a pane is while a second window is tiled beside Herdr's.
+Neovim takes columns from a window of fixed width, as Snacks makes the explorer's, once the screen has no room for it, and gives none back when the screen is wide again, and Snacks lays the explorer out in whatever width that window has.
+So the module holds the width the column is meant to have: the one its layout names, 40 columns as shipped, or the one last given it by hand while a file's window had more than `winwidth` columns.
+When the screen gains columns they go to the column first, until it has that width again, so the files' windows together are no narrower than they were, and those side by side are alike.
+A screen that loses columns is left to Neovim, and so is an explorer in a tab page that is not the shown one.
+Should Snacks no longer answer as it did, the column is as wide as Neovim leaves it from then on, and the module says so once.
 
 ### Tests
 
