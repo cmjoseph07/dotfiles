@@ -13,7 +13,14 @@ const hasJq = spawnSync("jq", ["--version"]).status === 0;
 // The script is not this repo's to hold, so a machine without it has no writer to test, and says so.
 const skip = !existsSync(STATUS_LINE) ? "~/.claude/statusline.sh is not on this machine" : !hasJq && "jq is not installed";
 
-const limits = (week) => ({ ...fixture.rate_limits, seven_day: { ...fixture.rate_limits.seven_day, used_percentage: week } });
+// The script stamps a write by the real clock, and the judge holds a reading until 8 days past its reset, so the
+// limits a session hands over here reset after this run, as a session's do, and not on the fixture's day.
+const HOUR = 3600;
+const resets = Math.floor(Date.now() / 1000);
+const limits = (week) => ({
+  five_hour: { ...fixture.rate_limits.five_hour, resets_at: resets + 5 * HOUR },
+  seven_day: { ...fixture.rate_limits.seven_day, used_percentage: week, resets_at: resets + 7 * 24 * HOUR },
+});
 // What a session hands its status line: its id, the time it has spent waiting on the API, and the limits it last got.
 const input = (session, apiMs, week) => JSON.stringify({ session_id: session, cost: { total_api_duration_ms: apiMs }, rate_limits: limits(week) });
 
