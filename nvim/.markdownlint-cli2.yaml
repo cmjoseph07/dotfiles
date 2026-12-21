@@ -1,0 +1,6 @@
+config:
+  # Prose is written one sentence per line, so a line-length limit only flags long sentences.
+  MD013: false
+  # The default replaces a tab with one space, which drops tab-indented code blocks out of their list item.
+  MD010:
+    spaces_per_tab: 4
