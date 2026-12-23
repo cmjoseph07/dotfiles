@@ -78,10 +78,14 @@ From the repo's top:
 ```sh
 nvim --clean --headless -l nvim/tests/view.test.lua
 nvim --clean --headless -l nvim/tests/herdr.test.lua
+nvim --clean --headless -l nvim/tests/harden.test.lua
 ```
 
 Each prints its cases by name, and ends with 1 when one fails.
 The first holds the pure rules of `lua/herdr/view.lua`, with no config and no plugin.
 The second starts this config's Neovim with no screen, in a scratch repo under `/tmp` that it makes and removes, and asks it through a socket.
+The third holds the hardening: it starts this config's Neovim in a scratch tree as somebody else might have written it, and fails when code of that tree runs.
+The second and the third share their harness, `tests/scratch.lua`, which is no test and is loaded by its path.
 That Neovim reads the plugins of whoever runs the test, so the plugins must be installed, and keeps its state and its cache in the scratch folder.
-The repo's own checks run both on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).
+It asks no remote about those plugins: the harness writes into that state that lazy.nvim has just looked for updates.
+The repo's own checks run all three on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).

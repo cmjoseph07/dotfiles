@@ -1,109 +1,17 @@
 -- The herdr module on the config: nvim --clean --headless -l nvim/tests/herdr.test.lua
--- The Neovim that runs this file has no config. For each case it makes a scratch folder under /tmp with a repo in
--- it, starts the config's Neovim there with no screen and a socket, and asks it through that socket. It fires
--- User VeryLazy once itself, as a Neovim with no screen never does, so lua/config/autocmds.lua is loaded.
+-- The Neovim that runs this file has no config. The harness beside this file, scratch.lua, makes each case a scratch
+-- folder under /tmp with a repo in it, starts the config's Neovim there with no screen and a socket, and asks it
+-- through that socket. This file holds what is the module's own: its asks, and its cases.
 -- That Neovim reads the plugins of whoever runs this file, and keeps its state and its cache in the scratch folder.
 -- Each case prints its name, and the run ends with 1 when one fails. The Neovim and the folder go after each case.
 
-local failed = 0
--- every scratch folder and every Neovim of the run, for the last check
-local roots, jobs = {}, {}
+-- by its path, from the folder this file is in, and never by require: the Neovim that runs this file has no config,
+-- and looks for a module in its working folder
+local harness = dofile(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)) .. "/scratch.lua")("ranch-herdr-test")
+local same, till, write, git, jobs = harness.same, harness.till, harness.write, harness.git, harness.jobs
 
-local function same(got, want)
-  if not vim.deep_equal(got, want) then
-    error(("got %s, want %s"):format(vim.inspect(got), vim.inspect(want)), 2)
-  end
-end
-
----Asks again every 20 ms until fn gives something, and fails after five seconds.
-local function till(what, fn)
-  local deadline = vim.uv.hrtime() + 5e9
-  repeat
-    local got = fn()
-    if got then
-      return got
-    end
-    vim.wait(20)
-  until vim.uv.hrtime() > deadline
-  error("never came: " .. what, 2)
-end
-
-local function run(cwd, cmd)
-  local done = vim.system(cmd, { cwd = cwd, text = true }):wait()
-  if done.code ~= 0 then
-    error(table.concat(cmd, " ") .. ": " .. done.stderr, 2)
-  end
-  return done.stdout
-end
-
-local function write(path, text)
-  vim.fn.mkdir(vim.fs.dirname(path), "p")
-  local file = assert(io.open(path, "w"))
-  file:write(text)
-  file:close()
-end
-
-local function git(cwd, ...)
-  return run(cwd, {
-    "git",
-    "-c",
-    "user.name=test",
-    "-c",
-    "user.email=test@example.invalid",
-    "-c",
-    "commit.gpgsign=false",
-    "-c",
-    "core.hooksPath=/dev/null",
-    ...,
-  })
-end
-
----A scratch folder with a repo of one commit in it, and a folder beside the repo that is no repo.
-local function scratch()
-  local root = vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp("/tmp/ranch-herdr-test.XXXXXX")))
-  local s = { root = root, repo = root .. "/repo", other = root .. "/other", sock = root .. "/nvim.sock" }
-  table.insert(roots, root)
-  write(s.repo .. "/one.txt", "one\n")
-  write(s.repo .. "/two.txt", "two\n")
-  write(s.repo .. "/sub/deep.txt", "alpha\nbeta\ngamma delta\n")
-  write(s.other .. "/else.txt", "else\n")
-  git(s.repo, "init", "-q")
-  git(s.repo, "add", ".")
-  git(s.repo, "commit", "-q", "-m", "base")
-  return s
-end
-
----The config's Neovim, started in cwd with no screen, and how to ask it. It is listed in `started` before anything
----is asked of it, so one that fails as it starts is ended with its case too.
----With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
----With `file` it is started on that file, as `nvim <file>` starts it.
-local function start(s, cwd, started, columns, file)
-  local env = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" }
-  local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
-  local opts = { cwd = cwd, env = env }
-  local written = {}
-  if columns then
-    cmd = { vim.v.progpath, "--listen", s.sock }
-    env.TERM = "xterm-256color"
-    opts.pty, opts.width, opts.height = true, columns, 24
-    opts.on_stdout = function(_, data)
-      table.insert(written, table.concat(data, "\n"))
-    end
-  end
-  table.insert(cmd, file)
-  local nvim = { job = vim.fn.jobstart(cmd, opts) }
-  table.insert(jobs, nvim.job)
-  table.insert(started, nvim)
-  till("the socket", function()
-    return vim.uv.fs_stat(s.sock)
-  end)
-  nvim.chan = vim.fn.sockconnect("pipe", s.sock, { rpc = true })
-
-  ---Runs Lua in the config's Neovim and gives what it returns.
-  function nvim.ask(code, ...)
-    return vim.rpcrequest(nvim.chan, "nvim_exec_lua", code, { ... })
-  end
-
+---What this file asks of the module, of the views and of the title, given to a Neovim the harness started.
+local function asks(nvim)
   function nvim.go(view, dir)
     return nvim.ask("return require('herdr').go(...)", view, dir)
   end
@@ -116,7 +24,7 @@ local function start(s, cwd, started, columns, file)
   ---The title the terminal was last given, by the sequence that sets a window's title.
   function nvim.given_title()
     local last
-    for title in table.concat(written):gmatch("\27%][02];(.-)[\7\27]") do
+    for title in table.concat(nvim.written):gmatch("\27%][02];(.-)[\7\27]") do
       last = title
     end
     return last
@@ -260,20 +168,6 @@ local function start(s, cwd, started, columns, file)
       }
     ]])
   end
-
-  till("the start of the config", function()
-    return nvim.ask("return vim.v.vim_did_enter == 1")
-  end)
-  same(nvim.ask("return vim.fn.stdpath('state')"), s.root .. "/state/nvim")
-  if columns then
-    -- a Neovim with a screen fires User VeryLazy itself
-    till("the config's autocmds", function()
-      return nvim.ask("return package.loaded['config.autocmds'] ~= nil")
-    end)
-    return nvim
-  end
-  nvim.ask("vim.api.nvim_exec_autocmds('User', { pattern = 'VeryLazy', modeline = false })")
-  same(nvim.ask("return package.loaded['config.autocmds'] ~= nil"), true)
   return nvim
 end
 
@@ -284,29 +178,13 @@ local function change_two(s)
   write(s.repo .. "/two.txt", "two\nmore\n")
 end
 
----Runs one case in a scratch folder of its own, and removes the folder and every Neovim of the case after it.
+---Runs one case as the harness does, with the asks of this file on each Neovim the case starts.
 local function case(name, fn)
-  local s = scratch()
-  local started = {}
-  local ok, err = pcall(fn, s, function(cwd, columns, file)
-    return start(s, cwd or s.repo, started, columns, file)
+  harness.case(name, function(s, start_nvim)
+    fn(s, function(...)
+      return asks(start_nvim(...))
+    end)
   end)
-  for _, nvim in ipairs(started) do
-    -- one that failed as it started may have no channel to be asked through
-    if nvim.chan then
-      pcall(vim.rpcrequest, nvim.chan, "nvim_command", "qa!")
-    end
-    if vim.fn.jobwait({ nvim.job }, nvim.chan and 5000 or 0)[1] == -1 then
-      vim.fn.jobstop(nvim.job)
-      vim.fn.jobwait({ nvim.job }, 5000)
-    end
-  end
-  vim.fn.delete(s.root, "rf")
-  failed = failed + (ok and 0 or 1)
-  io.stdout:write((ok and "ok   " or "FAIL ") .. name .. "\n")
-  if not ok then
-    io.stdout:write("     " .. tostring(err):gsub("\n", "\n     ") .. "\n")
-  end
 end
 
 case("the config starts the module, which turns the title on and holds no key", function(s, start_nvim)
@@ -1398,19 +1276,4 @@ case("a Neovim with no config has no herdr module, and once it is ended its sock
   end
 end)
 
--- Not a case, as a case has a scratch folder of its own while it runs.
-do
-  local running = vim.tbl_filter(function(status)
-    return status == -1
-  end, vim.fn.jobwait(jobs, 0))
-  local folders = vim.tbl_filter(vim.uv.fs_stat, roots)
-  local ok = #running == 0 and #folders == 0
-  failed = failed + (ok and 0 or 1)
-  io.stdout:write((ok and "ok   " or "FAIL ") .. "no Neovim and no folder of a case is left\n")
-  if not ok then
-    io.stdout:write(("     %d Neovim still running\n     %s\n"):format(#running, table.concat(folders, "\n     ")))
-  end
-end
-
-io.stdout:write(failed == 0 and "all pass\n" or (failed .. " failed\n"))
-os.exit(failed == 0 and 0 or 1)
+harness.finish()

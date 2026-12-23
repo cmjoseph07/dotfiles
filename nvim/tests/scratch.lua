@@ -1,0 +1,180 @@
+-- The harness the tests of the config share. It is no test and is not run by itself: a test file loads it with
+--   dofile(<the folder the test file is in> .. "/scratch.lua")(<the name of its scratch folders>)
+-- and never with require, as the Neovim that runs a test has no config and looks for a module in its working folder.
+-- For each case it makes a scratch folder under /tmp with a repo in it, starts the config's Neovim there with no
+-- screen and a socket, or in a terminal, and asks it through that socket. It fires User VeryLazy once itself in a
+-- Neovim with no screen, which never does, so lua/config/autocmds.lua is loaded.
+-- That Neovim reads the plugins of whoever runs the test, and keeps its state and its cache in the scratch folder.
+-- It asks no remote about those plugins: its state says that lazy.nvim has just looked for their updates.
+-- Each case prints its name, and the run ends with 1 when one fails. The Neovim and the folder go after each case.
+
+---@param name string what the scratch folders of this test file are called, before the six letters mktemp gives
+return function(name)
+  local M = {}
+
+  local failed = 0
+  -- every scratch folder and every Neovim of the run, for the last check
+  local roots, jobs = {}, {}
+  M.jobs = jobs
+
+  function M.same(got, want)
+    if not vim.deep_equal(got, want) then
+      error(("got %s, want %s"):format(vim.inspect(got), vim.inspect(want)), 2)
+    end
+  end
+
+  ---Asks again every 20 ms until fn gives something, and fails after five seconds.
+  function M.till(what, fn)
+    local deadline = vim.uv.hrtime() + 5e9
+    repeat
+      local got = fn()
+      if got then
+        return got
+      end
+      vim.wait(20)
+    until vim.uv.hrtime() > deadline
+    error("never came: " .. what, 2)
+  end
+
+  local function run(cwd, cmd)
+    local done = vim.system(cmd, { cwd = cwd, text = true }):wait()
+    if done.code ~= 0 then
+      error(table.concat(cmd, " ") .. ": " .. done.stderr, 2)
+    end
+    return done.stdout
+  end
+
+  function M.write(path, text)
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    local file = assert(io.open(path, "w"))
+    file:write(text)
+    file:close()
+  end
+
+  function M.git(cwd, ...)
+    return run(cwd, {
+      "git",
+      "-c",
+      "user.name=test",
+      "-c",
+      "user.email=test@example.invalid",
+      "-c",
+      "commit.gpgsign=false",
+      "-c",
+      "core.hooksPath=/dev/null",
+      ...,
+    })
+  end
+
+  ---A scratch folder with a repo of one commit in it, and a folder beside the repo that is no repo.
+  local function scratch()
+    local root = vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp("/tmp/" .. name .. ".XXXXXX")))
+    local s = { root = root, repo = root .. "/repo", other = root .. "/other", sock = root .. "/nvim.sock" }
+    table.insert(roots, root)
+    M.write(s.repo .. "/one.txt", "one\n")
+    M.write(s.repo .. "/two.txt", "two\n")
+    M.write(s.repo .. "/sub/deep.txt", "alpha\nbeta\ngamma delta\n")
+    M.write(s.other .. "/else.txt", "else\n")
+    M.git(s.repo, "init", "-q")
+    M.git(s.repo, "add", ".")
+    M.git(s.repo, "commit", "-q", "-m", "base")
+    return s
+  end
+
+  ---The config's Neovim, started in cwd with no screen, and how to ask it. It is listed in `started` before anything
+  ---is asked of it, so one that fails as it starts is ended with its case too.
+  ---With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
+  ---With `file` it is started on that file, as `nvim <file>` starts it.
+  ---With `env` it is started with those variables besides its own.
+  local function start(s, cwd, started, columns, file, env)
+    local own = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" }
+    -- In a Neovim with a screen, lazy.nvim fetches every plugin from its remote when its state names no look for
+    -- updates in the last hour, and a state that is new with each case names none.
+    M.write(own.XDG_STATE_HOME .. "/nvim/lazy/state.json", vim.json.encode({ checker = { last_check = os.time() } }))
+    env = vim.tbl_extend("force", own, env or {})
+    local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
+    local opts = { cwd = cwd, env = env }
+    local written = {}
+    if columns then
+      cmd = { vim.v.progpath, "--listen", s.sock }
+      env.TERM = "xterm-256color"
+      opts.pty, opts.width, opts.height = true, columns, 24
+      opts.on_stdout = function(_, data)
+        table.insert(written, table.concat(data, "\n"))
+      end
+    end
+    table.insert(cmd, file)
+    local nvim = { job = vim.fn.jobstart(cmd, opts), written = written }
+    table.insert(jobs, nvim.job)
+    table.insert(started, nvim)
+    M.till("the socket", function()
+      return vim.uv.fs_stat(s.sock)
+    end)
+    nvim.chan = vim.fn.sockconnect("pipe", s.sock, { rpc = true })
+
+    ---Runs Lua in the config's Neovim and gives what it returns.
+    function nvim.ask(code, ...)
+      return vim.rpcrequest(nvim.chan, "nvim_exec_lua", code, { ... })
+    end
+
+    M.till("the start of the config", function()
+      return nvim.ask("return vim.v.vim_did_enter == 1")
+    end)
+    M.same(nvim.ask("return vim.fn.stdpath('state')"), s.root .. "/state/nvim")
+    if columns then
+      -- a Neovim with a screen fires User VeryLazy itself
+      M.till("the config's autocmds", function()
+        return nvim.ask("return package.loaded['config.autocmds'] ~= nil")
+      end)
+      return nvim
+    end
+    nvim.ask("vim.api.nvim_exec_autocmds('User', { pattern = 'VeryLazy', modeline = false })")
+    M.same(nvim.ask("return package.loaded['config.autocmds'] ~= nil"), true)
+    return nvim
+  end
+
+  ---Runs one case in a scratch folder of its own, and removes the folder and every Neovim of the case after it.
+  function M.case(case_name, fn)
+    local s = scratch()
+    local started = {}
+    local ok, err = pcall(fn, s, function(cwd, columns, file, env)
+      return start(s, cwd or s.repo, started, columns, file, env)
+    end)
+    for _, nvim in ipairs(started) do
+      -- one that failed as it started may have no channel to be asked through
+      if nvim.chan then
+        pcall(vim.rpcrequest, nvim.chan, "nvim_command", "qa!")
+      end
+      if vim.fn.jobwait({ nvim.job }, nvim.chan and 5000 or 0)[1] == -1 then
+        vim.fn.jobstop(nvim.job)
+        vim.fn.jobwait({ nvim.job }, 5000)
+      end
+    end
+    vim.fn.delete(s.root, "rf")
+    failed = failed + (ok and 0 or 1)
+    io.stdout:write((ok and "ok   " or "FAIL ") .. case_name .. "\n")
+    if not ok then
+      io.stdout:write("     " .. tostring(err):gsub("\n", "\n     ") .. "\n")
+    end
+  end
+
+  ---The last check, that no Neovim and no folder of a case is left, and the end of the run: 1 when anything failed.
+  ---It is no case, as a case has a scratch folder of its own while it runs.
+  function M.finish()
+    local running = vim.tbl_filter(function(status)
+      return status == -1
+    end, vim.fn.jobwait(jobs, 0))
+    local folders = vim.tbl_filter(vim.uv.fs_stat, roots)
+    local ok = #running == 0 and #folders == 0
+    failed = failed + (ok and 0 or 1)
+    io.stdout:write((ok and "ok   " or "FAIL ") .. "no Neovim and no folder of a case is left\n")
+    if not ok then
+      io.stdout:write(("     %d Neovim still running\n     %s\n"):format(#running, table.concat(folders, "\n     ")))
+    end
+
+    io.stdout:write(failed == 0 and "all pass\n" or (failed .. " failed\n"))
+    os.exit(failed == 0 and 0 or 1)
+  end
+
+  return M
+end
