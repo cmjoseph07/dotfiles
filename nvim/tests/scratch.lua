@@ -5,7 +5,8 @@
 -- screen and a socket, or in a terminal, and asks it through that socket. It fires User VeryLazy once itself in a
 -- Neovim with no screen, which never does, so lua/config/autocmds.lua is loaded.
 -- That Neovim reads the plugins of whoever runs the test, and keeps its state and its cache in the scratch folder.
--- It asks no remote about those plugins: its state says that lazy.nvim has just looked for their updates.
+-- It asks no remote about those plugins: its state says that lazy.nvim has just looked for their updates, and its
+-- cache that mason has just looked at its registry.
 -- Each case prints its name, and the run ends with 1 when one fails. The Neovim and the folder go after each case.
 
 ---@param name string what the scratch folders of this test file are called, before the six letters mktemp gives
@@ -91,6 +92,16 @@ return function(name)
     -- In a Neovim with a screen, lazy.nvim fetches every plugin from its remote when its state names no look for
     -- updates in the last hour, and a state that is new with each case names none.
     M.write(own.XDG_STATE_HOME .. "/nvim/lazy/state.json", vim.json.encode({ checker = { last_check = os.time() } }))
+    -- Once a file is open, mason fetches its registry when its cache notes no look at that registry in the last day,
+    -- and a cache that is new with each case notes none. This one notes the registry of whoever runs the test, by
+    -- the first line of that cache's own note, as looked at just now. With no such note the case fails: mason would
+    -- fetch.
+    local note = vim.fn.stdpath("cache") .. "/mason-registry-update"
+    local registry = (vim.F.npcall(vim.fn.readfile, note, "", 1) or {})[1]
+    if not registry then
+      error("mason has noted no look at its registry in " .. note .. ": are the plugins installed?", 0)
+    end
+    M.write(own.XDG_CACHE_HOME .. "/nvim/mason-registry-update", registry .. "\n" .. os.time())
     env = vim.tbl_extend("force", own, env or {})
     local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
     local opts = { cwd = cwd, env = env }

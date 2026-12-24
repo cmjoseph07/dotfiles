@@ -39,7 +39,9 @@ The calls are made for `nvim --server <socket> --remote-expr`, so Herdr types no
 - `require("herdr").open(path, line, col, dir)` moves the working directory to `dir`, then opens the file at that line and column, in a window that holds a file, never in a view's.
   Each is counted from 1, and the column in bytes, as Neovim counts its own.
   With no line the file opens at its top.
-  An open git status picker closes, and an open explorer stays: with the explorer alone left, the file gets a window beside it.
+  An open git status picker closes, and an open explorer stays.
+  Where no window holds a file, the file gets a window of its own, beside the explorer when that is open, and takes none that holds something else: a view, a help page, a terminal, or the split Noice shows an error of many lines in.
+  The dashboard is the place of a file, as Snacks marks it, and the file takes its window.
   What is no file there fails and opens nothing: a folder or a missing file.
   An error that comes up as a file is read, at a line taken for a modeline say, is told and leaves the file open, as with `:edit`.
   A file whose swap file an ended Neovim left, with unsaved work in it, opens all the same: Neovim shows its own words on the swap file, which is kept for `:recover`.
@@ -88,4 +90,5 @@ The third holds the hardening: it starts this config's Neovim in a scratch tree 
 The second and the third share their harness, `tests/scratch.lua`, which is no test and is loaded by its path.
 That Neovim reads the plugins of whoever runs the test, so the plugins must be installed, and keeps its state and its cache in the scratch folder.
 It asks no remote about those plugins: the harness writes into that state that lazy.nvim has just looked for updates.
+It fetches no registry for mason either: the harness writes into that cache that mason has just looked at the registry of whoever runs the test, and a case fails where that one's cache notes no such look.
 The repo's own checks run all three on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).

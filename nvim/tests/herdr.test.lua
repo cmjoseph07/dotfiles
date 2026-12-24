@@ -156,6 +156,15 @@ local function asks(nvim)
     return nvim.ask("return require('herdr').open(...)", path, line, col, dir)
   end
 
+  ---How many windows of the tab page are no float.
+  function nvim.splits()
+    return nvim.ask([[
+      return #vim.tbl_filter(function(win)
+        return vim.api.nvim_win_get_config(win).relative == ""
+      end, vim.api.nvim_tabpage_list_wins(0))
+    ]])
+  end
+
   ---Where the keyboard is: the file, the cursor counted from 1 as a link counts, and what kind of window it is.
   function nvim.at()
     return nvim.ask([[
@@ -809,10 +818,16 @@ case("go to Files from Changes closes the picker and answers with files", functi
 end)
 
 case("open with no view open puts the file at its line and column", function(s, start_nvim)
-  local nvim = start_nvim()
+  -- in a terminal, where the dashboard is all that is open: it holds no file, Snacks marks it as the place of one,
+  -- and the file takes its window
+  local nvim = start_nvim(s.repo, 120)
   local deep = s.repo .. "/sub/deep.txt"
+  till("the dashboard", function()
+    return nvim.ask("return vim.bo.filetype") == "snacks_dashboard"
+  end)
   same(nvim.open(deep, 3, 7, s.repo), "")
   same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
+  same(nvim.splits(), 1)
   nvim.title_is("nvim · deep.txt")
 end)
 
@@ -951,6 +966,10 @@ case("open in zen mode opens the file in zen's window", function(s, start_nvim)
   same(nvim.ask("return vim.api.nvim_win_get_config(...).relative ~= ''", zen), true)
   nvim.open(deep, 3, 7, s.repo)
   same(nvim.ask("return { vim.api.nvim_get_current_win(), vim.api.nvim_buf_get_name(0) }"), { zen, deep })
+  -- and where it holds no file: Snacks marks zen's window itself as the place of one
+  nvim.ask("vim.api.nvim_win_set_buf(0, vim.api.nvim_create_buf(false, true))")
+  nvim.open("two.txt", 1, 1, s.repo)
+  same({ nvim.ask("return vim.api.nvim_get_current_win()"), nvim.at().file }, { zen, s.repo .. "/two.txt" })
 end)
 
 -- Filetype rules and plugins set a window's own options as a file is read into it.
@@ -1012,10 +1031,30 @@ case("open in a window that takes no other file fails with its reason and leaves
   local ok, err = pcall(nvim.open, s.repo .. "/two.txt", 1, 1, s.repo)
   same({ ok, tostring(err):find("E1513", 1, true) ~= nil }, { false, true })
   same(nvim.at().file, s.repo .. "/one.txt")
+  -- and a file that does not come leaves no window made for it: with a help page alone the file gets a window of
+  -- its own, and none is entered while the command-line window is open
+  nvim.ask("vim.cmd('help help | only') vim.api.nvim_feedkeys('q:', 'n', false)")
+  till("the command-line window", function()
+    return nvim.ask("return vim.fn.getcmdwintype()") == ":"
+  end)
+  local splits = nvim.splits()
+  ok, err = pcall(nvim.open, s.repo .. "/two.txt", 1, 1, s.repo)
+  same({ ok, tostring(err):find("E11:", 1, true) ~= nil }, { false, true })
+  same(nvim.splits(), splits)
 end)
 
 case("open beside the explorer left alone gives its column the width it is meant to have", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
+  -- For a split that holds no file. Once no window holds one, Snacks gives a file the window whose buffer was shown
+  -- longest ago, by the second: this one is shown a second before the explorer, in a float nobody sees.
+  local split = nvim.ask([[
+    local float = { relative = "editor", row = 0, col = 0, width = 1, height = 1, hide = true }
+    return vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, float)
+  ]])
+  local shown = nvim.ask("return os.time()")
+  till("the next second", function()
+    return nvim.ask("return os.time()") > shown
+  end)
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
   nvim.go("files", s.repo)
   nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
@@ -1024,6 +1063,17 @@ case("open beside the explorer left alone gives its column the width it is meant
   nvim.open("two.txt", 1, 1, s.repo)
   same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/two.txt") }, { 40, 79 })
   same(#nvim.buffers(), buffers + 1)
+  -- left alone by the files' windows, and not by a split that holds no file: Noice shows an error of many lines in
+  -- one, under every other window
+  nvim.ask("vim.api.nvim_win_set_config(..., { split = 'below', win = -1 })", split)
+  nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/two.txt")
+  same(nvim.explorer_width() > 100, true)
+  nvim.open("one.txt", 1, 1, s.repo)
+  same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 40, 79 })
+  same(nvim.ask("return { vim.bo[vim.api.nvim_win_get_buf(...)].buftype, vim.api.nvim_win_get_width(...) }", split), {
+    "nofile",
+    120,
+  })
 end)
 
 case("open with the explorer alone left gives the file a window beside it", function(s, start_nvim)

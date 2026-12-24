@@ -313,22 +313,39 @@ local function show_file(win, buf)
   end
 end
 
----A window for a file beside a view left alone. An explorer's column is then as wide as it is meant to be.
----@param alone integer the view's window
+---Whether a window is one a file is edited in: it holds a file, or what Snacks marks as the place of one, as it
+---marks its dashboard. Any other holds something of its own: a view, a help page, a terminal, or an error of many
+---lines, which Noice shows in a split.
+---@param win integer
+---@return boolean
+local function takes_a_file(win)
+  local buf = vim.api.nvim_win_get_buf(win)
+  return vim.bo[buf].buftype == "" or not not (vim.w[win].snacks_main or vim.b[buf].snacks_main)
+end
+
+---A window of its own for a file, where `other` is all Snacks has to give: beside a view that is open in a window
+---of this tab page, as the explorer is in its column, or else beside `other`. The explorer's column is then as wide
+---as it is meant to be.
+---@param other integer a window that holds no file
 ---@return integer
-local function window_beside(alone)
+local function own_window(other)
+  local view = vim.iter(vim.api.nvim_tabpage_list_wins(0)):find(function(win)
+    return vim.w[win].snacks_layout and vim.api.nvim_win_get_config(win).relative == ""
+  end)
   local empty = vim.api.nvim_create_buf(false, true)
   vim.bo[empty].bufhidden = "wipe"
-  local win = vim.api.nvim_open_win(empty, false, { split = "right", win = alone })
-  if column_window() == alone then
-    set_column(alone, column.width)
+  local win = vim.api.nvim_open_win(empty, false, { split = "right", win = view or other })
+  local explorer = column_window()
+  if explorer then
+    set_column(explorer, column.width)
   end
   return win
 end
 
 ---Opens a file at a line and a column, each counted from 1 and the column in bytes, as Neovim counts its own, in
----the window a file is edited in, never in a view's. With no line it opens at the top, and with no column at the
----line's start. A git status picker closes, as it does when a file is picked in it, and an explorer stays.
+---the window a file is edited in, never in a view's, and in one of its own where no window is one. With no line it
+---opens at the top, and with no column at the line's start. A git status picker closes, as it does when a file is
+---picked in it, and an explorer stays.
 ---What is no file there fails and opens nothing: a folder or a missing file. A path from `dir` is made whole
 ---before it is read, so no name is one Neovim would run, as it runs a name that begins `term://`.
 ---@param path string whole, or from `dir`
@@ -351,12 +368,20 @@ function M.open(path, line, col, dir)
     close_changes()
     local buf = vim.fn.bufadd(path)
     vim.bo[buf].buflisted = true
-    if vim.w[win].snacks_layout then
-      -- a view alone is left, and Snacks gives its window to a file picked in it: the file gets one beside it
-      win = window_beside(win)
+    -- where no window is left that a file is edited in, Snacks gives any that is no float: the file takes none of them
+    local own = not takes_a_file(win) and own_window(win) or nil
+    win = own or win
+    local ok, err = pcall(function()
+      vim.api.nvim_set_current_win(win)
+      show_file(win, buf)
+    end)
+    if not ok then
+      -- a file that did not come leaves no window made for it
+      if own then
+        pcall(vim.api.nvim_win_close, own, true)
+      end
+      error(err, 0)
     end
-    vim.api.nvim_set_current_win(win)
-    show_file(win, buf)
     -- a missing line or column comes as v:null from --remote-expr, and a column counts with a line alone
     line = tonumber(line)
     local at = {
