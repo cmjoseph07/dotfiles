@@ -3959,3 +3959,9 @@ One step, the ship, with the test step and the review in it, in the order of the
     Proposed: one look at the source of the three, after this ship and with no amendment before it; what it finds is logged, and a fix is a bug fix of its own at the owner's word.
     The other way: it is a known thing, and `nvim/README.md` says so.
     Answered 2026-12-25 at the stop of Checkpoint L's ship: as proposed (spec decisions log).
+    Done the same day, with bashls as a fourth: no way to run a tree's code, and what else was found is question 49.
+49. The four language servers do three things by a tree's files that a setting ends at no cost, and more that a setting ends at some (spec decisions log, 2026-12-25, the source of the language servers).
+    Proposed: the three are set in `nvim/lua/plugins/harden.lua`, each with a case that is red first: taplo with `--no-auto-config`, marksman started in `/`, and `exit_timeout` at 500 for every server.
+    The rest is logged and left, and the third of the known things in `nvim/README.md` and in the spec says that a schema can carry out the text of the file it is named in.
+    The other ways: the schemas of a tree are off too, by which TOML loses its checks, its completion and its hover by schema; or nothing is set, and all of it is a known thing.
+    Answered 2026-12-25: as proposed, the three set with a case each, and `exit_timeout` at 100, as 500 slowed each quit and had Neovim say that it waits (spec decisions log).

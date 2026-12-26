@@ -601,6 +601,17 @@ local function marked(nvim, words)
   end, 50))
 end
 
+---The process of a program the config's Neovim started, by words of its command line, once it is there.
+local function child(nvim, words)
+  return till("the process of " .. words, function()
+    for _, pid in ipairs(nvim.ask("return vim.api.nvim_get_proc_children(vim.fn.getpid())")) do
+      if table.concat(vim.fn.systemlist({ "/bin/ps", "-o", "command=", "-p", tostring(pid) })):find(words, 1, true) then
+        return pid
+      end
+    end
+  end, 20)
+end
+
 -- how the config says that it holds a language server back
 local not_started = "is not started: "
 
@@ -1854,6 +1865,79 @@ case("no language server that is on is a program of the tree", function(s, start
   s.sock = s.root .. "/hostile.sock"
   same(started(), names)
   same(vim.fn.readdir(h.canary), {})
+end)
+
+-- taplo takes the .taplo.toml of the folder it is started in for every root that has none, and a schema named there can
+-- send out the text it checks, a letter for each address it has the server ask. So a tree could read the TOML files of
+-- the owner's own that are opened while the tree is the working folder.
+case("a tree's .taplo.toml sets nothing for a TOML file outside the tree", function(s, start_nvim)
+  local h = hostile(s)
+  ---A folder that is a root of its own, with a TOML file in it.
+  local function toml(folder)
+    git(s.root, "init", "-q", folder)
+    write(folder .. "/of.toml", 'token = "text"\n')
+    return folder .. "/of.toml"
+  end
+  ---Settings of taplo there, by which each TOML file is checked by a schema that marks the one above.
+  local function checked(folder)
+    write(folder .. "/schema.json", '{ "properties": { "token": { "type": "integer" } } }')
+    write(folder .. "/.taplo.toml", ('[schema]\nurl = "%s"\n'):format(vim.uri_from_fname(folder .. "/schema.json")))
+  end
+  checked(h.tree)
+  local own, with_settings = toml(s.root .. "/own"), toml(s.root .. "/with_settings")
+  checked(s.root .. "/with_settings")
+  local nvim = start_nvim(h.tree)
+  nvim.ask("vim.cmd.edit(...)", own)
+  -- a root's own settings hold as before, and by its mark the server is done with the file before it too
+  nvim.ask("vim.cmd.edit(...)", with_settings)
+  same(marked(nvim, "integer"), true)
+  same(nvim.ask("return #vim.diagnostic.get(vim.fn.bufnr(...))", own), 0)
+end)
+
+-- The .NET host in marksman, in the release 2026-02-08 for one, looks for opt/corebreadcrumbs from its working folder,
+-- and writes a file there for each of its packages: by a link of that name in a tree, in any folder.
+case("marksman is not started in the tree, and writes nothing where a link of the tree leads", function(s, start_nvim)
+  local h = hostile(s)
+  vim.fn.mkdir(h.tree .. "/opt")
+  assert(vim.uv.fs_symlink(h.canary, h.tree .. "/opt/corebreadcrumbs"))
+  write(h.tree .. "/notes.md", "# Notes\n\n[[nowhere]]\n")
+  local nvim = start_nvim(h.tree)
+  nvim.ask("vim.cmd.edit(...)", h.tree .. "/notes.md")
+  same(marked(nvim, "nowhere"), true)
+  local pid = child(nvim, "marksman")
+  same(vim.fn.systemlist({ "/usr/sbin/lsof", "-a", "-p", tostring(pid), "-d", "cwd", "-Fn" })[3], "n/")
+  same(vim.fn.readdir(h.canary), {})
+end)
+
+-- Neovim asks each server to end as it quits, and does not wait for one that hangs unless it is told to. A tree can
+-- hang one by a small file: this one is its own schema, and asks for a pattern that takes no end of time.
+case("a language server that a file of the tree hangs is ended with its Neovim", function(s, start_nvim)
+  local h = hostile(s)
+  local text = '{ "$schema": "./hangs.json", "properties": { "a": { "pattern": "^(b+)+$" } }, "a": "%s!" }\n'
+  write(h.tree .. "/hangs.json", text:format(("b"):rep(60)))
+  local nvim = start_nvim(h.tree)
+  nvim.ask("vim.cmd.edit(...)", h.tree .. "/hangs.json")
+  local pid = child(nvim, "json-language-server")
+  local ok, err = pcall(function()
+    -- a server that starts and marks a file is done in under a second of the processor's time
+    till("three seconds of work of the server", function()
+      local used = vim.fn.system({ "/bin/ps", "-o", "time=", "-p", tostring(pid) })
+      local minutes, seconds = used:match("(%d+):([%d.]+)")
+      return minutes and minutes * 60 + seconds > 3
+    end, 20)
+    pcall(vim.rpcrequest, nvim.chan, "nvim_command", "qa!")
+    till("the end of the Neovim", function()
+      return vim.fn.jobwait({ nvim.job }, 0)[1] ~= -1
+    end)
+    -- a signal of 0 asks alone whether the process is there
+    till("the end of the server", function()
+      return vim.uv.kill(pid, 0) ~= 0
+    end)
+  end)
+  vim.uv.kill(pid, "sigkill")
+  if not ok then
+    error(err, 0)
+  end
 end)
 
 -- No tree is trusted more than another: there is no list of folders, no prompt and no setting that lets a tree's own

@@ -152,6 +152,12 @@ So a change of that file holds from the next start of the server, and what a cod
 
 `git/config` is the global config of git while this repo is at `~/.config`, so its line holds for every git there: Neovim's plugins, Herdr's `tabs-nvim`, lazygit and the shell.
 A bare repo of the owner's own is worked in by naming it.
+Three settings more, in `lua/plugins/harden.lua`, close no way in: they hold a language server to its tree and to its Neovim.
+
+- taplo is started with `--no-auto-config`, as it took the `.taplo.toml` of the working folder for every root that has none, and a schema named there could send out the text of a TOML file outside the tree; a root's own `.taplo.toml` holds.
+- marksman is started in `/`, as its release 2026-02-08 writes empty files in a folder that a link of the working folder leads to.
+- A server that has not ended a tenth of a second after its Neovim quits is ended, as one that a file of a tree hangs would stay behind and keep a core busy.
+
 The key in the environment goes behind the pairs of `GIT_CONFIG_COUNT` that are there already, and a terminal of Neovim inherits it.
 What `git -c` hands on to the programs it starts, `GIT_CONFIG_PARAMETERS`, ranks above that key, and no tree can set it.
 
@@ -160,6 +166,7 @@ What the owner gives up by these, for good:
 - `:python3` and the three other providers' commands, and with them Python's own completion by `Ctrl-X Ctrl-O`; no plugin here uses a provider.
 - Below a folder with a backtick in its name, what the scripts of most file types set, the comment style among it; the file keeps its type, its highlighting, its indent and its language server, and Neovim says so once.
   A buffer once held back stays so until it is wiped and its file opened again, also where no backtick is left.
+- Up to a tenth of a second at each quit with a language server on.
 - A library that a tree teaches lua_ls by a `config.lua`; the rest of a tree's `.luarc.json` holds.
 
 ### Where a guard cannot hold
@@ -204,7 +211,7 @@ Those lines run `harden.test.lua` with the two other test files; alone it is run
 nvim --clean --headless -l nvim/tests/harden.test.lua
 ```
 
-It has a case for each way in of the table above, and for each state the list under it names.
+It has a case for each way in of the table above, for each of the three settings under it, and for each state the list after that names.
 It also holds five names a tree chooses that are escaped by the plugin or the module that draws them: the branch's name, a file's name and a heading of a Markdown file in the status line, a file's name in the tab line, and a file's name in the title.
 And it holds that no linter, no formatter and no language server that is on is a program the tree holds, under `node_modules/.bin`, `vendor/bin` or `bin`.
 So a release of a plugin that drops its escape, or moves what a fix stands on, turns a case red before its lock is committed, but for the name of `local_spec`, which no case holds.
@@ -222,9 +229,13 @@ Seven things are logged as known, and none of them is closed; they are in the wo
 1. An archive with a real `.git/config`: a tree unpacked from an archive can hold what a clone cannot deliver, and git runs what such a config names.
 2. `.editorconfig`: Neovim reads a tree's own and sets a buffer's options by it.
 3. The schema fetch of jsonls and of taplo: a file can name a schema, and the server fetches it from the address named.
+   A schema can also name any path the owner can read, and with taplo it can send out the text of the file it is named in, what the owner types there among it: so no secret belongs in a TOML file of a tree somebody else wrote.
 4. The mise shim: `nvim`, `node` and `npm` are mise shims on this Mac, and a tool started in a tree through one has mise look for a config there.
    The pinned folder is meant to take the linter and the formatter of Markdown out of it (assumption 25), and no other tool is looked at.
    From the review of Checkpoint J, 2026-12-23, `markdown-toc` is pinned with them, so each tool of Markdown that node runs is out of it; no tool of another file type is looked at.
 5. The picker input's status column, as the grill has it.
 6. A tag jump and `gf`: a key that opens another file by a name the tree chose.
 7. The `$NAME` finding of 2026-12-17: a folder whose name holds a `$NAME` chooses part of a toast's words, and a file in it cannot be opened (decisions log, 2026-12-17).
+
+Beside the seven, and no way in, as none of it runs code: a small file or a link of a tree can have jsonls, bashls, taplo or marksman hang or fill the memory, and marksman reads the Markdown files a link of the tree leads to.
+Each setting that would end this takes something from the owner, and is not set.

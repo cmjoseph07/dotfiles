@@ -114,6 +114,10 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
+        -- Neovim asks each server to end as it quits, and waits for none. One that hangs, as a small file of a tree can
+        -- have it do, would stay behind for good and keep a core busy, so what is left after a tenth of a second is
+        -- ended. With a longer time Neovim says at a quit that it waits.
+        ["*"] = { exit_timeout = 100 },
         -- nvim-lspconfig starts this one from the node_modules/.bin of a JSON file's root before the one on PATH, so
         -- a tree could hold the program that is run. It is started by its bare name, whatever the root holds.
         jsonls = { cmd = looked_at("jsonls", { "vscode-json-language-server", "--stdio" }) },
@@ -149,6 +153,13 @@ return {
             end,
           },
         },
+        -- The .NET host in marksman, in the release 2026-02-08 for one, looks for opt/corebreadcrumbs from its working
+        -- folder and writes files there: by a link of that name in a tree, in any folder. So it is started in /.
+        marksman = { cmd_cwd = "/" },
+        -- taplo takes the .taplo.toml of its working folder for every root that has none, and a schema named there can
+        -- send out the text it checks: a tree could read TOML files that are outside it. So it looks for none there. A
+        -- root's own .taplo.toml holds as before.
+        taplo = { cmd = { "taplo", "lsp", "--no-auto-config", "stdio" } },
       },
     },
   },

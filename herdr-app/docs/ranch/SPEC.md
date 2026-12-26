@@ -1375,6 +1375,7 @@ Seven things are logged as known, and this work closes none of them (grill of 20
 1. An archive with a real `.git/config`: a tree unpacked from an archive can hold what a clone cannot deliver, and git runs what such a config names.
 2. `.editorconfig`: Neovim reads a tree's own and sets a buffer's options by it.
 3. The schema fetch of jsonls and of taplo: a file can name a schema, and the server fetches it from the address named.
+   Seen 2026-12-25 by the read of the servers' source: a schema can also name any path the owner can read, and with taplo it can send out the text of the file it is named in, what the owner types there among it (decisions log).
 4. The mise shim: `nvim`, `node` and `npm` are mise shims on this Mac, and a tool started in a tree through one has mise look for a config there.
    The pinned folder is meant to take the linter and the formatter of Markdown out of it (assumption 25), and no other tool is looked at.
    From the review of Checkpoint J, 2026-12-23, `markdown-toc` is pinned with them, so each tool of Markdown that node runs is out of it; no tool of another file type is looked at.
@@ -5421,6 +5422,32 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   As it stood the case passed 2720 times of 2720 by itself, up to twenty at once, so the gap is hit far less often there than by the plain connections of the build's count, as the question is asked by a program that has to start first.
   Seen for sure with the gap made longer, the socket's file bound 300 ms before the Neovim starts: red 5 times of 5 as it stood, with "connection refused", and green 5 of 5 with the mend.
   With no such gap it passes 600 times of 600; `herdr.test.lua` has its 82 names, `harden.test.lua` its 58 and `view.test.lua` its 13, on a fresh scratch Neovim with the plugins as pinned, and the format check prints nothing.
+- 2026-12-25 (after the ship of Checkpoint L, the source of the language servers): four are read, by three reviewers with a probe of their own over stdio and no Neovim: jsonls (vscode-langservers-extracted 4.10.0), bashls (5.8.1), taplo (0.10.0) and marksman (2026-02-08).
+  bashls is one more than the plan's Open question 48 names, as nobody had read it either.
+  In none of the four was a way found for a tree to run or to load its code, or to empty or overwrite a file that is there, as lua_ls did.
+  Three things were seen again by the step's own runs, in this config's Neovim on scratch data, with made-up text and a server on 127.0.0.1.
+  High, taplo: it takes a `.taplo.toml` of the folder it is started in for every root without one of its own.
+  So with a clone as the working folder, a TOML file of the owner's outside it is checked by a schema of the clone's choosing, and as a schema can fetch the next one by what a text begins with, the text goes out letter by letter: a made-up token arrived whole.
+  `--no-auto-config` ends it, with no request made; a root's own `.taplo.toml` is still found.
+  Medium, marksman: the .NET host in it looks for `opt/corebreadcrumbs` in the working folder, so a link of that name in a tree had 36 empty files written in a folder outside the tree; none that is there is touched.
+  Started in `/` it writes none, and neither does the release a scratch Neovim gets, 2026-12-18.
+  Medium, any server that hangs: Neovim waits for no server as it quits, so a jsonls hung by a file of one line was still there after it, with a core at 99%; with `exit_timeout` at 500 none was left.
+  By the reviewers' probes alone, not seen again here.
+  taplo and jsonls: within a tree's own TOML file the same schema sends out what the owner types there; a schema may be any path the owner can read, a device among them, and `/dev/zero` fills the memory in under a second; and a small schema can keep a server busy without end.
+  marksman reads the whole folder at its start, by links out of it and in a circle too, and a file of 4 KB makes a message of 24 MB.
+  bashls: one comment line fills its memory, also in a file beside the one that is opened; shellcheck goes by a tree's `.shellcheckrc`.
+  These hang a server or fill its memory, or read more than they should, and each setting that ends one takes something from the owner: the schemas of TOML and JSON, marksman's links from file to file, or a repo's own rules of shellcheck.
+  So the third of the known things says too little, as a schema can carry a file's text out and not only be fetched.
+  What becomes of them is the plan's Open question 49, and nothing of `nvim/` is written.
+- 2026-12-25 (fix, the language servers, owner's answer): the plan's Open question 49 is answered yes: the three settings are in `nvim/lua/plugins/harden.lua`, each with a case that was red first, committed with this log and not pushed.
+  taplo with `--no-auto-config`: the case checks a TOML file outside the tree while the tree is the working folder, and was red with the mark of the tree's schema on it; a root's own `.taplo.toml` marks its file as before.
+  marksman started in `/`: the case was red with the tree as the server's working folder, and is green on the release 2026-12-18 and on a copy of the owner's, 2026-02-08.
+  `exit_timeout`: the case hangs jsonls by a file that is its own schema, known by three seconds of the processor's time where a plain start uses a fifth of one, and was red 3 times of 3 with the server left behind.
+  It is 100 and not the 500 that was proposed, as 500 is not free: with all five servers on a quit took 211 to 339 ms where it took 101 to 107 without, and once Neovim said that it waits, which it does for any time above 100.
+  With 100 a quit takes 190 to 206 ms, nothing is said, and the hung server was ended 20 times of 20; measured with Low Power Mode on.
+  `nvim/README.md` names the three, what a quit costs, what a schema can carry out, and the hangs that are left.
+  `harden.test.lua` has 61 names, `herdr.test.lua` its 82 and `view.test.lua` its 13, on a fresh scratch Neovim with the plugins as pinned, and the format check prints nothing.
+  Checks 33 to 35 are not clicked again, as no route they hold is touched.
 
 ## Open questions
 
