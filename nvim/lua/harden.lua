@@ -22,3 +22,10 @@ package.cpath = absolute(package.cpath)
 -- By vim.o, which sets as :set does: each buffer has the option for itself, so it is off for every buffer to come and
 -- for the one that is there now, into which the file a Neovim is started on is read.
 vim.o.modeline = false
+
+-- Neovim's own rule for the type of a file below an /etc/modutils/, in whatever folder that is, expands the file's
+-- path, and a command between backticks in it is run. A plugin asks for a type by a text of a tree too, as by the
+-- language of a code fence, so reading a README would do. This rule is for the same paths and is asked before that
+-- one, whose priority is the lowest there is, and still after a file's extension. It always answers: with no answer
+-- here Neovim's own rule would be asked next.
+vim.filetype.add({ pattern = { [".*/etc/modutils/.*"] = { "modconf", { priority = -1 } } } })

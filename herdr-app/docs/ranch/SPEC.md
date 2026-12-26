@@ -27,6 +27,7 @@ Amended 2026-12-22 to harden the Neovim and git config against a file tree someb
 The spec is open again until that amendment's two phases ship.
 Done again 2026-12-25, at Checkpoint K's ship: the 2026-12-22 amendment's two phases are shipped, with two things open, the Windows proof, success criterion 35, for the owner on Windows, and success criterion 68, as two closed states are not built (decisions log).
 The hardening does not hold everywhere: seven ways in are found and logged under "Known and not closed", and at the owner's word the first of the three found at that ship is closed next, by a fix with its own commit (decisions log).
+That fix was made the same day, so six ways in are open (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -1174,6 +1175,7 @@ Opening, reading and saving a file in a tree somebody else wrote runs no code of
 It holds for a file opened by a Cmd-click on its path and for one opened by hand, in a tab's Neovim and in any other Neovim on this config.
 Corrected 2026-12-25 at Task 81: it does not hold everywhere yet, as four ways in were found at the ship of Checkpoint J and at Task 74's build, each older than this work, and none is closed: they are logged under "Known and not closed", after its seven (plan, Open questions 33 and 37).
 Corrected 2026-12-25 at the ship of Checkpoint K: seven, as three more were found there, each older than this work too and none closed (plan, Open question 43).
+From the fix right after that ship, the same day: six, as the first of the three, a file's type, is closed.
 
 - Opening is `nvim <file>`, `:edit` and the `herdr` module's `open`, with all the config does by itself then: the working folder moved, the status line, the tab line and the title drawn, the linter and the language servers started, and git asked about the file.
 - Reading is looking at the file and moving in it.
@@ -1283,6 +1285,7 @@ Corrected 2026-12-25 at the review of Checkpoint K: two states are closed and no
 
 - `nvim/init.lua`: one statement, before the starter's line.
 - `nvim/lua/harden.lua`: what must hold before any plugin, the two paths and `modeline`; it names no plugin.
+  From the fix right after the ship of Checkpoint K, 2026-12-25, the rule for the type of a file below an `/etc/modutils/` too.
 - `nvim/lua/config/lazy.lua`: `local_spec` alone.
 - `nvim/lua/plugins/markdown.lua`: the three fixes of Markdown, beside the owner's shared rules.
 - `nvim/lua/plugins/harden.lua`: every other plugin fix, a spec for each plugin: lualine, bufferline, lua_ls and Snacks.
@@ -1320,6 +1323,7 @@ Logged 2026-12-25 at the ship of Checkpoint K: three ways in more, on neither li
 
 - A file's type: the rule of Neovim's `vim/filetype.lua` for a path that holds `/etc/modutils/`, in whatever folder, hands the path to `expand()`, which runs a command between backticks.
   render-markdown.nvim asks for a type by the language of a code fence, so a Markdown file of any name whose fence is so named runs a script of the tree once it is opened; Snacks' pickers ask for the type of each file they list, so a list that holds a file so named runs it; and so does opening that file.
+  Closed the same day, by the fix right after that ship: a rule of the config's own for the same paths, in `nvim/lua/harden.lua`, is asked before Neovim's and expands nothing, with a case for each of the three (decisions log).
 - A folder named as a command between backticks: Neovim's own scripts for Rust, Ruby and Astro, and for eRuby and Haml by Ruby's, look for a file by `findfile()` from the file's folder up, which expands the names it goes through, so opening a file of such a type below that folder runs the command.
 - The same folder and a Cucumber file: Neovim's own script for that type takes `]d` and `[d`, which LazyVim has for the next and the last diagnostic, and each hands a path that starts with the file's folder to `glob()`, which runs the command.
 
@@ -4985,6 +4989,23 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   Success criterion 68 stays not met and its box open; 74 is met by the cleanup, the four scratch Neovims and every copy removed and the window, the processes and the folders as at the step's start; and 75 by this commit, the second of the amendment, not pushed, with no co-author line and nothing sent upstream.
   The plan's lines of "A scratch Neovim" and of a hostile tree are one line further down, by this step's status line, and the three greps of this file two, by its two status lines; the extractors took each at its new number, the same bytes.
   For the commit's own document checks, and for the fix after it, one scratch Neovim was staged again.
+- 2026-12-25 (fix, after the ship of Checkpoint K): the first way in of the plan's Open question 43, a file's type, is closed, as a bug fix of its own.
+  Reproduced first as a user meets it, on the tracked config in a scratch Neovim with a screen: `nvim README.md` on a file whose code fence names a path below an `/etc/modutils/`, and the files picker by its key over a file so named, each wrote its canary.
+  The cause is one rule of Neovim 0.12.6's `vim/filetype.lua`, the only call of `expand()` in its rules: `['/etc/modutils/']` hands the path to it, which runs a command between backticks.
+  The fix is one statement in `nvim/lua/harden.lua`: a rule of the config's own for the same paths, whose priority is just below that of a file's extension, so it is asked before Neovim's, whose priority is the lowest there is, and expands nothing.
+  It always answers `modconf`, as with no answer Neovim's rule is asked next: a scratch copy whose rule gives none turns the cases red.
+  Neovim's gives no type to a file there that can be run, by its look at `executable()`; this one gives it `modconf` too.
+  Over 3150 paths of as many shapes, by name, with a text and with a buffer, `expand()` was called 3015 times without the rule and never with it, and five real names have the types they had.
+  Three cases, each red before the rule at its canary and green with it: a code fence is drawn, a file is listed by the files picker, and the file itself is opened; 40 runs of 40, eight at once.
+  `harden.test.lua` has 40 names.
+  On the final bytes, by the plan's own lines: `view.test.lua` passes its 13, `herdr.test.lua` its 82 and `harden.test.lua` its 40; the format check prints nothing, the health check names no error and no warning, the 41 plugins are as pinned and both `cmp` silent, before and after; the unit loop passes in its six folders, the load check for the four mods, and `shellcheck` has no finding.
+  As `nvim/lua/harden.lua` is also where the route of a `require` is closed, check 34 was clicked once more, green, after the owner's go-ahead for the space and the click.
+  A hostile tree staged with Task 62's `MODULE` and read, shown in a space, the point of the click read from a shot at full size, and the rows held to it to the pixel just before the click.
+  A click on `./plain.txt:1:1` opened it in the tab's Neovim, in Normal mode, its working folder the tree; `require` of the module, asked there, does not find it and names absolute places alone, and it was not loaded before; the new rule is in that Neovim; and `canary/` was empty from the click to the end.
+  Afterwards the removal ended with 0: no hostile tree, no socket, no Neovim that listens, the owner's space shown again with Herdr in front, the spaces and tabs as they were, no error in `herdr-app status`, and two more finished terminals hidden, the scratch space's own.
+  The owner's Neovim wrote one more session file, of the tree `ranch-hostile.NZraDm`, so those of the plan's Open question 42 are nine; none is removed.
+  Checks 31 to 33 and 35 were not clicked again, as no file of their fixes changed.
+  The plan's lines of "A scratch Neovim" and of a hostile tree are one line further down once more, by this fix's status line, and the three greps of this file one, by its status line; the third prints 363 lines where it printed 361, the two that name the tree of the click.
 
 ## Open questions
 

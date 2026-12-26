@@ -437,6 +437,67 @@ case("a modeline sets nothing, in a file opened by :edit and in one a Neovim is 
   same(started_on.ask(options), { report = was, modeline = false })
 end)
 
+-- Neovim tells a file's type by its path first, and its own rule for a path that holds /etc/modutils/, below whatever
+-- folder, expands the path, which runs a command between backticks. A plugin asks for a type by a text of a file, or
+-- by a name in a list, so nobody has to open a file of such a path. The command of these cases is as short as a name
+-- can hold, with no slash: it has a shell read a script of the working folder, which is tree/.
+---A name below etc/modutils/ that runs a script of the tree, which writes the canary of that name.
+local function modutils(h, canary)
+  write(h.tree .. "/script", (": > '%s'\n"):format(h.canary .. "/" .. canary))
+  return "etc/modutils/`sh<script`"
+end
+
+-- render-markdown.nvim asks for the type of a code fence by its language, for the icon it puts before the language.
+case("a code fence whose language is a path that holds a command is drawn, and runs none of it", function(s, start_nvim)
+  local h = hostile(s)
+  local language = "x/" .. modutils(h, "fence")
+  write(h.tree .. "/README.md", "# Notes\n\n~~~" .. language .. "\ncode\n~~~\n")
+  -- with a screen, as the fence is drawn there
+  local nvim = start_nvim(h.tree, 200, "README.md")
+  till("the language of the fence as render-markdown.nvim draws it", function()
+    local drawn = nvim.ask([[
+      local ns, out = vim.api.nvim_get_namespaces()["render-markdown.nvim"], {}
+      for _, mark in ipairs(ns and vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true }) or {}) do
+        for _, chunk in ipairs(mark[4].virt_text or {}) do
+          table.insert(out, chunk[1])
+        end
+      end
+      return table.concat(out, "\n")
+    ]])
+    return drawn:find(language, 1, true)
+  end)
+  same(h.written("fence"), false)
+end)
+
+-- Snacks' picker asks for the type of each file it lists, for the file's icon.
+case("a file whose path holds a command is listed by the files picker, and runs none of it", function(s, start_nvim)
+  local h = hostile(s)
+  local name = modutils(h, "picker")
+  write(h.tree .. "/" .. name, "listed\n")
+  local nvim = start_nvim(h.tree, 200)
+  nvim.ask("Snacks.picker.files()")
+  till("the file in the list of the picker", function()
+    local drawn = nvim.ask([[
+      local picker = Snacks.picker.get()[1]
+      local buf = picker and picker.list.win.buf
+      return buf and table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n") or ""
+    ]])
+    return drawn:find(name, 1, true)
+  end)
+  same(h.written("picker"), false)
+end)
+
+case("a file whose path holds a command is opened, has its type, and runs none of it", function(s, start_nvim)
+  local h = hostile(s)
+  local name = modutils(h, "opened")
+  write(h.tree .. "/" .. name, "opened\n")
+  local nvim = start_nvim(h.tree, nil, name)
+  local open =
+    "return { vim.api.nvim_buf_get_name(0), vim.api.nvim_buf_get_lines(0, 0, -1, false)[1], vim.bo.filetype }"
+  same(nvim.ask(open), { h.tree .. "/" .. name, "opened", "modconf" })
+  same(h.written("opened"), false)
+end)
+
 -- Three ways in are held by their setting alone, with no canary. A .lazy.lua is run only once the owner has trusted
 -- it, at a question of Neovim's own that a Neovim with no screen answers by itself, and no shared library is built
 -- for a check, neither one named sqlite3 nor one named for a module.

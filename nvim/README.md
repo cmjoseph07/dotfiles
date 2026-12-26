@@ -96,7 +96,7 @@ The repo's own checks run all three on scratch data, with the plugins as `lazy-l
 ## A tree somebody else wrote
 
 The property this config is hardened for: opening, reading and saving a file in a tree somebody else wrote runs no code of that tree.
-It does not hold everywhere yet: seven ways in are found and still open, and [Found since, and not closed](#found-since-and-not-closed) names them.
+It does not hold everywhere yet: six ways in are found and still open, and [Found since, and not closed](#found-since-and-not-closed) names them.
 The [Ranch spec](../herdr-app/docs/ranch/SPEC.md#a-tree-somebody-else-wrote) has the whole of it, and its decisions log what was seen.
 
 It is meant for a file opened by a Cmd-click on its path and for one opened by hand, in a tab's Neovim and in any other Neovim on this config.
@@ -124,6 +124,7 @@ Neovim reads a modeline in no file, the owner's own among them, and lazy.nvim a 
 | --- | --- | --- |
 | A `require` no plugin answers, looked for in the working folder | Every entry that is no absolute path is dropped from `package.path` and from `package.cpath`, as the first thing `init.lua` does | `lua/harden.lua` |
 | A file's modeline | `modeline` is off, before any plugin is loaded | `lua/harden.lua` |
+| The type of a file below an `/etc/modutils/`, in whatever folder: Neovim's rule for it expands the path, which runs a command between backticks, and plugins ask for a type by a code fence's language and by each name in a list | A rule of this config's own for the same paths is asked first, and expands nothing | `lua/harden.lua` |
 | A `.lazy.lua` of the working folder, which lazy.nvim reads as a spec | `local_spec = false` | `lua/config/lazy.lua` |
 | A lint of Markdown, as `markdownlint-cli2` runs the code a config file of its working folder holds or names | A shell goes to the config folder and becomes the linter there, with the text over stdin and `--no-globs` | `lua/plugins/markdown.lua` |
 | A save of Markdown, by markdownlint | The formatter runs `--format` over stdin, in the config folder, and `markdown-toc`, a program of node as it is, runs there too | `lua/plugins/markdown.lua` |
@@ -200,17 +201,14 @@ Seven things are logged as known, and none of them is closed; they are in the wo
 
 ### Found since, and not closed
 
-Seven ways in were found as the rest was built, each older than the hardening, and none is closed: each is open in this config today, and is closed only at the owner's word.
+Six ways in were found as the rest was built, each older than the hardening, and none is closed: each is open in this config today, and is closed only at the owner's word.
 
 - jsonls, found 2026-12-23: a JSON file opened in a tree that holds a `vscode-json-language-server` under `node_modules/.bin` starts that program, as it is taken before the one on `PATH`.
 - The python3 provider, found 2026-12-23: at the first Python file of a session Neovim looks for that provider by a `python3` started in the working folder, which imports before it drops that folder from its path, so a `types.py` of the tree is run, or a file named for any other module that import loads, 18 names in all with the Python 3.9.6 of this Mac.
 - A worker thread, found 2026-12-23: it starts with Lua's own `./?.lua` and `./?.so`, whatever `lua/harden.lua` dropped, and blink.cmp asks for `blink_cmp_fuzzy` in one once a completion is accepted, so a file of that name in the working folder is run.
 - lua_ls, found 2026-12-24: a tree's `.luarc.json` that sets `workspace.checkThirdParty` to anything but `false` or `Disable`, and names a folder of the tree in `workspace.userThirdParty`, has the server run the `config.lua` of each folder in it, once a Lua file of the tree is opened, and nothing is asked.
-- A file's type, found 2026-12-25: Neovim's rule for a path with `/etc/modutils/` in it expands the path, which runs a command between backticks.
-  render-markdown.nvim asks for the type of a code fence by the fence's language, so a Markdown file of any name whose fence is so named runs a script of the tree once it is opened.
-  Snacks' pickers ask for the type of each file they list, so a list with a file so named runs it too, and so does opening that file.
 - A folder named as a command between backticks, found 2026-12-25: a Rust, Ruby, eRuby, Haml or Astro file opened below it has Neovim's own script for that type look for a file from there up, which runs the command.
 - The same folder and a Cucumber file, found 2026-12-25: `]d` and `[d`, which Neovim's script for that type takes for itself, run the command.
 
-The first three are Open question 33 of the [Ranch plan](../herdr-app/docs/ranch/plan.md), the fourth is its Open question 37, and the last three are its Open question 43.
+The first three are Open question 33 of the [Ranch plan](../herdr-app/docs/ranch/plan.md), the fourth is its Open question 37, and the last two are its Open question 43.
 Question 33 has a gap of `harden.test.lua` too, which is no way in today: its case that no linter and no formatter is a program of the tree looks under `node_modules/.bin` alone, and conform and nvim-lint take some tools from `vendor/bin` and `bin` of a tree as well, none of them a tool this config lists.
