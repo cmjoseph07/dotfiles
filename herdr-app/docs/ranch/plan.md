@@ -1091,8 +1091,9 @@ scratch_nvim() {
 # servers in a Neovim with a screen alone, once a file is open, so the start loads nvim-lspconfig and runs that step
 # itself. The same start builds markdown-preview.nvim again: the first start ends the download of its build half way,
 # and lazy.nvim builds a plugin only as it installs or updates it.
+# The last start fetches blink.cmp's library, which it would else fetch at the first Insert mode, in a test.
 # It reaches the network.
-scratch_nvim --headless +qa; cp -p nvim/lazy-lock.json "${nv:?}/config/nvim/lazy-lock.json" && scratch_nvim --headless "+Lazy! restore" +qa && scratch_nvim --headless "+Lazy! load mason.nvim nvim-treesitter nvim-lspconfig" "+lua require('mason-registry').refresh(function() require('mason-lspconfig.features.ensure_installed')() end)" "+Lazy! build markdown-preview.nvim" "+lua local busy = vim.uv.now(); if not vim.wait(280000, function() if #vim.api.nvim_get_proc_children(vim.fn.getpid()) > 0 then busy = vim.uv.now() end; return vim.uv.now() - busy > 5000 end, 100) then vim.cmd.cquit() end" +qa
+scratch_nvim --headless +qa; cp -p nvim/lazy-lock.json "${nv:?}/config/nvim/lazy-lock.json" && scratch_nvim --headless "+Lazy! restore" +qa && scratch_nvim --headless "+Lazy! load mason.nvim nvim-treesitter nvim-lspconfig" "+lua require('mason-registry').refresh(function() require('mason-lspconfig.features.ensure_installed')() end)" "+Lazy! build markdown-preview.nvim" "+lua local busy = vim.uv.now(); if not vim.wait(280000, function() if #vim.api.nvim_get_proc_children(vim.fn.getpid()) > 0 then busy = vim.uv.now() end; return vim.uv.now() - busy > 5000 end, 100) then vim.cmd.cquit() end" +qa && scratch_nvim --headless "+Lazy! load blink.cmp" "+lua local said; require('blink.cmp.fuzzy.download').ensure_downloaded(function(err) said = { err } end); if not vim.wait(60000, function() return said ~= nil end) or said[1] then vim.cmd.cquit() end" +qa
 
 # Each plugin is at the commit the tracked lazy-lock.json pins (must print nothing)
 jq -r 'to_entries[] | "\(.key) \(.value.commit)"' nvim/lazy-lock.json | while read -r name commit; do [ "$(git -C "${nv:?}/data/nvim/lazy/$name" rev-parse HEAD 2>&1)" = "$commit" ] || echo "not as pinned: $name"; done
@@ -3216,6 +3217,7 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
   - Verify: the three test lines; the format check; "A scratch copy".
   - Dependencies: Task 73.
   - Files: `../nvim/lua/plugins/harden.lua`, `../nvim/tests/harden.test.lua`, `docs/ranch/SPEC.md`.
+    Read 2026-12-25 as met on 3.19.2, where the canary is written under the No: on 3.19.4 the No refuses, so the case fails there by the answer alone (Open question 36).
 
 - [x] **Task 75: `local_spec`, the sqlite path and the three cases by setting** (S)
   - Description: Two settings, and the three cases that hold a way in by its setting alone, with no canary and no shared library built.
@@ -3842,6 +3844,8 @@ One step, the ship, with the test step and the review in it, in the order of the
     Proposed: the check of the harness is kept, with the hardening's cases run on it first; the install line of "A scratch Neovim" fetches blink.cmp's library, so a test fetches none; a file's own window goes beside the window that has the keyboard where no view is open; and the look past a float gets two lines in the body of a case, the count still 82.
     The other way: each is left as a known thing, and `nvim/README.md` says so.
     Open: the owner's answer at the fix was one word and chose neither way, so it stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed, all four built (spec decisions log).
+    The window beside the keyboard has a case of its own, which the look past a float gets its lines in, so the count is 83 and not 82.
 35. The spec's fix for bufferline's names, `show_duplicate_prefix` off and a `name_formatter` of this work, changes the tab line in more than the color this plan's risk names (spec decisions log, 2026-12-24).
     Measured at Task 73's build on a scratch Neovim: two buffers whose folders share a name too read alike, a long folder pushes the name out of its tab, a long name is cut elsewhere, and the folder loses the prefix's own color and slant.
     Proposed: bufferline's own prefix stays on, and each `%` it gives is doubled by a wrap of the function that makes it, as the root's name is wrapped for lualine, so the tab line is the same to the pixel; the fix leans on a function no option of bufferline names, which the case holds at each run the lockfile rule asks for.
@@ -3855,6 +3859,7 @@ One step, the ship, with the test step and the review in it, in the order of the
     The other way: the lines of "A scratch Neovim" install the owner's release of lua_ls, so each checkpoint runs what the owner runs.
     The owner's own lua_ls stays at 3.19.2 until the owner updates it in Mason, which no task of this plan does.
     Open: the owner's answer at Task 74's stop was one word and chose no way, so it stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed, with the dated line under Task 74; the README has named the release since Task 81.
 37. lua_ls runs a second file of a tree, and asks nothing before it does (spec decisions log, 2026-12-24).
     A tree's `.luarc.json` that sets `workspace.checkThirdParty` to `Ask` and names a folder of the tree in `workspace.userThirdParty` has the server run the `config.lua` of each folder in it, once a Lua file of the tree is opened.
     Seen at Task 74's build on 3.19.2 and on 3.19.4, the canary written and no request to trust made; it is on neither list of the spec, it is older than this work, and the handler of Task 74 does not touch it.
@@ -3874,6 +3879,7 @@ One step, the ship, with the test step and the review in it, in the order of the
     The other way: the case with a canary is built, beside the one of the setting, the count of `harden.test.lua` one more; and E1568 is left as a known thing of the harness.
     From the ship of Checkpoint K, 2026-12-25, a third way for the case: with a `.lazy.lua` in the working folder it asks lazy.nvim's `find_local_spec` besides, which gives nothing as the config is and the file once the option is renamed in a scratch copy; it needs no canary and no file of trusted files.
     Open: the owner's answer at Task 75's stop was one word and chose no way, so each stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed; the case is not built, and the look at E1568 is taken (spec decisions log).
 39. Task 76's build left two things, each put to the owner with it (spec decisions log, 2026-12-24).
     Snacks' picker reads a modeline by a parser of its own, for the `ft` of a file it previews, whatever `modeline` is: on the tracked config with the fix, a `named.txt` whose second line is `-- vim: ft=lua` is `text` to Neovim, and its preview in the files picker is colored by the parser of Lua.
     It sets no option of a buffer the owner edits and none of Neovim as a whole: the name picks among the parsers and the syntax files that are installed, as a file's own name does, and Neovim refused `../x` as the name of a parser and as the name of a syntax.
@@ -3882,6 +3888,7 @@ One step, the ship, with the test step and the review in it, in the order of the
     And Task 81 changes that one comment, with the README's line that names a modeline, so `nvim/lua/herdr/init.lua` joins the files of Checkpoint K's commit.
     The other ways: Snacks' parser is logged as one known thing more, in the spec's "Known and not closed" and in `nvim/README.md`; and the comment stays as it is.
     Open: the owner's answer at Task 76's stop was one word and chose no way, so each stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed; the README had no such line yet and the comment still named a modeline, and both are written now.
 40. Task 77's build left two things, each put to the owner with it (spec decisions log, 2026-12-24).
     The title of the `herdr` module holds a second name, the working folder's last part, when no file is current, and a tree chooses it where a Neovim is started in a folder of it: the statement that escapes the title escapes it with the file's, and by a look a Neovim started in a folder whose name is two expressions draws the name as text and writes no canary, where the name put in unescaped by hand writes it.
     It has no case of its own, as this plan and criterion 67 name four, and a change of the module that escaped the file's name alone would pass the four cases.
@@ -3890,6 +3897,7 @@ One step, the ship, with the test step and the review in it, in the order of the
     And the eight are not run again at Task 79, as each of the four cases fails at its first half, the name drawn as text, when its escape goes, whatever becomes of its canary.
     The other ways: a fifth case, on a working folder whose name is an expression, at Task 78's build, the count of `harden.test.lua` one more; and Task 79's list gains the eight, run by `mut.sh` of `$TMPDIR/phasek-work/t77`.
     Open: the owner's answer at Task 77's stop was one word and chose no way, so each stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed, nothing is built.
 41. Task 78's build left four things, each put to the owner with it (spec decisions log, 2026-12-24).
     The closed state of `modeline` is not built: the one thing seen to close a buffer whose `modeline` is on again is `modelines` at 0, and that changes two things while nothing is missing.
     Snacks' own parser of a modeline then reads every line of a file it previews, 132 ms a call on 20,000 lines and 3.1 ms on 500, where a call takes 0.06 ms today, and a `setlocal modeline` of the owner's own reads no modeline until `modelines` is raised as well.
@@ -3917,6 +3925,7 @@ One step, the ship, with the test step and the review in it, in the order of the
     Proposed: the shot stands as taken, as it leaves nothing of the fix unshown; and the cleanup before Checkpoint K's commit removes the seven session files and the two swap files, each looked at first and removed by its name.
     The other ways: the shot is taken once more, in a second capture shown for about ten seconds with the screen unlocked, after a go-ahead of its own, and held by `cmp`; and the files stay, as the owner's Neovim's own.
     Open: the owner's answer at Task 80's stop was one word and chose no way, so each stays as proposed until the owner says.
+    Answered 2026-12-25: as proposed; the ten session files and the two swap files were looked at, each a capture's or a hostile tree's, and are removed.
 43. The ship of Checkpoint K found three ways in more that neither phase names, each older than this work and open in the owner's Neovim today (spec decisions log, 2026-12-25).
     The first is the widest of all that are open: a Markdown file of any name, opened and no more, runs a script of the tree by the language of a code fence, and the files picker, opened and no more, a command in a file's name.
     Both come by one rule of Neovim's for a file's type, for a path with `/etc/modutils/` in it, whatever is before it.

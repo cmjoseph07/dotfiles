@@ -296,7 +296,7 @@ function M.go(name, dir)
 end
 
 ---Shows a file in a window, which reads it in there, so the window has the options its filetype gives one. What goes
----wrong as it is read, a line taken for a modeline or a plugin's own error, is told and the file stays open, as with
+---wrong as it is read, a plugin's own error say, is told and the file stays open, as with
 ---`:edit`. One thing Neovim tells by itself: E325, where an ended Neovim left a swap file with unsaved work in it.
 ---Neovim asks what to do with one where it can ask, and in a call it cannot: the file is read in and the swap file
 ---kept, for `:recover`. A file that does not come into the window is a failure.
@@ -324,17 +324,22 @@ local function takes_a_file(win)
 end
 
 ---A window of its own for a file, where `other` is all Snacks has to give: beside a view that is open in a window
----of this tab page, as the explorer is in its column, or else beside `other`. The explorer's column is then as wide
----as it is meant to be.
+---of this tab page, as the explorer is in its column, or else beside the window that has the keyboard, or beside
+---`other` where that one is a float. The explorer's column is then as wide as it is meant to be.
 ---@param other integer a window that holds no file
 ---@return integer
 local function own_window(other)
+  local function is_split(win)
+    return vim.api.nvim_win_get_config(win).relative == ""
+  end
   local view = vim.iter(vim.api.nvim_tabpage_list_wins(0)):find(function(win)
-    return vim.w[win].snacks_layout and vim.api.nvim_win_get_config(win).relative == ""
+    return vim.w[win].snacks_layout and is_split(win)
   end)
+  local current = vim.api.nvim_get_current_win()
   local empty = vim.api.nvim_create_buf(false, true)
   vim.bo[empty].bufhidden = "wipe"
-  local win = vim.api.nvim_open_win(empty, false, { split = "right", win = view or other })
+  local win =
+    vim.api.nvim_open_win(empty, false, { split = "right", win = view or (is_split(current) and current or other) })
   local explorer = column_window()
   if explorer then
     set_column(explorer, column.width)

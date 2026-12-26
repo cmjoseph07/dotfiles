@@ -6,7 +6,7 @@
 -- Neovim with no screen, which never does, so lua/config/autocmds.lua is loaded.
 -- That Neovim reads the plugins of whoever runs the test, and keeps its state and its cache in the scratch folder.
 -- It asks no remote about those plugins: its state says that lazy.nvim has just looked for their updates, and its
--- cache that mason has just looked at its registry.
+-- cache that mason has just looked at its registry. A case whose Neovim starts curl or wget fails.
 -- Each case prints its name, and the run ends with 1 when one fails. The Neovim and the folder go after each case.
 
 -- The git config that lies beside nvim/, found from this file: the tracked one, and in a scratch copy the copy's.
@@ -113,6 +113,14 @@ return function(name)
     end
     M.write(own.XDG_CACHE_HOME .. "/nvim/mason-registry-update", registry .. "\n" .. os.time())
     env = vim.tbl_extend("force", own, env or {})
+    -- A test asks nothing of the network, so the two programs a plugin fetches by are stand-ins, first on PATH: each
+    -- writes down how it was started and fetches nothing, and the case fails by that.
+    for _, program in ipairs({ "curl", "wget" }) do
+      local stand_in = ("%s/no_fetch/%s"):format(s.root, program)
+      M.write(stand_in, ("#!/bin/sh\necho \"%s $*\" >>'%s/fetched'\nexit 22\n"):format(program, s.root))
+      vim.uv.fs_chmod(stand_in, 493)
+    end
+    env.PATH = ("%s/no_fetch:%s"):format(s.root, env.PATH or vim.env.PATH)
     local cmd = { vim.v.progpath, "--headless", "--listen", s.sock }
     local opts = { cwd = cwd, env = env }
     local written = {}
@@ -170,6 +178,10 @@ return function(name)
         vim.fn.jobstop(nvim.job)
         vim.fn.jobwait({ nvim.job }, 5000)
       end
+    end
+    local fetched = vim.F.npcall(vim.fn.readfile, s.root .. "/fetched")
+    if ok and fetched then
+      ok, err = false, "a Neovim of the case fetched: " .. table.concat(fetched, "; ")
     end
     vim.fn.delete(s.root, "rf")
     failed = failed + (ok and 0 or 1)

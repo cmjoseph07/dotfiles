@@ -552,7 +552,7 @@ From the 2026-12-22 amendment:
 # The hardening on the tracked config: a hostile scratch tree under /tmp that the test makes and removes
 nvim --clean --headless -l nvim/tests/harden.test.lua
 
-# The herdr module, its 82 cases, on the shared harness
+# The herdr module, its 83 cases, on the shared harness
 nvim --clean --headless -l nvim/tests/herdr.test.lua
 
 # The tracked git config, read as the global one (must print explicit)
@@ -667,7 +667,7 @@ nvim/
   .markdownlint-cli2.yaml          the owner's one set of rules, not changed, and the only one that applies
   README.md                        its Tests part names the third test file and the harness; with Phase K, a part on the hardening, with the list of what is known and not closed
   tests/scratch.lua                the harness the two config tests share: a scratch folder, a repo, the config's Neovim and how to ask it
-  tests/herdr.test.lua             its 82 cases, on the shared harness
+  tests/herdr.test.lua             its 83 cases, on the shared harness
   tests/harden.test.lua            a hostile scratch tree, and a case for each way in
 git/
   config                           gains safe.bareRepository = explicit, and nothing else
@@ -5448,6 +5448,13 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   `nvim/README.md` names the three, what a quit costs, what a schema can carry out, and the hangs that are left.
   `harden.test.lua` has 61 names, `herdr.test.lua` its 82 and `view.test.lua` its 13, on a fresh scratch Neovim with the plugins as pinned, and the format check prints nothing.
   Checks 33 to 35 are not clicked again, as no route they hold is touched.
+- 2026-12-25 (six of the plan's open questions, owner's answer): 34, 36, 38, 39, 40 and 42 are answered as proposed.
+  A file for which no window is left goes beside the window that has the keyboard, where it went beside the one Snacks gives, an error's split of 4 rows for one; the case was red 3 times of 3 before it, and it is red with the look past a float taken out.
+  A case whose Neovim starts `curl` or `wget` fails, by two stand-ins first on its `PATH`: no case of the two files that start a Neovim starts either, and a trial case that does fails with the address it asked for.
+  The install line of "A scratch Neovim" fetches blink.cmp's library, seen on fresh data: not there before the line, there after it, and the line ends with 0 where it is there already.
+  E1568 is said by each Neovim of a case that has a screen, as the harness's terminal answers no question for its colors, and by none without one.
+  Such a start takes some 260 ms where one with no screen takes 130, and no case fails by it, so it stays.
+  `herdr.test.lua` has 83 names, `harden.test.lua` its 61 and `view.test.lua` its 13, all green on a fresh scratch Neovim.
 
 ## Open questions
 

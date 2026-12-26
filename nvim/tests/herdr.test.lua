@@ -1112,6 +1112,37 @@ case("open with a view alone left that is no explorer gives the file a window be
   same(nvim.ask("return #Snacks.picker.get({ source = 'files' })"), 1)
 end)
 
+-- Noice shows an error of many lines in a split under every other window. Snacks gives a file the window whose buffer
+-- was shown longest ago, by the second, and that may be the split: so it is shown a second before the help page here.
+case("open with a help page and an error's split alone gives the file a window beside the page", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120)
+  local split = nvim.ask([[
+    local float = { relative = "editor", row = 0, col = 0, width = 1, height = 1, hide = true }
+    return vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, float)
+  ]])
+  local shown = nvim.ask("return os.time()")
+  till("the next second", function()
+    return nvim.ask("return os.time()") > shown
+  end)
+  -- the file's window alone is closed, as :only would close the float too
+  nvim.ask("local file = vim.api.nvim_get_current_win() vim.cmd.help('help') vim.api.nvim_win_close(file, true)")
+  nvim.ask("vim.api.nvim_win_set_config(..., { split = 'below', win = -1, height = 4 })", split)
+  local help = nvim.ask("return vim.api.nvim_get_current_win()")
+  -- a view that is a float is no window to be beside, as Neovim splits none off a float
+  nvim.ask("Snacks.picker.git_files({ auto_close = false, enter = false })")
+  till("the float", function()
+    return nvim.ask([[
+      return vim.iter(vim.api.nvim_tabpage_list_wins(0)):any(function(win)
+        return vim.w[win].snacks_layout and vim.api.nvim_win_get_config(win).relative ~= ""
+      end)
+    ]])
+  end)
+  nvim.open("two.txt", 1, 1, s.repo)
+  same(nvim.at(), { file = s.repo .. "/two.txt", line = 1, col = 1, holds_a_file = true })
+  local rows = nvim.ask("return { vim.api.nvim_win_get_height(0), vim.api.nvim_win_get_height(...) }", help)
+  same({ rows[1] == rows[2], rows[1] > 4 }, { true, true })
+end)
+
 case("open of what is no file there fails, opens nothing and runs nothing", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")

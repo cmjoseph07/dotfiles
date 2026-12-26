@@ -239,3 +239,4 @@ Seven things are logged as known, and none of them is closed; they are in the wo
 
 Beside the seven, and no way in, as none of it runs code: a small file or a link of a tree can have jsonls, bashls, taplo or marksman hang or fill the memory, and marksman reads the Markdown files a link of the tree leads to.
 Each setting that would end this takes something from the owner, and is not set.
+Snacks' picker reads a modeline by a parser of its own, for the colors of a file it previews alone: it picks among the parsers that are installed, and sets no option.
