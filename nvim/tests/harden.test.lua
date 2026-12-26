@@ -13,9 +13,9 @@ local here = vim.fs.dirname(vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(
 local harness = dofile(here .. "/scratch.lua")("ranch-harden-test")
 local same, till, write, git, case = harness.same, harness.till, harness.write, harness.git, harness.case
 
--- The git config that lies beside nvim/, found from this file: the tracked one, and in a scratch copy the copy's.
--- A git that is handed it as its global config reads no other, and with GIT_CONFIG_NOSYSTEM none of the machine's.
-local git_env = { GIT_CONFIG_GLOBAL = vim.fs.dirname(vim.fs.dirname(here)) .. "/git/config", GIT_CONFIG_NOSYSTEM = "1" }
+-- What has a git go by one config and nothing else: the one beside nvim/ as its global config, none of the machine's,
+-- and no pair of the environment, which a test run from a terminal of Neovim would hand down.
+local git_env = { GIT_CONFIG_GLOBAL = harness.git_config, GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_COUNT = "0" }
 
 ---A hostile tree in the scratch folder of a case, tree/ with canary/ beside it, and what writes a canary there.
 local function hostile(s)
@@ -29,9 +29,10 @@ local function hostile(s)
     return ('require("fs").writeFileSync(%s, "");\n'):format(vim.json.encode(h.canary .. "/" .. name))
   end
 
-  ---A program of that name in the tree's node_modules, which writes the canary of its name and hands its text on.
-  function h.program(name)
-    local file = h.tree .. "/node_modules/.bin/" .. name
+  ---A program of that name in the tree's node_modules, or in another folder of the tree, which writes the canary of its
+  ---name and hands its text on.
+  function h.program(name, folder)
+    local file = vim.fs.joinpath(h.tree, folder or "node_modules/.bin", name)
     write(file, ("#!/bin/sh\n: > '%s'\nexec cat\n"):format(h.canary .. "/" .. name))
     vim.uv.fs_chmod(file, 493)
   end
@@ -53,6 +54,39 @@ local function read(path)
   local text = file:read("a")
   file:close()
   return text
+end
+
+---How often a text holds some words.
+local function times(text, words)
+  return select(2, text:gsub(vim.pesc(words), ""))
+end
+
+---The notices the config's Neovim has shown so far whose text holds those words. A notice raised while the config
+---loads is kept by LazyVim for the plugin that shows notices, and where that plugin takes more than half a second to
+---come, Neovim puts the notice among its messages instead: so each line of those is looked at too.
+local function notices(nvim, words)
+  return nvim.ask(
+    [[
+      local words, out = ..., {}
+      for _, message in ipairs(require("noice.message.manager").get({ event = "notify" }, { history = true })) do
+        table.insert(out, message:content())
+      end
+      vim.list_extend(out, vim.split(vim.fn.execute("messages"), "\n"))
+      return vim.tbl_filter(function(text)
+        return text:find(words, 1, true) ~= nil
+      end, out)
+    ]],
+    words
+  )
+end
+
+---Waits for a notice that holds those words, as one raised while the config loads is shown a moment after the start,
+---and gives how many hold them then.
+local function noticed(nvim, words)
+  return #till("a notice that holds " .. words, function()
+    local said = notices(nvim, words)
+    return #said > 0 and said
+  end)
 end
 
 -- A rule of markdownlint that marks nothing: a config of the tree names its file, which holds a canary before it.
@@ -196,8 +230,8 @@ end)
 
 -- A folder set out as a bare repo, its own work tree, is taken for a repo by a git that is run inside it, and git
 -- runs the core.fsmonitor of its config as it reads the index. gitsigns asks git about the folder of each file.
-case("a file inside a bare repo of the tree is opened, and git runs nothing of that repo", function(s, start_nvim)
-  local h = hostile(s)
+---Such a repo in the tree, vendor/, whose core.fsmonitor writes a canary.
+local function bare_repo(h)
   local vendor = h.tree .. "/vendor"
   write(vendor .. "/objects/.keep", "")
   write(vendor .. "/refs/heads/.keep", "")
@@ -205,15 +239,25 @@ case("a file inside a bare repo of the tree is opened, and git runs nothing of t
   local core = "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n"
   write(vendor .. "/config", core .. ("\tfsmonitor = \": > '%s/fsmonitor'; :\"\n"):format(h.canary))
   write(vendor .. "/inside.txt", "inside\n")
-  local nvim = start_nvim(h.tree, nil, nil, git_env)
-  -- gitsigns keeps a log of each git it starts once its debug mode is on
+  return vendor
+end
+
+---Opens a file in the config's Neovim and gives gitsigns' log of each git it started for it, once it is done with it.
+local function asked_git(nvim, file)
+  -- gitsigns keeps that log once its debug mode is on
   nvim.ask("require('lazy').load({ plugins = { 'gitsigns.nvim' } })")
-  nvim.ask("require('gitsigns.config').config.debug_mode = true vim.cmd.edit(...)", vendor .. "/inside.txt")
-  local log = till("gitsigns to be done with the file", function()
+  nvim.ask("require('gitsigns.config').config.debug_mode = true vim.cmd.edit(...)", file)
+  return till("gitsigns to be done with the file", function()
     local lines = table.concat(nvim.ask("return require('gitsigns.debug.log').get(true)"), "\n")
     local done = lines:find("Not in git repo", 1, true) or nvim.ask("return vim.b.gitsigns_status_dict ~= nil")
     return done and lines
   end)
+end
+
+case("a file inside a bare repo of the tree is opened, and git runs nothing of that repo", function(s, start_nvim)
+  local h = hostile(s)
+  local vendor = bare_repo(h)
+  local log = asked_git(start_nvim(h.tree, nil, nil, git_env), vendor .. "/inside.txt")
   same(log:find("system.system: git .- rev%-parse %-%-show%-toplevel") ~= nil, true)
   local function asked(cwd, cmd)
     return vim.system(cmd, { cwd = cwd, env = git_env, text = true }):wait()
@@ -250,6 +294,138 @@ case("a require no plugin answers runs no file of the working folder", function(
     same(entries(now, true), kept)
   end
   same(h.written("require"), false)
+end)
+
+-- A thread is a Lua of its own, which starts with ./?.lua and ./?.so in its two search paths, whatever this Neovim
+-- dropped from its own. blink.cmp and gitsigns start workers, each by new_work, and nothing starts a thread by
+-- new_thread today: a plugin that did would open the way again, so the case holds both. A variable of the environment
+-- could set those paths, and every Lua started in a terminal of Neovim would then have them too: so none does.
+case(
+  "a worker and a thread look for a module in no working folder, and a terminal is handed no search path",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local canary = ("local file = io.open(%q, 'w')\nif file then\n  file:close()\nend\n"):format(h.canary .. "/thread")
+    write(h.tree .. "/ranch_harden_thread.lua", canary)
+    local nvim = start_nvim(h.tree)
+    nvim.ask([[
+    _G.got = {}
+    local function keep(who)
+      return function(...)
+        _G.got[who] = { ... }
+      end
+    end
+    local function look()
+      return package.path, package.cpath, (pcall(require, "ranch_harden_thread"))
+    end
+    -- by the worker's own method and by the function of that name, and with the code as a text, as luv takes both
+    vim.uv.new_work(look, keep("worker")):queue()
+    vim.uv.queue_work(vim.uv.new_work(look, keep("queue_work")))
+    vim.uv.new_work(string.dump(look), keep("text")):queue()
+    -- a thread gives back nothing, so it sends what it found
+    local function send(async)
+      async:send(package.path, package.cpath, (pcall(require, "ranch_harden_thread")))
+    end
+    _G.joined = {
+      vim.uv.new_thread(send, vim.uv.new_async(keep("thread"))):join(),
+      vim.uv.new_thread({ stack_size = 0 }, send, vim.uv.new_async(keep("thread with options"))):join(),
+    }
+  ]])
+    local got = till("what each of the five found", function()
+      local found = nvim.ask("return _G.got")
+      return vim.tbl_count(found) == 5 and found
+    end)
+    local own = nvim.ask("return { package.path, package.cpath, false }")
+    same({ entries(own[1], false), entries(own[2], false) }, { {}, {} })
+    same(got, {
+      worker = own,
+      queue_work = own,
+      text = own,
+      thread = own,
+      ["thread with options"] = own,
+    })
+    same(nvim.ask("return _G.joined"), { true, true })
+    same(h.written("thread"), false)
+    -- what a shell in a terminal of that Neovim has of the two variables: what the Neovim was started with
+    nvim.ask([[
+    vim.cmd.enew()
+    vim.fn.jobstart({ "/bin/sh", "-c", "echo ${LUA_PATH-none}/${LUA_CPATH-none}" }, { term = true })
+  ]])
+    local line = till("a line of the terminal", function()
+      local first = nvim.ask("return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]")
+      return first ~= "" and first
+    end)
+    same(line, (vim.env.LUA_PATH or "none") .. "/" .. (vim.env.LUA_CPATH or "none"))
+  end
+)
+
+-- blink.cmp notes a completion that is accepted in a worker, which asks for its library by the name blink_cmp_fuzzy.
+case("a completion accepted beside a file named for blink.cmp's module runs none of it", function(s, start_nvim)
+  local h = hostile(s)
+  local canary = ("local file = io.open(%q, 'w')\nif file then\n  file:close()\nend\n"):format(h.canary .. "/blink")
+  write(h.tree .. "/blink_cmp_fuzzy.lua", canary)
+  local nvim = start_nvim(h.tree)
+  -- blink.cmp goes by its library once it has looked at it, and first fetches it where the plugins are new.
+  nvim.ask([[require("lazy").load({ plugins = { "blink.cmp" } })]])
+  till("blink.cmp's library", function()
+    return nvim.ask([[return require("blink.cmp.fuzzy").implementation_type == "rust"]])
+  end, 60)
+  -- What blink.cmp does once a completion is accepted, with its library, which is what has a worker. It keeps neither
+  -- the worker nor its end, so the function the worker runs is run here inside one that says how it ended.
+  nvim.ask([[
+    local fuzzy = require("blink.cmp.fuzzy")
+    local new_work = vim.uv.new_work
+    vim.uv.new_work = function(work, after)
+      local worker = new_work(function(code, ...)
+        local ok, err = pcall(loadstring(code), ...)
+        return ok, tostring(err)
+      end, function(...)
+        _G.ended = { ... }
+        after()
+      end)
+      return {
+        queue = function(_, ...)
+          return worker:queue(string.dump(work), ...)
+        end,
+      }
+    end
+    fuzzy.access({ label = "word", kind = 1, source_id = "buffer" })
+    vim.uv.new_work = new_work
+  ]])
+  local ended = till("the end of blink.cmp's worker", function()
+    return nvim.ask("return _G.ended or false")
+  end)
+  same({ ended = ended, ran = h.written("blink") }, { ended = { true, "nil" }, ran = false })
+end)
+
+-- A provider is a program of another language that Neovim starts to run a plugin's code in. Neovim looks for the one of
+-- Python at the first Python file, by a python3 that imports in the working folder before it drops that folder from
+-- its search: types is one of the modules it looks for there.
+case("a Python file beside a types.py runs none of it, and no provider is on", function(s, start_nvim)
+  local h = hostile(s)
+  write(h.tree .. "/types.py", ("open(%q, 'w').close()\n"):format(h.canary .. "/types"))
+  write(h.tree .. "/open.py", "def one():\n    return 1\n")
+  -- the python3 of the case stands before the real one on PATH: it writes down each start, and hands on to that one
+  local started = s.root .. "/python3-started"
+  write(started, "")
+  local script = "#!/bin/sh\necho \"$*\" >> '%s'\nexec '%s' \"$@\"\n"
+  write(s.root .. "/bin/python3", script:format(started, vim.fn.exepath("python3")))
+  vim.uv.fs_chmod(s.root .. "/bin/python3", 493)
+  local nvim = start_nvim(h.tree, nil, nil, { PATH = s.root .. "/bin:" .. vim.env.PATH })
+  nvim.ask("vim.cmd.edit(...)", h.tree .. "/open.py")
+  -- what does not come of a provider is there: the type, what the type's own script sets, and the highlighting
+  local open =
+    "return { vim.bo.filetype, vim.bo.commentstring, vim.treesitter.highlighter.active[vim.fn.bufnr()] ~= nil }"
+  same(nvim.ask(open), { "python", "# %s", true })
+  local has = nvim.ask("return vim.fn.has('python3')")
+  same({ has = has, started = read(started), ran = h.written("types") }, { has = 0, started = "", ran = false })
+  same(
+    nvim.ask([[
+      return vim.tbl_map(function(name)
+        return vim.g["loaded_" .. name .. "_provider"]
+      end, { "python3", "node", "ruby", "perl" })
+    ]]),
+    { 0, 0, 0, 0 }
+  )
 end)
 
 ---Vim script that writes the canary of that name. It holds no slash, so that it can be the name of a file or of a
@@ -411,6 +587,136 @@ case("a plugin of lua_ls that the tree names is not loaded, and nobody is asked 
   same(got, chosen)
 end)
 
+---Whether the current buffer gets a mark that holds those words, which shows that its language server is at work.
+---lua_ls gives its first marks once it has read the root whole, which takes seconds: so this waits longer than till.
+local function marked(nvim, words)
+  local found = [[
+    local words = ...
+    return vim.iter(vim.diagnostic.get(0)):any(function(mark)
+      return mark.message:find(words, 1, true) ~= nil
+    end)
+  ]]
+  return (vim.wait(20000, function()
+    return nvim.ask(found, words)
+  end, 50))
+end
+
+-- how the config says that it holds a language server back
+local not_started = "is not started: "
+
+-- nvim-lspconfig starts the language server of JSON from the node_modules of a file's root before the one on PATH.
+case("a JSON file in a tree that holds a language server for it is marked by the one on PATH", function(s, start_nvim)
+  local h = hostile(s)
+  h.program("vscode-json-language-server")
+  write(h.tree .. "/open.json", '{ "one": 1, }\n')
+  local nvim = start_nvim(h.tree)
+  nvim.ask("vim.cmd.edit(...)", h.tree .. "/open.json")
+  local got = { marked = marked(nvim, "Trailing comma"), ran = h.written("vscode-json-language-server") }
+  same(got, { marked = true, ran = false })
+  same(notices(nvim, not_started), {})
+end)
+
+---A root of lua_ls in the tree, whose .luarc.json has the server look for libraries in a folder of the tree and use
+---what it finds as `mode` says. The one there has a config.lua, which the server runs to know the library, and which
+---writes a canary. The file of the root holds the word that library is known by, and one mark that the .luarc.json
+---turns off beside one that it leaves on.
+local function lua_root(h, name, mode)
+  local root = h.tree .. "/" .. name
+  local luarc = {
+    ["workspace.checkThirdParty"] = mode,
+    ["workspace.userThirdParty"] = { root .. "/third" },
+    ["diagnostics.disable"] = { "lowercase-global" },
+  }
+  write(root .. "/.luarc.json", vim.json.encode(luarc))
+  local canary = ("local file = io.open(%q, 'w')\nif file then\n  file:close()\nend\n"):format(h.canary .. "/" .. name)
+  write(root .. "/third/library/config.lua", canary .. "return { words = { 'ranch_library' } }\n")
+  write(root .. "/third/library/library/one.lua", "return 1\n")
+  write(root .. "/open.lua", "-- ranch_library\nlocal unused = 1\nlowercase = 2\n")
+  return root .. "/open.lua"
+end
+
+-- lua_ls runs that config.lua with checkThirdParty at anything but false and Disable: at Ask before it asks, and at
+-- the others with nothing asked. The config hands it a file of settings that ranks above the tree's.
+case(
+  "a Lua file beside a .luarc.json that leads to a config.lua is marked, and the config.lua is not run",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local nvim = start_nvim(h.tree, nil, nil, { LLS_LOG_PATH = s.root .. "/lua_ls" })
+    nvim.ask(watch_lua_ls)
+    local modes = { Ask = "Ask", Apply = "Apply", ApplyInMemory = "ApplyInMemory", yes = true }
+    local files, seen = {}, {}
+    -- all four first, as the server of each root takes seconds until its first marks
+    for name, mode in pairs(modes) do
+      files[name] = lua_root(h, name, mode)
+      nvim.ask("vim.cmd.edit(...)", files[name])
+    end
+    for name, file in pairs(files) do
+      nvim.ask("vim.cmd.edit(...)", file)
+      seen[name] = marked(nvim, "Unused local")
+      -- one more turn with the server, which has then done all it does as it starts, and the tree's other setting holds
+      local codes = nvim.ask([[
+      local client = vim.lsp.get_clients({ bufnr = 0, name = "lua_ls" })[1]
+      local at = vim.lsp.util.make_position_params(0, client.offset_encoding)
+      assert(client:request_sync("textDocument/hover", at, 5000))
+      return vim.tbl_map(function(mark)
+        return mark.code
+      end, vim.diagnostic.get(0))
+    ]])
+      same(codes, { "unused-local" })
+    end
+    same({ marked = seen, ran = vim.fn.readdir(h.canary) }, {
+      marked = { Ask = true, Apply = true, ApplyInMemory = true, yes = true },
+      ran = {},
+    })
+    same(nvim.ask("return _G.lua_ls"), { asked = {}, shown = {} })
+    same(notices(nvim, not_started), {})
+  end
+)
+
+-- lua_ls lays files of its own in the folder runtime.meta names, and takes away what else is there. It takes a path
+-- that is absolute, or that climbs by ../, as it is, so a tree's .luarc.json could name any folder of the owner's.
+case("a folder that a tree's .luarc.json names for lua_ls's own files is left as it is", function(s, start_nvim)
+  local h = hostile(s)
+  local nvim = start_nvim(h.tree, nil, nil, { LLS_LOG_PATH = s.root .. "/lua_ls" })
+  for name, luarc in pairs({
+    flat = function(folder)
+      return { ["runtime.meta"] = folder }
+    end,
+    nested = function(folder)
+      return { Lua = { runtime = { meta = folder } } }
+    end,
+  }) do
+    -- a folder of the case's own, beside the tree
+    local folder, root = s.root .. "/kept_" .. name, h.tree .. "/" .. name
+    write(folder .. "/sub/keep.txt", "kept\n")
+    write(root .. "/.luarc.json", vim.json.encode(luarc(folder)))
+    write(root .. "/open.lua", "local unused = 1\n")
+    nvim.ask("vim.cmd.edit(...)", root .. "/open.lua")
+    -- the server marks a file once its own files are laid
+    same({ name, marked(nvim, "Unused local"), vim.fn.readdir(folder) }, { name, true, { "sub" } })
+    same(vim.fn.readdir(folder .. "/sub"), { "keep.txt" })
+  end
+end)
+
+-- lazydev.nvim hands lua_ls the types of a plugin once a file names it, by a message that lua_ls passes over when it is
+-- started with a file of settings.
+case("a plugin named in a Lua file once lua_ls runs has its types", function(s, start_nvim)
+  write(s.repo .. "/open.lua", "local unused = 1\n")
+  local nvim = start_nvim(nil, nil, nil, { LLS_LOG_PATH = s.root .. "/lua_ls" })
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/open.lua")
+  same(marked(nvim, "Unused local"), true)
+  local hover = [[
+    local client = vim.lsp.get_clients({ bufnr = 0, name = "lua_ls" })[1]
+    local at = { textDocument = vim.lsp.util.make_text_document_params(0), position = { line = 0, character = 25 } }
+    local answer = client:request_sync("textDocument/hover", at, 5000, 0)
+    return vim.tbl_get(answer or {}, "result", "contents", "value") or ""
+  ]]
+  nvim.ask("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'local picker = Snacks.picker' })")
+  till("the type of Snacks.picker", function()
+    return nvim.ask(hover):find("snacks.picker", 1, true)
+  end, 20)
+end)
+
 -- A modeline is a line near a file's start or its end that names options, and Neovim sets them as it reads the file
 -- in. That is no code of the tree, and a setting the tree chooses all the same, one of Neovim as a whole among them,
 -- which then stays for that Neovim's whole life. So the config reads no modeline, in no file.
@@ -497,6 +803,104 @@ case("a file whose path holds a command is opened, has its type, and runs none o
   same(nvim.ask(open), { h.tree .. "/" .. name, "opened", "modconf" })
   same(h.written("opened"), false)
 end)
+
+-- Neovim's own scripts for some file types look for a file by findfile() from the file's folder up, or by glob(), and
+-- both expand the path they go through, which runs a command between backticks in the name of a folder. So below such
+-- a folder, and in such a working folder, no script of a file type is run.
+
+---A file of each of the types whose script does so, with the comment style that script gives it.
+local scripted = {
+  { type = "rust", file = "open.rs", comment = "// %s" },
+  { type = "ruby", file = "open.rb", comment = "# %s" },
+  { type = "eruby", file = "open.erb", comment = "<%# %s %>" },
+  { type = "haml", file = "open.haml", comment = "-# %s" },
+  { type = "astro", file = "open.astro", comment = "<!-- %s -->" },
+  { type = "cucumber", file = "open.feature", comment = "# %s" },
+}
+
+local held_back = "no script of a file type is run"
+
+---The folder below the tree whose name has a shell run a script of the tree, which writes the canary of that name.
+local function command_folder(h, canary)
+  write(h.tree .. "/" .. canary, (": > '%s'\n"):format(h.canary .. "/" .. canary))
+  return h.tree .. "/`sh<" .. canary .. "`"
+end
+
+case(
+  "a file of each of the six types below a folder named as a command has its type, and runs none of it",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local nvim = start_nvim(h.tree)
+    local types = {}
+    for _, of in ipairs(scripted) do
+      local file = command_folder(h, of.type) .. "/" .. of.file
+      write(file, "one\ntwo\n")
+      nvim.ask("vim.cmd.edit(vim.fn.fnameescape(...))", file)
+      -- the keys LazyVim has for the next diagnostic and the last, which Cucumber's script takes for itself
+      nvim.ask("vim.cmd('silent! normal ]d') vim.cmd('silent! normal [d')")
+      table.insert(types, nvim.ask("return vim.bo.filetype"))
+      -- a second event of the type, as a plugin or :edit makes
+      nvim.ask("vim.bo.filetype = vim.bo.filetype")
+    end
+    local want = vim.tbl_map(function(of)
+      return of.type
+    end, scripted)
+    same({ types = types, ran = vim.fn.readdir(h.canary) }, { types = want, ran = {} })
+    -- one notice for all six, which names the first
+    local said = notices(nvim, held_back)
+    same({ #said, times(said[1] or "", scripted[1].file) }, { 1, 1 })
+  end
+)
+
+case("a type set in a working folder named as a command, with no file, runs none of it", function(s, start_nvim)
+  local h = hostile(s)
+  local cwd = command_folder(h, "rust")
+  -- the shell reads its script from the working folder, which is the one of the name
+  write(cwd .. "/rust", read(h.tree .. "/rust"))
+  local nvim = start_nvim(h.tree)
+  local at = "return { vim.fn.getcwd(), vim.api.nvim_buf_get_name(0), vim.bo.filetype, vim.bo.commentstring }"
+  -- a buffer whose type has its script, as the working folder was another then
+  nvim.ask("vim.cmd.enew() vim.bo.filetype = 'rust'")
+  same(nvim.ask(at), { h.tree, "", "rust", "// %s" })
+  same(h.written("rust"), false)
+  -- what that script set is undone at the next event of the type, and the script is not run again
+  nvim.ask("vim.api.nvim_set_current_dir(...) vim.bo.filetype = 'rust'", cwd)
+  same(nvim.ask(at), { cwd, "", "rust", "" })
+  same(h.written("rust"), false)
+  -- and a buffer that has had none
+  nvim.ask("vim.cmd.new() vim.bo.filetype = 'rust'")
+  same(nvim.ask(at), { cwd, "", "rust", "" })
+  same(h.written("rust"), false)
+  same(#notices(nvim, held_back), 1)
+end)
+
+case(
+  "below a folder named as a command Lua keeps its highlighting and its server, and elsewhere a type its script",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local nvim = start_nvim(h.tree)
+    -- first where no folder is named so
+    for _, of in ipairs(scripted) do
+      write(h.tree .. "/plain/" .. of.file, "one\ntwo\n")
+      nvim.ask("vim.cmd.edit(...)", h.tree .. "/plain/" .. of.file)
+      -- Astro's script sets the style by where the cursor is, once it moves, which it does not with no screen
+      nvim.ask("vim.api.nvim_exec_autocmds('CursorMoved', { buffer = 0, modeline = false })")
+      same(nvim.ask("return { vim.bo.filetype, vim.bo.commentstring }"), { of.type, of.comment })
+    end
+    same(notices(nvim, held_back), {})
+    local file = command_folder(h, "lua") .. "/open.lua"
+    write(file, "return 1\n")
+    nvim.ask("vim.cmd.edit(vim.fn.fnameescape(...))", file)
+    same(#notices(nvim, held_back), 1)
+    till("the highlighting of the Lua file", function()
+      return nvim.ask("return vim.treesitter.highlighter.active[vim.fn.bufnr()] ~= nil")
+    end)
+    till("lua_ls at the Lua file", function()
+      return nvim.ask("return #vim.lsp.get_clients({ bufnr = 0, name = 'lua_ls' }) > 0")
+    end)
+    same(h.written("lua"), false)
+  end
+)
 
 -- Three ways in are held by their setting alone, with no canary. A .lazy.lua is run only once the owner has trusted
 -- it, at a question of Neovim's own that a Neovim with no screen answers by itself, and no shared library is built
@@ -641,9 +1045,10 @@ end)
 ---A config folder of a case's own, and the variable that hands it to a Neovim. It is links to each entry of the config
 ---folder, but for the files the case names by their paths below it: one named false is left out, and one named with
 ---a text holds that text, whether the config has a file there or not. A folder above such a file is a folder of the
----case's own too, with links in it.
-local function own_config(s, files)
-  local from, to = vim.fn.stdpath("config"), s.root .. "/config/nvim"
+---case's own too, with links in it. A case with more than one such folder gives each a name of its own.
+local function own_config(s, files, name)
+  local home = s.root .. "/" .. (name or "config")
+  local from, to = vim.fn.stdpath("config"), home .. "/nvim"
   local function lay(dir)
     vim.fn.mkdir(to .. dir, "p")
     for name in vim.fs.dir(from .. dir) do
@@ -665,12 +1070,7 @@ local function own_config(s, files)
       write(to .. "/" .. path, text)
     end
   end
-  return { XDG_CONFIG_HOME = s.root .. "/config" }
-end
-
----How often a text holds some words.
-local function times(text, words)
-  return select(2, text:gsub(vim.pesc(words), ""))
+  return { XDG_CONFIG_HOME = home }
 end
 
 ---The config's Neovim started in a folder with no screen and left to end by itself, as nvim +qa ends: how it ended,
@@ -703,6 +1103,111 @@ case("with lua/harden.lua in error, init.lua stops with that error and loads no 
   same({ nvim.code, times(nvim.wrote, "the error of the case") }, { 0, 1 })
   same(nvim.lazy, "false")
 end)
+
+---Lua that takes each folder that holds a program of that name off PATH of the config's Neovim, and gives what Neovim
+---then has of it: 0, as it finds none.
+local off_path = [[
+  local name, kept = ..., {}
+  for _, dir in ipairs(vim.split(vim.env.PATH, ":", { plain = true })) do
+    if vim.fn.executable(dir .. "/" .. name) == 0 then
+      table.insert(kept, dir)
+    end
+  end
+  vim.env.PATH = table.concat(kept, ":")
+  return vim.fn.executable(name)
+]]
+
+-- That a git keeps to safe.bareRepository stands on git's own config, for a git no Neovim starts, and on the
+-- environment of Neovim, for each one it starts. With the key missing in the config the environment holds it still,
+-- and Neovim says so, as nothing else would.
+local lacks_key = "git's own config does not set safe.bareRepository"
+
+case(
+  "with git's own config lacking its key, a bare repo of the tree is refused, and one notice says so",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local vendor = bare_repo(h)
+    write(s.root .. "/empty", "")
+    local env = { GIT_CONFIG_GLOBAL = s.root .. "/empty", GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_COUNT = "0" }
+    local nvim = start_nvim(h.tree, nil, nil, env)
+    local log = asked_git(nvim, vendor .. "/inside.txt")
+    same(log:find("system.system: git .- rev%-parse %-%-show%-toplevel") ~= nil, true)
+    local refused = log:find("cannot use bare repository", 1, true) ~= nil
+    same({ refused = refused, ran = h.written("fsmonitor") }, { refused = true, ran = false })
+    same(noticed(nvim, lacks_key), 1)
+    -- A Neovim the harness starts as it starts every other is handed the config that sets the key, and says nothing: on
+    -- a config folder with no git/config beside it too. Its git is one of the case's own, which writes down each
+    -- question once it is answered.
+    s.sock = s.root .. "/handed.sock"
+    local answered = s.root .. "/answered"
+    local script = "#!/bin/sh\n'%s' \"$@\"\ncode=$?\necho \"$*\" >> '%s'\nexit $code\n"
+    write(s.root .. "/bin/git", script:format(vim.fn.exepath("git"), answered))
+    vim.uv.fs_chmod(s.root .. "/bin/git", 493)
+    env = vim.tbl_extend("error", own_config(s, {}), { PATH = s.root .. "/bin:" .. vim.env.PATH })
+    local handed = start_nvim(nil, nil, nil, env)
+    till("an answer of git about its key", function()
+      return vim.uv.fs_stat(answered) and read(answered):find("safe.bareRepository", 1, true)
+    end)
+    -- the program that answered ends, and what Neovim makes of the answer comes a turn later
+    handed.ask("vim.wait(200)")
+    same(notices(handed, lacks_key), {})
+  end
+)
+
+-- git takes pairs of the environment too, as many as GIT_CONFIG_COUNT says. A terminal of Neovim hands them down, so a
+-- Neovim can find the key there, and whoever starts one can have pairs of their own.
+case(
+  "a count of git's config in the environment gains the key, and a Neovim that finds it there adds none",
+  function(s, start_nvim)
+    -- what a git started by the config's Neovim reads of the environment's pairs, and how many there are
+    local pairs_of = [[
+    local done = vim.system({ "git", "config", "--show-origin", "--get-regexp", "^(ranch|safe)[.]" }, { text = true })
+    local got = vim.tbl_filter(function(line)
+      return vim.startswith(line, "command line:")
+    end, vim.split(done:wait().stdout, "\n"))
+    return { vim.env.GIT_CONFIG_COUNT, unpack(got) }
+  ]]
+    local own = "command line:\tranch.case of the case"
+    local key = "command line:\tsafe.barerepository "
+    ---The config's Neovim, started with those pairs, and listening at a socket of its own.
+    local function started_with(name, ...)
+      local env = { GIT_CONFIG_COUNT = tostring(select("#", ...)) }
+      for n, pair in ipairs({ ... }) do
+        env["GIT_CONFIG_KEY_" .. n - 1], env["GIT_CONFIG_VALUE_" .. n - 1] = unpack(pair)
+      end
+      s.sock = s.root .. "/" .. name .. ".sock"
+      return start_nvim(nil, nil, nil, env).ask(pairs_of)
+    end
+    local case_pair = { "ranch.case", "of the case" }
+    same(started_with("one", case_pair), { "2", own, key .. "explicit" })
+    -- git takes a key's name in any case
+    same(started_with("two", case_pair, { "Safe.BareRepository", "explicit" }), { "2", own, key .. "explicit" })
+    -- the last pair of a key is the one that holds
+    local let_in = { "safe.bareRepository", "all" }
+    local three = started_with("three", { "safe.bareRepository", "explicit" }, let_in)
+    same(three, { "3", key .. "explicit", key .. "all", key .. "explicit" })
+    -- git takes a value that is empty, as one that clears a list
+    same(started_with("empty", { "ranch.case", "" }), { "2", "command line:\tranch.case ", key .. "explicit" })
+  end
+)
+
+-- git refuses to run at all with a count it cannot read or with a pair that is not there, so there is no pair to add
+-- and nothing of git's to hold to the key.
+case(
+  "with a count of git's config that is no number, it is left as it is, and one notice says so",
+  function(s, start_nvim)
+    local words = "GIT_CONFIG_COUNT"
+    local left = "return { vim.env.GIT_CONFIG_COUNT, vim.env.GIT_CONFIG_KEY_0, vim.env.GIT_CONFIG_KEY_1 }"
+    for name, count in pairs({ no_number = "one", no_pair = "1", too_many = "99999999999" }) do
+      s.sock = s.root .. "/" .. name .. ".sock"
+      local nvim = start_nvim(nil, nil, nil, { GIT_CONFIG_COUNT = count })
+      same(noticed(nvim, words), 1)
+      same(nvim.ask(left), { count })
+      nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+      same(#notices(nvim, words), 1)
+    end
+  end
+)
 
 -- Markdown's tools, each of which stands on something of the config folder.
 
@@ -749,34 +1254,6 @@ local function linted(nvim, after)
   return till("a lint after " .. after, function()
     local ran, running = unpack(nvim.ask("return { _G.lints, #require('lint').get_running() }"))
     return ran > after and running == 0 and ran
-  end)
-end
-
----The notices the config's Neovim has shown so far whose text holds those words. A notice raised while the config
----loads is kept by LazyVim for the plugin that shows notices, and where that plugin takes more than half a second to
----come, Neovim puts the notice among its messages instead: so each line of those is looked at too.
-local function notices(nvim, words)
-  return nvim.ask(
-    [[
-      local words, out = ..., {}
-      for _, message in ipairs(require("noice.message.manager").get({ event = "notify" }, { history = true })) do
-        table.insert(out, message:content())
-      end
-      vim.list_extend(out, vim.split(vim.fn.execute("messages"), "\n"))
-      return vim.tbl_filter(function(text)
-        return text:find(words, 1, true) ~= nil
-      end, out)
-    ]],
-    words
-  )
-end
-
----Waits for a notice that holds those words, as one raised while the config loads is shown a moment after the start,
----and gives how many hold them then.
-local function noticed(nvim, words)
-  return #till("a notice that holds " .. words, function()
-    local said = notices(nvim, words)
-    return #said > 0 and said
   end)
 end
 
@@ -880,18 +1357,7 @@ case("with no markdownlint-cli2 on PATH, Markdown is not linted, and one notice 
   -- with one there, which is mason's once a file is open, the file is marked
   same(marks(nvim), { "3 MD012", "4 MD012" })
   local lints = linted(nvim, 0)
-  -- each folder that holds one goes from PATH
-  local off_path = [[
-    local kept = {}
-    for _, dir in ipairs(vim.split(vim.env.PATH, ":", { plain = true })) do
-      if vim.fn.executable(dir .. "/markdownlint-cli2") == 0 then
-        table.insert(kept, dir)
-      end
-    end
-    vim.env.PATH = table.concat(kept, ":")
-    return vim.fn.executable("markdownlint-cli2")
-  ]]
-  same(nvim.ask(off_path), 0)
+  same(nvim.ask(off_path, "markdownlint-cli2"), 0)
   -- a second file with its lint, and a save with its own
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/more.md")
   lints = linted(nvim, lints)
@@ -1108,8 +1574,117 @@ case("the request of lua_ls in the words the config knows is dismissed, and no n
   same(notices(nvim, plugin), {})
 end)
 
--- Every linter and every formatter the config lists, for the routes nobody has found yet. conform and nvim-lint each
--- have programs they take from a node_modules of the file's tree before the one on PATH.
+-- jsonls and lua_ls are started by their bare names. With no program of that name on PATH Neovim would start none and
+-- write a line in its log alone. mason has both installed here, or they would not be turned on: its folder is off PATH.
+for _, of in ipairs({
+  {
+    what = "JSON",
+    server = "jsonls",
+    program = "vscode-json-language-server",
+    type = "json",
+    text = '{ "one": 1, }\n',
+  },
+  { what = "Lua", server = "lua_ls", program = "lua-language-server", type = "lua", text = "local unused = 1\n" },
+}) do
+  local name = ("with no %s language server on PATH, %s has none, and one notice says so"):format(of.what, of.what)
+  case(name, function(s, start_nvim)
+    local nvim = start_nvim()
+    -- mason puts its folder on PATH as it is set up, which is otherwise at the first file
+    nvim.ask("require('lazy').load({ plugins = { 'mason.nvim' } })")
+    same(nvim.ask(off_path, of.program), 0)
+    for _, base in ipairs({ "/one.", "/two." }) do
+      write(s.repo .. base .. of.type, of.text)
+      nvim.ask("vim.cmd.edit(...)", s.repo .. base .. of.type)
+      noticed(nvim, of.program)
+      -- lazydev.nvim has the root of a Lua file found a turn later
+      nvim.ask("vim.wait(200)")
+      same(#notices(nvim, of.program), 1)
+      local has = "return { vim.bo.filetype, vim.lsp.is_enabled(...), vim.lsp.get_clients({ bufnr = 0 }) }"
+      same(nvim.ask(has, of.server), { of.type, true, {} })
+    end
+  end)
+end
+
+-- lua_ls stands on lua_ls.json of the config folder: with that file missing or in error it says nothing and goes by a
+-- tree's .luarc.json, which is the way in. So it is started only where the file sets the one key.
+case(
+  "with lua_ls.json missing, in error or without its key, lua_ls is not started, and one notice names it",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local set = read(vim.fn.stdpath("config") .. "/lua_ls.json")
+    local states = {
+      missing = false,
+      in_error = "{ no json",
+      at_true = set:gsub("false", "true"),
+      no_check = '{ "Lua.runtime.meta": "own" }',
+      no_meta = '{ "Lua.workspace.checkThirdParty": false }',
+    }
+    local nvims = {}
+    for name, text in pairs(states) do
+      local env = own_config(s, { ["lua_ls.json"] = text }, name)
+      env.LLS_LOG_PATH = s.root .. "/lua_ls"
+      s.sock = s.root .. "/" .. name .. ".sock"
+      local nvim = start_nvim(h.tree, nil, nil, env)
+      nvims[name] = nvim
+      local file = env.XDG_CONFIG_HOME .. "/nvim/lua_ls.json"
+      -- two roots in one tick: the first brings lazydev.nvim, which has a root found a turn later from then on
+      local roots = { lua_root(h, name .. "_one", "Apply"), lua_root(h, name .. "_two", "Apply") }
+      nvim.ask("for _, file in ipairs(...) do vim.cmd.edit(file) end", roots)
+      noticed(nvim, file)
+      nvim.ask("vim.wait(200)")
+      same({ #notices(nvim, file), nvim.ask("return vim.lsp.get_clients({ name = 'lua_ls' })") }, { 1, {} })
+      -- the file is put right, and the last of the two is read in again
+      write(file, set)
+      nvim.ask("vim.cmd.edit()")
+    end
+    for name, nvim in pairs(nvims) do
+      same({ name, marked(nvim, "Unused local") }, { name, true })
+    end
+    same(vim.fn.readdir(h.canary), {})
+  end
+)
+
+-- lua_ls writes what one of its code actions sets into a file of settings, and takes the one --configpath names before
+-- the tree's where that one is JSON and the tree's was read once more: what is set in one tree would hold in each.
+case(
+  "what a code action of lua_ls sets goes into the tree's .luarc.json, and the config's own file stays as it was",
+  function(s, start_nvim)
+    local h = hostile(s)
+    local set = read(vim.fn.stdpath("config") .. "/lua_ls.json")
+    local env = own_config(s, { ["lua_ls.json"] = set })
+    env.LLS_LOG_PATH = s.root .. "/lua_ls"
+    local nvim = start_nvim(h.tree, nil, nil, env)
+    local file, rc = h.tree .. "/actions/open.lua", h.tree .. "/actions/.luarc.json"
+    write(rc, "{}\n")
+    write(file, "print(first_of_tree)\nprint(second_of_tree)\n")
+    nvim.ask("vim.cmd.edit(...)", file)
+    -- "Mark `...` as defined global", as Neovim sends it once it is picked
+    local pick = [[
+      local change = { action = "add", key = "Lua.diagnostics.globals", value = ..., uri = vim.uri_from_bufnr(0) }
+      local client = vim.lsp.get_clients({ name = "lua_ls" })[1]
+      client:request_sync("workspace/executeCommand", { command = "lua.setConfig", arguments = { change } }, 5000, 0)
+    ]]
+    for left, name in ipairs({ "first_of_tree", "second_of_tree" }) do
+      same(marked(nvim, name), true)
+      nvim.ask(pick, name)
+      till("the end of the mark on " .. name, function()
+        return nvim.ask("return #vim.diagnostic.get(0)") == 2 - left
+      end, 20)
+      -- the server reads in again what it wrote, a moment after, and says so nowhere
+      nvim.ask("vim.wait(2500)")
+    end
+    same({ vim.json.decode(read(rc)), read(env.XDG_CONFIG_HOME .. "/nvim/lua_ls.json") }, {
+      { ["diagnostics.globals"] = { "first_of_tree", "second_of_tree" } },
+      set,
+    })
+  end
+)
+
+-- Every linter, every formatter and every language server the config has, for the routes nobody has found yet. conform,
+-- nvim-lint and nvim-lspconfig each have programs they take from a folder of the file's tree before the one on PATH.
+-- These are the folders they look in: of the packages of node, of PHP's composer and of Ruby's bundler.
+local program_folders = { "node_modules/.bin", "vendor/bin", "bin" }
+
 -- What is asked, of a file of the tree given a file type, is what they ask themselves: conform's list for the buffer
 -- and its info of each formatter, and for nvim-lint what LazyVim's own lint collects, each cmd read in the folder
 -- the linter is run in. The command of Markdown's linter is /bin/sh, which finds markdownlint-cli2 along PATH once it
@@ -1186,9 +1761,11 @@ case("no linter and no formatter of any file type is a program of the tree", fun
   for _, ft in ipairs(types) do
     local names = {}
     for _, tool in ipairs(asked(ft)) do
-      -- by its command too: conform and nvim-lint look for that under node_modules, and a tool's name need not be it
-      h.program(tool.name)
-      h.program(vim.fs.basename(tool.command))
+      -- by its command too: conform and nvim-lint look for that in the folders, and a tool's name need not be it
+      for _, folder in ipairs(program_folders) do
+        h.program(tool.name, folder)
+        h.program(vim.fs.basename(tool.command), folder)
+      end
       table.insert(names, tool.kind .. " " .. tool.name)
     end
     table.insert(went, ("%s (%s)"):format(ft, table.concat(names, ", ")))
@@ -1209,6 +1786,73 @@ case("no linter and no formatter of any file type is a program of the tree", fun
       end
     end
   end
+  same(vim.fn.readdir(h.canary), {})
+end)
+
+-- What a language server is started by is in its command, and a command can be a function, which names no program. So
+-- each server is started, and the programs are looked at that Neovim starts meanwhile: all of them, by the one function
+-- of luv that starts one for the client of a server.
+case("no language server that is on is a program of the tree", function(s, start_nvim)
+  local h = hostile(s)
+  ---Starts each server that is on in a Neovim of its own, on a file of the tree. Gives their names, and the name of
+  ---each program that was started from the first of those files on.
+  local function started()
+    local nvim = start_nvim(h.tree)
+    -- mason turns the servers on as nvim-lspconfig is loaded, which is otherwise at the first file
+    nvim.ask([[
+      require("lazy").load({ plugins = { "nvim-lspconfig" } })
+      local spawn = vim.uv.spawn
+      _G.spawned = {}
+      vim.uv.spawn = function(command, options, ...)
+        table.insert(_G.spawned, { command = command, cwd = options.cwd or vim.fn.getcwd() })
+        return spawn(command, options, ...)
+      end
+    ]])
+    local servers = nvim.ask([[
+      local on = {}
+      for _, config in ipairs(vim.lsp.get_configs({ enabled = true })) do
+        table.insert(on, { name = config.name, type = config.filetypes[1] })
+      end
+      table.sort(on, function(a, b)
+        return a.name < b.name
+      end)
+      return on
+    ]])
+    local names, programs = {}, {}
+    for _, server in ipairs(servers) do
+      table.insert(names, server.name)
+      write(h.tree .. "/of-" .. server.name .. ".txt", "")
+      nvim.ask(
+        "local file, type = ... vim.cmd.edit(file) vim.bo.filetype = type",
+        h.tree .. "/of-" .. server.name .. ".txt",
+        server.type
+      )
+      till("the server " .. server.name .. ", or a program of the tree", function()
+        local path = nvim.ask("return vim.env.PATH")
+        for _, spawned in ipairs(nvim.ask("return _G.spawned")) do
+          local file = program(spawned.command, spawned.cwd, path)
+          if file and vim.startswith(file, h.tree .. "/") then
+            error(("a program of the tree is started for %s: %s"):format(server.name, file), 0)
+          end
+          programs[vim.fs.basename(spawned.command)] = true
+        end
+        return nvim.ask("return #vim.lsp.get_clients({ bufnr = 0, name = ... }) > 0", server.name)
+      end)
+    end
+    return names, vim.tbl_keys(programs)
+  end
+  -- first with none of the tree's, for the names the tree is then to hold a program by
+  local names, programs = started()
+  io.stdout:write("     went through: " .. table.concat(names, ", ") .. "\n")
+  same(names, { "bashls", "jsonls", "lua_ls", "marksman", "taplo" })
+  for _, folder in ipairs(program_folders) do
+    for _, name in ipairs(programs) do
+      h.program(name, folder)
+    end
+  end
+  -- the second Neovim listens at a socket of its own
+  s.sock = s.root .. "/hostile.sock"
+  same(started(), names)
   same(vim.fn.readdir(h.canary), {})
 end)
 

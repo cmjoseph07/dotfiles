@@ -189,6 +189,21 @@ Checkpoint K's test step run 2026-12-25, approved the same day: on a fresh scrat
 Checkpoint K's review step run 2026-12-25, approved the same day: a fresh reviewer found nothing critical and nothing high, two things required, three optional and three nits, and no way in that a fix of the phase opens; the root's name in its case is two expressions now, as a wrap that escapes the first `%` alone passed every case, and a new case holds a fifth name, a heading of a Markdown file, which reaches the status line through trouble and is escaped today; each of the two is seen red on its mutation and green without it, and `harden.test.lua` has 37 names; no file of a fix is changed, so checks 31 to 35 stand as the test step clicked them; on a fresh scratch Neovim the 41 plugins install as pinned, the three test files pass with 13, 82 and 37, the names of the test step as a set and the new one, the format check prints nothing and the health check names no error and no warning; two states that are closed and not loud, a root's name that has Neovim refuse the status line and shared rules that are there and cannot be read, are logged and left at the owner's word, and `nvim/README.md` says both, and that no lock pins the tools Mason installs; success criterion 68 is not met, as before, and nothing new is open; nothing is committed, and the ship step is next, the last of the amendment (spec decisions log).
 Checkpoint K shipped 2026-12-25, its ship approved the same day: three fresh reviewers found no way in that a fix of the phase opens, and three older ones that no list had, open and logged: a file's type asked for a path with `/etc/modutils/` in it, by which a Markdown file of any name runs a script of its tree once it is opened, and two that need a folder named as a command (Open question 43); a case that could hang the whole run on a slow start is fixed, three cases that passed with their fix undone fail then now, and three lines of the documents that said too much or too little are corrected; no file under `nvim/lua/` or `git/` was written, so checks 31 to 35 stand as the test step clicked them; on the final bytes the three test files pass with 13, 82 and 37, the format check prints nothing and the health check names no error and no warning; success criterion 68 is not met, as before (Open question 41), so the box of the criteria stays open; at the owner's word the phase is committed with the three ways in logged, and the first of them is closed right after it by a fix with its own commit; this was the amendment's last phase (spec decisions log).
 The first way in of Open question 43 closed 2026-12-25, right after that ship and with its own commit, as a bug fix at the owner's word: `nvim/lua/harden.lua` has a rule of the config's own for the type of a file below an `/etc/modutils/`, asked before Neovim's, which expands the path; three cases, each red before it, hold it at a code fence, in the files picker and at the file itself, and `harden.test.lua` has 40 names; the three test files pass on a fresh scratch Neovim with 13, 82 and 40, and check 34 was clicked once more, green; six ways in stay open (Open questions 33, 37 and 43; spec decisions log).
+The ways in found since were grilled 2026-12-25, the shared understanding confirmed the same day: an amendment of the spec and of this plan, in no new folder (spec decisions log).
+The spec's amendment approved 2026-12-25 as written, with the seven things its step filled in (spec decisions log); this plan gains its one phase at the plan step.
+This plan amended 2026-12-25 to match it: Phase L, `harden-found`, with Tasks 82 to 95 and Checkpoint L, one commit, not pushed.
+Task 82 shows the three things of spec assumption 27 before anything is built on them, and Task 83 runs the sweep on the config as it is before the first fix.
+Three stops are left with it, this plan, the build and the ship, as the test step and the review are folded into the ship and one go-ahead covers the space and every click of checks 33 to 35 (spec decisions log).
+The plan step settled three things by looks in a scratch Neovim and on copies of the config, each put to the owner with what it asks (Open questions 44 to 46): how a language server is kept from starting and where its notice can come, how the sweep's record is made and its names found, and which cases `harden.test.lua` gains, 14, so that it has 54 names.
+The lines of the sweep were tried that day in `/bin/bash` and in `zsh -f` (Lines the spec leaves to this plan); no file of `nvim/` or `git/` was written, no Herdr space made and no click sent.
+The plan's amendment reviewed 2026-12-25 by a fresh reviewer, by reading: five required findings, seven optional and five nits, each fixed here; the sixth, a second notice, was seen first and gave the servers' look its present form.
+The plan's amendment approved 2026-12-25, with Open questions 44 to 46 answered as proposed (spec decisions log); the build is next, Tasks 82 to 95 in order, stopping before Checkpoint L.
+Phase L built 2026-12-25, Tasks 82 to 95 in one step, build approved the same day (spec decisions log): the six ways in that were left are closed, each case red before its fix, and the sweep found those six on `8148bcb`, nothing beside them, and none on the fixes.
+`harden.test.lua` has 54 names, the 40 old ones among them, and passes with `herdr.test.lua` at 82 and `view.test.lua` at 13; of 32 mutations one showed that a case was missing, which is written.
+One half of Task 94 is not done as written: the start was timed with Low Power Mode on, 2.8 ms more than `8148bcb` as an indication, so the ship times it again with that mode off (spec success criterion 88).
+A wait of `herdr.test.lua` that can fail a case under load was found and is left, as no list of the phase names that file (Open question 47).
+Checkpoint L is next, the ship, with the test step and the review in it.
+Checkpoint L shipped 2026-12-25 as one commit on `main`, not pushed: three fresh reviewers found each of the six ways in closed, and one critical thing older than the phase, by which a tree's `.luarc.json` could have lua_ls empty any folder of the owner's, closed in this step; two high findings and two required ones, faults of the phase's own fixes and a case that was missing, are fixed, each case red first, and every lower one is logged and left; `harden.test.lua` has 58 names, and passes on a fresh scratch Neovim with `herdr.test.lua` at 82 and `view.test.lua` at 13; the start takes 1.3 ms more than at `8148bcb`, by the median of 15; checks 33 to 35 were clicked once more, green; success criteria 68 and 76 to 90 are met, so the spec has one thing open, the Windows proof; and Open questions 47 and 48 wait for the owner (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -210,6 +225,8 @@ Two phases more from the 2026-12-22 amendment harden the Neovim and git config a
 `harden-routes` shares the test harness, shows the five routes of Checkpoint I's ship live before any fix, and closes them by six fixes, in `nvim/` and `git/config` alone.
 `harden-rest` closes five more ways in, holds what escapes today by cases, and writes down what is known and not closed.
 Each ends in a checkpoint as the nine before them do.
+One phase more from the 2026-12-25 amendment closes the six ways in that were found while the hardening was built, and keeps git to `safe.bareRepository` in every Neovim on this config.
+`harden-found` works in `nvim/` alone, sweeps the whole config once for more, before its fixes and after them, and ends in one checkpoint whose ship holds the test step and the review.
 
 ## Where Phase D sits
 
@@ -267,8 +284,25 @@ They run in the order of the spec's table of parts, as the second stands on the 
 - Nothing either phase does changes the owner's window: no layout, no mod, no key and no file under `herdr-app/` but these two documents.
   What changes for the owner is the config their Neovim and their git read, from the moment each fix is written, as `nvim/` and `git/config` are the live ones.
 - Checkpoint K is the plan's last: it sets the spec to done again, with its Windows proof open as before.
+  From the 2026-12-25 amendment Checkpoint L is.
 
 The spec's amendment, uncommitted since the spec step, waits for the first ship, Checkpoint J.
+
+## Where Phase L sits
+
+After Phase K and the fix right after its ship: the amendment of 2026-12-25 opens the plan for one phase more, `harden-found`, which stands on the harness and the hostile tree of the two phases before it.
+
+- It starts with Task 82, the three things of spec assumption 27.
+  One that does not hold stops the build for the owner's answer, and that is learned before a line is built on it.
+- The sweep comes next, on the config as it is, before any fix.
+  There it has to find the ways in that are known, or it proves nothing, and what it finds beside them is known before the fixes are written.
+- Then the fixes, each case red before its fix, in the order that has the least built on a thing not yet there: git first, as its fix changes the harness every later case runs on; then what stands in `nvim/lua/harden.lua`; then the two language servers.
+  Then the guard, the closed states, and what the sweep found that the spec lets this phase close.
+- The mutations, the sweep once more and the documents come last, on the final code.
+- The fixes hold in the owner's Neovim from the moment each is written, as `nvim/` is the live one; nothing else of the owner's window changes, and `git/config` is read and not written.
+- Checkpoint L is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
+
+The spec's amendment and this one, not committed, go with the phase's one commit.
 
 ## Architecture decisions
 
@@ -402,6 +436,7 @@ The spec's amendment, uncommitted since the spec step, waits for the first ship,
   With `dofile` a missing file is an error, `init.lua` stops there, and no plugin is loaded.
 - **The git case proves the tracked file, found from the test file.**
   A scratch Neovim has the scratch folder for its `XDG_CONFIG_HOME`, so the git it starts reads no global config at all while that folder holds links alone, and a git case there would prove nothing of `git/config`.
+  From Task 84 on the harness hands each Neovim of a case the tracked file, so this holds for a Neovim that `scratch_nvim` starts by itself.
   The case hands the config's Neovim `GIT_CONFIG_GLOBAL`, the `git/config` that lies beside `nvim/` by the path of the test file itself, so it is the tracked file that is read, and in a scratch copy the copy.
   A scratch copy holds `git/config` where its git looks for a global config, so there the case is shown to hold by the file it hands over, with an empty file handed over instead (Task 66).
 - **A fix is closed by how it is made, and its closed state has its case in Phase K.**
@@ -417,11 +452,33 @@ The spec's amendment, uncommitted since the spec step, waits for the first ship,
   A save in a live check is asked of the tab's Neovim through its socket, by `--remote-expr`, as the mod asks: `drive.sh` types into dialogs alone, and nothing is typed into a Neovim.
 - **Each fix lives where the spec puts it, and nowhere else.**
   `lua/harden.lua` holds what must hold before any plugin and names none; `lua/plugins/markdown.lua` holds Markdown's three fixes; `lua/plugins/harden.lua` holds one spec for each of lualine, bufferline, lua_ls and Snacks; `lua/config/lazy.lua` gains `local_spec` alone; and `git/config` its one key.
+  From the 2026-12-25 amendment `lua/plugins/harden.lua` holds jsonls too, beside lua_ls, and `nvim/lua_ls.json` the one setting of lua_ls (Phase L).
+  From the ship of Checkpoint L that file holds two settings.
   `herdr-app/mods/tabs-nvim/` and `nvim/.markdownlint-cli2.yaml` are held to `bac0462` by the `git diff --stat` of the spec's Commands at both checkpoints, and no plugin, extra or tool is added: `nvim/lazyvim.json` and `nvim/lazy-lock.json` change by no line of this work.
 - **The lockfile rule is a rule, with no hook.**
   A commit that changes `nvim/lazy-lock.json` is made only after the lines of "A scratch Neovim" pass on the new lock, whoever moved the lock and for whatever reason: the plugins as pinned, the health check, the three test files and the format check.
   It is what turns a plugin's dropped escape or changed component into a red case before it reaches a commit.
   This work moves no pin; a lock the owner moves while the phases run is the owner's commit, and passes those lines first.
+- **A language server is looked at before each start by its command** (Open question 44).
+  `cmd` of jsonls and of lua_ls is a function of `nvim/lua/plugins/harden.lua`, one helper for both: it asks what the server stands on, and either starts the program by its bare name through `vim.lsp.rpc.start`, or says the reason by `vim.notify_once` and fails with an error that holds nothing.
+  Neovim makes no client of a command that fails, and says only what the error holds, by its installed source (`vim/lsp.lua`, `lsp.start`), so the one notice is the config's own.
+  Built 2026-12-25 at Task 91: the helper looks for the program of either server on `PATH`, and for lua_ls at its file besides, so lua_ls with no program is held back and said as jsonls is.
+  Changed 2026-12-25 at the ship of Checkpoint L: lua_ls's `cmd` is a function of its own around that helper, which hands the server a copy of `lua_ls.json` for each start and passes lazydev.nvim's message on with one more ahead of it (spec, "The six found since").
+  The server stays on, so each later file is looked at again, and one that is read in once the file is back, or the program, has its server.
+  Seen 2026-12-25 with two files of each type opened at once and one after the other, and with `lua_ls.json` taken away under a server that ran: one notice each time, no `config.lua` run, the server that ran left alone, and a file read in after it was put back marked.
+  A first form failed with the reason in its error and turned the server off; it gave two notices where two Lua files were opened at once after lazydev.nvim was loaded, and ended a server that ran for another tree.
+  The way Neovim's own docs name, a `root_dir` that gives no folder (`:help lsp-root_dir()`), does not hold for lua_ls: lazydev.nvim sets a `root_dir` of its own over it once a Lua file is open, by its installed source (`lua/lazydev/integrations/lspconfig.lua`).
+  And a `cmd` that is a list never comes to a look where its program is missing: Neovim passes over such a server with a line in its log (`vim/lsp.lua`, `can_start`).
+- **The harness hands each Neovim the tracked `git/config`.**
+  `tests/scratch.lua` finds it from its own path, as `harden.test.lua` does, and names it in `GIT_CONFIG_GLOBAL` unless a case names another.
+  So git's notice comes in the one case that takes the key away, and in no other Neovim of the three test files.
+- **What must hold before a plugin is in `lua/harden.lua`, in the order it is read.**
+  The threads' wrap stands after the two paths are set, as it hands those on; git's key stands before any plugin can start a git; and the loader of a file type's scripts, which Neovim turns on before it reads `init.lua`, is taken off and put on again there, so that the config's autocmd comes first.
+- **The sweep's record is made below Neovim, and its names come from the record.**
+  A small library, loaded into each Neovim of the sweep by `DYLD_INSERT_LIBRARIES`, stands before the calls that start a program, load a library, open a file or look for one, so it sees what Lua, a thread, Vim script and Neovim's own shell do alike.
+  A wrap in Lua would miss the last two, and the backtick's shell is one of them.
+  A first pass over a plain tree lists each name the config looks for there and does not find, and the hostile tree then holds a canary by each of them.
+- **The closed states are cases of a task of their own, after the guard**, as in Phase K, so each is seen red on a fix that is there and has no look yet.
 
 ## Dependency graph
 
@@ -498,6 +555,14 @@ T78 ──> T79 each fix taken out ──> T80 states 20 and 21
 T81 the amendment's documents
 
                      ── Checkpoint K: harden-rest, complete ──
+
+T82 the three proofs ──> T83 the sweep on the config as it is
+T83 ──> T84 git's key and the harness ──> T85 the threads ──> T86 the providers
+T86 ──> T87 the scripts of a file type ──> T88 jsonls ──> T89 lua_ls
+T89 ──> T90 the guard ──> T91 closed and loud ──> T92 what the sweep found
+T92 ──> T93 each fix taken out ──> T94 the sweep on the fixes ──> T95 the amendment's documents
+
+                     ── Checkpoint L: harden-found, complete ──
 ```
 
 Highest risk first: T1 and T2 decide whether any pointer check can run.
@@ -511,6 +576,7 @@ In Phase H, T49 is the first code that starts a program in the owner's window, a
 In Phase I, T54 is the one edit of `keys.json` and T56 the one edit of `layouts/Ranch.json`, each after everything it leans on is proven in a scratch layout.
 In Phase J, T60 decides whether the amendment can be built as the spec has it, T62 is the one task in which the owner's Neovim runs a canary of a tree, and T66 is the one edit of `git/config`, which every git on this Mac reads.
 In Phase K, T74 leans on a language server's own timing, and T76 turns one of the 82 cases of `herdr.test.lua` red before it gives that case its own error.
+In Phase L, T82 decides whether the amendment can be built as the spec has it, T84 changes the harness that all three test files stand on, and T87 is the fix whose first form broke `open` at Checkpoint K's ship.
 
 ## What every checkpoint runs
 
@@ -534,11 +600,16 @@ In Phase K, T74 leans on a language server's own timing, and T76 turns one of th
    Checkpoint J runs no pointer or key check of its own: checks 31 to 35 are Task 62's, red, and Task 72's, green, and a route whose fix changed after Task 72 is clicked again, asked first.
    Checkpoint K runs checks 31 to 35 once more, green, as Task 72 ran them, on the code as Phase K left it, each run of `drive.sh` asked first (Open question 32), and no restart check.
    After each, no hostile tree, canary, scratch copy or scratch space is left either: `ls /tmp "${TMPDIR%/}" | grep ranch-` names the trial's folder of the plan step alone, until Checkpoint J removes it.
+   Checkpoint L is one step, the ship, which holds the test step and the review (owner's word of 2026-12-25): what each still runs there is in its boxes.
+   Its lines of the spec's Commands are those of Checkpoint K and one more, the `git diff --stat` to `8148bcb`, which names files of `nvim/` that the spec's Project structure has for the amendment and no other.
+   It runs checks 33, 34 and 35 once more, green, after one go-ahead for the space and every click, on the bytes that are committed, and no restart check; checks 31 and 32 are not clicked, as `nvim/lua/plugins/markdown.lua` is not touched.
+   After it no sweep is left either: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase.
 2. **Review:** five-axis review of the checkpoint's diff by a fresh `agent-skills:code-reviewer`, findings fixed or answered, then a simplification pass.
 3. **Ship:** one commit on `main` with the message listed at the checkpoint, no push, no co-author line.
    The commit carries its own ticks and the status line of this file.
 4. **Report:** what was done and proven, then stop and ask for approval.
    Build, test, review and ship are each their own step with their own stop.
+   From the 2026-12-25 amendment: at Checkpoint L the test step and the review are in the ship, with its one stop.
 
 ## Lines the spec leaves to this plan
 
@@ -1047,7 +1118,7 @@ scratch_nvim --clean --headless -l nvim/tests/harden.test.lua
 # Remove a scratch Neovim: in one shell, the line "Stage a scratch Neovim" printed, then this. Nothing is removed
 # unless the folder is one that line makes. The name ends in six letters or digits, as mktemp makes it. The links of
 # its config folder go, and nothing they lead to.
-: "${TMPDIR:?}" && case ${nv:?} in "${TMPDIR%/}"/ranch-nvim.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) rm -rf "$nv" ;; *) echo "not a scratch Neovim: $nv" >&2; false ;; esac
+: "${TMPDIR:?}" && case ${nv:?} in "${TMPDIR%/}"/ranch-nvim.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) rm -rf -- "${nv:?}" ;; *) echo "not a scratch Neovim: $nv" >&2; false ;; esac
 
 # Dress a capture for the two views: in one shell, the line "Stage a capture" of the clone upkeep spec printed, then
 # this. One commit of two files, then a staged change of the first and an unstaged change of the second. Nothing is
@@ -1178,7 +1249,7 @@ case ${tab:?} in *[!A-Za-z0-9._-]* | [!A-Za-z0-9_]*) echo "not the id of a tab: 
    sleep 1
    if [ -n "${sock-}" ] && [ -S "$sock" ] && timeout 10 nvim --server "$sock" --remote-expr 1 > /dev/null 2>&1; then echo "LEFT: a Neovim still answers at $sock, so $hostile stays" >&2; exit 1; fi
  fi
- rm -rf -- "$hostile" || exit 1
+ rm -rf -- "${hostile:?}" || exit 1
  [ -z "${sock-}" ] || [ ! -e "$sock" ] || { echo "LEFT: $sock, which nothing answers at" >&2; exit 3; })
 
 # A scratch copy: in one shell, the line "Stage a scratch Neovim" printed, then this. Each link of the scratch config
@@ -1224,6 +1295,124 @@ Settled 2026-12-22 at Task 62, each of the four run that day against the live ap
 The stage took `mason-lspconfig.lsp.bashls` for `MODULE`, a name with dots and a dash, and made its file at `mason-lspconfig/lsp/bashls.lua`.
 The show line made the space, which the app then showed, and its terminal printed the five lines; the save line wrote the tree's `notes.md` through the tab's socket; and the removal ended the Neovim, closed the space, removed the folder and ended with 0, with no socket left.
 What the blocks do not do and a live check needs: the space a show line made does not stay the shown one once the owner selects another, so `herdr-app do space.select --id` comes before a click; and the first click opens the Neovim's pane, which makes the terminal narrower, so the printed lines move and the long line of check 35 wraps, and the points are read from a new shot.
+
+From the 2026-12-25 amendment, the lines of the sweep:
+
+```sh
+# Stage a sweep: in one shell, the line "Stage a scratch Neovim" printed, then this, once its plugins are installed. In
+# $TMPDIR, a work folder that scratch_nvim takes for a scratch Neovim: its data is a link to the data of nv, its cache
+# a copy, its state empty, and its config nvim/ and git/config as real files, as the commit REV names has them, or
+# with no REV as they are on the disk now. With them record.dylib, built here from the text below, which a Neovim
+# loads before itself when DYLD_INSERT_LIBRARIES names it. That Neovim then adds a line to the file RANCH_RECORD
+# names, its parts split by tabs, for each program it starts, from Lua, a thread, Vim script or a shell of its own:
+# spawn, or exec in a terminal, the folder it starts in, the program and its first words. A shared library is dlopen,
+# a file that is opened is open, and one that is looked for and not there is look, these two for a path that is not
+# absolute or holds RANCH_TREE alone. What a program it starts does in its turn is in no line. It prints
+# "sweep=<path>", which the lines below take back, before it fills the folder, so that one that fails half way leaves
+# its name to remove it by. The script sweep.lua is written into the folder by the task.
+(set -eu
+ : "${TMPDIR:?}"
+ [ -d "${nv:?}/data/nvim/lazy" ] || { echo "no plugins are installed in $nv" >&2; exit 1; }
+ [ -f nvim/init.lua ] && [ -f git/config ] || { echo "not the folder nvim/ is in: $PWD" >&2; exit 1; }
+ sw=$(mktemp -d "${TMPDIR%/}/ranch-sweep.XXXXXX")
+ printf 'sweep=%q\n' "$sw"
+ mkdir "$sw/config" "$sw/state"
+ ln -s "$nv/data" "$sw/data"
+ cp -Rp "$nv/cache" "$sw/cache"
+ if [ -n "${REV-}" ]; then
+   git archive "$REV" nvim git/config | tar -xf - -C "$sw/config"
+ else
+   cp -Rp nvim "$sw/config/nvim"
+   mkdir "$sw/config/git"
+   cp -p git/config "$sw/config/git/config"
+ fi
+ [ -f "$sw/config/nvim/init.lua" ] && [ -f "$sw/config/git/config" ] || { echo "no config in $sw" >&2; exit 1; }
+ cat > "$sw/record.c" <<'EOF'
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/param.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#define OVER(o) __attribute__((used, section("__DATA,__interpose"))) static struct { void *a, *b; } i_##o = { (void *)my_##o, (void *)o }
+typedef posix_spawn_file_actions_t acts;
+typedef posix_spawnattr_t attr;
+static __thread char at[MAXPATHLEN]; /* the folder of the program this thread is about to start */
+static void put(const char *kind, const char *dir, const char *what, char *const argv[]) {
+  const char *to = getenv("RANCH_RECORD"), *tree = getenv("RANCH_TREE");
+  if (!to || !tree || !what || strcmp(getprogname(), "nvim")) return;
+  if ((*kind == 'o' || *kind == 'l') && *what == '/' && !strstr(what, tree)) return;
+  int was = errno;
+  char buf[4096], cwd[MAXPATHLEN];
+  if (!dir || !*dir) dir = getcwd(cwd, sizeof cwd) ? cwd : "?";
+  size_t n = snprintf(buf, 3000, "%s\t%s\t%s", kind, dir, what);
+  if (n > 2999) n = 2999;
+  for (int i = 1; n < 3000 && argv && argv[0] && argv[i] && i < 6; i++) n += snprintf(buf + n, 180, "\t%.170s", argv[i]);
+  if (n > 3500) n = 3500;
+  for (size_t i = 0; i < n; i++) if (buf[i] == '\n') buf[i] = ' ';
+  buf[n++] = '\n';
+  int fd = syscall(SYS_open, to, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
+  if (fd >= 0) { write(fd, buf, n); close(fd); }
+  errno = was;
+}
+static int my_posix_spawn_file_actions_addchdir_np(acts *a, const char *p) { strlcpy(at, p, sizeof at); return posix_spawn_file_actions_addchdir_np(a, p); }
+static int my_posix_spawn_file_actions_destroy(acts *a) { *at = 0; return posix_spawn_file_actions_destroy(a); }
+static int my_posix_spawn(pid_t *p, const char *f, const acts *a, const attr *t, char *const v[], char *const e[]) { int r = posix_spawn(p, f, a, t, v, e); if (!r) put("spawn", a ? at : 0, f, v); return r; }
+static int my_posix_spawnp(pid_t *p, const char *f, const acts *a, const attr *t, char *const v[], char *const e[]) { int r = posix_spawnp(p, f, a, t, v, e); if (!r) put("spawn", a ? at : 0, f, v); return r; }
+static int my_execve(const char *f, char *const v[], char *const e[]) { put("exec", 0, f, v); return execve(f, v, e); }
+static int my_execvp(const char *f, char *const v[]) { put("exec", 0, f, v); return execvp(f, v); }
+static void *my_dlopen(const char *f, int m) { put("dlopen", 0, f, 0); return dlopen(f, m); }
+static FILE *my_fopen(const char *f, const char *m) { FILE *r = fopen(f, m); put(r ? "open" : "look", 0, f, 0); return r; }
+static int my_open(const char *f, int o, ...) { va_list l; va_start(l, o); int m = o & O_CREAT ? va_arg(l, int) : 0; va_end(l); int r = open(f, o, m); put(r < 0 ? "look" : "open", 0, f, 0); return r; }
+static int my_stat(const char *f, struct stat *s) { int r = stat(f, s); if (r) put("look", 0, f, 0); return r; }
+static int my_lstat(const char *f, struct stat *s) { int r = lstat(f, s); if (r) put("look", 0, f, 0); return r; }
+static int my_access(const char *f, int m) { int r = access(f, m); if (r) put("look", 0, f, 0); return r; }
+OVER(posix_spawn_file_actions_addchdir_np); OVER(posix_spawn_file_actions_destroy); OVER(posix_spawn); OVER(posix_spawnp);
+OVER(execve); OVER(execvp); OVER(dlopen); OVER(fopen); OVER(open); OVER(stat); OVER(lstat); OVER(access);
+EOF
+ /usr/bin/cc -dynamiclib -O1 -Wall -Wno-deprecated-declarations -o "$sw/record.dylib" "$sw/record.c")
+
+# Run a pass of a sweep: in one shell, the lines "Stage a scratch Neovim" and "Stage a sweep" printed, then scratch_nvim,
+# then this, with HALF one of names, folder, file and hitest, in that order. Ten parts at once, each a Neovim of the
+# harness that is asked by one that runs sweep.lua, each bounded at 110 seconds. It prints the last line of each part,
+# "all pass" for one that ended as it should. Each part has its output in <HALF>.<PART>.out of the folder, and its
+# record in <HALF>.<PART>.record, which sweep.lua empties as it starts. A part its bound ended says no such line, and
+# can leave its Neovim and its folder under /tmp, ranch-sweep-tree.XXXXXX: both are looked for after each pass.
+for part in 0 1 2 3 4 5 6 7 8 9; do HALF=${HALF:?} PART=$part SWEEP=${sweep:?} NVIM_WAIT=110 nv=$sweep scratch_nvim --clean --headless -l "$sweep/sweep.lua" > "$sweep/$HALF.$part.out" 2>&1 & done; wait; tail -qn 1 "$sweep/$HALF".*.out
+
+# Remove a sweep: in one shell, the line "Stage a sweep" printed, then this. Nothing is removed unless the folder is one
+# that line makes. Its data is a link, which goes, and nothing it leads to.
+: "${TMPDIR:?}" && case ${sweep:?} in "${TMPDIR%/}"/ranch-sweep.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) rm -rf -- "${sweep:?}" ;; *) echo "not a sweep: $sweep" >&2; false ;; esac
+```
+
+Written 2026-12-25 at the plan step, on a scratch Neovim staged and installed by the lines above in 18 seconds, its 41 plugins as pinned.
+The script `sweep.lua` is Task 83's, written into the folder of the sweep and not kept (spec, The sweep): it reads `SWEEP`, `HALF` and `PART`, loads the harness of the config beside it by its path, with `ranch-sweep-tree` for the name of its folders, and starts its Neovim with `RANCH_RECORD`, `RANCH_TREE` and `DYLD_INSERT_LIBRARIES` set.
+Those three go to the Neovim by the harness, and not by the line, as a `timeout` or a shell of the system drops the last of them.
+The record was tried first on a Neovim with no config and one start of each kind: `system()`, `jobstart()` with a folder and in a terminal, `vim.system` with a folder, `io.popen`, `os.execute`, `:!`, a command between backticks, one from a thread, a program that is not there, two libraries, and one Lua file by four ways.
+It has each of them, with the folder it was started in, and no line for the program that is not there.
+Then on the config as it is, in a tree with a file for each: it has `markdownlint-cli2` for a lint and for a save, `stylua` and `shfmt` at a save, the five language servers, jsonls from the tree's `node_modules/.bin`, each git, `python3` in the tree, and the shell of a folder named as a command.
+What the record does not have is what a started program does in its turn, as a server of `node` that reads a config, or the import of `python3`: a canary shows that, by a name the task writes by hand.
+Nor does it have a name that a script finds by listing a folder, as Cucumber's `glob()` does.
+A trial of `sweep.lua` with one shape, a command with a `/` in it that goes over two folders for the folder and a command alone for the file, over the 816 file types, with the keys and the save of the spec: the folder ran the commands of Rust, Ruby, eRuby, Haml, Astro and Cucumber and of no other type, and the file ran none.
+A part of 82 types took 10 to 13 seconds for one shape, ten parts at once, so a pass of six shapes takes a little over a minute, and two of this Mac's twelve cores stay free.
+That is with Low Power Mode off: later that day, with it on and the battery at 3 percent, a part of the same bytes took 36 to 68 seconds in one pass, and in the next all ten met their bound, which left nine folders under `/tmp` and no Neovim.
+So `pmset -g` is read before a pass and before a start is timed, and says `lowpowermode 0`, or the run waits; the owner's setting is not changed for it.
+One type takes long by itself: `hitest`, which draws every highlight group there is, 27 seconds each time it is set, so it is left out of the two halves and has a pass of its own, its twelve names over the ten parts.
+The stage and the pass were run from the bytes that stand here, in `zsh -f` over all the types and in `/bin/bash` over a tenth of them, and the removal line as it stands here was run before it was written in.
+Run otherwise 2026-12-25 at Tasks 83 and 94, as Low Power Mode was on: the passes `folder` and `file` in 30 parts, ten at a time, with `PARTS` read by `sweep.lua` beside `PART`, so that each part stays inside its bound; `names` in the ten parts of the line, and `hitest` in ten and then in twelve.
+The script holds stand-ins for `pbcopy` and `pbpaste` before the real ones on `PATH`, as Neovim's script for `hitest` yanks into the clipboard of the owner (spec decisions log).
+The stage makes the config of `8148bcb` and the one on the disk, the same bytes as `nvim/` and `git/config` by `diff -r` and `cmp`; it stops with no plugins installed; the removal refuses a name that is no sweep, and leaves the data its link led to.
+The two lines that remove a scratch Neovim and a hostile tree name their folder as `${nv:?}` and `${hostile:?}` at the `rm` too, from 2026-12-25, as the check of an agent's commands refuses a bare variable there; nothing else of either changed.
+Both parse in both shells, and the one of a hostile tree is first run so at Checkpoint L.
+A scratch Neovim has no `git/config` beside its config folder, so from Task 84 on a start of it by `scratch_nvim` alone, as in the install line, says once that git's own config lacks its key; it is no error, and the health check's text does not hold it.
+From Task 89 on `nvim/` holds twelve things, `lua_ls.json` the new one, so the stage line makes ten links and two copies.
+One staged before that has no link to the new file, and lua_ls is not started there, so it is staged again.
 
 ## Task list
 
@@ -3163,7 +3352,7 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
 - [x] The unit test loop passes for six folders, the four mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, and no `*.error` file exists.
 - [x] End to end states 20 and 21 read at full size, each beside its shot from before.
 - [x] Pointer and key checks 31 to 35 once more, green, as Task 72 ran them, on the code as the phase left it, each run of `drive.sh` asked first: Phase K wrote in each file a route's fix lives in (Open question 32).
-- [ ] Spec success criteria 55 to 75 checked off with evidence: Checkpoint J's read stands for a criterion no file of which changed since, and each other is read again on the final code.
+- [x] Spec success criteria 55 to 75 checked off with evidence: Checkpoint J's read stands for a criterion no file of which changed since, and each other is read again on the final code.
   Open 2026-12-25 at the ship for criterion 68 alone, as the closed states of `modeline` and of `safe.bareRepository` are not built (Open question 41); the twenty others are met.
 - [x] Spec status set to done again, with its Windows proof open as before; this plan checked but for the Windows proof's box.
   Set 2026-12-25 with two things open, the Windows proof, criterion 35, and criterion 68, so the box above stays open too.
@@ -3172,6 +3361,235 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
   It carries `nvim/lua/harden.lua`, `nvim/lua/config/lazy.lua`, `nvim/lua/plugins/harden.lua`, `nvim/lua/plugins/markdown.lua`, `nvim/tests/harden.test.lua`, `nvim/tests/herdr.test.lua`, `nvim/README.md`, the spec and this plan, and `nvim/init.lua`, `nvim/tests/scratch.lua` and `README.md` if the phase changed them, each staged by name.
   `git diff --cached --stat` is read before the commit, and names nothing else.
   With it there are two commits on `main` for the amendment, each after its own checkpoint, not pushed, with no co-author line, and nothing was sent upstream (spec success criterion 75).
+
+### Phase L: `harden-found`
+
+Runs after Checkpoint K's ship and the fix right after it.
+All three test files and the format check run after every edit under `nvim/`, `herdr.test.lua` among them, as a fix of a file type's scripts broke `open` once; the two larger files may run split over processes by a hash of each case's name, with the names compared after each run, and the plan's own whole lines run once on the final bytes.
+The docs and the installed source are read before a line leans on them, as in Phases J and K.
+No task of the phase clicks or makes a space: checks 33 to 35 are the ship's.
+A case asserts its positive signal before its canary's absence, and has the name its task gives.
+The work folder of the phase is in `$TMPDIR`, and its scripts are not kept.
+
+- [x] **Task 82: The three things of assumption 27, shown** (S)
+  - Description: Each on a scratch copy, before anything is built on it, and with nothing of `nvim/` written.
+    Thing 1, lua_ls kept from starting: `cmd` of lua_ls as the helper of Architecture decisions, with a `lua_ls.json` that is missing, one that is no JSON and one with the key at `true`; then with the file as it should be.
+    A tree's `.luarc.json` names a `config.lua` in each, so a server that started shows it by a canary, and two Lua files with roots of their own are opened at once, one after the other, and with the file taken away under a server that runs.
+    The plan step saw it with the file missing and with it there; the other two states are this task's.
+    Thing 2, the harness: `tests/scratch.lua` of the copy hands each Neovim the copy's `git/config`, the copy's `lua/harden.lua` has the question to git and its notice, and all three test files run with a stand-in that asks each Neovim of a case, before it is ended, for a notice of git's.
+    That the stand-in would see one is shown first, with an empty file handed over.
+    Thing 3, the record: "Stage a sweep" on the config as it is, and one Neovim of it that lints and saves a Markdown file, saves a shell and a Lua file, opens a file for each of the five language servers, a Python file and a Rust file below a folder named as a command.
+    The record names the linter, each formatter, the five servers, git, `python3` and the shell of the backtick, each with its folder.
+  - Acceptance:
+    - Each of the three holds, with what was seen in the spec's decisions log (spec success criterion 76); one that does not stops the build for the owner's answer.
+    - With the file as it should be lua_ls marks both files and no canary is there; in each of the three other states it does not start, no canary is there, and one notice names the file.
+    - `git status --short` names the two documents alone.
+  - Verify: the three looks, each from the copy; "Stage a sweep" and "Remove a sweep"; `git status --short`.
+  - Dependencies: the plan's approval.
+  - Files: `docs/ranch/SPEC.md`; scratch only besides: a scratch Neovim, a copy of the config, a sweep.
+
+- [x] **Task 83: The sweep on the config as it is** (M)
+  - Description: `sweep.lua` is written, and run on the config of `8148bcb`, by "Stage a sweep" with `REV=8148bcb` and "Run a pass of a sweep".
+    The pass `names` opens a file of each type in a plain tree, with the keys and the save, and its record lists each name of that tree that was looked for and is not there; with them go the names written by hand, as no record has them: the 18 modules `python3` imports, the project files the five servers read, and `config.lua` below a folder that a `.luarc.json` names.
+    The tree of the other passes then holds a canary by each name of a program, in the five places the spec has, by each module that Lua or Python looks for, in the form it is looked for, and a project file by each other name; a name that would change what git takes the tree for is left out and written down.
+    The passes `folder` and `file` take the six shapes of the spec, each type set on a file of that shape, the keys pressed and the file saved; `hitest` has its pass.
+    Beside the types each part does three things once.
+    It opens a file for each of the five servers and waits until the server has attached.
+    It lints a file by each linter that is on and saves one by each formatter that is on, a Markdown file that breaks a shared rule among them, as markdownlint formats a file with marks alone, and waits until each has ended.
+    And it asks blink.cmp's `fuzzy.access` for a worker, as no key of the sweep accepts a completion (Open question 45).
+    Each canary's name says its type, its shape and its route.
+    Then the record is read: every `spawn`, `exec` and `dlopen`, and every `open` of a path of the tree that is not the file the sweep opened, each kind of line once with how often it came.
+    A type, a shape or a server that did not end is run once more by itself and then named.
+  - Acceptance:
+    - It names jsonls, `python3`, the worker, lua_ls, the five types as a file is opened and Cucumber at its keys (spec success criterion 86, the first half); a way in of the six that it misses is a fault of the rig, mended before any fix.
+    - The decisions log has the count of types, shapes, servers, linters and formatters, what did not end, what the rig does not reach, and each entry of the record that is of the tree with what it is.
+    - Each way in beside the six is written down with whether the spec lets this phase close it: a fix in `nvim/` alone that takes no feature from the owner.
+    - Each part of a pass ends inside its bound of 110 seconds, by its last line, with Low Power Mode off, and `git status --short` names the two documents alone.
+  - Verify: the four passes; the canaries and the record read; `git status --short`.
+  - Dependencies: Task 82.
+  - Files: `docs/ranch/SPEC.md`; scratch only besides: a sweep, whose `sweep.lua` is kept in the work folder until Task 94.
+
+- [x] **Task 84: git keeps to its key in every Neovim** (M)
+  - Description: The harness first, then the key and its notice, tests first.
+    `tests/scratch.lua` hands each Neovim the `git/config` beside `nvim/`, found by its own path, unless the case names another; the three test files pass on that alone.
+    Two cases, each red first.
+    "with git's own config lacking its key, a bare repo of the tree is refused, and one notice says so": the bare repo of the case at Task 66, a Neovim handed an empty file for git's global config, the file opened, git's refusal in gitsigns' log, no canary, one notice; and a Neovim the harness starts as it does every other, on a config folder of the case's own with no `git/config` beside it, shows none once git has answered, so the case is red in a scratch copy too when the harness hands nothing over.
+    "a count of git's config in the environment gains the key, and a Neovim that finds it there adds none": started with a count of 1, a git that Neovim starts reads both, the first as it was; a second Neovim started with what the first has keeps its count of 2.
+    Then the fix in `nvim/lua/harden.lua`, by the design of the spec step: the question to git first, with a count of 0 in its own environment and `/` for its folder, asked once and waited for by nothing; then the key, at the count that is there, unless the pair is there already at `explicit`, its name compared in lower case.
+  - Acceptance:
+    - Both cases are red before the fix, the first with its canary written, and green after it (spec success criterion 82).
+    - No Neovim of the three test files shows the notice, by the stand-in of Task 82.
+    - The three test files pass, `herdr.test.lua` with its 82 names, and the format check prints nothing.
+  - Verify: the three test lines; the format check; the stand-in.
+  - Dependencies: Task 83.
+  - Files: `../nvim/lua/harden.lua`, `../nvim/tests/scratch.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 85: Threads look along absolute places alone** (S)
+  - Description: Two cases, each red first, and the wrap of `new_work` and `new_thread` in `nvim/lua/harden.lua`, after the two paths are set.
+    "a worker and a thread look for a module in no working folder, and a terminal is handed no search path": each gives back its `package.path` and `package.cpath`, which hold absolute entries alone and are the Neovim's own; a `require` in each of a module that a file of the tree is named for finds nothing; and a terminal of that Neovim has neither `LUA_PATH` nor `LUA_CPATH`.
+    "a completion accepted beside a file named for blink.cmp's module runs none of it": blink.cmp on its library, the worker started by `fuzzy.access`, and its end seen with no error, before the canary is looked for.
+    The wrap hands luv a chunk that sets both paths and then runs the function, dumped, or the text it was given; `new_thread` keeps its table of options before the function.
+    `new_thread` with the wrap was never called before this task, so its look comes before its line.
+  - Acceptance:
+    - Both cases are red before the fix, each with its canary written, and green after it (spec success criterion 79).
+    - What the two functions give back is luv's own object: `queue` and `uv.queue_work` both work, and `join` does.
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check.
+  - Dependencies: Task 84.
+  - Files: `../nvim/lua/harden.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 86: No provider** (XS)
+  - Description: One case, red first, and the four switches in `nvim/lua/harden.lua`.
+    "a Python file beside a types.py runs none of it, and no provider is on": the file has its type, its comment style and its highlighting; `has('python3')` is 0; no `python3` was started, by a stand-in for it on `PATH` that writes down each start; the four switches are at 0; and the canary of `types.py` is not there.
+  - Acceptance:
+    - The case is red before the fix with the canary written, and green after it (spec success criterion 78).
+    - The three test files pass, the format check prints nothing, and the health check names no error.
+  - Verify: the three test lines; the format check; the health check.
+  - Dependencies: Task 85.
+  - Files: `../nvim/lua/harden.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 87: The scripts of a file type, held back below a folder named as a command** (M)
+  - Description: Three cases, the first two red first, and the autocmd in `nvim/lua/harden.lua` that stands before Neovim's loader.
+    "a file of each of the six types below a folder named as a command has its type, and runs none of it": Rust, Ruby, eRuby, Haml, Astro and Cucumber, each opened, moved in by `]d` and `[d`, and its type set a second time; each has its type, no canary is there, and one notice came for all six.
+    "a type set in a working folder named as a command, with no file, runs none of it": a buffer with no file and the type `rust`.
+    "below a folder named as a command Lua keeps its highlighting and its server, and elsewhere a type its script": the Lua file has its parser and lua_ls attached, and the six files in a folder with no backtick have the comment style they have today.
+    Then the fix, by the design of the spec step: `filetype plugin off`, the autocmd on `FileType`, `filetype plugin on`.
+    Built 2026-12-25 with `:runtime!` of `ftplugof.vim`, `indoff.vim`, `ftplugin.vim` and `indent.vim` in their place, as `:filetype plugin on` turns the detection of a type on before lazy.nvim and puts the scripts behind the indent's (spec decisions log).
+    For a buffer whose name, or the working folder, holds a backtick it runs and clears `b:undo_ftplugin`, sets `b:did_ftplugin`, and says once which file it held back.
+  - Acceptance:
+    - The first two cases are red before the fix, with the canary of each type written, and all three green after it (spec success criterion 81).
+    - "open at a swap file left behind gives the file a window beside a view left alone" passes 24 runs of 24, and `herdr.test.lua` its 82 names.
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the 24 runs, split over processes; the format check.
+  - Dependencies: Task 86.
+  - Files: `../nvim/lua/harden.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 88: jsonls from `PATH`** (S)
+  - Description: One case, red first, and the server's `cmd` in the spec of nvim-lspconfig of `nvim/lua/plugins/harden.lua`, its bare name and `--stdio`.
+    "a JSON file in a tree that holds a language server for it is marked by the one on PATH": the tree holds a `vscode-json-language-server` under `node_modules/.bin`; the file has the marks of the real server, and the tree's was not run.
+  - Acceptance:
+    - The case is red before the fix with the canary written, and green after it (spec success criterion 77).
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check.
+  - Dependencies: Task 87.
+  - Files: `../nvim/lua/plugins/harden.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 89: lua_ls runs no `config.lua` of a tree** (S)
+  - Description: One case, red first, then `nvim/lua_ls.json`, whose one key is `Lua.workspace.checkThirdParty` at `false`, and lua_ls started with `--configpath` and that file.
+    Changed 2026-12-25 at the ship of Checkpoint L: a second key, `Lua.runtime.meta`, and a copy of the file in its place (spec decisions log).
+    "a Lua file beside a .luarc.json that leads to a config.lua is marked, and the config.lua is not run": four roots in the tree, one for each of `Ask`, `Apply`, `ApplyInMemory` and `true`, each with a `config.lua` that is a canary; each file has its mark, a diagnostic its `.luarc.json` turns off stays off, nothing was asked, and no canary is there.
+    The case of the request to trust a plugin (Task 74) stays as it is and green: the file does not name `runtime.plugin`, so that request is still the handler's.
+  - Acceptance:
+    - The case is red before the fix, with the canary of each of the four written, and green after it, three times in a row (spec success criterion 80).
+    - `git status --short -uall -- nvim` names `nvim/lua_ls.json` as the one new file, as `git diff` names none that git does not track.
+    - A scratch Neovim staged before this task has no link to the new file, so the test lines run on one staged after it is written.
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check; `git status --short -uall`.
+  - Dependencies: Task 88.
+  - Files: `../nvim/lua_ls.json`, `../nvim/lua/plugins/harden.lua`, `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 90: The generic guard, widened** (S)
+  - Description: The case that holds the linters and the formatters keeps its name and looks in two folders more, `vendor/bin` and `bin`, besides `node_modules/.bin`; and one case is new.
+    "no language server that is on is a program of the tree": each server that is on is started on a file of the tree, which holds a program by its name in each of the three folders, and the program Neovim starts for it is looked at, whether its command is a list or a function; it prints the servers it went through, and holds that they are the five.
+  - Acceptance:
+    - The new case is red on a copy of the config of `8148bcb`, at jsonls, and green on the config as it is now.
+    - Each of the two cases is red for a program of the tree put first by hand, in a scratch copy, in each of the three folders (spec success criterion 83).
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check; "A scratch copy"; "Stage a sweep" with `REV=8148bcb` for the copy of that commit.
+  - Dependencies: Task 89.
+  - Files: `../nvim/tests/harden.test.lua`.
+
+- [x] **Task 91: Closed and loud** (M)
+  - Description: Three cases, each red first, and the looks they ask for; the state of git's own config is Task 84's.
+    "with no JSON language server on PATH, JSON has none, and one notice says so": mason has the server installed and its program is on no `PATH` of that Neovim; two JSON files, one notice.
+    "with lua_ls.json missing, in error or without its key, lua_ls is not started, and one notice names it": three Neovims, each with a config folder and a socket of its own, for which the helper `own_config` takes a name; in each two Lua files with roots of their own are opened at once, no canary of a `config.lua` is there, and one notice names the file; and with the file put back a Lua file read in has its server.
+    "with a count of git's config that is no number, it is left as it is, and one notice says so".
+    Then the helper of Architecture decisions, for both servers, and the look at the count.
+    The two states with no case are named in the decisions log with their reason: a `new_work` that takes no string fails with luv's own error and has no look of this work, and the providers and the scripts stand on nothing that a case can take away.
+  - Acceptance:
+    - Each of the three cases is red without its look and green with it, and no notice comes with nothing missing (spec success criteria 84 and, with 82, 68).
+    - `harden.test.lua` has 54 names, the 40 of `8148bcb` among them as a set.
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check; the names compared with those of `8148bcb`.
+  - Dependencies: Task 90.
+  - Files: `../nvim/lua/plugins/harden.lua`, `../nvim/lua/harden.lua`, `../nvim/tests/harden.test.lua`, `docs/ranch/SPEC.md`.
+
+- [x] **Task 92: What the sweep found** (S)
+  - Description: Each way in that Task 83 found beside the six, by the spec's rule.
+    One whose fix is in `nvim/` alone, in a file that Project structure names for the amendment, and takes no feature from the owner is closed: its case red first, then its fix.
+    Every other is logged under "Known and not closed" in the spec, and goes in `nvim/README.md` at Task 95.
+    One that needs a file no list names, or that is wide enough to be a task of its own, is not built: it is logged, and put to the owner at the build's stop.
+    With nothing found the task is ticked with that said.
+  - Acceptance:
+    - The decisions log has a line for each way in found, with what became of it.
+    - Each one closed has its case, red before its fix, and the count of `harden.test.lua` is said.
+    - The three test files pass, and the format check prints nothing.
+  - Verify: the three test lines; the format check.
+  - Dependencies: Task 91.
+  - Files: `../nvim/lua/harden.lua`, `../nvim/lua/plugins/harden.lua`, `../nvim/tests/harden.test.lua`, `docs/ranch/SPEC.md`, each if a way in asks it.
+
+- [x] **Task 93: Each fix of the phase, taken out alone** (S)
+  - Description: The mutation checks of Phase L, in scratch copies, one at a time and the test run from the copy, spread over processes.
+    The fixes: git's key; the wrap of `new_work`; the wrap of `new_thread`; the four switches, together and python3's alone; the autocmd of a file type, its undo cleared, its look at the working folder, and its place before the loader; jsonls' `cmd`; `--configpath`, and the key of `lua_ls.json` at `true`.
+    The looks: git's notice, the count that is no number, the program of jsonls, and the file of lua_ls in each of its three states.
+    The guard: each of the two new folders taken off its list, and the servers left out.
+    The harness: `GIT_CONFIG_GLOBAL` not handed over.
+    And each fix of Task 92.
+    The 29 of Phases J and K are not run again, as no fix of theirs changes; a mutation that passes every case is a case missing, which is written and seen red on it.
+  - Acceptance:
+    - Each mutation turns a case red, and the decisions log has the count and what each turned red (spec success criterion 85).
+    - The `cksum` of each file of `nvim/` is the same before the mutations and after them, but for a case that is written, and the copies are removed.
+    - The three test files pass on the tracked config after it.
+  - Verify: "A scratch copy" and the test run from it; the two lists of `cksum`; "Remove a scratch Neovim".
+  - Dependencies: Task 92.
+  - Files: `../nvim/tests/harden.test.lua`, if a case is missing; `docs/ranch/SPEC.md`; scratch only besides.
+
+- [x] **Task 94: The sweep on the fixes, and the start** (S)
+  - Description: The same `sweep.lua`, by "Stage a sweep" with no `REV`, all four passes, its tree by the names of Task 83 and those its own pass `names` adds.
+    Then the start of Neovim, `--startuptime` with no file, 15 starts of the config as it is and 15 of `8148bcb`, one after the other by turns with nothing else running and Low Power Mode off, on the same scratch data.
+    There is no second sweep: a way in that shows here and did not at Task 83 is logged and put to the owner, and closed only at the owner's word.
+  - Acceptance:
+    - None of the six is found, each of the five servers has attached, and what is left of the tree in the record is read and said (spec success criterion 86, the second half).
+    - The median of the 15 is no more than 5 ms above that of `8148bcb` (spec success criterion 88, in part).
+    - The sweep and its scripts are removed, and `git status --short` names what it named.
+  - Verify: the four passes; the canaries and the record read; the two medians; "Remove a sweep".
+  - Dependencies: Task 93.
+  - Files: `docs/ranch/SPEC.md`; scratch only besides.
+
+- [x] **Task 95: The amendment's documents** (S)
+  - Description: `nvim/README.md` as the spec's "What the README then says" has it: a row for each of the six fixes, the closed states in their list, what the owner gives up, `modeline`'s state as an accepted one, and one line in place of "Found since, and not closed", or that heading with what the sweep left open.
+    Its part on the tests says that the harness hands each Neovim the tracked `git/config`, and how many names the file holds is nowhere in it.
+    That a notice on JSON comes only where Mason has the server installed is said with its closed state (Open question 44).
+    The spec's lines that no longer hold get their dated lines: "The property", "Closed and loud", "Known and not closed" and the four logged ways in among them; and this plan's, where the build made one otherwise than written.
+    The repo's `README.md` is read for what it says of `nvim/` and of `git/`, and not changed: a line of it that is wrong after the change is put to the owner, as criterion 88 has the commit hold no such file.
+  - Acceptance:
+    - `nvim/README.md` says what the spec has it say, and names no way in as open that is closed (spec success criterion 89).
+    - `git diff` of the spec and of this plan since `8148bcb` removes no dated line of evidence.
+    - The link check prints nothing, in bash and in zsh, and the lint counts what it counted: 107 of MD029 and 4 of MD038 in the spec, one of MD038 in this plan, none in the two READMEs.
+  - Verify: `git diff`; the link check; the lint; the three greps.
+  - Dependencies: Task 94.
+  - Files: `../nvim/README.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+
+### Checkpoint L: `harden-found`, complete
+
+One step, the ship, with the test step and the review in it, in the order of these boxes.
+
+- [x] The lines of "A scratch Neovim", whole, on a fresh scratch Neovim staged for it: the plugins as pinned, both `cmp` silent, the health check with no error, `view.test.lua` with 13 names, `herdr.test.lua` with its 82 and `harden.test.lua` with 54 or more, as Tasks 92 and 93 and the review left it, each compared as a set, and the format check, which prints nothing.
+- [x] The unit test loop passes for six folders, the four mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, and no `*.error` file exists.
+- [x] The lines of the spec's Commands: the tracked git config read as the global one prints `explicit`; the `git diff --stat bac0462` of the tab bar's clone and the rules of markdownlint prints nothing; and, with `nvim/lua_ls.json` made known by `git add -N`, `git diff --stat 8148bcb -- . ':!herdr-app/docs'` names `nvim/lua/harden.lua`, `nvim/lua/plugins/harden.lua`, `nvim/lua_ls.json`, `nvim/README.md`, `nvim/tests/scratch.lua` and `nvim/tests/harden.test.lua` alone.
+- [x] Review: three fresh reviewers at once, for code on the five axes, for security and for tests, each with a scratch Neovim's data and a copy of the config of its own and writing nowhere else.
+  A finding that is critical, high or required is fixed in this step, tests first; a fix a reviewer proposes runs against all three test files before it is taken; every other finding is logged and left, with no task made of it.
+  Then the simplification pass, and the three test files and the format check once more where a file under `nvim/` was written.
+- [x] Pointer and key checks 33, 34 and 35 once more, green, on the bytes as they are committed, after one go-ahead of the owner for the space and every click: a hostile tree staged and read first, each point read from a shot, each positive signal seen, and `canary/` empty from the first click to the last (spec success criterion 87).
+  They come after the review, so no file of a fix is written after them; one that is has its check clicked again under the same go-ahead.
+- [x] Spec success criteria 76 to 90 checked off with evidence, and 68, which closes the box Checkpoint K left open.
+- [x] Spec status set to done again with one thing open, the Windows proof, success criterion 35; this plan checked but for that proof's box.
+- [x] The documents, once their ticks, status lines and log entries are written: the link check prints nothing in bash and in zsh, the lint counts what it counted, and the three greps name no line that is not known.
+- [x] Before the commit, each looked at first: the hostile tree, its canaries, the scratch space, the scratch Neovims with their copies, the sweeps, the work folder and every Neovim a check started are gone, no socket of a check is left in `~/.cache/herdr-ranch-nvim/`, and `herdr-app status`, `herdr-app ls`, `hc ls` and `git status` read as before the phase.
+- [x] Commit: `fix(nvim): close the six ways in left for a tree somebody else wrote`.
+  It carries the six files of `nvim/` named above, the spec and this plan, each staged by name.
+  `git diff --cached --stat` is read before the commit, and names nothing else.
+  It is the amendment's one commit on `main`, not pushed, with no co-author line, and nothing is sent upstream (spec success criterion 90).
 
 ## Parallelization
 
@@ -3188,6 +3606,9 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
 - The plan runs Phases J and K in order, and each phase's tasks in order: Tasks 63 to 70 write one test file and Tasks 63 to 65 one spec file, each case is seen red on the config as the task before left it, and the live runs of Tasks 62 and 72 are in the one window, one hostile tree at a time.
 - Task 81 writes documents alone and could run beside its phase's code; it runs last in it, so it says what was built.
 - The reads of docs and of installed source that Phases J and K ask for before a line leans on a plugin may go to helper agents; nothing that stages a hostile tree for a live check, makes a space, sends a click or asks a save does.
+- The plan runs Phase L's tasks in order: Tasks 84 to 92 write one test file, and Tasks 84 to 87 one file of the config, each case is seen red on the config as the task before left it, and the sweep of Task 83 has to run before the first fix.
+- Within a task of Phase L its slow runs go side by side: the two larger test files split over processes, the mutations of Task 93 each in a copy of its own, and a pass of the sweep in ten parts.
+- The three reviewers of Checkpoint L run at once, each on a copy of its own.
 
 ## Risks and mitigations
 
@@ -3259,6 +3680,16 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
 | A later release of a plugin drops an escape or changes a component a fix wraps | Med | The four cases of Task 77 and the closed states of Task 78 turn red at the run the lockfile rule asks for, before a commit that moves the lock; the tools of mason are pinned by no lock, so the same cases run at every checkpoint |
 | A mutation, or a setting tried for a proof, is left in a tracked file | Med | Both are made in a scratch copy, whose config folder holds copies and no link; `git status --short` is read after each such task and names none of them |
 | The closed state of a fix is built in Phase J with no case until Phase K | Med | A fix of Phase J is closed by how it is made, with no way back kept; Task 78 writes the case of each closed state red first and adds the notice where one is missing; the owner reads the list at Checkpoint K (Open question 28) |
+| One of the three things of assumption 27 does not hold | High | Task 82 shows each before anything is built on it, in scratch copies alone; the plan step saw the first with the file missing and the third on the config as it is; one that fails stops the build for the owner |
+| Holding a file type's scripts back breaks `open` or takes a type's settings where no backtick is, as the first form of that fix did | High | `herdr.test.lua` runs after every edit, and its case of the swap file 24 times at Task 87; one case holds that the six types in a plain folder have the comment style they have today |
+| lazy.nvim, a plugin or a release of Neovim puts the loader of a file type's scripts before the config's autocmd again | Med | The two cases of Task 87 open a file and set a type through the whole config, so they turn red on it at the run the lockfile rule asks for; a mutation of Task 93 puts the loader first |
+| The sweep passes over a way in, as its rig does not reach it | High | It has to find the six on the config as it is before it is believed; its record is made below Neovim and not by a wrap in Lua; the names of its tree come from a record of what was looked for; what a started program does in its turn is held by canaries alone, and the decisions log says what was not reached |
+| A script of a file type, or a key of the sweep, does something to this Mac | Med | The sweep's Neovims have a state, a cache and a tree of their own under `/tmp` and `$TMPDIR`; the plan step ran all 816 types with the keys and a save, twice, and `cksum` of `nvim/` and `git/` was as before; `git status --short` is read after each run |
+| A type of the sweep hangs a part, or takes its time from the others | Med | Each part is bounded at 110 seconds and says its last line; `hitest`, 27 seconds at each set, has a pass of its own; one that did not end is run by itself and named; Low Power Mode makes a pass some five times as long, so it is read first |
+| git's key in the environment of a terminal of Neovim stops a git the owner leans on, in a bare repo of their own | Low | It is the rule `git/config` holds in every shell already, so nothing changes where that file is git's config; such a repo is worked in by naming it |
+| The harness's `git/config` hides that a case leaned on a git with no config | Low | The three test files run on that change alone, before the fix it is for (Task 84); the cases that need another config name it |
+| A release of Neovim says something for a command that fails with an empty error, or starts a server all the same | Low | A command that fails has started no program, so the state stays closed; the two cases of Task 91 count the notices and turn red at the run the lockfile rule asks for |
+| The build grows by what the sweep finds | Med | Task 92 closes a way in only by the spec's rule and only in the files the spec names; one that is wide is logged and put to the owner; there is no second sweep |
 
 ## Open questions
 
@@ -3400,11 +3831,13 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
     Proposed: the spec and this plan are amended before Phase K's build, and the four become tasks of Phase K, each case red before its fix, with the guard widened to the language servers that are on.
     The other way: the three routes are closed before Phase K, as a fix of their own with its own commit; or a route is left as a known thing, and `nvim/README.md` says so.
     Open: the owner's answer at the ship was one word and chose neither way, so it stays as proposed until the owner says.
+    Answered 2026-12-25 by the spec's amendment of that day, approved the same day: the three routes are closed and the guard is widened, in Phase L, by Tasks 85, 86, 88 and 90 (spec decisions log).
 34. The fix of the flake of `herdr.test.lua` left four things, each put to the owner with it (spec decisions log, 2026-12-23).
     No case holds that no Neovim of a case fetches mason's registry, nor that lazy.nvim fetches none: a trial of the harness, not kept, fails a case whose Neovim starts `curl` or `wget`, at the cost of one more folder on the `PATH` of every Neovim of a case.
     blink.cmp starts `curl` for its own library in the cases that enter Insert or command-line mode, and writes into the plugin data of whoever runs the test, in the base too.
     With no view open and an error's split beside a help page, a file's own window is beside that split, 60 columns by 4 rows.
     And no case holds that `open` passes over a view which is a float, though without that look it fails with `Cannot split a floating window`.
+    Seen 2026-12-25 at the ship of Checkpoint L: a case of `harden.test.lua` was red on fresh scratch data for want of that library, and waits for it now, so on such data it needs the network until the install line fetches it (spec decisions log).
     Proposed: the check of the harness is kept, with the hardening's cases run on it first; the install line of "A scratch Neovim" fetches blink.cmp's library, so a test fetches none; a file's own window goes beside the window that has the keyboard where no view is open; and the look past a float gets two lines in the body of a case, the count still 82.
     The other way: each is left as a known thing, and `nvim/README.md` says so.
     Open: the owner's answer at the fix was one word and chose neither way, so it stays as proposed until the owner says.
@@ -3429,6 +3862,8 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
     Seen to close it on both releases, in a look where the file set `runtime.plugin` to nothing too; with that second key the request of Task 74 is never made, so the task says which of the two holds the plugin, the file or the handler.
     The other ways: `init_options.workspaceTrusted = false`, the server's own switch, which closed both on 3.19.4 and does nothing on the owner's 3.19.2; or it is left as a known thing, the eighth, and Task 81 logs it in the spec's "Known and not closed" and in `nvim/README.md`.
     Open: the owner's answer at Task 74's stop was one word and chose no way, so it stays as proposed until the owner says.
+    Answered 2026-12-25 by the spec's amendment of that day, approved the same day: closed as proposed, in Phase L, by Task 89 (spec decisions log).
+    The file holds the one key and not `runtime.plugin`, so the handler of Task 74 goes on holding the plugin, and the fix looks at no value of the tree's, so all four that run it are closed.
 38. Task 75's build left two things, each put to the owner with it (spec decisions log, 2026-12-24).
     A case with a canary for a `.lazy.lua` is possible with no screen, where Task 75 has its three cases hold a way in by its setting alone: a file of trusted files written into the state folder of the case has Neovim hand the `.lazy.lua` over with nothing asked, as the look saw of a file trusted by `:trust`.
     And a Neovim started in a terminal that nothing answers says E1568, that the terminal did not answer its request for the background color: seen in each of the four starts of the look that had a screen, and the harness starts the Neovims of its cases that have a screen the same way.
@@ -3468,6 +3903,8 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
     For git, the key in the environment alone, with nothing said; or neither, with the state logged in the spec's "Known and not closed" and in `nvim/README.md`, as which config git reads is the Mac's.
     For lua_ls, the server's language named at its start, which holds another language and not a release that changes the words; and for sqlite, the notice at the first picker that ranks by use.
     Open: the owner's answer at Task 78's stop was one word and chose no way, so each stays as proposed until the owner says.
+    Answered 2026-12-25 by the spec's amendment of that day, approved the same day: as proposed (spec decisions log).
+    `modelines` stays at 5, and a `modeline` turned on again by hand is accepted; git gets both, the key in the environment and the notice, with the harness handing over the tracked `git/config`, by Task 84; and the two that are built stay as built.
 42. Task 80's build left two things, each put to the owner with it (spec decisions log, 2026-12-25).
     The shot of state 20 with the root `half%lit` shows a Neovim of 120 columns by 40 lines in a pane of 165 by 53: the app drew the first program of the capture's terminal at that size, as it did once before (spec decisions log, 2026-12-08), and the screen was locked at the run.
     Its status line is the kept crop of after the fix to the pixel in its first 1567 columns of 1700, which hold the name and all left of the count of updates, and the crop as a whole is held by no `cmp`.
@@ -3475,6 +3912,7 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
     The cleanups of Checkpoints H and I removed such files, and no line of Phase J or of Phase K names them.
     From the test step of Checkpoint K, 2026-12-25: the session files are eight, as checks 31 to 35 left one more, of the tree `ranch-hostile.1XjGoJ`.
     From the fix right after that checkpoint's ship, the same day: nine, as check 34 left one more, of the tree `ranch-hostile.NZraDm`.
+    From the ship of Checkpoint L, the same day: ten, as checks 33 to 35 left one more, of the tree `ranch-hostile.1AoQ0X`.
     Proposed: the shot stands as taken, as it leaves nothing of the fix unshown; and the cleanup before Checkpoint K's commit removes the seven session files and the two swap files, each looked at first and removed by its name.
     The other ways: the shot is taken once more, in a second capture shown for about ten seconds with the screen unlocked, after a go-ahead of its own, and held by `cmp`; and the files stay, as the owner's Neovim's own.
     Open: the owner's answer at Task 80's stop was one word and chose no way, so each stays as proposed until the owner says.
@@ -3490,3 +3928,31 @@ No task of the phase clicks: its live looks are the shots of states 20 and 21, e
     Answered 2026-12-25 at the ship, for the first: as a fix of its own right after Checkpoint K's commit (spec decisions log).
     The other two were not asked for by themselves, so they stay as proposed until the owner says.
     The first is closed so the same day, with three cases, each red before it: the fence, the files picker, and the file itself opened.
+    Answered 2026-12-25 for the other two, by the spec's amendment of that day, approved the same day: both are closed in Phase L, by Task 87, whose fix stands at the file's type, before Neovim's loader, where the reviewer's stood at the read of the file (spec decisions log).
+44. The spec has one notice where no `vscode-json-language-server` is on `PATH`, and the plan step found where it can come and where not.
+    It comes where the server is installed and its program is on no `PATH`: one that Mason has not installed is never turned on, by mason-lspconfig's installed source and by a look, and there Mason's own notices say that it installs it or that it failed.
+    How lua_ls is kept from starting, which the spec leaves to the build (assumption 27), is settled with it, by the helper of Architecture decisions, for both servers alike.
+    Proposed: as it is, with a dated line in the spec.
+    The other way: a look of this config's own as nvim-lspconfig loads, which would say it beside Mason's notices, at a file of any type.
+    Answered 2026-12-25 at the plan's approval: as proposed (spec decisions log).
+45. The sweep needs three things the spec's list does not have.
+    It names a worker's search path among the six the sweep must find, by criterion 86, and no key of its list accepts a completion, so nothing starts blink.cmp's worker.
+    The names a tree is to hold are given by kind and not one by one.
+    And `hitest` takes 27 seconds each time it is set.
+    Proposed: each part of the sweep asks blink.cmp for that worker once; the names come from a pass of their own over a plain tree, whose record lists what was looked for and is not there; and `hitest` has a pass of its own, so nothing is left out.
+    The other ways: the worker is held by its case alone, with criterion 86 read as five of the six; the names are written by hand from the sources; and `hitest` is named as not run.
+    Answered 2026-12-25 at the plan's approval: as proposed (spec decisions log).
+46. The spec has "a case for each fix and each closed state", and no names and no count.
+    Proposed: 14 cases, by the names Tasks 84 to 91 give them, so `harden.test.lua` has 54 names where it has 40, each of the 40 kept; the guard is two cases, the one there is, with two folders more, and one for the language servers; and two closed states have no case, a `new_work` that takes no string, and the providers with the scripts, with their reasons in the decisions log.
+    The other way: the guard stays one case, under a name that says the servers too, and the count is 53.
+    Answered 2026-12-25 at the plan's approval: as proposed (spec decisions log).
+47. `herdr.test.lua` has a wait of its own that can fail a case for no fault of the config, found at Phase L's build (spec decisions log, 2026-12-25).
+    Its case of a Neovim with no config looks for the file of the socket and then asks through it once, and that file is there a moment before anything listens on it: of 300 starts of a clean Neovim beside a busy machine three refused the connection.
+    The harness had the same fault and is mended in `scratch.lua`; `herdr.test.lua` is on no list of the phase, and criterion 88 has the commit name no other file.
+    Proposed: Checkpoint L's ship mends it the same way, and the lists of that checkpoint and of criterion 88 gain that one test file by a dated line.
+    The other way: it waits for the next work on that file, and a case that fails there with a refused connection is run again.
+    Open: the owner's answer at the build's stop was one word and did not name it, so it stays as proposed until the owner says.
+48. What jsonls, taplo and marksman read, write or start by a tree's settings has been looked at by nobody.
+    The sweep opened a file for each of them and saw no canary, and it saw none of lua_ls's `runtime.meta` either: that one came from reading the server's source (spec decisions log, 2026-12-25, the ship of Checkpoint L).
+    Proposed: one look at the source of the three, after this ship and with no amendment before it; what it finds is logged, and a fix is a bug fix of its own at the owner's word.
+    The other way: it is a known thing, and `nvim/README.md` says so.

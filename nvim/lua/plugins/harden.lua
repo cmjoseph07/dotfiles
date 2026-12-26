@@ -1,5 +1,56 @@
 -- The fixes that are a plugin's own setting, a spec for each plugin. What must hold before any plugin is loaded is
 -- in lua/harden.lua.
+
+---The command of a language server as a function, which Neovim asks at each start. It looks at what the server stands
+---on, the program on PATH and what `missing` looks at besides, and starts it, or starts nothing and says once why.
+---Neovim makes no client of a command that fails, and would show what the error holds at each file: so it holds
+---nothing. The server stays on, so a file opened once all is there again has its server.
+---@param server string
+---@param cmd string[]
+---@param missing? fun(): string? what is not as it must be, in words
+local function looked_at(server, cmd, missing)
+  return function(dispatchers)
+    local why = vim.fn.executable(cmd[1]) == 0 and "no " .. cmd[1] .. " is on PATH" or missing and missing()
+    if why then
+      vim.notify_once(server .. " is not started: " .. why, vim.log.levels.WARN, { title = server })
+      error()
+    end
+    return vim.lsp.rpc.start(cmd, dispatchers)
+  end
+end
+
+-- the settings of lua_ls that are the config's own
+local lua_ls_json = vim.fn.stdpath("config") .. "/lua_ls.json"
+
+---lua_ls's command. The server is handed the settings of lua_ls.json by --configpath, as a copy for each start in
+---Neovim's own temporary folder, and as Lua: it writes what a code action sets into that file where it is JSON, and
+---what was meant for one tree would then rank above every tree's.
+---With --configpath it passes over workspace/didChangeConfiguration, by which lazydev.nvim hands it each library it
+---finds. It asks for its settings again once a folder is added too, so with that message goes one that adds a folder
+---which is not there and takes it off again.
+local function lua_ls(dispatchers)
+  local copy = vim.fn.tempname()
+  local rpc = looked_at("lua_ls", { "lua-language-server", "--configpath=" .. copy }, function()
+    local read, set = pcall(function()
+      return vim.json.decode(table.concat(vim.fn.readfile(lua_ls_json), "\n"))
+    end)
+    if not (read and type(set) == "table" and set["Lua.workspace.checkThirdParty"] == false) then
+      return lua_ls_json .. " does not set Lua.workspace.checkThirdParty to false"
+    elseif type(set["Lua.runtime.meta"]) ~= "string" then
+      return lua_ls_json .. " does not set Lua.runtime.meta"
+    end
+    vim.fn.writefile(vim.split("return " .. vim.inspect(set), "\n"), copy)
+  end)(dispatchers)
+  local notify, none = rpc.notify, { { uri = vim.uri_from_fname(copy .. ".none"), name = "none" } }
+  rpc.notify = function(method, params)
+    if method == "workspace/didChangeConfiguration" then
+      notify("workspace/didChangeWorkspaceFolders", { event = { added = none, removed = none } })
+    end
+    return notify(method, params)
+  end
+  return rpc
+end
+
 return {
   {
     "nvim-lualine/lualine.nvim",
@@ -63,7 +114,17 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
+        -- nvim-lspconfig starts this one from the node_modules/.bin of a JSON file's root before the one on PATH, so
+        -- a tree could hold the program that is run. It is started by its bare name, whatever the root holds.
+        jsonls = { cmd = looked_at("jsonls", { "vscode-json-language-server", "--stdio" }) },
         lua_ls = {
+          -- A tree's .luarc.json can have lua_ls run a file of the tree, the config.lua of a folder it names in
+          -- workspace.userThirdParty, unless workspace.checkThirdParty is false. And it can name in runtime.meta any
+          -- folder there is, this config's among them, which the server then empties for files of its own. A file named
+          -- by --configpath ranks above the tree's, key by key, so lua_ls.json sets those two keys, the second as the
+          -- server has it by itself, and leaves the tree's others. Where that file is missing or in error the server
+          -- says nothing and goes by the tree's, so it is read here first.
+          cmd = lua_ls,
           handlers = {
             -- A tree's .luarc.json can name a plugin, a Lua file of the tree that lua_ls would load and run, and the
             -- server asks first whether to trust it. Up to its release 3.19.2 it takes either item for a yes, its No

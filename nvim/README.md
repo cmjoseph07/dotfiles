@@ -88,6 +88,7 @@ The first holds the pure rules of `lua/herdr/view.lua`, with no config and no pl
 The second starts this config's Neovim with no screen, in a scratch repo under `/tmp` that it makes and removes, and asks it through a socket.
 The third holds the hardening: it starts this config's Neovim in a scratch tree as somebody else might have written it, and fails when code of that tree runs.
 The second and the third share their harness, `tests/scratch.lua`, which is no test and is loaded by its path.
+The harness hands each Neovim it starts the `git/config` beside this folder as git's global config, so this config's notice on a git without its key comes in the one case that takes the key away.
 That Neovim reads the plugins of whoever runs the test, so the plugins must be installed, and keeps its state and its cache in the scratch folder.
 It asks no remote about those plugins: the harness writes into that state that lazy.nvim has just looked for updates.
 It fetches no registry for mason either: the harness writes into that cache that mason has just looked at the registry of whoever runs the test, and a case fails where that one's cache notes no such look.
@@ -96,7 +97,9 @@ The repo's own checks run all three on scratch data, with the plugins as `lazy-l
 ## A tree somebody else wrote
 
 The property this config is hardened for: opening, reading and saving a file in a tree somebody else wrote runs no code of that tree.
-It does not hold everywhere yet: six ways in are found and still open, and [Found since, and not closed](#found-since-and-not-closed) names them.
+No way in is known to be open but the seven of [Known and not closed](#known-and-not-closed).
+A sweep of the whole config on 2026-12-25, every file type under names of six hostile shapes, with each language server, linter and formatter, found no other; it proves nothing.
+The review after it found one more the same day, by reading a server's source: the folder `runtime.meta` names to lua_ls, closed as the table below has it.
 The [Ranch spec](../herdr-app/docs/ranch/SPEC.md#a-tree-somebody-else-wrote) has the whole of it, and its decisions log what was seen.
 
 It is meant for a file opened by a Cmd-click on its path and for one opened by hand, in a tab's Neovim and in any other Neovim on this config.
@@ -132,14 +135,32 @@ Neovim reads a modeline in no file, the owner's own among them, and lazy.nvim a 
 | The root's name in the status line, where a `%{}` in it was evaluated | The name stays, in its place, with each `%` escaped | `lua/plugins/harden.lua` |
 | The folders bufferline puts before a name that two buffers share, where a `%{}` in one was evaluated | bufferline's own prefix stays, with each `%` escaped | `lua/plugins/harden.lua` |
 | lua_ls asks whether to trust and load a plugin that the tree's `.luarc.json` names | The request is dismissed each time, in every tree, and is never shown | `lua/plugins/harden.lua` |
+| lua_ls runs the `config.lua` of a folder that the tree's `.luarc.json` names, unless `workspace.checkThirdParty` is off | The server is started with a file of settings that ranks above the tree's, and one of its two keys turns it off | `lua/plugins/harden.lua`, `lua_ls.json` |
+| lua_ls lays files of its own in the folder that `runtime.meta` of the tree's `.luarc.json` names, this config's own among those it can name, and takes away what else is there | The other key of that file holds the folder where the server has it by itself | `lua/plugins/harden.lua`, `lua_ls.json` |
+| A JSON file's root that holds a `vscode-json-language-server` under `node_modules/.bin`, which was started before the one on `PATH` | The server is started by its bare name, whatever the root holds | `lua/plugins/harden.lua` |
+| The first Python file, at which Neovim looks for its python3 provider by an `import` in the working folder | The four providers are off, python3, node, ruby and perl | `lua/harden.lua` |
+| A thread, which starts with Lua's own `./?.lua` and `./?.so`, as blink.cmp's does once a completion is accepted | `new_work` and `new_thread` of `vim.uv` are wrapped, so that a thread takes Neovim's own two search paths first | `lua/harden.lua` |
+| A folder named as a command between backticks, which Neovim's own scripts for Rust, Ruby, eRuby, Haml, Astro and Cucumber run as they look for a file | The scripts of a file type are held back from a buffer whose path, or whose working folder, holds a backtick, all but some that look for no file | `lua/harden.lua` |
 | sqlite, which Snacks' picker looks for by a bare name | The system's sqlite is named by its absolute path, on macOS alone | `lua/plugins/harden.lua` |
-| git asked about a file, where a bare repo set out in the file's folder ran its `core.fsmonitor` | `safe.bareRepository = explicit`, so git takes a bare repo only where it is named, by `--git-dir` or `GIT_DIR` | `../git/config` |
+| git asked about a file, where a bare repo set out in the file's folder ran its `core.fsmonitor` | `safe.bareRepository = explicit`, so git takes a bare repo only where it is named, by `--git-dir` or `GIT_DIR`; and the same key in Neovim's environment, for each git it starts, whatever git's own config says | `../git/config`, `lua/harden.lua` |
 
 Up to its release 3.19.2 lua_ls takes either answer to its request for a yes, its No too, and from 3.19.3 the No refuses.
 An answer of no item refuses on both, so the request gets that one.
 
+lua_ls is handed the settings of `lua_ls.json` as a copy for each start, in Neovim's own temporary folder.
+So a change of that file holds from the next start of the server, and what a code action of lua_ls sets goes into the tree's `.luarc.json` and never into this folder.
+
 `git/config` is the global config of git while this repo is at `~/.config`, so its line holds for every git there: Neovim's plugins, Herdr's `tabs-nvim`, lazygit and the shell.
 A bare repo of the owner's own is worked in by naming it.
+The key in the environment goes behind the pairs of `GIT_CONFIG_COUNT` that are there already, and a terminal of Neovim inherits it.
+What `git -c` hands on to the programs it starts, `GIT_CONFIG_PARAMETERS`, ranks above that key, and no tree can set it.
+
+What the owner gives up by these, for good:
+
+- `:python3` and the three other providers' commands, and with them Python's own completion by `Ctrl-X Ctrl-O`; no plugin here uses a provider.
+- Below a folder with a backtick in its name, what the scripts of most file types set, the comment style among it; the file keeps its type, its highlighting, its indent and its language server, and Neovim says so once.
+  A buffer once held back stays so until it is wiped and its file opened again, also where no backtick is left.
+- A library that a tree teaches lua_ls by a `config.lua`; the rest of a tree's `.luarc.json` holds.
 
 ### Where a guard cannot hold
 
@@ -152,13 +173,21 @@ No fix falls back to the way it replaces.
 - Another component before the root's in lualine's section c: lualine is not set up.
 - No function of bufferline's to wrap: buffers that share a name are drawn by the name alone.
 - A request of lua_ls as a warning, in words this config does not know: it is dismissed as well.
+- `lua_ls.json` missing, no JSON, or without one of its two keys: lua_ls is not started, and a file opened once it is put right has its server again.
+- No `vscode-json-language-server` or no `lua-language-server` on `PATH`: JSON, or Lua, has no language server.
+  This is said where Mason has the server installed; where it has not, the server is never turned on, and Mason's own notices say that it installs it or that it failed.
+- git's own config without `safe.bareRepository`: each git Neovim starts keeps to it all the same, by the environment, and the notice says that a git started elsewhere does not.
+- A `GIT_CONFIG_COUNT` that git cannot read, or one without its pairs: every git refuses to run, and Neovim leaves it as it is.
+  A count with a space or a `+` before its number is taken for such a one, though git reads it.
 - The system's sqlite not loading at its path: no other name is tried.
 
 For `prettier` there is no such state: its fix is a setting of this config, and stands on nothing that a case could take away.
 The fix of `.lazy.lua` stands on lazy.nvim's option by its name, `local_spec`, and nothing says so were it renamed: lazy.nvim would then find a `.lazy.lua` again, behind Neovim's own question whether to trust the file.
-Two fixes can stop holding with nothing said.
-A git that reads another global config, without the key, takes a bare repo of the tree as before; and a buffer whose `modeline` is turned on again, as by `:setlocal modeline`, has its file's modeline read when the file is read in again.
-Whether that is closed too is Open question 41 of the [Ranch plan](../herdr-app/docs/ranch/plan.md).
+The providers and the scripts of a file type stand on nothing a case could take away either: a release of Neovim that renames a switch, or adds its loader elsewhere, turns the case of the way in red.
+Should luv take no text as a thread's code any more, each start of a thread fails with luv's own error, and no thread runs.
+Two fixes can stop holding with nothing said, each by an act of the owner's.
+One is accepted: a buffer whose `modeline` is turned on again, as by `:setlocal modeline`, has its file's modeline read when the file is read in again.
+The other was found 2026-12-25 and is left: where the undo that a file type's script leaves in a buffer throws, as after `:delcommand -buffer RustFmt` by hand in a Rust one, the scripts are not held back at the next event that sets the type.
 
 Two states run no code of a tree, and nothing says so either.
 Shared rules that are there and cannot be read, by a slip in their YAML say, leave Markdown neither linted nor formatted by markdownlint.
@@ -177,6 +206,7 @@ nvim --clean --headless -l nvim/tests/harden.test.lua
 
 It has a case for each way in of the table above, and for each state the list under it names.
 It also holds five names a tree chooses that are escaped by the plugin or the module that draws them: the branch's name, a file's name and a heading of a Markdown file in the status line, a file's name in the tab line, and a file's name in the title.
+And it holds that no linter, no formatter and no language server that is on is a program the tree holds, under `node_modules/.bin`, `vendor/bin` or `bin`.
 So a release of a plugin that drops its escape, or moves what a fix stands on, turns a case red before its lock is committed, but for the name of `local_spec`, which no case holds.
 The lock pins no program of Mason's, and some fixes stand on those: an update there of lua_ls, `markdownlint-cli2` or `markdown-toc` is held by no rule, and shows in this file once it is run again.
 
@@ -198,17 +228,3 @@ Seven things are logged as known, and none of them is closed; they are in the wo
 5. The picker input's status column, as the grill has it.
 6. A tag jump and `gf`: a key that opens another file by a name the tree chose.
 7. The `$NAME` finding of 2026-12-17: a folder whose name holds a `$NAME` chooses part of a toast's words, and a file in it cannot be opened (decisions log, 2026-12-17).
-
-### Found since, and not closed
-
-Six ways in were found as the rest was built, each older than the hardening, and none is closed: each is open in this config today, and is closed only at the owner's word.
-
-- jsonls, found 2026-12-23: a JSON file opened in a tree that holds a `vscode-json-language-server` under `node_modules/.bin` starts that program, as it is taken before the one on `PATH`.
-- The python3 provider, found 2026-12-23: at the first Python file of a session Neovim looks for that provider by a `python3` started in the working folder, which imports before it drops that folder from its path, so a `types.py` of the tree is run, or a file named for any other module that import loads, 18 names in all with the Python 3.9.6 of this Mac.
-- A worker thread, found 2026-12-23: it starts with Lua's own `./?.lua` and `./?.so`, whatever `lua/harden.lua` dropped, and blink.cmp asks for `blink_cmp_fuzzy` in one once a completion is accepted, so a file of that name in the working folder is run.
-- lua_ls, found 2026-12-24: a tree's `.luarc.json` that sets `workspace.checkThirdParty` to anything but `false` or `Disable`, and names a folder of the tree in `workspace.userThirdParty`, has the server run the `config.lua` of each folder in it, once a Lua file of the tree is opened, and nothing is asked.
-- A folder named as a command between backticks, found 2026-12-25: a Rust, Ruby, eRuby, Haml or Astro file opened below it has Neovim's own script for that type look for a file from there up, which runs the command.
-- The same folder and a Cucumber file, found 2026-12-25: `]d` and `[d`, which Neovim's script for that type takes for itself, run the command.
-
-The first three are Open question 33 of the [Ranch plan](../herdr-app/docs/ranch/plan.md), the fourth is its Open question 37, and the last two are its Open question 43.
-Question 33 has a gap of `harden.test.lua` too, which is no way in today: its case that no linter and no formatter is a program of the tree looks under `node_modules/.bin` alone, and conform and nvim-lint take some tools from `vendor/bin` and `bin` of a tree as well, none of them a tool this config lists.

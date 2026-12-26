@@ -9,9 +9,13 @@
 -- cache that mason has just looked at its registry.
 -- Each case prints its name, and the run ends with 1 when one fails. The Neovim and the folder go after each case.
 
+-- The git config that lies beside nvim/, found from this file: the tracked one, and in a scratch copy the copy's.
+local here = vim.fs.dirname(vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p"))
+local git_config = vim.fs.dirname(vim.fs.dirname(here)) .. "/git/config"
+
 ---@param name string what the scratch folders of this test file are called, before the six letters mktemp gives
 return function(name)
-  local M = {}
+  local M = { git_config = git_config }
 
   local failed = 0
   -- every scratch folder and every Neovim of the run, for the last check
@@ -24,9 +28,9 @@ return function(name)
     end
   end
 
-  ---Asks again every 20 ms until fn gives something, and fails after five seconds.
-  function M.till(what, fn)
-    local deadline = vim.uv.hrtime() + 5e9
+  ---Asks again every 20 ms until fn gives something, and fails after five seconds, or after as many as it is told.
+  function M.till(what, fn, seconds)
+    local deadline = vim.uv.hrtime() + (seconds or 5) * 1e9
     repeat
       local got = fn()
       if got then
@@ -88,7 +92,13 @@ return function(name)
   ---With `file` it is started on that file, as `nvim <file>` starts it.
   ---With `env` it is started with those variables besides its own.
   local function start(s, cwd, started, columns, file, env)
-    local own = { XDG_STATE_HOME = s.root .. "/state", XDG_CACHE_HOME = s.root .. "/cache" }
+    local own = {
+      XDG_STATE_HOME = s.root .. "/state",
+      XDG_CACHE_HOME = s.root .. "/cache",
+      -- The config says so where git's own config lacks a key it sets, and a config folder of a case's own, as one of
+      -- a scratch copy, has no git/config beside it. So each Neovim is handed the one beside this config.
+      GIT_CONFIG_GLOBAL = git_config,
+    }
     -- In a Neovim with a screen, lazy.nvim fetches every plugin from its remote when its state names no look for
     -- updates in the last hour, and a state that is new with each case names none.
     M.write(own.XDG_STATE_HOME .. "/nvim/lazy/state.json", vim.json.encode({ checker = { last_check = os.time() } }))
@@ -118,10 +128,10 @@ return function(name)
     local nvim = { job = vim.fn.jobstart(cmd, opts), written = written }
     table.insert(jobs, nvim.job)
     table.insert(started, nvim)
-    M.till("the socket", function()
-      return vim.uv.fs_stat(s.sock)
+    -- the file of a socket is there a moment before anything listens on it, and a connection is refused until then
+    nvim.chan = M.till("the socket", function()
+      return vim.F.npcall(vim.fn.sockconnect, "pipe", s.sock, { rpc = true })
     end)
-    nvim.chan = vim.fn.sockconnect("pipe", s.sock, { rpc = true })
 
     ---Runs Lua in the config's Neovim and gives what it returns.
     function nvim.ask(code, ...)
