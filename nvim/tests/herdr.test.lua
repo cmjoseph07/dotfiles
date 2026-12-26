@@ -1009,18 +1009,30 @@ for name, text in pairs({ ["a.md"] = "# a\n\nb\n", ["a.json"] = '{ "a": 1 }\n', 
   end)
 end
 
--- As :edit does: a line that reads as a modeline is no reason to show nothing.
+-- As :edit does: what a plugin raises as a file is read in is no reason to show nothing. The error is raised as a
+-- plugin's comes, by an autocmd of the case's own that fails once the file is read in.
 case(
   "open of a file that raises an error as it is read in opens it all the same and tells the owner",
   function(s, start_nvim)
     local nvim = start_nvim()
     local path = s.repo .. "/notes.txt"
-    write(path, "a list\n    vim: the editor\n")
+    write(path, "a list\n    of things\n")
+    nvim.ask(
+      [[
+        vim.api.nvim_create_autocmd("BufReadPost", {
+          pattern = ...,
+          callback = function()
+            error("the error of the case")
+          end,
+        })
+      ]],
+      path
+    )
     nvim.keep_notices()
     same(nvim.open(path, 2, 5, s.repo), "")
     same(nvim.at(), { file = path, line = 2, col = 5, holds_a_file = true })
     local notices = nvim.notices()
-    same({ #notices, notices[1] and notices[1]:find("E518", 1, true) ~= nil }, { 1, true })
+    same({ #notices, notices[1] and notices[1]:find("the error of the case", 1, true) ~= nil }, { 1, true })
   end
 )
 

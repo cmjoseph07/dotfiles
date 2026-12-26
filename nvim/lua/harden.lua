@@ -16,3 +16,9 @@ end
 
 package.path = absolute(package.path)
 package.cpath = absolute(package.cpath)
+
+-- A modeline is a line near a file's start or its end that names options, which Neovim sets as it reads the file in:
+-- a setting the tree chooses, one of Neovim as a whole among them. So none is read, in no file.
+-- By vim.o, which sets as :set does: each buffer has the option for itself, so it is off for every buffer to come and
+-- for the one that is there now, into which the file a Neovim is started on is read.
+vim.o.modeline = false

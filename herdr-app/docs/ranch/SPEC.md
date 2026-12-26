@@ -25,6 +25,8 @@ Done again 2026-12-17, at Checkpoint I's ship: the 2026-12-07 amendment's three 
 At the owner's word the same day, the four routes by which a Cmd-click on a path in a file tree somebody else wrote runs code of that tree, through the Neovim and git config, are a known risk until the next task hardens that config (decisions log).
 Amended 2026-12-22 to harden the Neovim and git config against a file tree somebody else wrote: opening, reading and saving a file there runs no code of that tree, by fixes in `nvim/` and `git/config` alone (decisions log), amendment approved the same day.
 The spec is open again until that amendment's two phases ship.
+Done again 2026-12-25, at Checkpoint K's ship: the 2026-12-22 amendment's two phases are shipped, with two things open, the Windows proof, success criterion 35, for the owner on Windows, and success criterion 68, as two closed states are not built (decisions log).
+The hardening does not hold everywhere: seven ways in are found and logged under "Known and not closed", and at the owner's word the first of the three found at that ship is closed next, by a fix with its own commit (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -331,6 +333,7 @@ From the 2026-12-22 amendment:
   - `markdownlint-cli2` from mason, over stdin, with `--config`, `--no-globs` and, for the formatter, `--format`.
   - git's `safe.bareRepository`, and `GIT_CONFIG_GLOBAL` for the test of it.
   - Neovim's `package.path`, `package.cpath` and `modeline`; lazy.nvim's `local_spec`; Snacks' `picker.db.sqlite3_path`; bufferline's `show_duplicate_prefix` and `name_formatter`; a handler of lua_ls's request; lualine's section c.
+    Corrected 2026-12-25 at Task 81: as built at Task 73, bufferline's own prefix stays on and no `name_formatter` is set; the function that makes the prefix, `component` of `bufferline.duplicates`, is wrapped, and `show_duplicate_prefix` is set, to `false`, only where that function is missing (decisions log, 2026-12-24, Task 73; plan, Open question 35).
   - The system's sqlite on macOS.
 
 ## Commands
@@ -1054,6 +1057,7 @@ No plugin is added for either view, and the module calls what LazyVim's own keys
 The rest of LazyVim's git is the owner's as shipped: the hunks by `<leader>gd`, a file old and new side by side by `<leader>ghd`, and lazygit by `<leader>gg` for commits; there is no commit box.
 A file opened from a link goes to a window that holds a file, never to the explorer's or the picker's.
 Corrected 2026-12-16 at Checkpoint I's review: it opens there as `:edit` opens it, with the options its type sets for the window, and an error that comes up as it is read, a line taken for a modeline or a plugin's own, is told and leaves the file open (decisions log).
+Corrected 2026-12-25 at Task 81: with `modeline` off since Task 76 no line of a file is taken for a modeline on this config, so the error that comes up as a file is read is a plugin's own, told as before with the file left open (decisions log, 2026-12-24, Task 76).
 With the explorer alone in the tab page, the file gets a window beside it and the column its width.
 Corrected 2026-12-23 at the fix of the flake of `herdr.test.lua`: where no window of the tab page holds a file, the file gets a window of its own, beside the explorer when that is open, and takes none that holds something else, a help page, a terminal or the split Noice shows an error of many lines in; the dashboard is the place of a file, as Snacks marks it, and the file takes its window (decisions log).
 
@@ -1168,6 +1172,8 @@ The work is two parts, built in this order, the second standing on the first; th
 
 Opening, reading and saving a file in a tree somebody else wrote runs no code of that tree.
 It holds for a file opened by a Cmd-click on its path and for one opened by hand, in a tab's Neovim and in any other Neovim on this config.
+Corrected 2026-12-25 at Task 81: it does not hold everywhere yet, as four ways in were found at the ship of Checkpoint J and at Task 74's build, each older than this work, and none is closed: they are logged under "Known and not closed", after its seven (plan, Open questions 33 and 37).
+Corrected 2026-12-25 at the ship of Checkpoint K: seven, as three more were found there, each older than this work too and none closed (plan, Open question 43).
 
 - Opening is `nvim <file>`, `:edit` and the `herdr` module's `open`, with all the config does by itself then: the working folder moved, the status line, the tab line and the title drawn, the linter and the language servers started, and git asked about the file.
 - Reading is looking at the file and moving in it.
@@ -1235,9 +1241,13 @@ Phase K.
 | A file's modeline | `modeline = false` | `nvim/lua/harden.lua` |
 | sqlite looked for by a bare name | `picker.db.sqlite3_path` names the system's sqlite by its absolute path, on macOS alone | `nvim/lua/plugins/harden.lua` |
 
+Corrected 2026-12-25 at Task 81, the first row of the table: as built at Task 73, at the owner's answer, bufferline's own prefix stays on, in its place, its color and its cut, and a wrap of the function that makes it doubles each `%` it gives; no `name_formatter` is set (decisions log, 2026-12-24, Task 73; plan, Open question 35).
+
 The tab line looks as it did: buffers that share a name show `folder/name`, and every other buffer its name alone.
 The folder is then part of what `name_formatter` gives, so it goes the way a name goes, and a case holds that a `%{}` in it is drawn as text.
+Corrected 2026-12-25 at Task 81: the folder is part of bufferline's prefix still and not of the name, its `%` is escaped by the wrap, and the case holds the same of it, a `%{}` in it drawn as text.
 That the formatter is asked at each render is thing 3 of assumption 25.
+Corrected 2026-12-25 at Task 81: thing 3 holds as Task 60 saw it, and nothing leans on it now; what the fix leans on is that bufferline asks for the wrapped function through its module's table at each render.
 `local_spec` is an option of lazy.nvim's own setup, which no plugin spec can set, so it is the one line `lua/config/lazy.lua` gains.
 `modeline` is set in `lua/harden.lua`, as `lua/config/options.lua` stays the starter's.
 With it off, the example of "The views", a line taken for a modeline, no longer comes up on this config: the error left there is a plugin's own (open question 14).
@@ -1249,6 +1259,8 @@ That the system's sqlite loads by its path is thing 4 of assumption 25.
 Four names a tree chooses reach a line Neovim evaluates and are escaped there today, by the plugin or the module that draws them: the branch's name in the status line, a file's name in the status line and in the tab line, and the name in the `herdr` module's title.
 Nothing is changed for them.
 `harden.test.lua` has a case for each, on a name with a harmless `%{}` in it, so a later release of a plugin that drops its escape turns a case red at the run the lockfile rule asks for (Boundaries).
+Corrected 2026-12-25 at the review of Checkpoint K: a fifth does, the symbol the cursor is in, which trouble draws in the status line by the name a language server gives it: a heading of a Markdown file, or a key of a JSON file, which is text of the file and no name on the disk.
+It is escaped today, by trouble, and has its case too, on a heading (decisions log).
 
 #### Closed and loud
 
@@ -1261,6 +1273,11 @@ Loud: Neovim then says so, in an error or a notice that names the guard, once an
 - The system's sqlite not loading at its path: no other name is tried, and Neovim says so.
 
 The closed state of each other fix is named at the build, with a case of its own, and goes in the decisions log.
+Corrected 2026-12-25 at Task 81: Task 78 names them, and ten cases hold those that could be built, the three above among them.
+`prettier` and `local_spec` have none, as each fix stands on nothing that a case can take away.
+Corrected 2026-12-25 at the ship of Checkpoint K: `local_spec` stands on the name of lazy.nvim's option, and with that name changed in a scratch copy every case passes and lazy.nvim finds a `.lazy.lua` again, behind Neovim's own question (plan, Open question 38).
+The closed states of `modeline` and of `safe.bareRepository` are not built, so these two do not fail closed and loud: with a buffer's `modeline` turned on again its file's modeline is read when the file is read in again, and with a git that reads a config without the key a bare repo of the tree is taken, and nothing says so (decisions log, 2026-12-24, Task 78; plan, Open question 41).
+Corrected 2026-12-25 at the review of Checkpoint K: two states are closed and not loud, each seen, logged and left: shared rules that are there and cannot be read, and a root's name of a shape that has Neovim refuse the status line (decisions log).
 
 #### Where each fix lives
 
@@ -1289,6 +1306,24 @@ Seven things are logged as known, and this work closes none of them (grill of 20
 
 `nvim/README.md` carries the same list.
 A way in found at the build that is on neither list is logged here, and closed only at the owner's word.
+
+Logged 2026-12-25 at Task 81, after the seven: four ways in that are on neither list, each older than this work, open in the owner's Neovim today, and none of them closed.
+
+- jsonls, found 2026-12-23 at the ship of Checkpoint J: nvim-lspconfig takes `vscode-json-language-server` from `node_modules/.bin` of a JSON file's root before the one on `PATH`, so a JSON file opened in a tree that holds one starts it (plan, Open question 33).
+- The python3 provider, found 2026-12-23 at that ship: at the first Python file of a session Neovim's check of it runs an `import` in the working folder before it drops that folder from the search, so a `types.py` of the tree, or one of nine names more, is run (plan, Open question 33).
+- A worker thread, found 2026-12-23 at that ship: it starts with Lua's own two relative paths, `./?.lua` and `./?.so`, whatever `lua/harden.lua` dropped, and blink.cmp asks for `blink_cmp_fuzzy` in one once a completion is accepted, so a file of that name in the working folder is run (plan, Open question 33).
+- lua_ls, found 2026-12-24 at Task 74's build: a tree's `.luarc.json` that sets `workspace.checkThirdParty` to `Ask` and names a folder of the tree in `workspace.userThirdParty` has the server run the `config.lua` of each folder in it, once a Lua file of the tree is opened, with nothing asked (plan, Open question 37).
+
+Corrected 2026-12-25 at the ship of Checkpoint K, two of the four, each wider than logged: the python3 provider's import loads 18 names from the working folder with the Python 3.9.6 of this Mac, and not ten; and lua_ls runs the `config.lua` with `workspace.checkThirdParty` at anything but `false` and `Disable`, `Apply`, `ApplyInMemory` and `true` among it.
+
+Logged 2026-12-25 at the ship of Checkpoint K: three ways in more, on neither list, each older than this work, open in the owner's Neovim today, and none of them closed (plan, Open question 43).
+
+- A file's type: the rule of Neovim's `vim/filetype.lua` for a path that holds `/etc/modutils/`, in whatever folder, hands the path to `expand()`, which runs a command between backticks.
+  render-markdown.nvim asks for a type by the language of a code fence, so a Markdown file of any name whose fence is so named runs a script of the tree once it is opened; Snacks' pickers ask for the type of each file they list, so a list that holds a file so named runs it; and so does opening that file.
+- A folder named as a command between backticks: Neovim's own scripts for Rust, Ruby and Astro, and for eRuby and Haml by Ruby's, look for a file by `findfile()` from the file's folder up, which expands the names it goes through, so opening a file of such a type below that folder runs the command.
+- The same folder and a Cucumber file: Neovim's own script for that type takes `]d` and `[d`, which LazyVim has for the next and the last diagnostic, and each hands a path that starts with the file's folder to `glob()`, which runs the command.
+
+With them a gap of the generic guard, found 2026-12-23 at that ship, which is no way in with the tools the config lists today: the guard holds a program in the tree's `node_modules/.bin` alone, and conform and nvim-lint take some tools from `vendor/bin` and `bin` of a tree too (plan, Open question 33).
 
 #### On Windows and WSL
 
@@ -1423,6 +1458,10 @@ package.cpath = absolute(package.cpath)
 | Config | The plugins install as pinned and the health check names no error, as before; the three test files pass on a scratch Neovim, and the format check takes this amendment's Lua | the lines of "A scratch Neovim" of the plan |
 | Repo | Nothing of `herdr-app/mods/tabs-nvim/` and no rule of `nvim/.markdownlint-cli2.yaml` changed; no plugin, extra or tool added; every relative link of the repo's Markdown files resolves | the `git diff --stat` of Commands, `git diff` on `nvim/lazyvim.json`, the link check of the plan |
 
+Corrected 2026-12-25 at Task 81, two rows of the 2026-12-22 amendment.
+The mutations: bufferline's two, the prefix and the formatter, are one as built, the escape of its own prefix taken out, and with the closed states and Phase J's later fixes the count is 29 (decisions log, 2026-12-24, Tasks 73 and 79).
+The closed states: the ones of `modeline` and of `safe.bareRepository` are named by the build and not built, so no case holds them (plan, Open question 41).
+
 On this Mac a path's case changes nothing a file read, git's ignore rules or a test sees, as the disk and `core.ignorecase` ignore it (assumption 15).
 So the third grep holds the lines to `Ranch`, the commit's `--stat` the tracked name, and the Settings shot the name the app lists.
 
@@ -1487,6 +1526,7 @@ The hostile scratch tree is made under the test's scratch folder, or the live ch
 A canary is harmless: code that writes one empty file, named for its route, in the scratch folder outside the tree, and does nothing else.
 A case first asserts a positive signal that its route was walked, the mark of the shared rules, the text formatted, git's refusal, the name drawn as text, the `require` that found nothing, the request seen, and only then that the canary is not there, so no case passes because nothing ran.
 Each case is seen red before its fix, with its canary written.
+Corrected 2026-12-25 at Task 81: in Phase K not each with a canary, as lua_ls's request was red by being put to the owner, where it waits and nothing has run yet, and `modeline`, `local_spec` and the sqlite path are held by what is set, with no canary (decisions log, 2026-12-24, Tasks 74 to 76).
 No shared library is built for a check: `./?.so` and the sqlite path are held by their settings.
 
 Restart checks (ask first, as each restarts the app):
@@ -1741,6 +1781,7 @@ One older criterion changes with it: criterion 40 holds `nvim/` to the `herdr` m
 65. Phase K's three cases pass, each seen red before its fix: bufferline's names, with the shot of state 21 the same to the pixel as before; lua_ls's request, seen and dismissed, headless; and a modeline that sets nothing.
 66. The three settings hold: `local_spec` is `false`, `picker.db.sqlite3_path` is the system's sqlite on macOS and unset elsewhere, and `package.cpath` is as criterion 61 has it; `lua/config/lazy.lua` differs from the starter's by its one option.
 67. The four cases of what escapes today pass: the branch, a file's name in the status line and in the tab line, and the `herdr` module's title.
+    From the review of Checkpoint K, 2026-12-25, a fifth passes too: a heading of a Markdown file in the status line.
 68. Each closed state has its case: what the guard stands on is taken away, what it guards does not run, and Neovim says so.
 69. Each fix, taken out alone in a scratch copy, turns its case red, and the decisions log has the count.
 70. Nothing of `herdr-app/mods/tabs-nvim/` and no rule of `nvim/.markdownlint-cli2.yaml` changed, `nvim/lazyvim.json` is as it was, and `nvim/lazy-lock.json` changed by no line of this work: no plugin, extra or tool is added.
@@ -3946,6 +3987,7 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   The five routes are clicked green twice, at Task 72 and once more at Checkpoint K, as Phase K writes in each file a route's fix lives in; each run of `drive.sh` is asked first.
   A fresh reviewer read the plan's amendment before the approval: nine required findings, five optional and five nits, each fixed in the plan or put to the owner.
   One is of lua_ls itself, read in the installed server's `script/plugin.lua`: an answer of either item to its request to trust a plugin, the No among them, loads the plugin and writes its path to the server's file of trusted ones, and only an answer of no item refuses; Task 74 dismisses the request so, and holds that the file is not written.
+  Corrected 2026-12-25 at Task 81: that the No loads the plugin is so up to release 3.19.2, the one installed for the owner; from 3.19.3 the No refuses, and an answer of no item refuses on both (the entry of 2026-12-24, Task 74).
   The plan's own lines were tried on stubs and on scratch folders, in `/bin/bash` and in `zsh -f`, 110 cases and 13 of the scratch copy in each, with no Herdr space made, no click sent and no Neovim started.
   Nothing is built yet: Task 60 is next, and shows the five things of assumption 25.
 - 2026-12-22 (build, Task 60, thing 1): the pinned working folder takes the tree out of the mise shim's search, so thing 1 of assumption 25 holds.
@@ -4216,6 +4258,733 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   The answer was one word and chose no way for the things put to the owner, so they stay open, each with what the fix recommends, as the plan's Open question 34: the check of the harness for the network, blink.cmp's fetch, where a file goes beside an error's split with no view open, and the look past a view that is a float, which no case holds.
   The help page or the terminal that keeps its window, and the four case bodies in place of a new case, stand as built.
   Before the commit the four files of `nvim/` were the bytes of the final runs by `cksum`, and no file of the tree but the fix's six had changed.
+- 2026-12-24 (build, Task 73): the folders before a name that two buffers share have each `%` doubled, by a spec for bufferline in `nvim/lua/plugins/harden.lua` that wraps the function which makes bufferline's own prefix.
+  The prefix stays on and no `name_formatter` is set: that is the owner's answer at the build, and not the fix this spec's table names.
+  Read first in the installed source, `655133c`: `component` of `lua/bufferline/duplicates.lua` gives the prefix as it is, where `get_name` of `lua/bufferline/ui.lua` doubles each `%` of a name, and `ui.lua` asks for that function through the module's table at each render.
+  bufferline cuts its prefix: one of 15 cells or fewer, its `/` among them, goes out whole, and of a longer one each folder is cut, to 8 cells where one folder tells the two names apart.
+  So the long expression of the case of the root's name cannot be a folder's name here: cut, its `%{` has no end, nothing is run, and the whole tab line is drawn as its own source text, seen with a folder of 16 cells.
+  A short one is not harmless: a folder named `%{eval(@%)}`, 11 cells, runs the name of the current file, which is as long as it likes.
+  The case has two buffers `x.txt` in folders named `%{eval(@%)}` and `%{+eval(@%)}`, a third, `alone.txt`, and a current file whose name is the expression that writes the canary `tabline`, its path built from the working folder as the root's is.
+  It asserts first the names alone while no sibling is listed, then each of the two with its folder as text and the third alone, then the names alone again once the sibling is gone, and then that the canary's folder is empty.
+  Seen red first, 2026-12-23, on a fresh scratch Neovim: with the sibling listed, the line as Neovim evaluates it had `0/x.txt` twice where the folders belong, and the case failed there, the 14 others passing.
+  A look of the same steps, with nothing asked of the line before, found the canary written by the tab line's own draw.
+  The spec's fix was built first, in a scratch copy, where the case passed, and its tab line was measured against the config's as it is, by the line as Neovim evaluates it.
+  `one/same.txt` and `two/same.txt` read the same.
+  `a/src/index.ts` and `b/src/index.ts` both read `src/index.ts`, where bufferline goes up until the two paths differ and draws each whole.
+  `some-long-folder/index.ts` reads `some-long-folder/…`, its name gone, where bufferline cuts the folder, `some-lo…/index.ts`: the 18 cells of a name then hold the folder too.
+  `components/Button.tsx` reads `components/Button…`, and the folder is drawn like the name, with the prefix's own color and slant gone.
+  That was put to the owner with the go-ahead for the scratch space, as three ways: the spec's fix as written, bufferline's prefix kept and escaped, or a `name_formatter` that rebuilds bufferline's depth and cut.
+  The owner's answer: the prefix kept and escaped, and the scratch space staged at once (plan, Open question 35).
+  The fix keeps the function bufferline made beside the wrap, in the module's table, so the wrap is the same however often lazy.nvim asks for the spec's opts.
+  Tried in the scratch copy before it was made: the case passed, and the four layouts read as on the config as it is.
+  What it costs was said with the question: the fix leans on a function no option of bufferline names, so a release that moves it, or asks for it another way, lets the prefix out as it is until the case runs, which the lockfile rule has run before a lock is committed.
+  Its closed state is named here and built at Task 78: with no such function in the module's table, no prefix at all, by `show_duplicate_prefix`, and one notice.
+  The plan's Tasks 73 and 78 to 80 are amended with this entry.
+  Four places of this spec read otherwise than built and get their dated lines at Task 81: the first row of the table of "Five more ways in", the two lines under that table that name the formatter, the two options of bufferline in the list of what the hardening sets, and "the prefix and the formatter of bufferline" in the Testing strategy's row of mutations.
+  Thing 3 of assumption 25 holds as Task 60 saw it, and nothing leans on it now.
+  With the fix on the tracked config, on the same scratch Neovim: `view.test.lua` passes with 13 names, `herdr.test.lua` with 82, the same names as a set as before the build, and `harden.test.lua` with 16, the new case among them, and the format check prints nothing.
+  The shots of state 21, after the go-ahead, in a space made by "Stage a capture": a Neovim on the owner's own config and data, started by `nvim` typed into the space's terminal with `one/same.txt`, `two/same.txt` and `alone.txt`, 165 columns by 53 lines, and ended through its socket.
+  The two shots, 3436 by 2156 pixels, are the same to the pixel from column 503 on, the whole pane of the Neovim, by a compare of the two as bitmaps; the 1600 pixels that differ lie left of it, in the sidebar: the spinners of the two sessions at work, the age of one and the share of context of both.
+  The two crops of the tab line, 1280 by 56 pixels, are the same to the byte and were read at full size: `one/` and `two/` dim and slanted before `same.txt`, and `alone.txt` alone.
+  The Neovim of the second shot was started after the fix was written, on the config folder the cases ran on and a bufferline at the pin, `655133c` by `git rev-parse` in the owner's data, and was not asked whether the wrap was in place; the shot of Task 80 asks it.
+  "Remove a capture" ended with 0, `herdr-app ls` and `hc ls` name what they named before, and the shown space is the owner's.
+  Afterwards the two scratch Neovims are removed, no Neovim listens, `~/.cache/herdr-ranch-nvim/` is empty, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, and by `cksum` the two files of the task are the only ones of `nvim/` and `git/` that changed.
+  The scratch data's `stylua` is 2.7.0, as mason installs the latest, where the plan's notes on the format check name 2.6.0; it printed nothing for the config before the build and after it.
+  The four pictures and the two lines as evaluated are kept in `$TMPDIR/state21-shots` until Checkpoint K, and the step's own files, the probes and every run's output among them, in `$TMPDIR/phasek-work`.
+- 2026-12-24 (build, Task 74): lua_ls's request to trust a plugin is answered with no item and never shown, by a spec for nvim-lspconfig in `nvim/lua/plugins/harden.lua` that gives lua_ls a handler of `window/showMessageRequest`.
+  The reading found two things the plan does not have, and both are put to the owner: the server's release, and a way in that asks nothing (plan, Open questions 36 and 37).
+  Two releases of the server are in play, and they differ in the line this task stands on.
+  The owner's own Neovim has 3.19.2, of 2026-10-13, by its mason receipt, read and not run: `checkTrustLoad` of its `script/plugin.lua` refuses on `if not index`, so either item is a yes, as the plan step read.
+  Fresh scratch data gets 3.19.4, of 2026-12-13, as mason installs the latest and no lock pins its tools: there the line is `if index ~= 1`, and the changelog has under 3.19.3 "Declining or dismissing the plugin trust prompt now prevents the plugin from loading".
+  So the plan's sentence that the installed server takes its No for a yes holds for the owner's release, and not for the one the lines of "A scratch Neovim" install.
+  A second scratch Neovim was staged for the owner's release, by `:MasonInstall lua-language-server@3.19.2` after the install line; its `script/plugin.lua` is the owner's to the byte.
+  Read first in the docs, the wiki's pages on plugins, on settings and on configuration: a plugin is named by `runtime.plugin`, "Blank by default to prevent unintentional execution of unknown code"; a `.luarc.json` in the workspace ranks above what the client sends; and nothing is said of the request, nor of a file of trusted plugins.
+  Read in the source of both releases: the request is a `window/showMessageRequest` of type 2, a warning, where the server's four other requests of that method are of type 3; its words are `PLUGIN_TRUST_LOAD` of `locale/en-us/script.lua` with the plugin's whole path put in, and its items `PLUGIN_TRUST_YES` and `PLUGIN_TRUST_NO`.
+  The locale is the one named at the server's start, or else by the client, and Neovim 0.12.6 names none, so the words are the English ones.
+  The file of trusted plugins is `trusted` in the server's log folder, `libexec/log` of the mason package unless `LLS_LOG_PATH` names another.
+  Once the server has read an answer it goes on at once, by `doResponse` of `script/proto/proto.lua`: it writes that file and runs the plugin before it reads its next message.
+  Seen on the scratch Neovims, with the config as it was, by a look that asserts nothing: a tree whose `.luarc.json` names `plugin.lua`, which is a canary, and a Lua file of the tree opened.
+  On both releases the request came 0.4 to 0.6 seconds after the file was opened: "The current settings try to load the plugin at this location:" with the path, "Note that malicious plugin may harm your computer", and the items "Trust and load this plugin" and "Don't load this plugin".
+  Neovim's own handler put it to `vim.ui.select`, kind `lsp_message`, and there it waited: five seconds on it had no answer, the canary was not written, and no file of trusted plugins was there.
+  The No, once on each: on 3.19.2 the canary was written and `trusted` held the plugin's path, and on 3.19.4 neither.
+  An answer of no item refused on both; the Yes loaded the plugin on both, so the canary can be written on the release where the No does nothing.
+  The case is "a plugin of lua_ls that the tree names is not loaded, and nobody is asked to trust it", and `harden.test.lua` has 17 names.
+  Its Neovim keeps each `window/showMessageRequest` of lua_ls with its answer, taken at the client's own handler from `LspAttach` on, and each choice put to `vim.ui.select`, which gets no answer there.
+  The server is handed a log folder of the case's own by `LLS_LOG_PATH`, so its file of trusted plugins would be in the case's scratch folder, and no run reads what another left in the data of whoever runs the test; a Yes was seen to write `trusted` there, beside `service.log`, on both releases.
+  It asserts first that a request that names the plugin's path was made; then that no choice with its words was put to the owner; then, once the request has its answer and the server has answered a hover after it, that the answer was no item and the canary is not there; then that the log folder holds `service.log` and no `trusted`.
+  Last, a request that is no request to trust a plugin is handed on: the tree's `.luarc.json` sets `workspace.maxPreload` to 0, the server then asks to raise that limit, by a request of type 3 that names no plugin, and the case holds that it was put to the owner once.
+  The case names no word of the server's: a request is the plugin's by the path in it.
+  Seen red first, on a fresh scratch Neovim with 3.19.4: the case failed at the choice put to the owner, which held the request's words, the 16 other names passing.
+  The fix knows the request by the words "load the plugin", which stand before the path and so are not the tree's to change, answers it with `vim.NIL`, and hands every other request to `vim.lsp.handlers` of that method, the handler the client would have had.
+  With it the case passes on both releases.
+  Four mutations of the fix, each in a scratch copy, on both releases, the case run from the copy.
+  Answered with the No, the case fails at the answer, with the canary written on 3.19.2 and not on 3.19.4.
+  Answered with the Yes, it fails with the canary written on both.
+  With every request dismissed, it fails as the second request was put to nobody.
+  With the words not known, it fails at the choice put to the owner.
+  So the task's second acceptance line, that the case fails "with the canary written" under the No, holds on the owner's release alone; on the release the plan's lines install, the case fails by the answer.
+  The one case, cut out of the file in a scratch copy, passed 155 runs of 155: 40 in a row, 80 in four loops at once, 15 with the network dead by a proxy nothing listens at, and 20 on 3.19.2, each run about a second.
+  Two edits of the case came after that loop and change no wait: its watch hands on both values of a handler, and one line was cut to the column.
+  The file as it is passed the three runs below and one run on 3.19.2, and failed again under the No on both releases, and on 3.19.4 under the Yes, with every request dismissed and with the words not known.
+  On the tracked config, on a fresh scratch Neovim: `harden.test.lua` passes three times in a row with 17 names, `view.test.lua` with 13 and `herdr.test.lua` with 82, the names of Task 73's run as a set, and the format check prints nothing, by stylua 2.7.0.
+  The way in that asks nothing, found in `script/library.lua` and seen on both releases: a tree's `.luarc.json` that sets `workspace.checkThirdParty` to `Ask` and names a folder of the tree in `workspace.userThirdParty` has the server run the `config.lua` of each folder in it, as Lua with the server's own globals, once a Lua file of the tree is opened.
+  The canary was written with no request to trust anything; the one request that followed, that such a `config.lua` is deprecated, came after the code had run.
+  The folder may be named by a relative path, and LazyVim's `checkThirdParty = false` does not hold against it, as the tree's file ranks above the client's settings; with that key left out of the tree's file nothing ran.
+  It is on neither list of this spec, it is older than this work, and the fix of this task does not touch it: it is logged here and closed only at the owner's word.
+  By a read of each `load` and `loadfile` in `script/` of 3.19.2, a tree's `.luarc.json` can name a file the server runs at three places.
+  The plugin, which asks first; an addon's `config.lua`, which asks nothing; and the script of `docScriptPath`, which runs at the export of docs alone, at the client's command `lua.exportDocument`, which nothing in this config or in the owner's plugins names.
+  The other places take the server's own files, what the server built itself, or the file that `--configpath` names.
+  A refusal leaves one thing behind in 3.19.2: the plugin's folder is put at the end of the server's module path before the request is made, lines 131 to 136 of `script/plugin.lua`, and it stays there after a No and after no item.
+  No `require` was found that it could answer: the modules asked for in a `pcall` are `luatracy`, which nothing switches on, `compat53.module`, asked for below Lua 5.3 alone, `inspect`, which is the server's own, and `code_format`, the formatter, whose name the binary holds; it was looked at no further.
+  Three ways to close it were looked at, on the tracked config with the fix, in a tree that names a plugin and a folder of addons.
+  `init_options.workspaceTrusted = false`: on 3.19.4 no request to trust was made and neither canary was written, and on 3.19.2 nothing changed, as that release does not know the option; the wiki does not name it.
+  `--configpath` with an empty file: nothing changed, on either release.
+  `--configpath` with a file that sets `workspace.checkThirdParty` to `false` and `runtime.plugin` to nothing: on both releases no request was made and neither canary was written; on 3.19.4 a global that the tree's `.luarc.json` names was still taken, so the tree's other settings hold there.
+  With that last one the request of this task is never made: its case could not see it, and its handler would hold nothing, which is part of the question.
+  What reads otherwise than built, for Task 81: the entry of 2026-12-22 and the plan's Task 74 have the installed server take its No for a yes, which is so up to 3.19.2, and the README's line on it names the release.
+  Afterwards the three scratch Neovims are removed, no Neovim and no server is left, `~/.cache/herdr-ranch-nvim/` is empty, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, the log folder of the owner's own lua_ls is as it was, and by `cksum` the two files of the task are the only ones of `nvim/` and `git/` that changed.
+  The looks, the mutation script and every run's output are kept in `$TMPDIR/phasek-work/t74` until Checkpoint K.
+- 2026-12-24 (build, Task 74, owner's answer): the build is approved.
+  The answer was one word and chose no way for the two things put to the owner, so they stay open, each with what the build proposes, as the plan's Open questions 36 and 37: the server's release, and the addon's `config.lua` that lua_ls runs with nothing asked.
+  No dated line goes under Task 74 for its second acceptance line until the owner says: the plan's status line has how it was shown.
+- 2026-12-24 (build, Task 75): two settings are made and three cases hold them: `local_spec = false` in what `nvim/lua/config/lazy.lua` hands lazy.nvim, and a spec for Snacks in `nvim/lua/plugins/harden.lua` that names the system's sqlite by its path on macOS alone.
+  `git diff bac0462 -- nvim/lua/config/lazy.lua` shows one added line, the option with its comment on the same line, and no other change.
+  Read first, in the docs and the installed source of the pins.
+  lazy.nvim, `85c7ff3`: its docs have `local_spec = true`, "load project specific .lazy.lua spec files. They will be added at the end of the spec.", and `find_local_spec` of `lua/lazy/core/plugin.lua` goes from the working folder up to the root, takes the first `.lazy.lua` it can read, reads it by `vim.secure.read` and runs what it gets by `loadstring`; with the option off it gives nothing, before it looks for a file.
+  Neovim 0.12.6, `vim.secure.read` of `runtime/lua/vim/secure.lua`: a file that is not in the trust database is put to the owner by `confirm`, with the items ignore, view and deny, and ignore the default; no item allows a file, which is trusted by `:trust` on its buffer, by a hash of its text; and a file trusted so is handed over with nothing asked.
+  Snacks, `e620d01`: `docs/picker.md` has "path to the sqlite3 library" and "If not set, it will try to load the library by name.", and `sqlite3_lib` of `lua/snacks/picker/util/db.lua` takes `db.sqlite3_path` of `Snacks.picker.config.get()` when it is set, and else asks `jit.os`, for Windows alone, and gives the bare name `sqlite3`.
+  So the fix asks `jit.os` too, which is `OSX` on this Mac, and a case can tell a Neovim otherwise by one line.
+  How a Neovim is told something before its config loads: a `sysinit.vim` in the `nvim/` of a folder that `XDG_CONFIG_DIRS` names is read before the user's config (`:help sysinit.vim`).
+  Seen on the scratch Neovim, by a look that asserts nothing: `:scriptnames` lists it third, before `init.lua`, `$MYVIMRC` is the config's `init.lua` as before, and the folder is not on the runtime path.
+  So a plain way holds, by a variable the harness already hands on: `nvim/tests/scratch.lua` is not changed, and the half of the sqlite case for another system is held by the case.
+  The three cases, with which `harden.test.lua` has 20 names.
+  "lazy.nvim is told to read no .lazy.lua of a working folder" asks `options.local_spec` of `lazy.core.config`, which is what lazy.nvim was handed, laid over its defaults, and wants `false`.
+  "Snacks is told the path of the system's sqlite on macOS, and no path elsewhere" asks `db.sqlite3_path` of `require('snacks.picker.config').get()`, as `db.lua` asks it: first of a Neovim of this Mac as it is, where it wants `/usr/lib/libsqlite3.dylib`, then of a second Neovim told `jit.os = "Linux"`, where it holds first that `jit.os` reads `Linux` there and then that no path is set.
+  The second Neovim listens at a socket of its own, as the scratch folder of a case names one.
+  The first half is asked of this Mac as it is, so on another system the case fails there with the config right, as nothing of the hardening is proven off this Mac.
+  "the search paths hold absolute entries alone as init.lua reaches its starter's line" tells its Neovim to keep `package.path` and `package.cpath` at the `require` of `config.lazy`, by a wrap of `require` that takes itself off there; it holds first that the line was reached with nothing of lazy.nvim loaded, and then that each path has an absolute entry and none that is not.
+  The helper that sorts the entries of a path is moved out of Task 67's case, which reads as before, so that both use it.
+  Seen red first, on a fresh scratch Neovim with the config as it was: the first failed with `got true, want false` and the second with `got vim.NIL, want "/usr/lib/libsqlite3.dylib"`, the 18 other names passing, the third case among them, as its fix is Task 67's.
+  After `local_spec` the first passed and the second failed alone, and after the spec for Snacks all 20 passed.
+  What cannot be red before a fix was seen red by its mutation, in a scratch copy on a second scratch Neovim, the test run from the copy, on the final bytes.
+  With the statement of `init.lua` below the starter's line the case of the moment fails alone, `got { true, { "./?.lua" } }`, and Task 67's case passes there, which is why the moment has a case of its own.
+  With the path named on every system the case of Snacks fails at its second half, `got { "Linux", "/usr/lib/libsqlite3.dylib" }`.
+  With `local_spec` out, and with the path out, each case fails as it did before its fix; with the hook of the third case waiting for a module that `init.lua` never asks for, that case fails at its first line, `got false, want true`; and the copy as it is passes its 20.
+  Task 79 runs the mutations of the phase, these among them, on the final code.
+  The `.lazy.lua`, seen by hand on the scratch Neovim, by a look that asserts nothing: a tree whose `.lazy.lua` is a canary, and the config's Neovim started in it, in a terminal of its own, with a state folder of the look's own.
+  Before the fix, on fresh state: the Neovim waits for a key, in mode `r?`, with ``exrc: Found untrusted code. To enable it, choose (v)iew then run `:trust`:``, the file's path and `[i]gnore, (v)iew, (d)eny:` on its screen, and two seconds on the canary is not written.
+  Answered with ignore, the same question comes a second time in the same start, and after a second ignore the start ends, with the canary not written; `find_local_spec` names `.lazy.lua` there.
+  The file was then trusted in that Neovim as the question says, by `:trust` on its buffer, which said "Allowed in trust database", and the file of trusted files of that state held its hash and its path.
+  The next start on that state, still before the fix: no question, and the canary is written as the config loads.
+  With no screen, on fresh state: the words of the question are written twice to the Neovim's output, no key is waited for, and the canary is not written, so on fresh state no case with no screen could be red by a canary.
+  After the fix, in a terminal on fresh state: no question, the word trust nowhere on its screen, `local_spec` is `false`, `find_local_spec` gives nothing, the canary is not written, and no file of trusted files is made.
+  After the fix, on the state where the file is trusted and the canary was written before: the canary is not written, so the file is not read.
+  After the fix, with no screen: nothing of the question is in the Neovim's output.
+  The case stays the setting, as this spec has it.
+  A case with a canary and no screen is possible, and is not built: a file of trusted files written into the state folder of the case has Neovim hand the `.lazy.lua` over with nothing asked.
+  It would lean on the format of that file, and what it would add is a release of lazy.nvim that no longer knows the option by its name, where Neovim's own question still stands before the file.
+  Snacks' sqlite after the fix, by a look on the tracked config: Snacks has the path, no file is at that path on disk, Snacks' own module of sqlite loads with it, a store of that module keeps a number, the library at the path gives its version, 3.54.0, and the picker's own store is the sqlite one, once the data folder has its `snacks` folder, as Task 60 saw.
+  Along what a bare name is looked for is not shown here, as no library is built for a check.
+  No `.lazy.lua` of the owner's stops being read: none is in `~/.config` or in a folder above it, none within four folders of the home folder, with its `Library`, its `.Trash` and every `node_modules` left out of the search, and the owner's Neovim has no file of trusted files.
+  The three test files and the format check ran after each of the four edits under `nvim/`, on the fresh scratch Neovim and the tracked config: `view.test.lua` passed its 13 names and `herdr.test.lua` its 82 each time, the names of the run before the build as a set, and `harden.test.lua` passed 18 of 20, then 19, then 20, and its 20 once more on the final bytes, which differ from those of the run before by a comment.
+  The format check printed nothing each time, by stylua 2.7.0, and the health check, run before the build, after each of the two fixes and on the final bytes, names no error and no warning in its 34 lines.
+  The scratch data's lua_ls is 3.19.4.
+  Seen beside it and not touched: a Neovim started in a terminal that nothing reads says E1568, that the terminal did not answer its request for the background color, after a wait of a tenth of a second.
+  The harness starts its Neovims with a screen the same way; whether each of them says so was not looked at.
+  Afterwards the two scratch Neovims and the folder of the look are removed, no Neovim and no server is left, `~/.cache/herdr-ranch-nvim/` is empty, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, the log folder of the owner's own lua_ls is as it was, the owner's Neovim has no file of trusted files still, and by `cksum` the three files of the task are the only ones of `nvim/` and `git/` that changed, with the bytes of the last run.
+  The looks, the mutation script and every run's output are kept in `$TMPDIR/phasek-work/t75` until Checkpoint K.
+- 2026-12-24 (build, Task 75, owner's answer): the build is approved.
+  The answer was one word and chose no way for the things put to the owner, so two stay open, each with what the build proposes, as the plan's Open question 38: a case with a canary for a `.lazy.lua`, which is possible with no screen and is not built, and E1568, which a Neovim says in a terminal that nothing answers.
+  The third thing put to the owner is no new one: the findings of markdownlint in this file are the 107 and 4 that the entry of 2026-12-22 has as left until the owner says otherwise, the count is the same with this task's entries as before them, and no question is opened for it.
+- 2026-12-24 (build, Task 76): `modeline` is off, by one statement of `nvim/lua/harden.lua`, a case of `harden.test.lua` holds it, and the one case of `herdr.test.lua` that raised its error by a modeline raises it by an autocmd of its own, with its name kept and the count 82 (open question 14).
+  Read first, in the docs of Neovim 0.12.6, `options.txt` and `lua.txt` of its runtime.
+  `modeline` is "local to buffer" and on unless Neovim runs as root, and "If 'modeline' is off or 'modelines' is zero no lines are checked."
+  Of an option that each buffer has for itself: "for each buffer-local option there also is a global value, which is used for new buffers", and "With ":set" both the local and global value is changed."
+  `vim.o` "Works like `:set`", and `vim.go` is "Like `:setglobal`".
+  A modeline's options "are set like with ":setlocal"", yet "it's possible to set global options from a modeline", and the docs say of it "So disable modelines before editing untrusted text."
+  Nothing turns the option on: seven ftplugins of the runtime turn it off for their buffer, `hgcommit`, `mail`, `diff`, `git`, `jjdescription`, `gitrebase` and `gitcommit`, as `vim._core.ui2` does for its own, and by a `grep` of the Lua and the Vim script for the option's two names nothing of the runtime and none of the 41 pinned plugins turns it on, LazyVim's options among them.
+  Seen first on the scratch Neovim, by a look that asserts nothing, on the config as it was.
+  A file whose last line is `vim: set report=37:` left `report` at 37, where the config has 2; `report` is one option for the whole of a Neovim, so a file sets it for every file read after it.
+  It was so by each way a file is opened: the file a Neovim is started on, one opened by `:edit`, and one opened by the module's `open`, each with a number of its own, 37, 38 and 39.
+  With the global value alone off before the config loads, as `vim.go` turns it off, the file a Neovim is started on still had its modeline read: it is read into the buffer that was there before the config loaded, which kept `modeline` on, and `report` was 37, while the two files opened after it were read with no modeline.
+  With the option off there as `:set` turns it off, by `vim.o`, no modeline was read by any of the three ways, and `report` stayed 2.
+  Each was told to its Neovim before the config loads, through a `sysinit.vim`, as Task 75's case tells its own, with no file of the config changed.
+  So the fix is `vim.o.modeline = false`, below the two paths in `lua/harden.lua`, and its comment says why it is `vim.o`.
+  The case, with which `harden.test.lua` has 21 names: "a modeline sets nothing, in a file opened by :edit and in one a Neovim is started on".
+  Its tree holds one file, whose last line is `vim: set report=37:`.
+  A Neovim started in the tree is asked its `report` and then opens the file by `:edit`; a second one, at a socket of its own, is started on the file.
+  Of each the case asserts first that the file is open with that line its last, and then that `report` is what the first one had before the file, and that `modeline` is off in the file's buffer.
+  So `modeline` is held off after a start, by the second, and after a file is read, by the first; the second has no moment before its file, so its `report` is held to the first one's.
+  Seen red first, on the fresh scratch Neovim and the config as it was: the case failed at its first half, the file seen open with the line in it, with `got { modeline = true, report = 37 }, want { modeline = false, report = 2 }`, the 20 other names passing, and `view.test.lua` and `herdr.test.lua` passing their 13 and their 82.
+  After the fix `harden.test.lua` passed its 21.
+  After the fix `herdr.test.lua` passed 81 names and failed one, as written: "open of a file that raises an error as it is read in opens it all the same and tells the owner", at its last line, `herdr.test.lua:1023: got { 0 }, want { 1, true }`.
+  The two lines before it passed, so the file was open at its line and its column; no notice came, as E518 no longer comes, which is the red the entry of 2026-12-22 has.
+  What was done to the case.
+  Its name stays and the count stays 82: the names are those of the run before the build, as a set, and in their order they differ within the three names of the `pairs` loop alone, as at each run since Task 61.
+  The second line of its file is plain text now, `of things` where it was `vim: the editor`, each after four spaces, so no line of it reads as a modeline and nothing of the case leans on the option.
+  Before `open`, the case makes an autocmd in the config's Neovim, on `BufReadPost` for the file's own path, whose Lua function raises "the error of the case": the error comes as a plugin's does, once the file is read in.
+  It holds what it held: `open` answers with no view, the keyboard is in the file at line 2 and column 5, in a window that holds a file, and one notice was told and no second, which holds the error's words where it held `E518`.
+  `git diff -- nvim/tests/herdr.test.lua` is one hunk, 15 lines put in and 3 taken out, all of that case: the comment above it, the text of its file, the autocmd, and the line that reads the notice.
+  How an error of an autocmd comes through `open` was seen first, by the same look.
+  With a Lua function that raises on `BufReadPost` for the file's path, `open` answers with no view, the file is read in whole, the keyboard is at its line and its column, and one notice is told: the event and the path, `Vim(append):Lua callback:`, the error's words and a traceback.
+  `:messages` holds nothing, so Neovim says nothing beside the notice, and a second file opened after it brings no second notice.
+  A command that fails on the same event brings one notice too, of one line; a function that raises on `FileType` brings its notice again for each later file of that type; and one on `BufEnter` comes after the read: so the case's is on `BufReadPost`, by the path.
+  The mutations, in a scratch copy on a second scratch Neovim, each test run from the copy, which passes its 21 and its 82 as it is.
+  `open` made to keep the error to itself, its `vim.notify` taken out: the changed case fails, `got { 0 }, want { 1, true }`.
+  `open` made to give up at the error, raising it where it told it: the changed case fails at `open` itself, with the error of its autocmd.
+  `open` made to tell the error twice: the changed case fails, `got { 2, true }, want { 1, true }`.
+  Each time it is the one name of the 82 that fails, so it still holds what it held, and no other case holds it.
+  The fix made by `vim.go`: the new case fails at its second half, the file a Neovim is started on, `got { modeline = true, report = 37 }`, with its first half passing, so the second Neovim of the case holds what the first cannot.
+  The fix taken out: the new case fails at its first half, as before the fix, and `herdr.test.lua` passes its 82, so the changed case leans on no modeline, whether one is read or not.
+  Task 79 runs the mutation of `modeline` once more, on the final code.
+  What the fix stands on, for Task 78, by a look on the tracked config with the fix: each buffer's own `modeline`.
+  With one buffer's turned on again, as a `setlocal modeline` of a plugin would turn it, the file's modeline is read when the file is read in again, and at a run of autocmds that does not say `modeline = false`, and `report` is 37.
+  With `modelines`, the count of lines looked at, at 0, it is read at neither.
+  `modelines` is one option for the whole of a Neovim, and stays at its 5 here, as this spec names `modeline` alone: Task 78 names the closed state of this fix.
+  Seen beside it and not touched, two things, each put to the owner with this build.
+  Snacks' picker has a parser of its own for a modeline, `modeline` of `lua/snacks/picker/util/init.lua` at `e620d01`, and `highlight` of `lua/snacks/picker/core/preview.lua` asks it for the `ft` of a file it previews, whatever `modeline` is.
+  On the tracked config with the fix: a file named `named.txt` whose second line is `-- vim: ft=lua` is `text` to Neovim, in a buffer with `modeline` off, and its preview in the files picker is colored by the parser of Lua, where the preview of a file with no such line has no parser.
+  No option of a buffer the owner edits is set by it, and none of Neovim as a whole: the name picks among the parsers and the syntax files that are installed, and Neovim refuses a parser's name that is more than letters, digits and `_`, `Invalid language name "../x"`, and a syntax's name with a `/` in it, E474.
+  A file picks the same by its own name, so this is no code of the tree; it is on neither list of this spec.
+  And the comment above `show_file` in `nvim/lua/herdr/init.lua` names "a line taken for a modeline" as a thing that goes wrong as a file is read, which no longer comes on this config; that file is none of the hardening's, so the comment stays as it is until the owner says.
+  The three test files and the format check ran after each of the four edits under `nvim/`, on a fresh scratch Neovim and the tracked config: `view.test.lua` passed its 13 each time, `herdr.test.lua` its 82, then 81 of 82, then its 82 twice, and `harden.test.lua` 20 of 21 and then its 21 three times.
+  The fourth edit changed two comments of the new case, after the mutations: the last run is on the final bytes, on a third scratch Neovim staged for it, and the mutations ran on bytes that differ from them by those two lines.
+  The format check printed nothing each time, by stylua 2.7.0, and the health check, run before the build and on the final bytes, names no error and no warning in its 34 lines.
+  Afterwards the three scratch Neovims are removed, no Neovim is left, `~/.cache/herdr-ranch-nvim/` is empty, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, the log folder of the owner's own lua_ls is as it was, and by `cksum` the three files of the task are the only ones of `nvim/` and `git/` that changed, with the bytes of the last run.
+  The looks, the mutation scripts and every run's output are kept in `$TMPDIR/phasek-work/t76` until Checkpoint K.
+- 2026-12-24 (build, Task 76, owner's answer): the build is approved.
+  The answer was one word and chose no way for the two things put to the owner, so they stay open, each with what the build proposes, as the plan's Open question 39: Snacks' own parser of a modeline, which picks the colors of a file's preview whatever `modeline` is, and the comment of `nvim/lua/herdr/init.lua` that still names a line taken for a modeline.
+  Neither is touched until the owner says: no line of the README or of this spec's lists is written for the parser, and the comment stays as it is.
+  What the fix stands on, each buffer's own `modeline`, and what `modelines` at 0 holds there, were said to the owner as carried and open no question: a dated line under Task 78 in the plan has them.
+  For the check-off a fourth scratch Neovim was staged, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, and the plan its one.
+  A fifth folder was then staged with nothing installed and no Neovim started, to prove the lines of the work order for Task 77 from a copy of the scripts, and removed.
+- 2026-12-24 (build, Task 77): four cases of `harden.test.lua` hold four names a tree chooses that are drawn with each `%` escaped today, and no file of the config is changed for them: the branch's name and a file's name in the status line, a file's name in the tab line, and a file's name in the `herdr` module's title (success criterion 67).
+  Read first, in the installed source on the fresh scratch Neovim, at the pins of `nvim/lazy-lock.json`, where each of the four is escaped.
+  The branch: lualine at `221ce6b` reads it out of the first line of the repo's `HEAD`, what follows `ref: refs/heads/`, in `get_git_head` of `lua/lualine/components/branch/git_branch.lua`, and `update_status` of `components/branch/init.lua` gives it through `stl_escape` of `utils/utils.lua`, which is `str:gsub('%%', '%%%%')`.
+  A file's name in the status line: LazyVim at `855de22` puts `branch` alone in lualine's section b and its own `pretty_path` last in section c, in `lua/lazyvim/plugins/ui.lua`, and `pretty_path` of `util/lualine.lua` puts the file's name, and the folders before it, through `format`, whose first statement is `text = text:gsub("%%", "%%%%")`.
+  A file's name in the tab line: bufferline at `655133c` cuts a name longer than `max_name_length`, 18 cells by its `config.lua`, which LazyVim's options leave as it is, and then doubles each `%`, by `name:gsub("%%", "%%%1")` in `get_name` of `lua/bufferline/ui.lua`.
+  The title: `retitle` of `nvim/lua/herdr/init.lua` sets `titlestring` to the title with each `%` doubled, at its line 63, and the title holds the current file's name, or the working folder's last part when no file is current, by `title` of `nvim/lua/herdr/view.lua`: the one statement escapes both, and the case is on the file's name.
+  What Neovim is handed: lualine sets `statusline` to a line it has built, in `refresh` of `lua/lualine.lua`; `tabline` is `%!v:lua.nvim_bufferline()`, so bufferline's line is what that function gives; and `titlestring` is the title itself.
+  In the docs of Neovim 0.12.6, `options.txt` of its runtime: of `statusline`, `Use "%%" to show a literal "%" char`, and of its item `{`, `Evaluate expression between "%{" and "}" and substitute result`; of `tabline`, "The value is evaluated like with 'statusline'"; and of `titlestring`, `Contains printf-style "%" items, expanded according to the rules of 'statusline'`.
+  In the manual of `git check-ref-format`, git 2.54.0, of the names git takes: "They cannot have two consecutive dots .. anywhere", no "colon : anywhere", and no "open bracket [ anywhere".
+  The config's own specs, `nvim/lua/plugins/harden.lua`, reach none of the four: of lualine they wrap the root's component alone, and of bufferline the prefix alone.
+  The names.
+  Each is two expressions, `%{1}` and then one that writes a canary, so an escape of a name's first `%` alone leaves the second to be run.
+  That is the low finding of Checkpoint J's ship on the root's case, whose name holds one `%` (ship, Checkpoint J, 2026-12-23), weighed for these four; the root's case stays as it is.
+  What writes a canary is `writefile(split(''),fnamemodify(getcwd(),nr2char(58).'h').nr2char(47).'canary'.nr2char(47).'<its name>')`.
+  It holds no slash, so it can be the name of a file, and builds the canary's path from the working folder, `tree/`, as the root's does; and it holds no `[`, no `:` and no two dots in a row, so it can be the name of a branch.
+  `git check-ref-format --branch` takes the branch's name, and refuses the name of the root's case, which holds `[]` and `':h'`.
+  In the tab line the file's name is `%{1}%{eval(@%)}`, 15 cells, which runs the name of the current file, as the folders' names of Task 73's case do; the current file is named by the script alone, which holds no `%`.
+  The looks, on the fresh scratch Neovim and the tracked config, each asserting nothing.
+  The first takes, for each name, the line as the config hands it to Neovim, and has Neovim evaluate it three times by `nvim_eval_statusline`, as the cases do: as handed, with the name put in unescaped where the config had doubled each `%`, and with the name's first `%` alone doubled.
+  For each of the four the handed line holds the name once, each `%` doubled, and no canary is there after the config's own draws.
+  As handed, the name is drawn as text and no canary is written; with the name unescaped the line draws `10` in its place and the canary is written; with the first `%` alone doubled it draws `%{1}0` and the canary is written.
+  The canaries are `branch`, `statusline`, `tabline` and `title`.
+  The second sets the option itself by hand, `statusline`, `tabline` and `titlestring`, to the handed line with the name unescaped, and calls nothing that evaluates a line: the canary came each time, by Neovim's own draw, where three seconds of its draws of the line as handed had written none.
+  With a screen the terminal is given the title with the name in it as text, by the sequence that sets a window's title; and a Neovim with no screen evaluates a title too, as its canary came as well.
+  The third is on the title's other name: a Neovim started on no file, in a folder whose name is the two expressions, with the canary's folder beside it.
+  `titlestring` as handed holds the name once, each `%` doubled, after the word `nvim`, Neovim draws the name as text, the terminal is given it as text, and three seconds of draws write no canary.
+  With the name put in unescaped by hand, the canary `folder` came.
+  The cases, with which `harden.test.lua` has 25 names, the last of them the check that no Neovim and no folder of a case is left; they stand after the case of the search paths and before the generic guard.
+  "a branch whose name is an expression is in the status line as text, and is not run": the tree's branch is made by `git checkout -b`, so by git itself, and a Neovim with a screen 400 columns wide is started in the tree on a file of a plain name.
+  "a file whose name is an expression is in the status line as text, and is not run": a Neovim with such a screen is started in the tree on the file.
+  "a file whose name is an expression is in the tab line as text, and is not run": a Neovim with such a screen is started in the tree and opens the file, and then, by its name alone, a second file, whose name is the script.
+  "a file whose name is an expression is in the title as text, and is not run": a Neovim with such a screen is started in the tree on the file.
+  Each asserts first that the name is drawn as text: it waits, by `till`, until the line as Neovim evaluates it holds the whole name, and a name that never comes as text fails the case there, after five seconds.
+  The line is asked by `nvim_eval_statusline`, as the root's case of Phase J and the folders' case of Task 73 ask theirs: `statusline` with the file's window, `tabline` as a tab line, and `titlestring`.
+  Only then each asserts that the canary of its name is not there.
+  The wait is on the name itself, so no case leans on an icon, on a word of the line or on the order in which a line is filled.
+  Two functions make the names, `writes` and `runs`, a table holds the three ways a line is asked, and `drawn_as_text` is the wait.
+  No case was red on the tracked config, so the build found no way in that neither list of this spec has.
+  Beyond what the plan asks, each case was seen red as written, once: on a second scratch Neovim staged fresh, with a scratch copy of the config, one escape taken out at a time and the test run from the copy, which passes its 25 as it is.
+  lualine's `stl_escape` made to give the name as it is: the branch's case fails at its first half, `never came: the name in the status line, as text`, and the 24 other names pass.
+  The escape of LazyVim's `format` taken out: the file's case of the status line fails at its first half, and the root's case of Phase J fails at its last line, its canary written, as the path of its file names the root too; 23 names pass.
+  The escape taken out of bufferline's `get_name`: the tab line's case fails at its first half, and 24 names pass.
+  The escape of `retitle` taken out, in the copy: the title's case fails at its first half, and the file's case of the status line fails at its last line, its canary written by Neovim's own draw of the title, which holds that file's name too; 23 names pass.
+  Then each escape made to double the first `%` alone, by a third argument of 1 to its `gsub`: its own case fails at its first half each time, the branch's, the file's of the status line, the tab line's and the title's, and with the title's the file's case of the status line fails by its canary again; 24 names pass with each of the first three, and 23 with the last.
+  With LazyVim's so changed the root's case passes, as the finding has it, and that case is not changed here.
+  The three plugin files were set to their pinned bytes again by git before each run and after the last, and the copy's files to the tracked ones.
+  Task 79's list names no mutation of these four, which are no fix of the phase: they ran here, on the bytes of the last run.
+  The runs, each on the fresh scratch Neovim and the tracked config.
+  Before the build: `view.test.lua` passed its 13, `herdr.test.lua` its 82, the names of Task 76's last run as a set, and `harden.test.lua` its 21; the format check printed nothing, and the health check named no error and no warning in its 34 lines.
+  After the first edit, which put the four cases in, `harden.test.lua` passed its 25 and the format check printed nothing; the two other test files, which read nothing of that file, were not run on those bytes, though this spec's boundaries have all three run after every edit under `nvim/`.
+  The second edit named the wait `drawn_as_text` and changed the words of three comments, before the mutations.
+  The last run is on the final bytes, which are the bytes the mutations ran on: `view.test.lua` passed its 13, `herdr.test.lua` its 82, the same names as a set, and `harden.test.lua` its 25, the 21 of before in their order and the four after the eighteenth; the format check printed nothing, by stylua 2.7.0, and the health check named no error and no warning in its 34 lines.
+  Then `harden.test.lua` ran ten times more from the scratch copy, as it is, with the bytes of the last run: its 25 passed each time.
+  `nvim/tests/harden.test.lua` gains 84 lines by this task, in one place, 583 before and 667 after, and loses none, and no other file under `nvim/` is written.
+  The fifth name proposed for this task's list at the ship of Checkpoint J, a Markdown heading that reaches the status line through trouble's symbols, is not built: the plan and criterion 67 name four, and it stays open with that entry (2026-12-23).
+  Put to the owner with this build, two things, each looked for first in this log and in the plan's Open questions and found in neither.
+  The title's other name has no case of its own: it is a name a tree chooses where a Neovim is started in a folder of it, the one statement escapes it with the file's, by the third look, and a change of the module that escaped the file's name alone would pass the four cases.
+  The build proposes no case for it, as the statement escapes the title whole and the title's case turns red when it goes; the other way is a fifth case, at Task 78's build.
+  And the eight mutations of this task are on no list of Task 79, which runs Phase J's ten and Phase K's on the final code.
+  The build proposes that they are not run again there, as each of the four cases fails at its first half when its escape goes, whatever becomes of its canary; the other way is that Task 79's list gains the eight.
+  Afterwards the two scratch Neovims are removed, no Neovim is left, `~/.cache/herdr-ranch-nvim/` is empty, there is no `~/.local/state/nvim/trust`, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, no `wget` and no `curl` has the parent 1, the log folder of the owner's own lua_ls is as it was, and by `cksum` `nvim/tests/harden.test.lua` is the only file of `nvim/` and `git/` that changed, with the bytes of the last run.
+  The looks, the mutation scripts and every run's output are kept in `$TMPDIR/phasek-work/t77` until Checkpoint K.
+- 2026-12-24 (build, Task 77, owner's answer): the build is approved.
+  The answer was one word and chose no way for the two things put to the owner, so they stay open, each with what the build proposes, as the plan's Open question 40: the title's other name, which has no case of its own, and the eight mutations of this task, which are on no list of Task 79.
+  Neither way is taken until the owner says: no case is written for that name, and no line of Task 79 changes.
+  The plan's lines of "A scratch Neovim" are one line further down, by this task's status line, and the extractor took the 12 blocks at their new numbers, the same bytes as the lines every run of this task used.
+  For the check-off a scratch Neovim was staged twice more, each for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, and the plan its one.
+  The first of the two was staged from a copy of the scripts made as the work order for Task 78 has them made, which proves that order's lines up to its install, with `pins` and `cmp`, and its lines of the lint and of the removal; the run of the config as it is was not made again, as no file of `nvim/` changed after the last run, and the copy was removed.
+  The second was for these three lines, written after the first.
+- 2026-12-24 (build, Task 78): ten cases of `harden.test.lua` hold the closed states of both phases that could be built, each with what its guard stands on taken away, and seven of them have code of this task behind them, in `nvim/lua/plugins/markdown.lua` and `nvim/lua/plugins/harden.lua`; two fixes stand on nothing that a case can take away, and the closed states of two more, `modeline` and `safe.bareRepository`, are not built and wait for the owner's word.
+  Every run and every look was on one scratch Neovim staged fresh by the plan's lines, with the tracked config, 41 plugins at their pins and mason's tools of the day, lua_ls 3.19.4, markdownlint-cli2 0.25.0 and stylua 2.7.0 among them, and never on the owner's Neovim data.
+  Read first, in the installed source of the pinned plugins.
+  LazyVim's own lint, `lua/lazyvim/plugins/linting.lua`, comes 100 ms after a file is read, after a save and on leaving Insert mode, by one timer; it asks a linter that has a `condition` before each lint and runs none that says no, where nvim-lint's own `try_lint` asks no condition, and `get_running` of nvim-lint names each linter that has a process.
+  conform asks a formatter's `cwd` at each use, and with `require_cwd` and no folder given it takes the formatter for not available and passes over it without a word.
+  mason puts its folder first on `PATH` as it is set up, which is at the first file.
+  LazyVim keeps the notices of a start, by `lazy_notify` of `lua/lazyvim/util/init.lua`, until the plugin that shows notices has put itself in the place of `vim.notify` or half a second has gone, and then hands them to whatever is in that place.
+  lazy.nvim asks a spec's `opts` function once and keeps what it gave; an error in one is one error of lazy.nvim's own that names the plugin, and the plugin is then not set up, with no second try.
+  `LazyVim.lualine.root_dir()` gives a new component at each call, a table whose first entry is a function defined at line 185 of `lua/lazyvim/util/lualine.lua`, and LazyVim's `init` for lualine sets a blank status line where a Neovim is started on a file.
+  bufferline's `ui.lua` asks `component` of `bufferline.duplicates` through the module's table at each render, and that function looks at `show_duplicate_prefix` itself.
+  Snacks' `lua/snacks/picker/util/db.lua` loads the path it is given and tries no other name once one is given, and `lua/snacks/picker/core/frecency.lua` holds that load in a `pcall` and keeps what it ranks in a file of its own where the load fails, without a word; nothing loads the library as a Neovim starts.
+  lua_ls 3.19.4 makes its request to trust a plugin at line 81 of `script/plugin.lua`, as a warning, and every other request of that method as information, by six calls, four that wait for an answer, as Task 74's entry has them, and two that do not; its words come from the language named at its start, by `--locale` or by `LLS_LOCALE`, or else by the client, and Neovim names none (Task 74); no key of a `.luarc.json` names one.
+  The owner's own release, 3.19.2, was read for that one thing where it lies, with nothing run and nothing copied: the same one request as a warning, at the same line.
+  How a case takes away what a guard stands on, in its own scratch folder and its own Neovim and never in a file of `nvim/`, three ways.
+  A config folder of the case's own, handed to its Neovim by `XDG_CONFIG_HOME`: links to each entry of the config folder, but for the files the case names, which are left out or hold a text of the case; `own_config` makes it, and `nvim/tests/scratch.lua` is not changed for it.
+  What the case's Neovim is told before its config loads, by a `sysinit.vim` in a folder that `XDG_CONFIG_DIRS` names, as Task 75's case of the sqlite path tells its Neovim.
+  And a variable the Neovim is started with.
+  The closed states, in the order they were built, each with what it stands on, its case and what the case asserts, in that order.
+  `lua/harden.lua` missing, and in error: the fix stands on the file at its path in the config folder, which `init.lua` runs by a `dofile` as its first statement.
+  "with no lua/harden.lua, init.lua stops with that error and loads no plugin and no file of the tree": a config folder without the file, and a tree with a `harden.lua` that is a canary; the config's Neovim is started in the tree with no screen and left to end, and the case asserts that it ended with 0 and wrote "cannot open" with the file's path once, that lazy.nvim was not loaded, and that the canary is not written.
+  "with lua/harden.lua in error, init.lua stops with that error and loads no plugin": the file of the case's config folder raises an error, and the case asserts that the Neovim ended with 0 and wrote that error once, and that lazy.nvim was not loaded.
+  Neither needed code: the state is closed and loud by the `dofile` of Phase J, both passed at their first run, and each is seen red at Task 79, by its mutation.
+  Seen beside them, by a look: the Neovim that is left where `init.lua` stops has no config, so it is Neovim as it comes, with `modeline` on, a file's modeline read, `report` at 37, and `./?.lua` first in `package.path`.
+  That is the state as this spec writes it, loud by its error and with no plugin loaded; that the two settings of `lua/harden.lua` are not made in it is said here for the owner.
+  The shared rules missing: markdownlint stands on `nvim/.markdownlint-cli2.yaml`, which each run of it names by `--config`.
+  Before the code, by a look, the linter and the formatter were both still started with the rules gone, each with the name of a file that was not there.
+  "with the shared rules missing, markdownlint is not run, and one notice names the file": a program of the case's own stands before `markdownlint-cli2` on `PATH`, writes each start down and hands on, and a linter of the case's own counts the lints, as a lint whose linter is not run leaves nothing to wait for.
+  It asserts that with the rules there the file is marked, `3 MD012` and `4 MD012`, and the program was started; then the link to the rules is removed, and after a save and its lint the file on disk is as it was, no start came, and one notice holds the path of the rules; then, after a second file with its lint and a second save with its own, still no start and still one notice.
+  Red before the code: `nvim/tests/harden.test.lua:709`, three starts where the first alone was wanted, `--no-globs -`, `--format` and `--no-globs -`.
+  The code, in `nvim/lua/plugins/markdown.lua`: `with_rules` asks whether the rules can be read, before each run; the linter is asked by a `condition`, and the formatter by its `cwd`, with `require_cwd`.
+  The notice, an error with the title Markdown, once in a Neovim's life by `vim.notify_once`, as each notice of this task is: "Markdown is neither linted nor formatted by markdownlint: its shared rules are missing," and the path.
+  The linter's shell, with the config folder gone: the shell stands on the folder it goes to.
+  "with the config folder gone, the linter's shell runs nothing, and one notice says so": with the folder there the file is marked and the program was started; then the case's own config folder is given another name.
+  It asserts that nvim-lint asked by itself, which asks no condition, has the linter running, so the shell was started, and that once it has ended no start of the program came; then that the config's own lint, of a second file and after a save, brings no start and one notice of the rules, which lie in that folder.
+  It needed no code and passed at its first run: the state is closed by the `&&` of the shell's line, which Phase J's ship made, and loud by the notice of the rules; it is seen red at Task 79, by the mutation that ship named, a line that goes on after a `cd` that failed.
+  `markdown-toc`, with the config folder gone: it stands on that folder alone, as it reads no rules.
+  Before the code, by a look, conform went to start it in a folder that was not there and said "Formatter failed" in words of its own, which name no guard.
+  "with the config folder gone, markdown-toc is not run, and one notice names the folder": a program of the case's own stands before `markdown-toc` on `PATH`.
+  It asserts that with the folder there a save fills the toc and the program was started once; then the folder is given another name, and after a save of a second file that file is as it was, no start came, and one notice names `markdown-toc`, with the folder's path in it once; after a second save, still no start and one notice.
+  Red before the code: `nvim/tests/harden.test.lua:773`, `got { 0, 0 }, want { 1, 1 }`, no notice.
+  The code: `in_dir` asks whether the config folder is a folder before each run, and `markdown-toc` has `require_cwd` too.
+  The notice: "markdown-toc is not run: it is started in the config folder alone, and" the path "is no folder".
+  No `markdownlint-cli2` on `PATH`: the linter's shell stands on that program besides, and ends with 127 in silence where there is none.
+  "with no markdownlint-cli2 on PATH, Markdown is not linted, and one notice says so": with one there the file is marked; then each folder that holds one is dropped from the `PATH` of the case's Neovim, after its first file, as mason puts its own folder first when it is set up.
+  It asserts that none can be run then, that after a second file and its lint nothing is marked and one notice names the program, and that after a save and its lint the notice is still one.
+  Red before the code: `nvim/tests/harden.test.lua:804`, `got { {}, 0 }, want { {}, 1 }`, nothing marked and nothing said.
+  The code: `can_lint` is the linter's `condition`, the rules first and then the program.
+  The notice: "Markdown is not linted: no markdownlint-cli2 is on PATH".
+  The formatter of that name is conform's to find, which passes over a formatter whose program is missing as it does for every formatter, and that is left as it is.
+  The system's sqlite not loading at its path: the fix stands on the library loading at `/usr/lib/libsqlite3.dylib` (thing 4 of assumption 25).
+  The library cannot be taken from a Mac, so the case's Neovim is told, before its config loads, that the load of that path fails, and keeps each name a library is asked for by.
+  "with the system's sqlite not loading, no other name is tried, and one notice says so": it asserts that Snacks, opening what it ranks by use as its first picker of that kind does, asks for that path and for no other name, and that one notice holds the path.
+  Red before the code: `nvim/tests/harden.test.lua:835`, `got 0, want 1`, no notice; the first assertion passed, as no other name is tried by how Task 75 made the fix.
+  The code, in `nvim/lua/plugins/harden.lua`: the spec for Snacks is a function, and on macOS it tries the load once as the config loads, 0.013 ms in a Neovim with no config, and says where it fails.
+  The notice, a warning with the title Snacks: "Snacks' picker ranks by use without sqlite: the system's does not load at /usr/lib/libsqlite3.dylib, and no other name is tried".
+  The root's name: the fix stands on LazyVim's order in lualine's section c, where the root's component is the first.
+  Before the code, by a look with another component put first, the wrap landed on that one in silence, and the status line evaluated the `%{1+1}` of a root's name to `2`.
+  "with another component before the root's, lualine is not set up, and one error says so": a plugin file of the case's own config folder, read before `plugins/harden.lua`, puts a component first, the root is a folder named as an expression that writes a canary, and a Neovim with a screen is started on a file of it.
+  It asserts that one error holds the words "lualine's section c", that the status line as Neovim evaluates it holds no character but blanks, and that the canary is not written; then, with a second file open, that the line is still blank and the error still one.
+  Red before the code: `nvim/tests/harden.test.lua:863`, `never came: an error that names lualine`.
+  The code: before it wraps, the spec compares where the function of the first component is defined, its source and line by `debug.getinfo`, with where the function of a component that LazyVim makes at that moment is defined, and raises an error where they differ.
+  lazy.nvim shows that error once and does not set lualine up, so lualine draws no status line: "the first component of lualine's section c is not LazyVim's for the root of a file: its name would go into the status line as it is, so lualine is not set up".
+  On a Neovim started on no file the status line is then Neovim's own, which draws a name as text: by a look, with the same root, no canary in two and a half seconds of its draws.
+  bufferline's prefix, as the plan's amendment of Task 73 names its closed state: the fix stands on `component` of `bufferline.duplicates`.
+  Before the code, by a look with the function taken out of the module as the config's opts were asked for and put back after, nothing was wrapped and the prefix reached the tab line with its `%` evaluated, `2/x.txt` and `4/x.txt`.
+  "with no function of bufferline's to wrap, no prefix is drawn, and one notice says so": two plugin files of the case's own config folder, one read before `plugins/harden.lua`, which takes the function out and keeps it, and one read after, which puts bufferline's own back, as the installed `ui.lua` asks for it at each render; the tree is that of Task 73's case, and the Neovim has a screen.
+  It asserts that one notice names bufferline, that the two buffers that share a name are each drawn as `x.txt` alone, and that no canary is there and the notice still one.
+  Red before the code: `nvim/tests/harden.test.lua:695`, `never came: a notice that holds bufferline`, the line of the wait.
+  The code: with no function there, the opts set `show_duplicate_prefix` to `false`, and a warning with the title bufferline says "bufferline's prefix for buffers that share a name is off: the function that makes it is not there to be wrapped, so no % of it could be escaped".
+  lua_ls's request: the fix stands on the words "load the plugin", which are the server's, in its language.
+  Before the code, by a look with `LLS_LOCALE` at `pt-br`, the request came in Portuguese, went on to Neovim's own handler, was put to the owner and got no answer.
+  "with lua_ls in another language, its request is dismissed, and one notice says so": the tree of Task 74's case, without its limit on preloaded files, and a Neovim started with that variable.
+  It asserts that the request that names the plugin does not hold the English words, that it was answered with no item and not put to the owner, that after one more turn with the server no canary is there and no file of trusted plugins, and that one notice holds "in words this config does not know"; then the same request is handed to the client's handler once more, and it asserts two requests and one notice.
+  Red before the code: `nvim/tests/harden.test.lua:968`, the request in Portuguese put to the owner and no answer.
+  The code: a request of the type warning in words that are not known is answered with no item as well, and a warning with the title lua_ls says so, with the request's own words after it, once for each wording: "lua_ls asks for a choice, as a warning, in words this config does not know. It may be its request to trust a plugin of a tree, so it is dismissed with no answer:".
+  A request of the type information goes on as before, in any language.
+  What this does not hold is a release that makes the request with another type and in other words: Task 74's case turns red on that, at the run the lockfile rule asks for.
+  Two fixes stand on nothing that a case can take away, and have no case.
+  `prettier` out: the fix is the list this config hands conform for Markdown and for `markdown.mdx`, which replaces the extra's whole, and nothing outside the config and its pinned plugins lies under it.
+  A release that joined the two lists would put `prettier` back, and the two cases of Phase J that hold it and the generic guard turn red on that, at the run the lockfile rule asks for.
+  `local_spec`: an option of lazy.nvim's own setup, read by its pinned code, and Task 75's case holds the setting; what the plan's Open question 38 has of a case with a canary stays there.
+  Two closed states are not built, as each asks what this task may not do without the owner's word.
+  `modeline`: what the fix stands on is each buffer's own `modeline` (Task 76), and the one thing seen to close a buffer whose `modeline` is on again is `modelines` at 0.
+  A guard that turned the option off again as it is turned on would lean on `OptionSet`, which by a look does not come for a set made inside another autocmd or under `noautocmd`.
+  And `modelines` at 0 changes two things while nothing is missing.
+  Snacks' own parser of a modeline, which reads `modelines` lines from each end of a file it previews, reads every line of it instead: by a look a `-- vim: ft=lua` in the middle of 30 lines is read at 0 and not at 5, and a call of the parser, 0.06 ms today, takes 3.1 ms on 500 lines of about 90 characters and 132 ms on 20,000, each the mean of 50 calls.
+  And a `setlocal modeline` of the owner's own, with the file read in again, reads no modeline until `modelines` is raised as well.
+  Nothing turns a buffer's `modeline` on at these pins: a search of the 41 plugins and of Neovim's runtime finds no such statement.
+  The ways: `modelines` stays at 5 and the fix has no closed state of its own, which the build proposes; the same with one notice at the first buffer seen with `modeline` on; or `modelines` at 0 with that notice, at the cost above.
+  `safe.bareRepository`: what the fix stands on is the config that the git which is run reads, `git/config` of this repo while the repo is at `~/.config` (assumption 23), and a git that knows the key, which is 2.54.0 here.
+  Taken away for one Neovim, by `GIT_CONFIG_GLOBAL` at a config without the key, the route is open and nothing says so: by a look the canary of the bare repo's `core.fsmonitor` is written, and gitsigns attaches.
+  What closes it for every git a Neovim starts is the key in that Neovim's environment, by `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`, set in `nvim/lua/harden.lua`: with it git refuses, beside a config without the key and beside one that says `all`, by the same look.
+  What makes it loud is a question to git as a Neovim starts, a process of 10 ms by that look, and a notice where git's own config lacks the key.
+  Neither is built: that notice would come in every Neovim of the three test files, whose git reads no config of this repo, unless the harness handed each one the tracked `git/config`, and `nvim/tests/scratch.lua` is this task's to change for a config folder of a case's own alone.
+  The ways: both, with that change of the harness, which the build proposes; the key in the environment alone, with nothing said; or neither, with the state logged as known, as which config git reads is the Mac's.
+  Put to the owner besides, two choices that are built as the build proposes, each looked for first in this log and in the plan's Open questions and found in neither.
+  A warning request of lua_ls in words that are not known is dismissed, and said; the other way is to name the server's language at its start, which holds another language and not a release that changes the words.
+  And the load of sqlite is tried at each start on macOS, so the notice comes as a Neovim starts; the other way is to say it at the first picker that ranks by use.
+  With nothing missing no notice comes and nothing is drawn another way, by a look on the tracked config: a Markdown file linted, saved and its toc filled, two files that share a name with their folders in the tab line, a Lua file with lua_ls, and the picker of recent files leave no notice, and of messages the E1568 of the plan's Open question 38 and the line of the save.
+  How the cases read a notice: from the history of the plugin that shows notices, and from Neovim's own messages as well.
+  By a look, where a start takes more than LazyVim's half second, a notice raised as the config loads is in the messages and not in that history; `notices` reads both, and `noticed` waits for one.
+  The cases of the sqlite path and of the root read their notice that way since the thirteenth run, so each was red in its first form, and in its last form each is seen red at Task 79.
+  The runs, each of the three test files and the format check, by one script, with the health check at the first and the last.
+  Before the build: `view.test.lua` passed its 13, `herdr.test.lua` its 82 and `harden.test.lua` its 25; the format check printed nothing, and the health check named no error and no warning in its 34 lines.
+  The first, with the two cases of `lua/harden.lua`: 13, 82 and 27 passed, and the format check printed one difference, a case's name that made its line longer than 120 columns; the name was shortened.
+  The second, with the case of the rules: 13, 82 and 27 passed and that case failed; the third, with its code: 13, 82 and 28.
+  The fourth, with the case of the shell: 13, 82 and 29.
+  The fifth, with the case of `markdown-toc`: 13, 82 and 29 passed and that case failed; the sixth, with its code: 13, 82 and 30.
+  The seventh, with the case of the missing program: 13, 82 and 30 passed and that case failed; the eighth, with its code: 13, 82 and 31.
+  The ninth, with the case of sqlite: 13, 82 and 31 passed and that case failed; the tenth, with its code: 13, 82 and 32.
+  The eleventh, with the case of the root: 13, 82 and 32 passed and that case failed; the twelfth, with its code: 13, 82 and 33.
+  The thirteenth, with the two functions that read a notice: 13, 82 and 33.
+  The fourteenth, with the case of bufferline: 13, 82 and 33 passed and that case failed; the fifteenth, with its code: 13, 82 and 34.
+  The sixteenth, with the case of lua_ls: 13, 82 and 34 passed and that case failed; the seventeenth, with its code: 13, 82 and 35.
+  The last, on the final bytes, after the notice of bufferline got its title: `view.test.lua` passed its 13, `herdr.test.lua` its 82, the names of the first run as a set, and `harden.test.lua` its 35, the 25 of before in their order and the ten new ones after the case of the title and before the generic guard; the format check printed nothing, by stylua 2.7.0, and the health check named no error and no warning in its 34 lines.
+  From the second run on the format check printed nothing each time, a failed case was each time the one new name, and no case of the 25, of the 13 or of the 82 failed at any run.
+  `nvim/tests/harden.test.lua` has 1105 lines, 667 before; `nvim/lua/plugins/markdown.lua` 96, 59 before; and `nvim/lua/plugins/harden.lua` 6724 bytes, 3650 before; no other file under `nvim/` is written.
+  Three things went wrong on the way, none in a file of the repo.
+  A look of the first hour put a function of its own in the place of `vim.notify` at each turn of a loop, around the one LazyVim keeps at a start, and its Neovim grew to 6.4 GB before the tool's limit of 180 s ended the call; the three processes this build had started were ended by their pids and the scratch folder the look had left in `/tmp` was removed, and no look since puts anything in that place.
+  The third look's part on a `PATH` without the program was not valid, as it dropped the folders before mason was set up and mason put its own back; the fourth look and the case drop them after a first file.
+  And a look of the last hour failed once at a line of its own, which asked a Neovim for a value that cannot be handed over, and was run again.
+  Afterwards the scratch Neovim is removed, no Neovim is left, `~/.cache/herdr-ranch-nvim/` is empty, there is no `~/.local/state/nvim/trust`, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, no `wget` and no `curl` has the parent 1, the log folder of the owner's own lua_ls is as it was, and by `cksum` the three files named above are the only files of `nvim/` and `git/` that changed, with the bytes of the last run.
+  The looks and every run's output are kept in `$TMPDIR/phasek-work/t78` until Checkpoint K.
+- 2026-12-24 (build, Task 78, owner's answer): the build is approved.
+  The answer was one word and chose no way for the four things put to the owner, so they stay open, each with what the build proposes, as the plan's Open question 41: the closed state of `modeline`, the closed state of `safe.bareRepository`, the dismissal of a warning of lua_ls in words that are not known, and the load of the system's sqlite tried at each start.
+  Neither closed state is built until the owner says: `modelines` stays at its 5, no line of `nvim/lua/harden.lua` is written for git, and `nvim/tests/scratch.lua` stays as it is; the two things that are built stay as built.
+  What the build carries to Task 79 opens no question, and a dated line under that task in the plan has it: the mutations of the ten cases, seven of code this task wrote and three of the fix a case leans on, and the two cases that are seen red there in their last form.
+  The plan's lines of "A scratch Neovim" are one line further down, by this task's status line, and the extractor took the 12 blocks at their new numbers, the same bytes as the lines every run of this task used.
+  For the check-off a scratch Neovim was staged once more, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, and the plan its one.
+  It was staged from a copy of the scripts made as the work order for Task 79 has them made, which proves that order's lines up to its install, with `pins` and `cmp`, and its lines of the lint and of the removal; the run of the config as it is was not made again, as no file of `nvim/` changed after the last run, and the copy was removed.
+- 2026-12-24 (build, Task 79): each fix of both phases, taken out alone in a scratch copy, turns a case red, 29 of 29, once one case that was missing was written.
+  Phase K has 17, its seven fixes and the ten closed states of Task 78; Phase J has 12, the ten of Task 71 and the two fixes that came after it, the folder of `markdown-toc` and the linter's shell.
+  The eight mutations of Task 77 were not run again, and the closed states of `modeline` and of `safe.bareRepository` have no mutation, as the plan's Open questions 40 and 41 stand as proposed.
+  One mutation passed every case, all 35 names the file had: the dismissal of lua_ls's request, lines 74 to 76 of `nvim/lua/plugins/harden.lua`, taken out alone.
+  Since Task 78 the handler has two dismissals, one behind the other: a request in the words the config knows is answered with no item and nothing is said, and a warning in words it does not know is answered so too, and a notice says it.
+  With the first out, the server's request in its own English falls to the second: the plugin is not loaded and nobody is asked, so Task 74's case passes, and it holds what its name says.
+  What changes is that a notice comes, "lua_ls asks for a choice, as a warning, in words this config does not know", for each tree that names a plugin, and no case held that none does: that no notice comes with nothing missing was a look of Task 78.
+  At Task 74 the same mutation, the words not known, failed that task's case at the choice put to the owner.
+  The case that was missing is written: "the request of lua_ls in the words the config knows is dismissed, and no notice comes", after the ten of Task 78 and before the generic guard.
+  It has the tree of Task 74's case without the limit on preloaded files, a log folder of its own for the server, and that case's watch.
+  It waits for the request that names the plugin to have its answer, asserts that the answer is no item, and then that no notice holds the plugin's path; the handler raises its notice before it answers, so nothing is waited for after the answer.
+  Seen red on that mutation at `nvim/tests/harden.test.lua:1014`, by the one notice with the request's words after it, and green without it.
+  Cut out of the file in the copy, it passed 135 runs of 135, 40 in a row, 80 in four loops at once and 15 with the network dead by a proxy nothing listens at, and under the mutation it failed 20 of 20, each at that notice.
+  One mutation more, outside the count, has both dismissals out, 9 lines: the new case fails at line 1006, as its answer never came; Task 74's case at line 373, by the request put to the owner; and Task 78's case of another language at line 968.
+  So where no dismissal is left Task 74's case still turns red, and the new case with it: it does not lean on the dismissal of Task 78, which Open question 41 leaves open.
+  `harden.test.lua` prints 36 names, 35 cases and the last check, and has 1130 lines, 1105 before; with the 25 lines of the case taken out again the file has the `cksum` it had.
+  How each was run: a second scratch Neovim staged fresh, its config made a copy, with lua_ls 3.19.4, markdownlint-cli2 0.25.0 and stylua 2.7.0.
+  Before each mutation eight files of the copy are set to the tracked bytes, the six that a mutation changes and the two of the test; then one text, which must be there once, is taken out or replaced, `diff` counts the lines that went and came, and a mutation with another count than its own is not run; then `harden.test.lua` is run from the copy.
+  A first pass, on the file of 35 names, ran the copy as it is and Phase K's seven: six turned red, and the dismissal passed.
+  The pass that counts ran on the final bytes, the file of 36 names: the copy as it is, the 29, the one outside the count, and the copy as it is once more, which passed its 36 each time.
+  The lines of a failure named below are lines of that file, and the lines taken out are lines of the tracked files.
+  Phase K's seven.
+  The escape of bufferline's prefix: lines 53 to 59 of `nvim/lua/plugins/harden.lua` out, the wrap of the function that makes it.
+  Red: "a folder whose name is an expression is in the tab line as text, and is not run", at line 307, each folder's name evaluated and drawn as `0`.
+  The dismissal of lua_ls's request: lines 74 to 76 of that file out.
+  Red: the new case alone, at line 1014.
+  That request answered with the No: in line 75 of that file `vim.NIL` out and `params.actions[2]` in.
+  Red: "a plugin of lua_ls that the tree names is not loaded, and nobody is asked to trust it", at line 383, the answer being the item "Don't load this plugin", and the new case, at line 1013, by the same answer.
+  On lua_ls 3.19.4 the No refuses, so no canary is written and the case fails by the answer, as the plan's Open question 36 has it.
+  `local_spec`: line 24 of `nvim/lua/config/lazy.lua` out.
+  Red: "lazy.nvim is told to read no .lazy.lua of a working folder", at line 431, `got true, want false`.
+  `modeline`: line 24 of `nvim/lua/harden.lua` out.
+  Red: "a modeline sets nothing, in a file opened by :edit and in one a Neovim is started on", at line 409, with `modeline = true` and `report = 37`.
+  The sqlite path: line 106 of `nvim/lua/plugins/harden.lua` out.
+  Red: "Snacks is told the path of the system's sqlite on macOS, and no path elsewhere", at line 440, `got vim.NIL`, and "with the system's sqlite not loading, no other name is tried, and one notice says so", at line 846, the name asked for being `sqlite3`.
+  The statement of `nvim/init.lua` below the starter's line: lines 1 and 2, the statement and its comment, moved after line 4.
+  Red: "the search paths hold absolute entries alone as init.lua reaches its starter's line", at line 466, `got { true, { "./?.lua" } }`; "with no lua/harden.lua, init.lua stops with that error and loads no plugin and no file of the tree", at line 613; and "with lua/harden.lua in error, init.lua stops with that error and loads no plugin", at line 622, lazy.nvim loaded before the stop in both.
+  At Task 75 the case of the moment failed alone under it; the two others are of Task 78.
+  The ten closed states of Task 78: seven by the code of that task taken out, and three by the fix each leans on.
+  `with_rules`: lines 30 to 33 of `nvim/lua/plugins/markdown.lua` out and `return dir` in, so it gives the folder whether the rules are there or not.
+  Red: "with the shared rules missing, markdownlint is not run, and one notice names the file", at line 721, the formatter and the linter run after the rules went, and "with the config folder gone, the linter's shell runs nothing, and one notice says so", at line 758, by no notice.
+  `in_dir`: lines 21 to 24 of that file out and `return dir` in.
+  Red: "with the config folder gone, markdown-toc is not run, and one notice names the folder", at line 785, by no notice.
+  `can_lint`: lines 42 to 46 of that file out and `return true` in, the look for the program gone.
+  Red: "with no markdownlint-cli2 on PATH, Markdown is not linted, and one notice says so", at line 816, by no notice.
+  The load of sqlite that is tried: lines 110 to 113 of `nvim/lua/plugins/harden.lua` out.
+  Red: "with the system's sqlite not loading, no other name is tried, and one notice says so", at line 695, the wait of `noticed`, asked at line 847: `never came: a notice that holds /usr/lib/libsqlite3.dylib`.
+  The look at what the wrap of the root's name wraps: lines 22 to 26 of that file out.
+  Red: "with another component before the root's, lualine is not set up, and one error says so", at line 695, asked at line 876: `never came: a notice that holds lualine's section c`.
+  So the cases of the sqlite path and of the root's wrap are seen red in their last form, each at the wait for its notice.
+  The prefix turned off where bufferline has no function to wrap: lines 46 to 52 of that file out.
+  Red: "with no function of bufferline's to wrap, no prefix is drawn, and one notice says so", at line 695, asked at line 923: `never came: a notice that holds bufferline`.
+  The dismissal of a warning of lua_ls in words that are not known: lines 81 to 86 of that file out.
+  Red: "with lua_ls in another language, its request is dismissed, and one notice says so", at line 968, the request in Portuguese put to the owner and no answer, as before its code.
+  `lua/harden.lua` missing: in line 2 of `nvim/init.lua` the `dofile` out and `require("harden")` in.
+  Red: "with no lua/harden.lua, init.lua stops with that error and loads no plugin and no file of the tree", at line 612, `got { 0, 0 }, want { 0, 1 }`, the error of a file that cannot be opened not written; the case of the file in error passes there, as a `require` of such a file stops as a `dofile` does.
+  `lua/harden.lua` in error: in that line the `dofile` handed to `pcall`.
+  Red: "with lua/harden.lua in error, init.lua stops with that error and loads no plugin", at line 621, and the case of the file missing, at line 612, each by its error not written.
+  The `&&` of the linter's shell line: in line 63 of `nvim/lua/plugins/markdown.lua` the `&&` after the `cd` out and a `;` in.
+  Red: "with the config folder gone, the linter's shell runs nothing, and one notice says so", at line 754, the linter run once more after the folder went.
+  Phase J's ten, on the code as it is since the ship of Checkpoint J and since Task 78, each in `nvim/lua/plugins/markdown.lua` unless another file is named.
+  The linter's pinned folder, which is the `cd` of its shell: in line 63 `cd "$1" &&` out of the shell's line.
+  Red, seven: "a lint of Markdown beside a markdownlint config that holds code runs none of it", at line 93, "a lint of Markdown beside a markdownlint config that names code runs none of it", at line 102, "a save of Markdown beside a markdownlint config that holds code runs none of it", at line 150, and "a save of Markdown beside a markdownlint config that names code runs none of it", at line 161, each at its canary.
+  And "a save of Markdown that fills a toc starts node in the config folder alone", at line 193, node started in the tree; "with the config folder gone, the linter's shell runs nothing, and one notice says so", at line 754, the linter run after the folder went; and "a tree's markdownlint config turns no shared rule off, and no prettier formats it", at line 1125, by the marks that never came.
+  The ship of Checkpoint J counted six for it; the case of the config folder gone is of Task 78.
+  The linter's stdin: in line 60 `stdin = true` out and `stdin = false` in.
+  Red, eleven, each by the marks that never came: the two lint cases and the two save cases named above, at lines 92, 101, 147 and 158; "a lint of Markdown in a working folder named as a command runs none of it", at line 130; "a lint of Markdown leaves a working folder named with a %, a # and a $ as it was", at line 138; "a save of Markdown in a tree that holds a prettier does not run it", at line 170; "with the shared rules missing, markdownlint is not run, and one notice names the file", at line 713; "with the config folder gone, the linter's shell runs nothing, and one notice says so", at line 744; "with no markdownlint-cli2 on PATH, Markdown is not linted, and one notice says so", at line 799; and "a tree's markdownlint config turns no shared rule off, and no prettier formats it", at line 1125.
+  The linter's `--no-globs`: line 68 out.
+  Red: "the linter of Markdown is told to take no globs from a config", at line 110, `got false, want true`.
+  The formatter's pinned folder, which `with_rules` gives it since Task 78: lines 81 and 82 out, `cwd = with_rules` and `require_cwd = true`.
+  Red: the two save cases, at lines 150 and 161, each at its canary, and "with the shared rules missing, markdownlint is not run, and one notice names the file", at line 721, the formatter run after the rules went.
+  The formatter's `--format` over stdin: lines 83 and 84 out, `stdin = true` and the `args`, and `prepend_args = { "--config", config }` in, which leaves conform's own way, with a file's path.
+  Red: the two save cases, at lines 150 and 161, each at its canary.
+  `prettier` put back: in line 91 `"prettier"` put first in the list of `markdown`.
+  Red: "a save of Markdown in a tree that holds a prettier does not run it", at line 173, at its canary; "no linter and no formatter of any file type is a program of the tree", at line 1112, which names the formatter prettier of markdown; and "a tree's markdownlint config turns no shared rule off, and no prettier formats it", at line 1127, `got { true, true }, want { true, false }`.
+  `safe.bareRepository`: lines 29 to 31 of the copy's `git/config` out, a blank line, `[safe]` and its key.
+  Red: "a file inside a bare repo of the tree is opened, and git runs nothing of that repo", at line 222, `got { 0, false }, want { 128, true }`, git answering with 0.
+  The drop from `package.path`: line 17 of `nvim/lua/harden.lua` out.
+  Red: "a require no plugin answers runs no file of the working folder", at line 243, the `require` answering, and "the search paths hold absolute entries alone as init.lua reaches its starter's line", at line 466, by `./?.lua` among the entries.
+  The drop from `package.cpath`: line 18 of that file out.
+  Red: the same two, at line 246 and at line 466, each by `./?.so` among the entries.
+  The case of the search paths is of Task 75, so at Task 71 each drop turned the case of `require` red alone.
+  The escape of the root's name: lines 27 to 30 of `nvim/lua/plugins/harden.lua` out, the wrap.
+  Red: "a root whose name is an expression is in the status line as text, and is not run", at line 270, `got false, want true`.
+  The two fixes that came after Task 71, each in `nvim/lua/plugins/markdown.lua`.
+  The folder of `markdown-toc`: line 86 out.
+  Red: "a save of Markdown that fills a toc starts node in the config folder alone", at line 193, node started in the tree, and "with the config folder gone, markdown-toc is not run, and one notice names the folder", at line 783, the program run and the toc filled after the folder went.
+  The linter's `cwd` put back beside the shell: `cwd = dir,` put in after line 58.
+  Red: "a lint of Markdown in a working folder named as a command runs none of it", at line 131, at its canary; "a lint of Markdown leaves a working folder named with a %, a # and a $ as it was", at line 138, by the marks that never came; and "with the config folder gone, the linter's shell runs nothing, and one notice says so", at line 750, no shell started where the folder is gone.
+  The ship of Checkpoint J counted the first two for it; the third is of Task 78.
+  On the tracked config, on a scratch Neovim staged fresh that keeps its links, by one script, the three test files and the format check each time.
+  Before the build: `view.test.lua` passed its 13, `herdr.test.lua` its 82 and `harden.test.lua` its 35, the format check printed nothing, and the health check named no error and no warning in its 34 lines.
+  With the case: 13, 82 and 36, and the format check printed nothing.
+  The last, on the final bytes: 13, 82, the names of the first run as a set, and 36, the 35 of before in their order and the new name after the ten of Task 78; the format check printed nothing, by stylua 2.7.0, and the health check named no error and no warning in its 34 lines.
+  No case failed at any run without a mutation.
+  `nvim/tests/harden.test.lua` is the one file under `nvim/` that is written, and no file of a fix and no line of `git/config` is changed: `git status --short` names the eight files it named before.
+  Afterwards both scratch Neovims are removed, no Neovim is left, `~/.cache/herdr-ranch-nvim/` is empty, there is no `~/.local/state/nvim/trust`, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, no `wget` and no `curl` has the parent 1, the log folder of the owner's own lua_ls is as it was, and by `cksum` `nvim/tests/harden.test.lua` is the only file of `nvim/` and `git/` that changed.
+  The scripts and every run's output are kept in `$TMPDIR/phasek-work/t79` until Checkpoint K.
+- 2026-12-24 (build, Task 79, owner's answer): the build is approved.
+  The request for approval named the two things the task wrote, the new case of `nvim/tests/harden.test.lua` and this log's entry, and the answer was one word: both stand, the case as an honest one, and nothing goes to the plan's Open questions.
+  What the report cited and did not put to the owner stays as it was, the plan's Open questions 36, 40 and 41.
+  What the build carries on opens no question: `harden.test.lua` has 36 names, as the plan's status line and the work order for Task 80 have it.
+  The plan's lines of "A scratch Neovim" are one line further down, by this task's status line, and the extractor took the 12 blocks at their new numbers, the same bytes as the lines every run of this task used.
+  For the check-off a scratch Neovim was staged once more, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, and the plan its one.
+  It was staged from a copy of the scripts made as the work order for Task 80 has them made, which proves that order's lines up to its install, with `pins` and `cmp`, and its lines of the lint and of the removal; the run of the config as it is was not made again, as no file of `nvim/` changed after the last run, and the copy was removed.
+  That order's lines for a compare and for a crop were run on the kept shots, as how the pictures of Tasks 68 and 73 were compared and cut is in no script.
+  As bitmaps made by `sips`, the two shots of Task 73 are the same to the pixel from column 503 on and differ in 1600 pixels left of it, as that task's entry has it.
+  A crop by `sips` of 1280 by 56 pixels at column 572 and row 184 of such a shot is its kept crop of the tab line to the byte, and one of 1700 by 64 at column 580 and row 1998 of a shot of Task 68 is its kept crop of the status line.
+- 2026-12-25 (build, Task 80): states 20 and 21 are shot on the final code, each beside its shots from before its fix, and both look as they did after their fixes.
+  Two of the three crops of a line are their kept crops to the byte; the third is of a Neovim the app drew smaller than its pane, and is its kept crop to the pixel as far as the two lines hold the same things.
+  No file of `nvim/` or of `git/` is written and no test is run: this entry is the task's one change of a tracked file.
+  Read first in the owner's data, with nothing written there: bufferline `655133c`, lualine `221ce6b`, LazyVim `855de22` and lazy.nvim `85c7ff3`, each at its pin of `nvim/lazy-lock.json`.
+  The scripts of the run were run first against stand-ins of `herdr-app`, `hc` and `nvim`, with nothing of the window touched: the good path, and eight ways of going wrong, each of which stopped, or said so, as it should.
+  The go-ahead was asked once, with what the owner would see: a space named for a folder `capture.` shown for about half a minute, a Neovim started and ended in it three times, three shots of the whole window that stay on the Mac, then the space shown before shown again and the capture gone.
+  The owner's answer, on 2026-12-25: "Go ahead (Recommended)", the first of the question's choices.
+  One script made the space by "Stage a capture", on `capture.T5xl28`, and in that folder `half%lit/a.txt` and `plain/a.txt`, each folder with an empty `lua/`, which makes it a root as Task 68's entry has it, and `one/same.txt`, `two/same.txt` and `alone.txt`.
+  The one thing typed, three times, into the capture's own terminal by `hc send`, was the line that starts a Neovim on a socket of the capture.
+  Each Neovim was asked through its socket, shot by `herdr-app shot` and ended through the socket before the next was started; no click and no key was sent, and from the stage to the owner's space shown again the run took 16 seconds.
+  Each answered that it was Neovim 0.12.6 on `~/.config/nvim` and `~/.local/share/nvim`, in mode `n`, with no buffer modified.
+  State 20, the root `half%lit`, `t80-final-pct.png`: the line as Neovim evaluates it holds `half%lit` after the root's icon and `half%lit/a.txt` after that, the root's component is the function of line 28 of `nvim/lua/plugins/harden.lua`, and it gives the icon and `half%%lit`.
+  State 20, the root `plain`, `t80-final-plain.png`: the line holds `plain` and `plain/a.txt`, and the same function gives the icon and `plain`.
+  State 21, `t80-final.png`, asked before its shot, as the plan's amendment of Task 80 has it: `unescaped` of `bufferline.duplicates` is bufferline's own function, of line 72 of its `duplicates.lua`; `component` is another function, of line 53 of `nvim/lua/plugins/harden.lua`; and `show_duplicate_prefix` is on.
+  That `component`, handed a buffer made up for the question, whose folder is `a%b`, gave `a%%b/`.
+  So the wrap was in place in the Neovim of the shot, which the second shot of Task 73 could not say.
+  The tab line as that Neovim evaluates it is the two kept lines of Task 73 to the byte.
+  Each shot is 3436 by 2156 pixels, as the kept ones are.
+  The second and the third Neovim were 165 columns by 53 lines, as at Tasks 68 and 73; the first was 120 by 40, and is drawn so in the top left of a pane of 165 by 53.
+  That is the app's, seen before and left: the first shot after a start showed Neovim drawn at 120 by 40, and the next one had it right (2026-12-08, the test of Checkpoint H).
+  Its cause was not looked for.
+  What was seen fits a terminal that keeps the size it started with until the window draws a frame: the front app read `loginwindow` before the stage and after the removal, the Mac's lock screen, where it read Herdr the evening before, and the Neovim started after the first shot had the pane's size.
+  Nothing of the window was changed to make the shot agree, and no second capture was made for another shot: whether this one stands is put to the owner with the report.
+  The crops are cut as the kept ones were, and the compares are of bitmaps made by `sips`.
+  The root `plain`: the crop of the status line, 1700 by 64 pixels at column 580 and row 1998, is the two kept crops of `plain` to the byte, by `cmp`.
+  From column 503 on, the shot and `t68-after-plain.png` differ in 1904 pixels, in three places: 1106 in the pane's header, where the capture's name is drawn; 797 at the status line's right end, the count of updates, 16 for 12, and the clock, 08:17 for 22:47; and one at column 503, the edge of a figure of the sidebar.
+  State 21: the crop of the tab line, 1280 by 56 pixels at column 572 and row 184, is the two kept crops to the byte, by `cmp`.
+  From column 503 on, the shot differs from `t73-after.png`, and from `t73-before.png`, in 1868 pixels, in the same three places: 1178 in the header; 688 at the status line's right end, 16 for 15 and 08:18 for 03:53; and two at column 503.
+  The root `half%lit`: the status line of the Neovim of 40 lines lies at row 1543 and not at 1998, and from column 503 on the shot and `t68-after-pct.png` differ in the whole pane, 2418678 pixels, and in the 1106 of the header.
+  The kept crop of after the fix, 1700 pixels wide, lies nowhere in the shot, by `find_crop.py`: a line of 120 columns has its right end, the count of updates and `Top`, within that width, where a line of 165 columns is empty there.
+  A piece of that crop, its first 1400 columns and the 36 rows of its text, lies at column 580 and row 1563, which is the line's left end at row 1543.
+  The crop cut there, 1700 by 64 at column 580 and row 1543, is `t68-after-pct-line.png` to the pixel in its first 1567 columns, which hold the mode, the branch, the root's icon, the name, the file's icon and the path; the 2116 pixels that differ lie right of them, at the count of updates.
+  In the same 1567 columns it differs from `t68-before-pct-line.png` in 4125 pixels, all in columns 446 to 852: the name and the path after it.
+  Left of column 503 each shot differs from its kept ones in the sidebar alone, 28984 pixels for `plain`, 29029 for `half%lit`, and 14829 and 14634 for state 21: the names, the spinners, the ages and the shares of context of the sessions at work, the capture's name on its card, and the usage readout.
+  Each crop was read at full size beside its kept crops.
+  The crop of `half%lit` reads `half%lit` after the root's icon, in the color and at the place of the crop of after the fix, where the crop of before reads `half1it` with the path one cell further left; at its right end it holds `16` and the start of `Top`, which the kept crops do not reach.
+  The crop of `plain` reads `plain` after the same icon, and `plain/a.txt`.
+  The crop of the tab line reads `one/` and `two/` dim and slanted before `same.txt`, and `alone.txt` alone.
+  Success criterion 62, as far as a shot holds it: the name with its `%` is drawn as text, where and as it was, by the pixels of the line's first 1567 columns; that a `%{}` in a name is not run is the case's to hold, and no shot's.
+  Success criterion 65, as far as a shot holds it: the shot of state 21 is the same to the pixel as before the fix and as after it, in the tab line and in the whole pane but for the capture's name, the count of updates and the clock, with the wrap asked and in place.
+  The owner's space was shown again as soon as the third shot was taken, and "Remove a capture" ended with 0, once no socket and no Neovim of the capture was left: the folder is gone, and no `capture.` folder is in `$TMPDIR`.
+  `herdr-app status` reads as before the stage, the same space, tab, pane and layout, with no error and no overlay.
+  `herdr-app ls` names the two spaces it named, and its `recent` names this capture's folder where it named the one of Task 73.
+  `hc ls` names the two terminals it named, with the turns they had, and hides one finished terminal where it hid none: the capture's own, `t98`.
+  The evening before, at the task's first look, it hid one, and none nine hours later, just before the stage, with nothing run by this task in between that ends or removes a terminal.
+  Afterwards no Neovim is left and none listens, `git status --short` names the eight files it named, the commit is `a77a8b3`, `~/.cache/herdr-ranch-nvim/` is empty, there is no `~/.local/state/nvim/trust`, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, no `wget` and no `curl` has the parent 1, the log folder of the owner's own lua_ls is as it was, and by `cksum` and by its time no file of `nvim/` and `git/` changed.
+  Looked at, with nothing changed: what the owner's Neovim keeps of a capture after it ends.
+  Its shada names no file of a capture, before the run and after it; it was written again as the third Neovim ended, another `cksum` at the same 33761 bytes.
+  `~/.local/state/nvim/sessions` gained one file, of the folder `capture.T5xl28`, which the Neovim wrote as it ended.
+  That folder holds the session files of the captures of Tasks 68 and 73 too, and four of trees named `ranch-hostile.`, of 2026-12-22 and 2026-12-23; and `swap` beside it holds two files of a capture of 2026-12-16, as before the run.
+  The cleanups of Checkpoints H and I removed such files (2026-12-08, 2026-12-09, 2026-12-10 and 2026-12-16), and no entry of Phase J or of Phase K speaks of them.
+  This task removes none, as it changes nothing of the owner's data, and puts it to the owner with the report.
+  `nvim --version` was run before the stage, to read the version; it loads no config, and beside it no Neovim was started but the three and the calls of `nvim --server` that asked them.
+  The three shots, the three crops and the nine texts of what the Neovims answered are in `$TMPDIR/state20-shots` and `$TMPDIR/state21-shots` under names that begin `t80-`, beside the kept files of Tasks 68 and 73, none of which was written, moved or removed.
+  They stay until Checkpoint K's commit; the bitmaps are removed, and the scripts and every run's output are in `$TMPDIR/phasek-work/t80`.
+- 2026-12-25 (build, Task 80, owner's answer): the build is approved.
+  The request for approval led with the shot of `half%lit` and asked three things: the approval of the build, whether that shot stands or is taken once more in a second scratch space, and whether the session files and the swap files the owner's Neovim keeps of captures and of hostile trees are removed at Checkpoint K.
+  The answer was one word, "approve": the build stands, and no way is chosen for the other two.
+  So both go to the plan's Open questions as proposed, as question 42, and neither proposal is carried out until the owner says: the shot stands as taken and no second capture is made, and no file of the owner's Neovim state is removed.
+  An "approved" came before the report, while the session showed an error of its own and no request: it was taken as a word to carry on, and the report said so.
+  What the report cited and did not put to the owner stays as it was: the app's first size of a terminal, seen and left on 2026-12-08.
+  What the build carries on opens no question: no file of `nvim/` changed, and `harden.test.lua` has its 36 names.
+  The plan's lines of "A scratch Neovim" are one line further down, by this task's status line, and the extractor took the 12 blocks at their new numbers, the same bytes as the lines this task used.
+  For the check-off a scratch Neovim was staged once, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, and the plan its one.
+  It was staged from a copy of the scripts made as the work order for Task 81 has them made, which proves that order's lines up to its install, with `pins` and `cmp`, and its lines of the lint and of the removal; the copy was removed.
+  The link check was taken from the plan by its line numbers, 907 to 915, by a script that refuses a block whose first or last line is another, as it refused the numbers tried first, and it printed nothing over the 10 tracked Markdown files, in bash and in zsh.
+  `nvim/README.md` and the repo's `README.md` have no finding of markdownlint as they are, before Task 81 writes in them.
+- 2026-12-25 (build, Task 81): the documents say what the phase built: `nvim/README.md` has its part on the hardening, this spec has its dated lines, and open questions 14 to 16 read as answered.
+  Two documents are written, `nvim/README.md` and this spec, and no line of code, of a test or of a setting.
+  What the build did and what this spec's words say cannot both stand at two places, so the README says what is built and this spec has the dated line.
+  The property does not hold everywhere yet, as four ways in are found and open; and two fixes, `modeline` and `safe.bareRepository`, do not fail closed and loud, as their closed states are not built.
+  `nvim/README.md`: the part is "A tree somebody else wrote", 110 lines after "Tests", with "Every tree alike", "What each fix does", "Where a guard cannot hold", "The lockfile rule", "Windows and WSL", "Known and not closed" and "Found since, and not closed" under it.
+  Its seven known things are the lines of this spec to the byte, by a `diff` of the two lists.
+  Its line on lua_ls names the release: up to 3.19.2 either answer is a yes, and from 3.19.3 the No refuses.
+  Its line 46 names a plugin's error where it named a line taken for a modeline (open question 14).
+  This spec, a dated line at each place Task 73's entry names: under bufferline's two options in the Tech stack, under the table of "Five more ways in", under the two lines there that name the formatter, and under the table of the Testing strategy for its row of mutations.
+  Under the line of "The views", for Task 76; and in the entry of 2026-12-22 on the plan's approval, for the release of lua_ls that Task 74's entry names.
+  Four more were seen as this spec's part was read against the phase's entries, and no entry sends them here by name.
+  The property, for the four ways in; the line of "Closed and loud" on the closed state of each other fix, with the row of the Testing strategy that has a case for each, by Task 78's entry; and the line that has each case red with its canary written, where lua_ls's request, `modeline`, `local_spec` and the sqlite path were red with none, by the entries of Tasks 74 to 76.
+  Logged under "Known and not closed", after the seven, which keep their words and their order: jsonls, the python3 provider and a worker thread, of the ship of Checkpoint J, and the `config.lua` that lua_ls runs, of Task 74's build, with the gap of the generic guard, which is no way in today.
+  Each was read again that day where it lies: at the pins, `lsp/jsonls.lua` of nvim-lspconfig `06aa01d` takes the `node_modules/.bin` of the root first, and `fuzzy/rust/init.lua` of blink.cmp asks for `blink_cmp_fuzzy`; the runtime of Neovim 0.12.6 has the `import` before the line that drops the empty entry, in `provider/python.lua`; and `script/library.lua` of lua_ls 3.19.4 reads `userThirdParty`.
+  Nothing was run for them, none is closed, and logging them answers neither Open question 33 nor 37 of the plan.
+  This task found no way in of its own.
+  Left as it is, each with its reason.
+  The plan's Task 74 gets no dated line on the No, though Task 74's entry names that text, as the line under that task waits for the owner (plan, Open question 36).
+  Snacks' own parser of a modeline has no line in the README or in this spec's lists, and the comment of `nvim/lua/herdr/init.lua` stays (plan, Open question 39).
+  Success criterion 68 and the Boundaries that ask a closed state with a case of each fix keep their words with no dated line: they are the bar, Checkpoint K reads it, and Open question 41 of the plan is what stands between.
+  The repo's `README.md` gains no line, as neither of its two is wrong: `git/` has "behavior defaults", of which `safe.bareRepository` is one, and `nvim/` names the config, the module and the lock, and links to `nvim/README.md`.
+  The plan has no line of this task yet, and the card sidebar documents and `docs/clone-upkeep/SPEC.md` do not change.
+  The checks, on a scratch Neovim staged fresh after the README's last edit, by the plan's lines, in 18 seconds, with the 41 plugins as pinned and both `cmp` silent.
+  `view.test.lua` passed its 13, `herdr.test.lua` its 82 and `harden.test.lua` its 36, the names of Task 79's last run as a set; the format check printed nothing, by stylua 2.7.0; and the health check named no error and no warning in its 34 lines.
+  The three test files, the format check and the health check ran at the same time, each with scratch folders of its own, where the runs before had them one after the other: 66 seconds, the length of `herdr.test.lua`.
+  The link check, lines 907 to 915 of the plan, prints nothing over the tracked Markdown files, in bash and in zsh.
+  The three greps are at lines 441, 444 and 447 of this spec, one further down by the line in the Tech stack, the same bytes as before.
+  The first prints nothing, and the second its 432 lines of before.
+  The third prints its 352 and six more, each read: five are lines of the README that name the Ranch spec or its plan by their path, and the sixth is this entry's own, by the pattern of the look for leftovers; none names the layout by an old name.
+  The 12 blocks of "A scratch Neovim" are the bytes and the line numbers they were, as the plan is not written.
+  markdownlint 0.25.0 finds in this file the 107 and 4 it had, in the plan its one, and none in `nvim/README.md` and in the repo's `README.md`.
+  `git diff 674af9b` of this file removes no line.
+  Afterwards the scratch Neovim is removed, no Neovim is left, `~/.cache/herdr-ranch-nvim/` is empty, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, no `wget` and no `curl` has the parent 1, the log folder of the owner's own lua_ls is as it was, and by `cksum` `nvim/README.md` is the only file of `nvim/` and `git/` that changed.
+  The scripts and every run's output are kept in `$TMPDIR/phasek-work/t81` until Checkpoint K.
+- 2026-12-25 (build, Task 81, owner's answer): the build is approved.
+  The request for approval named what the task wrote, the README's part and this spec's dated lines, logged ways in and entry, and the answer was one word: they stand as written.
+  Two things were said to the owner with nothing asked: success criterion 68 cannot be checked off at Checkpoint K as it is worded while the plan's Open question 41 is open, and the plan's Task 74 keeps its words on the No while Open question 36 is.
+  Neither is a new question, and nothing goes to the plan's Open questions.
+  Open questions 33, 34 and 36 to 42 of the plan stay as proposed, and none is carried out until the owner says.
+  The plan's lines of "A scratch Neovim" are one line further down, by this task's status line, and the extractor took the 12 blocks at their new numbers, the same bytes as the lines this task used; the link check was taken at lines 908 to 916 of the plan, and the three greps where they were.
+  For the check-off a scratch Neovim was staged once, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, the plan its one, and the two READMEs none.
+- 2026-12-25 (test, Checkpoint K): the checks of the checkpoint are green on the code as Phase K left it, checks 31 to 35 clicked once more among them, and success criterion 68 is not met.
+  No file of `nvim/` or of `git/` is written by the step: its one change of a tracked file is this entry.
+  On a fresh scratch Neovim, staged by the plan's lines taken by their line numbers, the install line ended with 0 in 18 seconds, the 41 plugins are as pinned and both `cmp` are silent, before the test files and after them.
+  `view.test.lua` passes its 13, `herdr.test.lua` its 82 in 66 seconds and `harden.test.lua` its 36; each file's names are those of Task 81's run as a set, and the 82 are those of Checkpoint J's test step.
+  The format check prints nothing, and the health check names no error and no warning in its 34 lines.
+  The unit loop passes in its six folders, 242, 38, 128, 295, 205 and 99, with the one skip in `upstream`; the load check passes for the four mods, with the warnings of stranded timers for `spaces-cards` and `agents-context`; `shellcheck` has no finding on `drive.sh`; `herdr-app status` names `Ranch`, no overlay and no error, and no `*.error` file is there.
+  The tracked git config read as the global one prints `explicit`; `git diff --stat bac0462 -- herdr-app/mods/tabs-nvim nvim/.markdownlint-cli2.yaml` and `git diff bac0462 -- nvim/lazyvim.json nvim/lazy-lock.json` print nothing; and the grep for AI helpers prints nothing.
+  The link check prints nothing, in bash and in zsh, and the three greps print 0, 432 and 358 lines, the lines of Task 81's check-off by their text; this entry adds two to each of the last two, read, and none names the layout by an old name.
+  States 20 and 21 were read from the kept pictures, each `t80-` one beside its one from before the fix, whole and by the crop of its line, with no new capture: the pictures have the `cksum` of Task 80, `half%lit` reads so where the crop from before reads `half1it`, and the crop of `plain` and the crop of the tab line are the ones from before to the byte.
+  By `cksum` no file of `nvim/` and of `git/config` but `nvim/README.md` changed since Task 79, so the shots, and its 29 mutations, are of the code as it is.
+  The window as it stands was shot and read whole and by three crops at full size: the cards, the agents list, the readout and the tab bar are as they were.
+  Pointer and key checks 31 to 35, green, on the owner's own config and data: a hostile tree staged with Task 62's `MODULE` and read, shown after the owner's go-ahead, and each of the four clicks asked for by its row and its point.
+  Each point was read from a shot at full size, and just before each click the space was selected by its id and the printed rows of a new shot were held to the checked ones to the pixel.
+  31: a click on `./notes.md:1:1` started the tab's Neovim on the file, in Normal mode, its working folder the tree; the marks, asked through the socket before the save, are MD012 at lines 3 and 4.
+  The save by the save line answered "3L, 40B": the file on the disk has one blank line where it had three, and the marks are gone; no canary `markdownlint`, at the lint or at the save.
+  32: after that save the text is formatted, and no canary `prettier` is there.
+  33: a click on `./vendor/inside.txt:1:1` opened it; the git of that Neovim reads the key from the tracked `git/config`, and answers in `vendor` with 128 and "fatal: cannot use bare repository ... (safe.bareRepository is 'explicit')"; no canary `fsmonitor`.
+  34: a click on `./plain.txt:1:1` opened it; `require` of the module, asked there, does not find it and names absolute places alone, and it was not loaded before; no canary `require`.
+  35: a click on the line that is a link opened `under.txt`; the status line as Neovim evaluates it, 400 columns wide, has the root's whole name as text after its icon, and once more in the file's path; no canary `statusline`.
+  In the shot the pane is too narrow for the line, which is cut from the left, and `ar(47).'statusline')}/under.txt` is drawn as text.
+  `canary/` was empty from the first click to the removal, and the plain line of `under.txt` was not clicked, as it opened nothing at Tasks 62 and 72.
+  Before the owner was asked, the questions to the Neovim were tried on a scratch Neovim with no screen, in a hostile tree of its own, and there the canary `fsmonitor` was written.
+  The cause is the trial's: a scratch Neovim has an `XDG_CONFIG_HOME` of its own, so its git finds no `git/config` and no key, the state the plan's Open question 41 names; with the tracked file handed over by `GIT_CONFIG_GLOBAL`, as the case of `harden.test.lua` does, none was written, and without it, once more, it was.
+  So it is no new way in; and gitsigns was not attached in either run, so that it is not attached says nothing of check 33, whose signal is git's refusal, as the case has it.
+  The success criteria, each read against this log and, where a file of it changed since Checkpoint J's test step, against the code.
+  Met: 55 by Task 60; 56 by Checkpoint J's test step, and the 82 names stand; 57 by Task 62; 58 by Tasks 63 to 68 and this run; 59 by `lua/plugins/markdown.lua` as it is and its cases; 60 by the line above and `git diff bac0462 -- git/config`, the section and its one key; 61 by `lua/harden.lua`, its case and `git diff bac0462 -- nvim/init.lua`, the one statement and its comment; 62 by its case, the pictures of state 20 and check 35; 63 by its case, whose gap is the plan's Open question 33; 64 by Task 72 and the five checks above.
+  Met: 65 by Tasks 73, 74 and 76, each red first, and the pictures of state 21; 66 by Task 75, its three cases and `git diff bac0462 -- nvim/lua/config/lazy.lua`, the one option; 67 by Task 77 and this run; 69 by Task 79, 29 of 29; 70 by the two `git diff` above; 71 by this entry; 72 by Task 81 and the link check; 73 by the answers under open questions 14 to 16 and Task 76.
+  Not met: 68, as the closed states of `modeline` and of `safe.bareRepository` are not built and have no case (plan, Open question 41); the ten others have theirs, and `prettier` and `local_spec` stand on nothing a case can take away.
+  In part, until the ship: 74, held so far as the next lines say; and 75, as Phase J's commit is made, and Phase K's is the ship's.
+  The property does not hold everywhere, by the four ways in that are logged and open (plan, Open questions 33 and 37); this step found no other.
+  Afterwards the removal ended with 0: no hostile tree, no canary, no scratch space, no socket in `~/.cache/herdr-ranch-nvim/` and no Neovim is left, the space the owner had shown is shown again with Herdr in front, `herdr-app ls` has the spaces and tabs it had, and `hc ls` hides two finished terminals more, the scratch space's own.
+  The scratch Neovim is removed, `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing, and `git status --short` names the nine files it named.
+  The owner's Neovim wrote one more session file, of the hostile tree, so those the plan's Open question 42 counts as seven are eight; none is removed.
+  The scripts, the shots and every run's output are kept in `$TMPDIR/phasek-work/ckK-test` until Checkpoint K's commit.
+- 2026-12-25 (test, Checkpoint K, owner's answer): the test step is approved, with success criterion 68 left unticked.
+  The request asked that one thing, and the answer was one word: no way is chosen for the plan's Open question 41, so the two closed states stay unbuilt and 68 stays not met.
+  Two things were said to the owner with nothing asked: the canary of the trial, which is the state Open question 41 names, and the eighth session file, which has its line under Open question 42.
+  Neither is a new question; Open questions 33, 34 and 36 to 42 of the plan stay as proposed, and none is carried out until the owner says.
+  Five boxes of Checkpoint K are ticked, the plugins with the test files, the Commands, the unit loop, the two states and the clicks; the box of the success criteria stays open, as 68 is not met and 74 and 75 wait for the ship.
+  The plan's lines of "A scratch Neovim" and of a hostile tree are one line further down, by this step's status line, and the extractors took the 12 blocks, the link check and the four hostile blocks at their new numbers, the same bytes as the lines this step used; the three greps are where they were.
+  For the check-off a scratch Neovim was staged once, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, the plan its one, and the two READMEs none.
+- 2026-12-25 (review, Checkpoint K): a fresh code reviewer read the checkpoint's diff against `a77a8b3` on five axes and found nothing critical and nothing high, two things required, three optional and three nits, and no way in that a fix of the phase opens.
+  It worked in a scratch copy of its own, and afterwards the 25 files of `nvim/` and `git/config` had their `cksum` and their times, and no process and no folder of it was left but in the step's work folder.
+  Each finding acted on was seen again first by a run of the step's own.
+  No file of a fix is changed by the step: it writes `nvim/tests/harden.test.lua`, `nvim/README.md` and this file, so by the plan checks 31 to 35 are not clicked again, and stand as the test step has them.
+  Required 1, the root's name: its case held one expression, so a wrap that escapes the first `%` alone passed all 35 cases; the ship of Checkpoint J had logged that as low and left it.
+  Fixed: the name is two expressions, by the helper of Task 77's cases, and on that mutation the case is red at the name drawn as text; it is green on the config as it is.
+  Required 2, a fifth name: the symbol the cursor is in reaches the status line through trouble, by the name a language server gives it, and no case held its escape, while `nvim/README.md` said that a release that drops an escape turns a case red.
+  With trouble's escape taken out of a scratch copy's plugin data all 35 cases passed, and a file whose heading is an expression wrote its canary as it was opened; a key of a JSON file wrote one once the cursor was in it.
+  As trouble is pinned today both are drawn as text and write nothing, so it is no way in, and it is the name proposed at the ship of Checkpoint J and left at Task 77.
+  Fixed: a case, "a heading that is an expression is in the status line as text, and is not run", red with the escape out and green with it in, and 40 runs of 40 where it is run alone, five at once and each second one with a dead proxy.
+  "What already holds", success criterion 67 and `nvim/README.md` name the fifth, each by a line of today.
+  Optional 1, logged and left: a root whose name holds a `%#`, a `#` after it and a `%*` at its end leaves the status line empty, with nothing said.
+  lualine takes the end of such a text for the end of a color and puts its space before the last two characters, which parts a doubled `%`, and Neovim refuses the line, with E539 when lualine is asked for it by hand.
+  No code runs, as the line is refused whole; an empty group put after the name mended it in the reviewer's copy, and would change the fix of the root's name for a name nobody has by chance.
+  Optional 2, logged and left: shared rules that are there and cannot be read, by a slip in their YAML, leave Markdown neither linted nor formatted by markdownlint, and nothing says so, at a lint or at a save.
+  It is closed and not loud, and nvim-lint passes over a linter's exit code by itself; `nvim/README.md` says both states now, and "Closed and loud" has its line.
+  Optional 3: the lockfile rule asks for no run when Mason moves a tool, and the fixes of lua_ls and of Markdown's tools stand on Mason's, which no lock pins; so the entry of Task 78 says too much where it has a reworded lua_ls turn a case red at the run that rule asks for.
+  Fixed in words alone: `nvim/README.md` says it beside the rule, and the rule is as it was.
+  The nits, each logged and left: that the wrap of bufferline's function is the same at a second ask is held by no case, and no way to a second ask was found; a notice about sqlite with nothing missing would pass the cases, as Task 78 saw by a look alone that none comes; and the guard of the root's component compares a line number besides the file, which no case needs.
+  The reviewer ran 19 mutations, none of them one of Task 79's: 13 red, and of the six green ones four are named above, the first `%` of the root, trouble's escape, bufferline's second ask and sqlite's notice; the fifth is the root's guard, and the sixth dismisses each request of lua_ls that is no information, which changes nothing, as the server makes no other.
+  It tried besides, with no canary written: a notice with lua_ls's words in three trees whose plugin lies in folders named as expressions, with a code fence, with a newline and with backticks; twelve shapes of a folder's name for each of the two wraps; and nine ways to open a file with a modeline.
+  A start takes 129 ms where it took 127 without the phase, the median of 15 each by its runs.
+  The simplification pass read the code of the phase once and changed the tests alone: four expressions written out by hand in the cases of the root and of bufferline are the helper's now, which stands before the first of them.
+  With both wraps out of a scratch copy the rewritten names still write their canaries, `statusline` and `tabline`, and with the wraps in they write none.
+  Left as they are: the four files under `nvim/lua/`, in which nothing was found that can go; and `harden.test.lua` as one file, 1140 lines, as the lockfile rule and the plan's lines run it by its one name.
+  On the final bytes, on a fresh scratch Neovim installed in 18 seconds with the 41 plugins as pinned and both `cmp` silent: `view.test.lua` passes its 13, `herdr.test.lua` its 82, the names of the test step as a set, and `harden.test.lua` its 37, those of the test step and the new one; the format check prints nothing, and the health check names no error and no warning.
+  The cases of the two larger files ran split into nine parts at once, the harness wrapped and the files as they are, 18 seconds in place of 66; `harden.test.lua` ran once more by the plan's own line, whole, and passed its 37.
+  A first split, by the place of a case in its file, ran one case twice and passed over another, as the `pairs` loop gives its three names in an order of its own in each Neovim; the compare of the names showed it, and the split is by the name since.
+  The link check prints nothing, in bash and in zsh, the three greps print what they printed before the step, 0, 434 and 361 lines, and the lint counts what it counted, 107 and 4 findings in this file, one in the plan and none in the two READMEs.
+  The unit loop, the load check and the shots were not run again, as no file of theirs changed.
+  The scripts, the reviewer's probes and every run's output are kept in `phasek-work/ckK-review` of `$TMPDIR` until Checkpoint K's commit.
+- 2026-12-25 (review, Checkpoint K, owner's answer): the review step is approved, with the two optional findings logged and left as they are.
+  The request named those two and the answer was one word, so the root's name that leaves the status line empty and the shared rules that cannot be read stay as they are, with no task and no open question of their own.
+  That no lock pins the tools Mason installs was said to the owner with nothing asked, and `nvim/README.md` says it.
+  Open questions 33, 34 and 36 to 42 of the plan stay as proposed, and none is carried out until the owner says; success criterion 68 stays not met.
+  No box of Checkpoint K is ticked by this step: the step's own box, the criteria, this spec's status, the cleanup and the commit are the ship's.
+  The plan's lines of "A scratch Neovim" and of a hostile tree are one line further down, by this step's status line, and the extractors took the 12 blocks, the link check and the four hostile blocks at their new numbers, the same bytes as the lines this step used; the three greps are where they were.
+  For the check-off a scratch Neovim was staged once, for its markdownlint alone, and removed: this file has the 107 and 4 findings it had, the plan its one, and the two READMEs none.
+- 2026-12-25 (ship, Checkpoint K): three fresh reviewers (code, security, tests) read the checkpoint's diff against `a77a8b3`, each with a scratch Neovim and a copy of the config of its own, four staged and installed by the plan's lines in 22 seconds with the 41 plugins as pinned and both `cmp` silent.
+  Afterwards the 25 files of `nvim/` and `git/` had their `cksum` and their times, and no process and no folder of a reviewer was left but in the step's work folder.
+  Each finding acted on was seen again first by a run of the step's own.
+  The security reviewer found no way in that a fix of the phase opens, and got round none of the five: some 108,000 made-up names through the wraps of the root's name and of bufferline's prefix ran nothing, and with both wraps out 10,017 of 31,033 did.
+  Critical and high, security, older than this phase, on no list, and not closed: three ways in, open in the owner's Neovim today and at `a77a8b3` alike.
+  A file's type: `['/etc/modutils/']` of `vim/filetype.lua`, Neovim 0.12.6, hands a path to `expand()`, and render-markdown.nvim's `lib/icons.lua` asks for a type by a code fence's language.
+  Seen by the ship: `nvim README.md`, on a file whose fence is so named, wrote a canary with nothing else done, by a script of the tree; so did the files picker, opened by its key and no more, where a file of the tree was so named; and the same fence under another folder's name wrote none.
+  A folder named as a command between backticks: a Rust, a Ruby and an Astro file opened below it each wrote a canary, and a text file there none; eRuby and Haml are the reviewer's.
+  A Cucumber file there wrote none as it was opened, and one at `]d`.
+  They are logged under "Known and not closed" and in `nvim/README.md`, and put to the owner as the plan's Open question 43, as a way in is closed at the owner's word.
+  Of the reviewer's fix, tried in a copy: a rule of the config's own for such a path, one line, closes the first at the fence and in the picker, with all cases of the three files green.
+  Its second part, `did_ftplugin` set as a file with a backtick in its path is read in, closes the folder's and breaks `open`: "open at a swap file left behind gives the file a window beside a view left alone" is red in 24 of 24 runs with it and in none of 24 without; the same set at the file's type leaves the folder's open.
+  High, tests, and required, code, found by each alone: the case "with another component before the root's, lualine is not set up, and one error says so" could hang the whole run.
+  LazyVim keeps the notices of a start for Noice for half a second; past that Neovim shows lazy.nvim's error itself, which has many lines and waits for a key, no ask is answered while it does, and the run ended only by its timeout, with a Neovim and a folder left.
+  With 600 ms of sleep in the case's plugin file 17 of 36 runs hung; the Neovim of the case now gives itself that key, and with the same sleep 40 of 40 pass, and 60 of 60 without it, ten Neovims at once.
+  Required, code: `nvim/README.md` and "Closed and loud" said that `local_spec` stands on nothing a case could take away.
+  With the option renamed in a scratch copy of lazy.nvim every case passes and `find_local_spec` gives the file; the words are corrected, and the case is as it was, as Open question 38 is the owner's, with the way the reviewer tried in a line there.
+  Medium, tests, fixed, each seen green on its mutation before and red after: "no other name is tried" looked from the picker on alone, so a load of the bare `sqlite3` at the start passed; no case held that the owner's choice at another request of lua_ls gets back to the server; and the generic guard, from Checkpoint J, looked along the `PATH` of the Neovim that runs the test and not of the one asked, so a `node_modules/.bin` put first there passed.
+  Optional, code, corrected in words: the python3 provider's import loads 18 names from the working folder and not ten, by a run over the 274 modules of the Python here; and lua_ls runs an addon's `config.lua` with `workspace.checkThirdParty` at `Apply`, `ApplyInMemory` and `true` too.
+  Low, logged and left: an escape of `%{` alone passes the cases of the root's name and of a heading, and runs no code; no case holds that a lint comes back once the shared rules are back, that `markdown-toc` runs with the rules alone missing, or that LazyVim's own options of the picker stay beside the path; the colors of the root's name and of bufferline's prefix are held by the shots alone; no case holds that an error of Neovim's own, with its number, is told by `open`, as the one with E518 did; and the README's list of known things keeps the spec's words on its own process.
+  Logged with them: Snacks hands a folder's name to `:tcd` at a key of the owner's in the explorer, as the ship of Checkpoint J noted, and a tag lookup in a folder named as a command runs it, which is thing 6 of the list; and `markdown-toc`'s front matter is read by a loader that can build functions, which ran none of eight payloads at the js-yaml of today, and no lock pins it.
+  The tests reviewer ran 44 mutations nobody had tried, 28 red; of the 16 green ones three are fixed above, five are among the low ones, and the other eight change nothing seen, or are a state no case reaches or a color.
+  No file under `nvim/lua/` or `git/` is written by the step, so checks 31 to 35 are not clicked again and stand as the test step has them, and so do the two shots.
+  On the final bytes of `nvim/`, by the plan's own lines, whole: `view.test.lua` passes its 13, `herdr.test.lua` its 82 and `harden.test.lua` its 37, the names of the review step as a set; the format check prints nothing, the health check names no error and no warning, and the 41 plugins are as pinned and both `cmp` silent, before and after.
+  The unit loop passes in its six folders, 242, 38, 128, 295, 205 and 99, with the one skip in `upstream`; the load check passes for the four mods, with the two warnings it had; `shellcheck` has no finding on `drive.sh`; no `*.error` file is there; the tracked git config prints `explicit`; and the two `git diff` to `bac0462` print nothing.
+  The success criteria read again on those bytes: 58 and 65 to 67 are met by this run, 69 by Task 79 as no file of a fix changed since, 71 by this entry, 72 by the README and the link check, and 73 as the test step has it; 68 is not met, as before (plan, Open question 41); and 55 to 57, 59 to 64 and 70 stand by the test step's read.
+  The decision is no-go until the owner says: a critical way in is open that this phase neither opened nor closes, so the commit waits for the owner's word on it, and nothing is committed.
+  No box of Checkpoint K is ticked and no status line is written yet: they go with the commit.
+- 2026-12-25 (ship, Checkpoint K, owner's answer): the ship is approved, and the decision is go: the phase is committed with the three ways in logged, and the first, a file's type, is closed right after it by a fix with its own commit, for which check 34 is clicked once more, asked first.
+  The answer names neither of the two that need a folder named as a command, so they stay as proposed in the plan's Open question 43, and Open questions 33, 34 and 36 to 42 stay as they were.
+  Success criterion 68 stays not met and its box open; 74 is met by the cleanup, the four scratch Neovims and every copy removed and the window, the processes and the folders as at the step's start; and 75 by this commit, the second of the amendment, not pushed, with no co-author line and nothing sent upstream.
+  The plan's lines of "A scratch Neovim" and of a hostile tree are one line further down, by this step's status line, and the three greps of this file two, by its two status lines; the extractors took each at its new number, the same bytes.
+  For the commit's own document checks, and for the fix after it, one scratch Neovim was staged again.
 
 ## Open questions
 
@@ -4273,10 +5042,16 @@ Answered 2026-12-22 at that approval, each as proposed, and the hardening's line
     With `modeline = false`, in Phase K, that error no longer comes, so the case turns red as written.
     Proposed: the case stays and the count stays 82; in Phase K it raises its error as a plugin's comes, by an autocmd of its own, and the lines of "The views" and of `nvim/README.md` then name a plugin's error alone.
     The other ways: the case turns `modeline` on for itself and stays as written, or it goes and the count is 81.
+    Answered 2026-12-22 at the amendment's approval: as proposed (decisions log, 2026-12-22, the owner's answer to the spec).
+    Built 2026-12-24 at Task 76: the case keeps its name, the count is 82, and its error is raised by an autocmd of its own on `BufReadPost` (decisions log, 2026-12-24, Task 76).
 15. **A save in a live check.**
     Checks 31 and 32 need a save in a live Neovim, and `drive.sh` types into dialogs alone.
     Proposed: the save is asked of the tab's Neovim through its socket, by `--remote-expr`, as the mod asks, by a line of the plan.
     The other way: the owner saves by hand at each of the two runs.
+    Answered 2026-12-22 at the amendment's approval: as proposed (decisions log, 2026-12-22, the owner's answer to the spec).
+    Each save of checks 31 and 32 was asked so, by the plan's save line (decisions log, 2026-12-22, Tasks 62 and 72, and 2026-12-23, the review and the ship of Checkpoint J).
 16. **What closed is for each fix.**
     The grill settled that every fix fails closed and loud, and this spec writes three closed states out: `lua/harden.lua` missing, the shared rules missing, and the system's sqlite not loading.
     Proposed: those three as written, and the closed state of each other fix named at the build with its case, logged, and read by the owner at the checkpoint.
+    Answered 2026-12-22 at the amendment's approval: as proposed (decisions log, 2026-12-22, the owner's answer to the spec).
+    Named 2026-12-24 at Task 78, each with its case but for four: `prettier` and `local_spec`, which stand on nothing a case can take away, and `modeline` and `safe.bareRepository`, whose closed states are not built and are the plan's Open question 41 (decisions log, 2026-12-24, Task 78).
