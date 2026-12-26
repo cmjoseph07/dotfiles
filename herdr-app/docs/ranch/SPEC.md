@@ -5416,6 +5416,11 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   The decision is go: the one critical finding is closed and not accepted as a risk, and nothing high or required is left.
   It is undone by a `git revert` of the one commit, which opens the seven ways in again and moves no data.
   Before the commit the scratch Neovims with their copies and the step's work folder were removed, each looked at first, and no socket of a check is left.
+- 2026-12-25 (ship, Checkpoint L, owner's answer): the ship is approved, and both questions put with it are answered yes: the wait of `herdr.test.lua` is mended with a commit of its own (plan, Open question 47), and the source of the language servers is read (plan, Open question 48).
+- 2026-12-25 (fix, after the ship of Checkpoint L): the case of `herdr.test.lua` that starts a Neovim with no config waits until that Neovim answers, and no longer for the file of its socket, as that file is there a moment before anything listens on it.
+  As it stood the case passed 2720 times of 2720 by itself, up to twenty at once, so the gap is hit far less often there than by the plain connections of the build's count, as the question is asked by a program that has to start first.
+  Seen for sure with the gap made longer, the socket's file bound 300 ms before the Neovim starts: red 5 times of 5 as it stood, with "connection refused", and green 5 of 5 with the mend.
+  With no such gap it passes 600 times of 600; `herdr.test.lua` has its 82 names, `harden.test.lua` its 58 and `view.test.lua` its 13, on a fresh scratch Neovim with the plugins as pinned, and the format check prints nothing.
 
 ## Open questions
 

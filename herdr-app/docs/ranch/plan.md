@@ -204,6 +204,7 @@ One half of Task 94 is not done as written: the start was timed with Low Power M
 A wait of `herdr.test.lua` that can fail a case under load was found and is left, as no list of the phase names that file (Open question 47).
 Checkpoint L is next, the ship, with the test step and the review in it.
 Checkpoint L shipped 2026-12-25 as one commit on `main`, not pushed: three fresh reviewers found each of the six ways in closed, and one critical thing older than the phase, by which a tree's `.luarc.json` could have lua_ls empty any folder of the owner's, closed in this step; two high findings and two required ones, faults of the phase's own fixes and a case that was missing, are fixed, each case red first, and every lower one is logged and left; `harden.test.lua` has 58 names, and passes on a fresh scratch Neovim with `herdr.test.lua` at 82 and `view.test.lua` at 13; the start takes 1.3 ms more than at `8148bcb`, by the median of 15; checks 33 to 35 were clicked once more, green; success criteria 68 and 76 to 90 are met, so the spec has one thing open, the Windows proof; and Open questions 47 and 48 wait for the owner (spec decisions log).
+The ship of Checkpoint L approved 2026-12-25, with Open questions 47 and 48 answered yes: the wait of `herdr.test.lua` is mended the same day with a commit of its own, and the source of the language servers is read (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -3952,7 +3953,9 @@ One step, the ship, with the test step and the review in it, in the order of the
     Proposed: Checkpoint L's ship mends it the same way, and the lists of that checkpoint and of criterion 88 gain that one test file by a dated line.
     The other way: it waits for the next work on that file, and a case that fails there with a refused connection is run again.
     Open: the owner's answer at the build's stop was one word and did not name it, so it stays as proposed until the owner says.
+    Answered 2026-12-25 at the stop of Checkpoint L's ship: mended, with a commit of its own after that ship, so no list of the checkpoint and no criterion gains the file (spec decisions log).
 48. What jsonls, taplo and marksman read, write or start by a tree's settings has been looked at by nobody.
     The sweep opened a file for each of them and saw no canary, and it saw none of lua_ls's `runtime.meta` either: that one came from reading the server's source (spec decisions log, 2026-12-25, the ship of Checkpoint L).
     Proposed: one look at the source of the three, after this ship and with no amendment before it; what it finds is logged, and a fix is a bug fix of its own at the owner's word.
     The other way: it is a known thing, and `nvim/README.md` says so.
+    Answered 2026-12-25 at the stop of Checkpoint L's ship: as proposed (spec decisions log).

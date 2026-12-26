@@ -1319,8 +1319,9 @@ case("a Neovim with no config has no herdr module, and once it is ended its sock
   local job = vim.fn.jobstart({ vim.v.progpath, "--clean", "--headless", "--listen", sock }, opts)
   table.insert(jobs, job)
   local ok, err = pcall(function()
-    till("the socket", function()
-      return vim.uv.fs_stat(sock)
+    -- the file of a socket is there a moment before anything listens on it, and a question is refused until then
+    till("an answer at the socket", function()
+      return remote(sock, "1")[1] == 0
     end)
     same(remote(sock, "luaeval('package.loaded.herdr ~= nil')"), { 0, "false", "" })
     local go = remote(sock, ("v:lua.require'herdr'.go('files', '%s')"):format(s.repo))
