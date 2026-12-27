@@ -27,6 +27,7 @@ herdr-app/mods/*
 !herdr-app/mods/spaces-cards/
 !herdr-app/mods/agents-context/
 !herdr-app/mods/tabs-nvim/
+!herdr-app/mods/changes-review/
 !herdr-app/mods/usage/
 # inside a tracked mod only its own sources: the app adds type files and
 # jsconfig.json to every mod folder

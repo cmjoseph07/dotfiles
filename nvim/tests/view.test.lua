@@ -1,4 +1,4 @@
--- The pure rules of the view: nvim --clean --headless -l nvim/tests/view.test.lua
+-- The pure rules of the title: nvim --clean --headless -l nvim/tests/view.test.lua
 -- Each case prints its name, and the run ends with 1 when one fails.
 
 local here = vim.fs.dirname(vim.fs.normalize(vim.uv.fs_realpath(arg[0])))
@@ -28,22 +28,6 @@ case("the module loads", function()
 end)
 
 if view then
-  case("the view is changes while the git status picker is open and the explorer is not", function()
-    same(view.view({ files = false, changes = true }), "changes")
-  end)
-
-  case("the view is changes while the git status picker and the explorer are both open", function()
-    same(view.view({ files = true, changes = true }), "changes")
-  end)
-
-  case("the view is files while the explorer is open and the git status picker is not", function()
-    same(view.view({ files = true, changes = false }), "files")
-  end)
-
-  case("there is no view while neither is open", function()
-    same(view.view({ files = false, changes = false }), nil)
-  end)
-
   case("the name is the current file's", function()
     same(view.name("/home/me/repo/lua/init.lua", "/home/me/repo"), "init.lua")
   end)
@@ -67,10 +51,6 @@ if view then
 
   case("the title of the Files view", function()
     same(view.title("files", "", "/home/me/repo"), "Files · repo")
-  end)
-
-  case("the title of the Changes view", function()
-    same(view.title("changes", "/home/me/repo/lua/init.lua", "/home/me/repo"), "Changes · init.lua")
   end)
 
   case("the title with no view", function()

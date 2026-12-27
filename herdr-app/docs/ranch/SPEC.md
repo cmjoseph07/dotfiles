@@ -32,6 +32,9 @@ Amended 2026-12-25 to close those six and to sweep once for more, by fixes in `n
 The spec is open again until that amendment's one phase ships.
 Done again 2026-12-25, at Checkpoint L's ship: the 2026-12-25 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
 No way in is known to be open but the seven under "Known and not closed", and a seventh beside the six, lua_ls's `runtime.meta`, was found at that ship and closed by it (decisions log).
+Amended 2026-12-26 to give Files the whole of Neovim's pane, to add the button IDE, and to show a repo's changes in a pane of a mod of its own, `changes-review` (decisions log), amendment approved the same day.
+The spec is open again until that amendment's one phase ships.
+Done again 2026-12-27, at Checkpoint M's ship: the 2026-12-26 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -39,6 +42,7 @@ The rename and the `wsl` key: grill session of 2026-12-02, its shared understand
 The capital: grill session of 2026-12-02, its shared understanding confirmed by the owner the same day (decisions log).
 The hardening: grill session of 2026-12-21, Q1 to Q31, its shared understanding confirmed by the owner the same day (decisions log).
 The ways in found since: grill session of 2026-12-25, its shared understanding confirmed by the owner the same day (decisions log).
+Files, IDE and Changes: no grill, but a trial of each, put live and used by the owner on 2026-12-25 and 2026-12-26 before a line of this was written (decisions log).
 Builds on: [card sidebar spec](../card-sidebar/SPEC.md), status done, and the [clone upkeep spec](../clone-upkeep/SPEC.md), status done.
 Supersedes the card sidebar spec's "Space card" section; that spec stays done.
 Plan and task list: [plan.md](plan.md), approved 2026-11-24 and amended with this spec.
@@ -47,6 +51,8 @@ The rename's and the `wsl` key's phases are Phases E and F of the plan, added at
 The phases of the 2026-12-07 amendment are added at the plan step; the amendment was approved 2026-12-07.
 They are Phases G, H and I of the plan, Tasks 40 to 57, added at the plan step and approved 2026-12-07, with three lines of this spec corrected there (decisions log).
 The phases of the 2026-12-22 amendment are Phases J and K of the plan, added at the plan step; the amendment was approved 2026-12-22.
+The phase of the 2026-12-26 amendment is added at the plan step; the amendment was approved 2026-12-26.
+It is Phase M of the plan, Tasks 96 to 103, added at the plan step the same day, with the lines of this spec corrected there that the decisions log names.
 
 ## Objective
 
@@ -91,6 +97,13 @@ From the 2026-12-25 amendment, the ways in found since:
 - git keeps to `safe.bareRepository` in every Neovim on this config, whatever config git reads, and Neovim says so where that config lacks the key.
 - One sweep looks for more, over every file type and every language server that is on, and what it finds is closed or logged; there is no second sweep.
 
+From the 2026-12-26 amendment, Files, IDE and Changes:
+
+- Files fills the half of the window it opens in, as a tree of the repo or a list of its files, with a preview of the file it stands at.
+- IDE is a third button, Neovim in the terminal's own folder with no view open.
+- Changes is no longer Neovim's git status picker but a page of its own that fills the same half, made as a pull request's "Files changed" page is: every file on one page, a quick way from one to the next, and more said of each change.
+- From that page the owner marks files viewed, comments to the tab's agent, stages, commits and discards, and opens a file in Neovim.
+
 ### User stories
 
 1. As the user, I see more spaces at once, each on two lines that never grow.
@@ -111,7 +124,9 @@ From the 2026-12-25 amendment, the ways in found since:
 From the 2026-12-07 amendment:
 
 13. As the user, I press Files, in the tab bar or by `cmd-e`, and I am in Neovim's explorer at my tab's repo, beside the agent.
+    From the 2026-12-26 amendment that is the view of story 27.
 14. As the user, I press Changes, in the tab bar or by `cmd-g`, and I am in LazyVim's own list of what changed in that repo, file by file, each with its diff beside it.
+    From the 2026-12-26 amendment I am on the page of story 29 instead.
 15. As the user, I press the same button or key again from Neovim and it is put away with my buffers kept, and I am back in the pane I came from.
 16. As the user, I Cmd-click a path an agent printed and that file opens in the tab's Neovim, at its line.
 17. As the user, the two buttons tell the truth: one is lit while Neovim shows that view in the shown tab, also after I change the view inside Neovim by hand.
@@ -130,6 +145,18 @@ From the 2026-12-25 amendment:
 
 - **25.** As the user, I open a JSON, a Python, a Lua, a Rust, a Ruby or a Cucumber file in a repo somebody else wrote, and accept a completion there, and nothing that repo holds has run.
 - **26.** As the user, I am told once when a file loses its type's own settings because of a backtick in its path.
+
+From the 2026-12-26 amendment:
+
+- **27.** As the user, I press Files and see the whole tree of my repo with a preview, in the whole of the half it opens in, and go to a flat list and back by one key that is named on the screen.
+- **28.** As the user, I press IDE and am in Neovim in my terminal's folder, with my files as I left them.
+- **29.** As the user, I press Changes and read everything a change touches on one page, in the half of the window it always has, and go from file to file without leaving it.
+- **30.** As the user, I see what a change is before I read its lines: how much of what, whether tests changed, and what stands out.
+- **31.** As the user, I mark a file viewed and it is out of my way until it changes again.
+- **32.** As the user, I comment on lines and send all of it to the tab's agent at once, each with its place and its code.
+- **33.** As the user, I stage, commit and discard from the page, and have back what I discarded by mistake.
+- **34.** As the user, I open the file I am reading in Neovim at that place, and find the page as I left it when I come back.
+- **35.** As the user, I read the changes of a repo somebody else wrote and nothing that repo holds has run or was hidden from me.
 
 ### Out of scope
 
@@ -163,8 +190,11 @@ From the 2026-12-25 amendment:
 - From the 2026-12-07 amendment (decisions log):
   - Installing `ChmaraX/herdr-nvim` or `ChmaraX/herdr-gitview`, or copying code from either: their mechanics are learned from and nothing is taken.
   - A file tree, a diff or a preview drawn by a Herdr mod: Neovim draws all of it.
+    From the 2026-12-26 amendment the diff is drawn by a mod, `changes-review`; the tree and the preview stay Neovim's.
   - What `herdr-nvim` has beyond its tree: a picker of the files an agent touched, comments sent to an agent, a Markdown or picture preview.
+    From the 2026-12-26 amendment comments sent to an agent come in, written for this work.
   - A commit box: commits are made in Neovim, by lazygit under LazyVim's own key.
+    From the 2026-12-26 amendment the page of the changes has one, and lazygit stays.
   - A plugin for Changes, diffview.nvim among them, or any plugin or extra added by this work: LazyVim's own git views do (decisions log, 2026-12-07, the owner's word).
   - Bringing back the config dropped by `a82ce7f`: the starter is the base, and the extras are the owner's, turned on and off in `:LazyExtras`.
   - A space on another machine: there the two buttons are dim and a press says why.
@@ -174,6 +204,7 @@ From the 2026-12-25 amendment:
   - Neovim's colors matched to Herdr's theme (open question 9).
   - A Cmd-click on a directory, a URL, a picture, a PDF or an archive: each goes where it went before.
   - Any key inside Neovim beyond LazyVim's own.
+    From the 2026-12-26 amendment there is one, `Ctrl-E` in the Files view alone.
 - From the 2026-12-22 amendment (decisions log):
   - What the owner does to a tree by an act of their own: running its build or its tests, pressing a key that starts a shell or lazygit there, and answering yes to a trust prompt.
   - The plugin supply chain: a plugin, a tool of mason or LazyVim itself turned hostile.
@@ -194,6 +225,15 @@ From the 2026-12-25 amendment:
   - `LUA_PATH` and `LUA_CPATH` in Neovim's environment, as a terminal of Neovim would inherit them.
   - A second sweep, and a sweep kept as a test.
   - Windows and WSL, and the Windows proof, success criterion 35.
+
+- From the 2026-12-26 amendment (decisions log):
+  - A push, a pull, a branch, a stash or a rebase from the page.
+  - A pull request's threads or checks, an agent's answers beside the code, and a view of what an agent's last turn changed: each may be an amendment later, at the owner's word.
+  - Two columns side by side, the old file and the new: half a window has no room for them.
+  - Installing one of the review mods others made for Herdr, or copying code from one: 22 were read for what they show.
+  - A key of `keys.json` for IDE, or any other.
+  - The page on another computer's space, on Windows and in WSL.
+  - A change of `layouts/Ranch.json`, or of the shipped `changes` and `files` mods.
 
 ## Assumptions
 
@@ -361,6 +401,19 @@ From the 2026-12-25 amendment:
   One that does not hold stops the build for the owner's answer.
   What was seen of each goes in the decisions log.
 
+From the 2026-12-26 amendment:
+
+- **28.** Seen on Herdr 0.1.21 while the trial was made, in a scratch Herdr with real clicks and keys (decisions log):
+  - A pane of a mod is opened by `pane.split {pane, direction, mod, props}`, is saved with its tab, and is in `panes()` with its `mod`, `tab`, `name`, `focused` and `zoomed`, and not with its props.
+  - Copies of a mod with the same props share one `localStorage`, and all mods of a window share one global object.
+  - A closed pane's room goes to its neighbour, and `terminal.park` takes effect after a `pane.split` that is made with it.
+  - `pane.focus`, and a pane that has just been opened, send a mod's pane no word that it has the keyboard; `pane.go` does.
+  - A key typed into a box of a mod passes the mod's own key handler first.
+  - `hc send` takes the words that end a paste out of a text, and leaves its other control characters in.
+- **29.** One thing is not yet shown: that a coding agent takes the comments as one message.
+  They were sent to a program that says of itself that it is an idle agent, and it had them whole, in one paste with one Enter after it.
+  The ship shows it with a real one, in a scratch space.
+
 ## Tech stack
 
 - Herdr mods: JavaScript on gpui-kit, API in `herdr-app/herdr.d.ts` and `herdr-app/gpui-kit.d.ts`.
@@ -382,6 +435,11 @@ From the 2026-12-25 amendment:
   - Neovim's `package.path`, `package.cpath` and `modeline`; lazy.nvim's `local_spec`; Snacks' `picker.db.sqlite3_path`; bufferline's `show_duplicate_prefix` and `name_formatter`; a handler of lua_ls's request; lualine's section c.
     Corrected 2026-12-25 at Task 81: as built at Task 73, bufferline's own prefix stays on and no `name_formatter` is set; the function that makes the prefix, `component` of `bufferline.duplicates`, is wrapped, and `show_duplicate_prefix` is set, to `false`, only where that function is missing (decisions log, 2026-12-24, Task 73; plan, Open question 35).
   - The system's sqlite on macOS.
+
+- From the 2026-12-26 amendment, nothing added:
+  - Snacks' `explorer` and `files` pickers over the whole screen, for Files.
+  - gpui-kit and gpui-base for the page, and git as it is installed, for all that is read and done there.
+  - `hc send`, for the comments.
 
 ## Commands
 
@@ -576,6 +634,26 @@ From the 2026-12-25 amendment the lines are those of the 2026-12-22 amendment, w
 git diff --stat 8148bcb -- . ':!herdr-app/docs'
 ```
 
+From the 2026-12-26 amendment the unit test loop takes `mods/changes-review` as a seventh folder, and the load check takes it as a fifth mod.
+Its own lines:
+
+```sh
+# The page: its rules and its git, on real scratch repos, and that it loads
+node --test herdr-app/mods/changes-review/
+herdr-app check herdr-app/mods/changes-review
+
+# Reads run nothing a config names: the three switches, each on the line that has it
+grep -nE 'core.fsmonitor=false|no-ext-diff|no-textconv' herdr-app/mods/changes-review/git.js
+
+# Neovim is asked for no view of the changes any more (must print nothing, once the build has taken it out)
+grep -nE 'changes *=|git_status|"Changes"' nvim/lua/herdr/init.lua nvim/lua/herdr/view.lua
+
+# What this amendment changed: nvim/, the two mods, .gitignore and the documents, and no lock, extra, rule or layout
+git diff --stat 74affda
+```
+
+From the plan step of 2026-12-26: the line of the 2026-12-22 amendment that holds `herdr-app/mods/tabs-nvim` and the rules of markdownlint to `bac0462` prints the clone from here on, as this amendment changes it; the last line above holds the rules in its place.
+
 ## Project structure
 
 ```text
@@ -693,6 +771,38 @@ nvim/
 ```
 
 `init.lua`, `lua/config/`, `lua/herdr/`, `lua/plugins/markdown.lua`, `lazyvim.json`, `lazy-lock.json` and `git/config` stay as they are.
+
+From the 2026-12-26 amendment:
+
+```text
+herdr-app/
+  mods/changes-review/             new, a mod of its own: a pane, "place": "none"
+    mod.json
+    main.js                        the view: what is on the page, clicks, keys, and what they do
+    parts.js                       how each row and bar looks, by the theme's colors
+    model.js                       pure: the rows and their heights, wrapping, folds, viewed marks, comments, their message, what stands out
+    diff.js                        pure: git's patch read, words that differ, one hunk as a patch, hidden characters
+    tokens.js                      pure: the colors of code
+    git.js                         what is asked of git, with the program that runs it handed in
+    *.test.js                      for model, diff, tokens and git, the last on real scratch repos
+    *.svg                          its five pictures
+  mods/tabs-nvim/
+    main.js                        one line more: the button IDE
+    ide.svg                        its picture
+    nvim.js, model.js              Changes as a pane, the right half's two tenants, IDE, the file handed over
+nvim/
+  lua/herdr/init.lua, view.lua     Files as a tree or a list, IDE, and the view changes gone
+  tests/herdr.test.lua, view.test.lua
+  README.md                        its part on the module
+
+~/.cache/herdr-ranch-discarded/    not tracked: what was discarded from the page
+```
+
+`.gitignore`'s rule for the tracked mods gains `mods/changes-review/`.
+`README.md`'s `herdr-app/` line names the mod, and `docs/clone-upkeep/SPEC.md` says that `tabs-nvim` has three buttons; `changes-review` is no clone, so that upkeep has no part for it.
+From the plan step of 2026-12-26: `README.md`'s `nvim/` line, which says two views, changes with it.
+From Checkpoint M, 2026-12-27: `main.test.js` is a fifth test file of `changes-review`, on the page itself with stand-ins for Herdr, so the folder has 17 tracked files.
+`layouts/Ranch.json`, `keys.json`, `nvim/lazy-lock.json`, `nvim/lazyvim.json` and `git/config` stay as they are.
 
 ## Behavior
 
@@ -1066,10 +1176,12 @@ The folder is the top of that pane's git repo, or the pane's folder as it is out
 Neovim starts there.
 At a later press from a pane in another folder, Neovim's working directory moves there and Changes shows that repo; the open buffers stay.
 A tab with no such pane, a mod alone in it, has no folder: the two buttons are dim, and a press does nothing but say so in a toast.
+From the 2026-12-26 amendment IDE takes the pane's own folder, and not the top of its repo (Files, IDE and Changes).
 
 #### A press
 
 Files and Changes work alike, each on its view.
+From the 2026-12-26 amendment that holds for Files and IDE, IDE being Neovim with no view, and Changes has a table of its own (Files, IDE and Changes, The place and the press of Changes).
 A press is a click on the button or its key, and both run one decision:
 
 | The shown tab's Neovim | What the press does |
@@ -1095,6 +1207,7 @@ Each wait of a press ends by the clock: ten seconds for a started Neovim to load
 What can go wrong is said in a toast, and nothing else happens:
 
 - The space is on another machine: "Neovim panes open on this computer's spaces only."
+  From the plan step of 2026-12-26, for the three buttons alike: "Files, Changes and IDE open on this computer's spaces only."; a tab with no folder says "This tab has no folder to open."; and a press of Changes that ends badly says "Changes: " where the others say "Neovim: " (plan, Open question 52).
 - `nvim` is not found: "nvim was not found."
 - The Neovim that answers has no `herdr` module: its pane is shown as it is, with "This Neovim has no herdr module: see nvim/README.md."
 - Neovim's pane is its tab's only pane, shown on that view with the keyboard: the pane stays, as hiding it would close the tab, with "Neovim is this tab's only pane, and hiding it would close the tab." (the owner's answer, 2026-12-08).
@@ -1106,6 +1219,9 @@ What can go wrong is said in a toast, and nothing else happens:
 A tab's Neovim with no shell pane beside it is shown in its own folder, as it answers `getcwd()`: there is no pane to take one from (the owner's answer, 2026-12-08).
 
 #### The views
+
+From the 2026-12-26 amendment Files is a tree or a list over the whole screen, and the changes are no view of Neovim's (Files, IDE and Changes).
+What follows on the explorer's column holds for an explorer the owner opens by hand, and what follows on Changes until the build takes that view out.
 
 Files is Snacks explorer, LazyVim's default: the tree of the working directory, with the keyboard in it and the current buffer's file shown in the tree.
 Its icons, its git marks and its keys are the explorer's own.
@@ -1139,6 +1255,9 @@ The config has one Lua module, `herdr`, and the mod calls nothing else:
 - `open(path, line, col, dir)`: opens the file at that line and column.
 - The title: Neovim's `titlestring` is `Files · <name>`, `Changes · <name>` or `nvim · <name>`, by its view, where the name is the current file's, or the working directory's last part when no file is current.
 
+From the 2026-12-26 amendment `go` takes `"ide"` too, which closes the view that is open, and no longer `"changes"`, and the title's words are `Files` and `nvim` (Files, IDE and Changes).
+A file that `open` opens closes a view that is open, and leaves an explorer in its column.
+
 Corrected 2026-12-17 at Checkpoint I's ship: `go` and `open` first end Insert, Replace, Visual, Select and Operator-pending mode, and hide a float that has the keyboard, as lazygit's or `:Lazy`'s, which runs on hidden; zen's window keeps a file opened in it.
 Each call is done in an event of the module's own, so a file it opens has its type and the title follows, also while which-key waits for a key in Visual or Operator-pending mode (decisions log).
 
@@ -1154,9 +1273,11 @@ Another plugin behind a view changes `nvim/` alone, and no line of the mod.
 
 `tabs-nvim` is a clone of the shipped `tabs` at 0.1.20, and the tab bar looks as it did.
 The two buttons are where they were, between the `+` and the window buttons, with the same icons, sizes and colors.
+From the 2026-12-26 amendment there is a third at their right, IDE, `</>`, of the same size and colors; it follows no name of `workspace.panels`.
 They follow the shared `workspace.panels` as the shipped ones do: a panel turned off there has no button.
 A button is lit, as the shipped one is while its panel is on, while the shown tab's Neovim is shown on that view.
 The light follows within a second, also when the view changes inside Neovim by hand or the pane is closed.
+From the 2026-12-26 amendment Changes is lit while the shown tab has its pane, and IDE while the tab's Neovim is shown with no view.
 A button is dim, with no hover, while the tab has no folder or its space is on another machine.
 The clone's memory of each space's panel goes with the panel: each tab's Neovim is shown or hidden by itself.
 `main.js` differs from the shipped file by the press and the light of the two buttons and by its imports; all else is in files beside it, so a newer shipped tab bar merges in cleanly.
@@ -1186,6 +1307,7 @@ Corrected 2026-12-08 at Task 55, each a rule of the link decision and seen in th
 - The endings that pass, in any case of their letters, by the file's own name: `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `tif`, `tiff`, `heic`, `heif`, `avif`, `ico`, `icns`, `svg` and `psd`; `pdf`; `zip`, `tar`, `gz`, `tgz`, `bz2`, `xz`, `zst`, `7z`, `rar`, `dmg`, `pkg`, `jar` and `iso`; `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`, `mp4`, `mov`, `mkv`, `avi`, `webm` and `m4v`.
 - Whether a file is there is asked by `test -f`, the path one word of it, so a directory and a missing file pass, and a link to a file is a file.
 - `link.js` has no view, so it opens nothing itself: it puts the click in the mod's own `localStorage`, under `link`, and runs the mod's command `tabs-nvim.open`, which the shown tab bar hears in the loop that hears the two keys.
+  From the 2026-12-26 amendment the page of the changes hands a file over the same way, by the global object the mods share (Files, IDE and Changes, Into Neovim from the page).
   The tab bar takes the click out as it reads it and runs it as it runs a press, one at a time: a link that comes while a press is at work is dropped, and a press that comes while a link is at work is dropped.
   In a layout whose root names the mod in `link_handlers` and that shows no `tabs-nvim`, the command gives Herdr's toast that it failed.
 - A Neovim is started in the top of the repo of the clicked terminal's folder, and the file opens with the working directory there; a terminal that names no folder gives the file's own.
@@ -1214,6 +1336,7 @@ The shipped `files` and `changes` mods stay on disk, as the app restores them, a
 `nvim/` is the LazyVim starter the owner downloaded on 2026-12-07, with the extras the owner turned on, tracked as it is (assumption 18).
 This work adds four things to it and changes nothing else: the `herdr` module under `lua/herdr/`, its tests under `tests/`, one line in `lua/config/autocmds.lua` that starts the module, and a part of `README.md`.
 It adds no plugin and no extra, and the module holds no key.
+From the 2026-12-26 amendment the module holds one key, `Ctrl-E`, in the Files view alone; it still adds no plugin and no extra.
 No AI plugin and no AI extra is in it, as the owner turns such helpers off.
 Its plugins are pinned by `lazy-lock.json`, which is tracked.
 Its keys are LazyVim's own, and its colors LazyVim's default (open question 9).
@@ -1225,6 +1348,222 @@ It still adds no plugin and no extra, and holds no key.
 
 The Windows machine gets the changed layout and the mod by a pull, so its panels go too.
 There a press says "nvim was not found" until Neovim and this config are inside WSL, and nothing of this amendment is proven there (open question 8).
+
+### Files, IDE and Changes
+
+From the 2026-12-26 amendment.
+The right half of a tab holds Neovim or the changes, never both, and three buttons lead there.
+Two parts, tried live by the owner before this was written (decisions log, 2026-12-25 and 2026-12-26):
+
+| Part | What it is | Lives in |
+| --- | --- | --- |
+| `files-ide` | Files over the whole of Neovim's pane, as a tree or a list with a preview, and IDE, Neovim with no view | `nvim/lua/herdr/`, `mods/tabs-nvim/` |
+| `changes-pane` | The changes of a repo as one page, in a pane of a mod of its own | `mods/changes-review/`, `mods/tabs-nvim/` |
+
+#### Files
+
+Files is a Snacks picker over the whole of Neovim's screen, in one of two shapes:
+
+- The tree: the folders and files of the working directory, with their icons and git marks, and the keyboard in it in Normal mode.
+  Enter opens and closes a folder, `/` goes to typing, and what is typed leaves the files it names, each in its folder.
+- The list: every file of the folder, with the keyboard where one types, as LazyVim's own finder.
+
+`Ctrl-E` goes from one shape to the other, and each says so in its title, "Tree · Ctrl-E: list" and "List · Ctrl-E: tree".
+The list then has what was typed in the tree, and the tree stands at the file the list stood at.
+Files opens as a tree in a new Neovim, and after that in the shape it was last gone to there.
+The tree opens at the current file, with its folder open, and at its top where it does not list that file, as with a hidden one.
+The file the picker stands at is shown with its lines numbered: under the names on a screen of fewer than 120 columns, as half of this Mac's window has, and beside them on a wider one.
+From Checkpoint M, 2026-12-27: Snacks gives the one with the file under the names thirty lines at the least, so in a lower pane its end lay on the status line; it has the height of the pane now.
+Enter on a file opens it alone, with the view gone.
+A press on an open Files gives it the keyboard and keeps its shape and what is typed; the list is listed anew then, and the tree sees new files by itself.
+From Checkpoint M, 2026-12-27: the tree sees them too where its Neovim went to another folder and came back, as it had shown the folder as it was before.
+An explorer the owner opened by hand, in its column, is no view: it lights IDE, it keeps its column as "The views" has it, and it goes when the tree comes, as Snacks keeps one explorer in a tab page.
+
+#### IDE
+
+IDE is Neovim with no view open: the files as they were left, or the dashboard where none is open.
+Its folder is the terminal's own, as if `nvim` was typed there, and not the top of its repo.
+A press with Files open closes Files and gives the file the keyboard.
+It has no key: the owner asked for a button, and `cmd-e` and `cmd-g` stay the only two.
+
+#### The place and the press of Changes
+
+`changes-review` is a mod of its own and a clone of nothing, `"place": "none"`, opened as a pane by `pane.split` with the repo's top as its one prop, `dir`.
+What it keeps, it keeps for that folder, in every tab: the viewed marks, the comments and what was last looked at.
+From Checkpoint M, 2026-12-27: two tabs on one folder no longer write over each other's marks and comments, and where the page was left and what was half written there is kept for each tab.
+The pane is named "Changes" in its header.
+
+| The shown tab | What a press of Changes, by the button or by `cmd-g`, does |
+| --- | --- |
+| No changes, no Neovim shown | Opens the pane at the right of the terminal that last had the keyboard, for the top of its repo |
+| No changes, Neovim shown | Opens the pane in Neovim's place, and hides Neovim, which runs on with its buffers |
+| Changes shown for the repo of the terminal that has the keyboard | Gives the pane the keyboard |
+| Changes shown for another repo than that terminal's | Opens the pane for that terminal's repo in the old one's place (not built in the trial, which gives the old one the keyboard) |
+| Changes shown, with the keyboard | Closes the pane, and the keyboard goes back to the terminal it came from |
+| Changes alone in the tab, with the keyboard | Closes nothing, and says "Changes is this tab's only pane, and closing it would close the tab." |
+
+A press of Files or of IDE, or a click on a path, with Changes shown puts Neovim in its place.
+The new pane has the place and the width of the old one, also a width the owner dragged.
+Herdr gives a closed pane's room to its neighbour, so the new pane opens under the old one and the old one goes only once the new one is there.
+Where the new one does not come, the old one stays, and a toast says so: "The Changes pane did not open in this tab.", or the one for Neovim's pane.
+From the plan step of 2026-12-26: the tab bar keeps the folder it opened each page for, by the page's pane, as Herdr says of a mod's pane neither its folder nor any other of its props; a page it has no folder for is taken for another repo's, and a terminal outside a repo has the page of its own folder.
+Built 2026-12-27 at Task 97, by the table's fourth row: in a tab with no terminal a press gives a page the keyboard, whatever it was opened for.
+A zoom on another pane is ended first, a press while one is at work is dropped, and a tab that is left while git is asked gets nothing, as for the views.
+The pane takes the keyboard by itself as it opens and as a press gives it back.
+Herdr tells a mod's pane nothing of that, so the pane sees itself become the focused one and asks for the keyboard until it has it.
+From the plan step of 2026-12-26: it has it too when its tab is come back to and it had it as the tab was left, a box that was being typed in before the page's own keys (not so in the trial; plan, Open question 50).
+Built 2026-12-27 at Task 98; the palette opened over a page that a press opened, and closed, still leaves its keys to a click (plan, Open question 53).
+A pane that was closed opens again where it was left: the same scope, folds, place on the page, unfinished comment and commit message.
+From 2026-12-27, Task 97: a page puts them back once, when it is the one page of its tab.
+After a restart of Herdr the marks and the comments that were kept are there, and the place and what was half written are not, as what a page stores while Herdr quits is lost (plan, Open question 54).
+
+#### The page
+
+The pane is one page, as the "Files changed" page of a pull request on GitHub, and fills the pane.
+
+- Its first bar: what is looked at, the repo and the branch with how many commits it is ahead and behind, a button that stages or unstages all, and one that folds or opens every file.
+- Its second bar: "N files", which opens the list of files; the strip, one piece for each file, as wide as its change is large and green and red by its lines, the one in view taller and a viewed one faded, a click on which goes there; and "n/N viewed", which goes to the next file not viewed.
+- Over the first file, scrolling with the page: what the change is, its lines added and removed, and what stands out, as counts of files changed, new, removed and renamed, "Conflict", "May hold a secret", "Dependencies", and "Tests changed" or "No test changed".
+  One that is about a file goes to it by a click.
+  A commit shows its author, its age, its subject and the first six lines of its body there, and a branch its last four commits.
+- Each file: a head with its status letter, its path, its counts, five squares of green and red, its buttons and its Viewed box, and under it its hunks.
+  The head stays at the top of the view while its file is in it.
+- Each hunk: how many lines are hidden over it, twenty more of which come by a click, the function it is in, a button to comment and one to discard.
+- Each line: its number, `+` or a minus sign, and its code in the terminals' font with the colors of its language, a long one wrapped under its own start.
+  In a line put in the place of another the words that differ are marked.
+- At the right a thumb that says where the view is, and can be dragged.
+- Under the page, each only when there is something for it: what went wrong, what was discarded with Undo, the comments not sent yet, and the commit box.
+
+A pane narrower than 520 px leaves out the squares and the word "Viewed", and a path gives up its folder before its name.
+Its colors are the theme's alone, so it follows a light and a dark theme, and it follows the zoom.
+A folder outside a repo says "Not a git repository" with the folder, and a repo with nothing to show says "Everything is committed", with a way to the branch and to the last commit.
+
+What can be looked at, picked in the first bar:
+
+- "Uncommitted": what is in no commit yet, staged or not, with the files git does not know.
+- "Since `<base>`": the branch and what is not committed, from where it left its base, which is the default branch of `origin`, or on the default branch its own upstream.
+- One of the last 40 commits.
+
+The page is read again within a second or so of a change in the repo and every 15 seconds, while its tab is shown, and what was in view stays in view.
+A large repo is given a rest of four times its last read, up to ten seconds, and a change to files git ignores alone asks for no read.
+
+A file is folded at first when it is viewed, when a program writes it, as a lock file or one under `vendor/`, and when more than 1500 of its lines changed.
+One with more than 3000, or past 40000 of all, is not read until "Show it" is pressed.
+A file that is no text says so.
+Past 400 files git does not know the rest are not read, and the page says how many (not built in the trial).
+From the plan step of 2026-12-26: it counts every such file that is not on the page, a repo inside the repo among them, right after the new files that are (plan, Open question 51).
+Built 2026-12-27 at Task 99: "14 new not shown", and a page with nothing else to show says that in the place of "Everything is committed".
+
+#### Viewed
+
+The box of a file, or `v`, marks it viewed: it folds, and `v` goes to the next one that is not.
+The mark is for the change as it was then: a file that changed again is open and says "changed since viewed".
+A mark is kept across a close of the pane and a restart, for the last thirty things that were looked at.
+
+#### Comments
+
+A press on a line's number, or a drag along the numbers of one hunk, opens a box under those lines; the button of a hunk opens one for all of it.
+`cmd-enter` or "Add comment" keeps it, and it stands there as "Not sent yet", with a way to edit and to delete it.
+"Send to `<agent>`" gives every comment not sent yet to the tab's agent as one message, by `hc send`: for each its path, its lines, the code they are on, at most 12 lines of it, and the words.
+An agent that waits for an answer is passed over for another one in the tab, and with no agent in the tab the bar says so.
+`hc` waits up to a minute for words the owner has half typed there, and the page goes on meanwhile.
+"Copy" puts the same message on the clipboard.
+A comment then says "Sent" and stays until it is put away.
+One whose lines moved goes with them, and one whose lines are gone stands at the file's end as "Code changed since" and is not sent.
+From Checkpoint M, 2026-12-27: the box a comment is being written in goes with its code in the same way, and says so where its code or its file is gone; and a comment changed while it was being sent is one not sent yet.
+
+#### Stage, commit and discard
+
+These are on "Uncommitted" alone, and each is an act of the owner's: nothing on the page stages, commits, discards or sends by itself.
+
+- A file, or all of them, is staged and unstaged by its button, `s` for the file in view.
+- The commit box, one line, commits by Enter or its button, which says what it will do: "Commit n staged" where something is staged, and "Commit all N" where nothing is, which takes every change of the repo, the new files among them.
+  From the plan step of 2026-12-26: N counts the new files the page left out too, as the commit takes them; "Stage all" stages those on the page.
+  git's own hooks run, and what git says when it refuses is shown.
+  From Checkpoint M, 2026-12-27: it is shown on one line, whole in the line's tooltip, until it is put away or another thing is done.
+  With a file in conflict "Commit all" is refused, as it would take the conflict's own marks into the commit.
+- A hunk or a file is discarded at once, with no question, and "Undo" puts it back.
+  What was thrown away is first written to `~/.cache/herdr-ranch-discarded/`, a folder only its owner can read: a patch for a file git knows, and the file itself for a new one.
+  It stays there after the bar is gone and after a restart, and the mod never removes it.
+  From Checkpoint M, 2026-12-27: "Undo" moves a new file back out of that folder, so of one that was put back nothing stays there; a patch does.
+  What was staged of the change goes from the index too, with its patch beside the other as `<name>.staged`, and "Undo" puts back both.
+  "Undo" goes back over each thing that was discarded, the last one first, until something is committed, another thing is looked at or the bar is put away.
+  Of changes that are alike in one file the one that was pressed goes, and a second click of a double one does nothing.
+  A file in conflict, one not read yet, and one git knows that has no lines to show, as a picture, have no such button.
+  From Checkpoint M, 2026-12-27: nor has a hunk of a file in conflict, and a file that is not UTF-8 is refused with words that say so.
+
+There is no push, no branch, no stash and no rebase: those are lazygit's, by `<leader>gg` in Neovim, or the terminal's.
+
+#### Keys on the page
+
+Each key has a button or the pointer beside it, so none has to be known, and none of them is in `keys.json`.
+
+| Key | What it does |
+| --- | --- |
+| `f`, `/` | The list of files, by letters of their names; Enter goes to the first |
+| `]` `[`, `J` `K`, right and left | The next and the previous file |
+| `n`, `p` or `N` | The next and the previous hunk |
+| `j` `k`, down and up, space, `ctrl-d` `ctrl-u`, `g` `G` | Scroll |
+| `v` | Marks the file viewed and goes to the next |
+| `x`, Enter | Folds and opens the file |
+| `s` | Stages and unstages the file |
+| `c` | Comments on the hunk in view |
+| `e` | Opens the file in IDE, at the hunk in view |
+| Esc | Closes what is open; in a box, gives the page its keys back |
+
+A key typed into a box is the box's alone.
+After a commit the page has the keys again.
+From Checkpoint M, 2026-12-27: the list of what can be looked at takes a click alone, and while it is open the keys work the page under it (plan, Open question 55).
+
+#### Into Neovim from the page
+
+"Open in IDE", on a file's head or by `e`, opens the file in the tab's Neovim at the hunk in view, in the place of the changes.
+It goes the way of a click on a path (Links): the pane leaves the file for the shown tab bar and runs `tabs-nvim.open`.
+A mod's `localStorage` is its own, so the pane leaves it on the one global object the mods of a window share, under `Symbol.for("ranch.open")`, and the tab bar takes it out as it reads it, before a click left in the storage.
+
+#### Neovim's own view of the changes goes
+
+With the pane there, no button, key or link asks Neovim for the changes, so the module's view `changes` is taken out (not built in the trial).
+`go` then knows `"files"` and `"ide"`, and the title's words are `Files` and `nvim`.
+The git status picker stays LazyVim's own, by `<leader>gs`: opened by hand it is no view, and it lights IDE.
+Left in, it would light Changes while no such pane is shown.
+Built 2026-12-27 at Tasks 100 and 101.
+
+#### A tree somebody else wrote, on the page
+
+The property of the next section holds here too: looking at the changes of such a tree runs no code of it.
+
+- git is called with its external diffs, its text conversions and its file monitor off, whatever a config names, and a read writes nothing under `.git`.
+- In an embedded bare repo git refuses by `safe.bareRepository`, and the page says that git could not read the folder.
+- A file is drawn as text, by a reader of colors that is the mod's own.
+- A character that draws as nothing, or that turns the text around it, is drawn as one that is seen, in the code and in a file's name, and goes to an agent as it is drawn: so what is sent is what was read.
+  The return that ends a line of a Windows file is left out of both.
+- A clean filter that git's own config names runs as git compares files, as it does at every `git status`: a clone cannot bring one, and an archive with a real `.git/config` is among what is known and not closed.
+  Corrected 2026-12-27 at Checkpoint M: it is not the clean filter alone.
+  By the same real `.git/config` a filter's `process` runs at a read, and in a partial clone what fetches a file that is missing: the ssh command, the upload pack, or an `ext::` address where its protocol is allowed.
+- From Checkpoint M, 2026-12-27: a commit's words can make no row of their own in the list of commits, and the words, the authors and the names of branches and files are drawn by the same rule as the code, in the tooltips too.
+- Known and left there: a link that git does not know yet shows the text of the file it leads to, and a comment on it would send that text.
+
+A commit, a stage and an open in Neovim are the owner's acts.
+
+#### What the trial lacks
+
+Read against the trial's code as this was written, four things are the build's to add, each marked above or here:
+
+1. A press of Changes from a terminal in another repo shows that repo, as a press of Files does (The folder).
+2. The page says how many new files it left out, past 400.
+3. Neovim's view `changes` goes, with its word in the title and its place in the lights.
+4. Two toasts name Neovim where a press of Changes can bring them, the one for another computer's space and the one for a tab with no folder: they get words that hold for the three buttons.
+5. From the plan step of 2026-12-26: a page whose tab is come back to has no keys until a click, seen by real keys in a scratch Herdr, and has them from this phase on.
+6. From the plan step of 2026-12-26: a page opened for a folder below its repo's top reads and discards by the wrong path, as git names files from the top; it stands on the top from this phase on, whatever folder it is opened for.
+
+All six are built, 2026-12-27, by Tasks 96 to 101 (decisions log).
+
+Everything else of this section is as the trial does it, with two faults mended since, each red first (decisions log): the characters that draw as nothing, and the keys of the page after a commit.
+
+#### Not in this amendment
+
+A push, a pull request's own threads, an agent's answers beside the code, a view of what an agent's last turn changed, and two columns side by side are not built.
 
 ### A tree somebody else wrote
 
@@ -1509,6 +1848,7 @@ A pull takes `nvim/` and `git/config` to another machine, where the sqlite path 
 The `Ranch` layout: the brand, the spaces list above the agents list at 3 / 2, the footer.
 It gains one block, `usage`, between the lists and the footer, and nothing else in the file changes.
 From the 2026-12-07 amendment three more places of the file change (Neovim in place of Files and Changes, The layout), and the tab bar is drawn by `tabs-nvim`: its tabs, its `+`, its window buttons, and the place and look of its two buttons are as they were.
+From the 2026-12-26 amendment the tab bar has one button more, IDE; the rest of it is as it was.
 The pane headers, the status row, the terminal menu and the toasts are as they were.
 The agents list: rows, click, right-click menu, drag reorder, machine group headers, context readout.
 From 2026-12-02 a row shows what its agent runs on in place of the context and the time, and reads its title alone (decisions log, 2026-12-02, the agents rows).
@@ -1646,6 +1986,17 @@ Corrected 2026-12-25 at Task 81, two rows of the 2026-12-22 amendment.
 The mutations: bufferline's two, the prefix and the formatter, are one as built, the escape of its own prefix taken out, and with the closed states and Phase J's later fixes the count is 29 (decisions log, 2026-12-24, Tasks 73 and 79).
 The closed states: the ones of `modeline` and of `safe.bareRepository` are named by the build and not built, so no case holds them (plan, Open question 41).
 
+From the 2026-12-26 amendment:
+
+| Level | What | How |
+| --- | --- | --- |
+| Unit | The press of Changes, row by row; the lights; the place each pane opens in and what is closed after it; the changes kept where a new pane does not come; the file handed over, taken once and before a click in the storage | `node --test`, `tabs-nvim/model.test.js` and `nvim.test.js` |
+| Unit | git's patch read, with every status a file can have and names of every kind; one hunk taken out and put back by git's own apply; words that differ; hidden characters; wrapping; rows and heights; folds, viewed marks and what undoes one; comments that move and that are lost; their message; what stands out; colors of code | `node --test`, `changes-review/*.test.js`, git's part on scratch repos made by the test |
+| Unit | The page itself, from Checkpoint M: two tabs on one folder, a box whose code moved or went, a file read late, a double click, Undo step by step, a commit refused | `node --test`, `changes-review/main.test.js`, on scratch repos, with stand-ins for Herdr and for what draws |
+| Headless | Files as a tree and as a list, from every mode and from a float; `Ctrl-E` both ways; the preview under the names and beside them; the tree at the current file and at its top; IDE with and without a view open; `open` from Files; and no view of the changes | `nvim/tests/herdr.test.lua` |
+| Mutation | Each line of the press, the place and the hand-over, broken alone, turns a case red | in a scratch copy |
+| Live | Pointer and key checks 36 to 50 | in a scratch Herdr with real clicks and keys, 45 there with a real agent |
+
 On this Mac a path's case changes nothing a file read, git's ignore rules or a test sees, as the disk and `core.ignorecase` ignore it (assumption 15).
 So the third grep holds the lines to `Ranch`, the commit's `--stat` the tracked name, and the Settings shot the name the app lists.
 
@@ -1695,6 +2046,9 @@ From the 2026-12-07 amendment, each in a scratch space on a scratch repo:
 29. A click on a button neither selects nor drags a tab or the window, and the tabs, the `+` and a drag of the bar do as before.
 30. In a tab of a mod alone both buttons are dim and a press gives its toast and no pane.
 
+From the 2026-12-26 amendment, checks 18, 20, 22 and 26 hold with these words changed: the tree in place of the explorer, the page in place of the git status picker, and the three buttons in place of the two.
+From the plan step of 2026-12-26: checks 18 to 30 are run again before the amendment's commit, in the scratch Herdr with 36 to 50, as the press they ask is rewritten.
+
 From the 2026-12-22 amendment, each in a scratch space on the hostile scratch tree.
 Each is run twice: before any fix of Phase J, where its canary is seen written, and after the phase's fixes, where its positive signal is seen and its canary is not written.
 
@@ -1707,6 +2061,25 @@ Each is run twice: before any fix of Phase J, where its canary is seen written, 
 Phase K's fixes have no live check: lua_ls's request is shown headless alone, and the rest by their cases and their settings.
 From the 2026-12-25 amendment checks 33, 34 and 35 run once more, green, before its commit: 34 and 35 as a file their fix lives in changes, and 33 as `lua/harden.lua` gains the second half of its fix.
 Checks 31 and 32 do not, as `lua/plugins/markdown.lua` is not touched, and no check is added: what a Cmd-click does to a Neovim is `open`, which the cases ask.
+
+From the 2026-12-26 amendment, each in a scratch Herdr, on a home and a core session of its own, with clicks and keys a person's hand would make and no call into the mod in their place:
+
+- **36.** Files opens as a tree over the whole pane with a preview under it; `Ctrl-E` goes to the list and back; Enter on a file opens it alone.
+- **37.** IDE opens Neovim in the terminal's own folder; from Files it closes the view; a second press hides Neovim.
+- **38.** Changes opens the page; Files, IDE and Changes pressed in turn each take the other's place, the pane as wide to the pixel, also after its width was dragged.
+- **39.** Right after each of these presses, and right after the page opens, its keys work with no click before them: `g`, `G`, `J`, `n`.
+  From the plan step of 2026-12-26: and right after its tab is come back to from another tab and from another space; words typed on into a box that was left so are in the box.
+- **40.** A click on a piece of the strip, a name typed in the list of files with Enter, and `]` each go to a file, whose head is then at the top.
+- **41.** `v` marks, folds and goes on; a change to that file from outside opens it with "changed since viewed".
+- **42.** A drag along three line numbers opens the box under them, words typed there trigger no key of the page, and `cmd-enter` keeps the comment.
+- **43.** A file and then all of them are staged and unstaged; words typed in the commit box and Enter commit what the button said, and the page's keys work after it.
+- **44.** A new file and a hunk are discarded and put back, each as it was to the byte.
+- **45.** "Send to" gives a real agent the comments as one message, and they say "Sent".
+- **46.** "Open in IDE" opens the file at its line in the page's place, and Changes then shows the page where it was left.
+- **47.** A file written from outside is on the page within two seconds, with what was in view still there.
+- **48.** A folder that is no repo, a repo with no commit yet, and one with nothing to show each say so.
+- **49.** Changes pressed from a terminal in another repo shows that repo.
+- **50.** On the hostile scratch tree, with a program named for the file monitor, for external diffs and for text conversions, the page shows its changes and no canary is written; a line with an escape and one with a mark of direction show both.
 
 The hostile scratch tree is made under the test's scratch folder, or the live check's, and goes with it.
 A canary is harmless: code that writes one empty file, named for its route, in the scratch folder outside the tree, and does nothing else.
@@ -1721,6 +2094,7 @@ Restart checks (ask first, as each restarts the app):
 2. The folded groups come back after a restart.
 3. The readout's held readings come back after a restart, and its block is as tall as its rows.
 4. From the 2026-12-07 amendment: after a restart a shown Neovim is in its pane with its buffers and its button lit, and a hidden one is as assumption 22 found it.
+5. From the 2026-12-26 amendment: after a restart a page that was shown is in its pane, with its viewed marks and comments, and Changes is lit.
 
 End to end states captured and reviewed:
 
@@ -1752,6 +2126,12 @@ From the 2026-12-22 amendment, each beside a shot of the same state from before 
 
 20. Neovim's status line with a root folder whose name holds a `%`: the name drawn as text, in the place, the icon and the color it had.
 21. Neovim's tab line with two buffers that share a name and one that does not: the two with their folders before their names and the third with its name alone, the same to the pixel as bufferline's own prefix drew them.
+
+From the 2026-12-26 amendment:
+
+- **22.** Files as a tree and as a list at half of the window, and at the whole of it, each with its preview.
+- **23.** The page: at its top, in the middle of a file with its head held, at its end, with the box for a comment and a kept one, with the list of files, with what can be looked at, for a branch and for a commit.
+- **24.** The page in a light theme, at a zoom that is not 1, and 420 px wide.
 
 In every shot all cards have the same height.
 In every shot of the readout its block is as tall as its rows: no gap above the footer and no row cut.
@@ -1819,6 +2199,14 @@ Always:
   - Run the sweep in a scratch Neovim, on a scratch copy of the config, its canaries as harmless as a case's.
   - Say in the decisions log what the sweep did not reach.
 
+- From the 2026-12-26 amendment:
+  - Work also in `herdr-app/mods/changes-review/`, `herdr-app/mods/tabs-nvim/`, `nvim/lua/herdr/`, `nvim/tests/herdr.test.lua`, `nvim/tests/view.test.lua`, `nvim/README.md`, and in `.gitignore`, `README.md` and `herdr-app/docs/clone-upkeep/SPEC.md` as Project structure says.
+  - Build and try a change of these in a scratch copy and a scratch Herdr first, and copy it live with `main.js` last, as the running app loads each file as it is written.
+  - Try what a person does by real clicks and keys, as a call into the mod passed where the keys did not work.
+  - Run the unit tests for seven folders and the load check for five mods after an edit under `mods/`, and the three test files and the format check after one under `nvim/`.
+  - Call git for a read with the switches of "A tree somebody else wrote, on the page", and keep each file the owner discards.
+  - Draw with the theme's colors alone.
+
 Ask first:
 
 - Installing anything, `cliclick` included (expected at the first test checkpoint).
@@ -1848,6 +2236,12 @@ Ask first:
   - One go-ahead at the ship covers the space and every click of checks 33, 34 and 35.
   - Going on when one of the three things of assumption 27 does not hold.
 
+- From the 2026-12-26 amendment:
+  - Sending to a real agent, and anything that starts one.
+  - Any key of `keys.json`, a palette entry, and a fourth button.
+  - Any of what "Not in this amendment" names.
+  - Restarting the owner's Herdr, for restart check 5.
+
 Never:
 
 - Edit `layouts/Ranch.json` beyond the readout's one block, or shipped mods, shipped layouts, `AGENTS.md`, the `.d.ts` files, `layouts/.state/`, or a snapshot under `upstream/`.
@@ -1874,6 +2268,7 @@ Never:
   - Speak to, hide or end a Neovim the mod did not start, or close a pane that does not carry the tab's label.
   - Add an AI plugin or an AI extra to the config, or build in a mod or in Lua a view LazyVim already has.
   - Draw a file tree, a diff or a preview in a mod.
+    From the 2026-12-26 amendment `changes-review` draws the diff; a tree and a preview still never.
   - Run a check against the owner's own Neovim data, or leave a scratch Neovim, socket, space or repo behind.
 - From the 2026-12-22 amendment:
   - Touch `herdr-app/mods/tabs-nvim/`, or fix anything of the hardening outside `nvim/` and `git/config`.
@@ -1891,6 +2286,13 @@ Never:
   - Write over a `GIT_CONFIG_COUNT`, a key or a value that is in the environment already.
   - Copy or mend a script of Neovim's own for a file type.
   - Run a second sweep, or say that the sweep proves the property.
+
+- From the 2026-12-26 amendment:
+  - Stage, commit, discard, send, push or fetch with no press of the owner's.
+  - Remove a file under `~/.cache/herdr-ranch-discarded/`, or discard without writing there first.
+  - Run a program of the repo that is shown, for its colors, its diffs or anything else; git's own hooks at a commit of the owner's aside.
+  - Hide from the owner what a file holds, or send an agent what the page does not show.
+  - Install a review mod of others, or copy code from one.
 
 ## Success criteria
 
@@ -2013,6 +2415,25 @@ From the 2026-12-25 amendment.
 - **88.** `git diff --stat 8148bcb` names files of `nvim/` that Project structure has for this amendment and the two documents of `docs/ranch/`, and no other; the lines of "A scratch Neovim" pass, the 82 names of `herdr.test.lua` unchanged; and a start of Neovim takes no more than 5 ms longer than at `8148bcb`, by the median of 15.
 - **89.** `nvim/README.md` says what "What the README then says" has, the lines of this spec and of the plan that no longer hold have their dated lines, Open questions 33, 37, 41 and 43 of the plan read as answered, and every relative link of the repo's Markdown files resolves.
 - **90.** Nothing of the build is left behind, no hostile tree, canary, scratch Neovim, scratch space or socket; and there is one commit on `main`, not pushed, with no co-author line, and nothing sent upstream.
+
+From the 2026-12-26 amendment.
+Older criteria change with it:
+criteria 41 and 45 hold for Files and IDE, and the changes are no view of Neovim's;
+criterion 43 has one line more, the button IDE;
+criterion 70 held `tabs-nvim` for its own amendment alone.
+
+- **91.** Checks 36 to 50 pass, each by real clicks and keys, 45 with a real agent and 50 with no canary written.
+- **92.** Each row of the two press tables has its case, and each line of the press, the place and the hand-over, broken alone in a scratch copy, turns one red; the decisions log has the count.
+- **93.** The four things of "What the trial lacks" are built, each with a case that was red first where a case can hold it.
+  From the plan step of 2026-12-26 they are six.
+- **94.** `diff` of the shipped `tabs/main.js` against `tabs-nvim/main.js` shows the lines of criterion 43 and the button IDE, and `clone.test.js` has each written out.
+- **95.** The headless tests pass on the tracked config with no view of the changes in the module, and the grep of Commands for it prints nothing.
+- **96.** The page draws a change of 1500 lines or more with no more than 8 ms of the mod's own time for a frame as it scrolls, and lays it out in no more than 20.
+- **97.** States 22 to 24 are captured and reviewed, with nothing cut off, laid over another thing or out of line.
+- **98.** The unit tests pass for seven folders, the five mods pass `herdr-app check`, the three test files of `nvim/tests/` and the format check pass, `herdr-app status` reports no errors and no `*.error` file exists.
+- **99.** `git diff --stat 74affda` names files that Project structure has for this amendment and no other, and the lock, the extras, the rules of markdownlint, `git/config` and the layout are not among them.
+- **100.** `nvim/README.md`, `README.md` and the clone upkeep spec say what is there now, the lines of this spec that no longer hold have their dated lines, and every relative link of the repo's Markdown files resolves.
+- **101.** Nothing of the trial or the build is left behind: no scratch Herdr, core session, Neovim, socket, repo or agent; and there is one commit on `main`, not pushed, with no co-author line.
 
 ## Changes to the card sidebar documents
 
@@ -5455,6 +5876,179 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   E1568 is said by each Neovim of a case that has a screen, as the harness's terminal answers no question for its colors, and by none without one.
   Such a start takes some 260 ms where one with no screen takes 130, and no case fails by it, so it stays.
   `herdr.test.lua` has 83 names, `harden.test.lua` its 61 and `view.test.lua` its 13, all green on a fresh scratch Neovim.
+- 2026-12-25 (trial, Files and IDE, at the owner's word): pressed in use, Files brought Neovim up with the explorer in a column, half of a half window, and the owner asked for what LazyVim's finder does instead, the whole of the pane with previews, and for a button that brings up Neovim in the current folder, first called Code and then IDE.
+  They asked too that a change like this is tried better and put to them first, so from here a change of look or feel is built as a trial, used as a person would, put live uncommitted and asked about, and the spec comes after.
+  The first trial had a list alone; the owner wanted the tree as well, to see the whole of it and to go through it with a preview, and a way to go between the two, so Files has both shapes and `Ctrl-E`.
+  `herdr.test.lua` has 94 names, `view.test.lua` 13 and `harden.test.lua` 61, all green on a scratch Neovim, and the format check prints nothing.
+- 2026-12-26 (trial, Files and IDE, owner's answer): approved: the tree as it feels, the preview under the names at half of the window, and IDE in the terminal's own folder.
+  In the same answer the owner asked for the changes to be made far better: always half of the screen, the whole of that half filled, more said of each change where most of the room went to going from file to file, with GitHub's page of a pull request as the model and more beside it.
+- 2026-12-26 (the commit of the six questions): its message had no blank line after its first, so git took a paragraph for its title; at the owner's word it is mended, `990a1cb` is `74affda`, with the same files, parent and author date, and nothing was pushed.
+- 2026-12-26 (trial, Changes, what others made): 22 repos of mods and plugins for Herdr that show a diff or a review were read for what they show, `herdr-gitview`, `herdr-reviewr`, `herdr-redline`, `herdr-omnidiff`, `herdr-corgi` and `herdr-codewalker-mod` among them.
+  None is installed, none was run, and no code is taken from one.
+- 2026-12-26 (trial, Changes, the choice): a mod of its own and not a view of Neovim's.
+  A Snacks picker shows one file's diff at a time beside a list, which is what the owner has too much of, and Neovim has no page of many files with heads, boxes and buttons but by a plugin, which this work adds none of.
+  So the line "Draw a file tree, a diff or a preview in a mod" of the 2026-12-07 amendment is opened for the diff.
+  It is a pane as Neovim's is and no block of the layout, so `layouts/Ranch.json` stays as it is, and the page has the width the owner gives it.
+- 2026-12-26 (trial, Changes, seen in a scratch Herdr): with a Neovim closed or hidden first and the page opened after, the page got half of the terminal's room or all of it.
+  A pane that opens "down" under the old one, which then goes, has its place: 710.5 px after each of the swaps, and 810.5 after each once it was dragged there.
+- 2026-12-26 (trial, Changes, faults that use showed): each is mended and was tried again the same way; the first two were hidden as long as the mod was called and not clicked, as those calls passed.
+  The page did not have the keyboard after a press of Changes, as Herdr says nothing of it to a mod's pane.
+  A `j` typed in the commit box scrolled the page and never reached the box, as a key passes the pane's handler first.
+  A number under the pointer after a drag was drawn too dark to read.
+  A folder that is no repo said so twice, once in git's own words.
+  "Sending" held every other button for as long as `hc` waited, up to a minute.
+  And in a narrow pane a head's parts lay over each other.
+- 2026-12-26 (trial, Changes, what was tried): by real clicks and keys, going to files by the strip, the list and the keys, Viewed, a comment by a drag over three numbers, stage and unstage, a new file discarded and put back, a commit by Enter, "Open in IDE" and back, and a file written from outside, on the page in under two seconds.
+  By pictures: a branch, a commit, both lists, the page's end, a light theme, two steps of zoom, 420 px of width, a folder that is no repo and a repo with no commit.
+  Six swaps of IDE and Changes in a row left one pane beside the terminal each time.
+  "Send" gave a program that says of itself that it is an idle agent both comments as one paste and one Enter; a real agent was not tried (assumption 29).
+- 2026-12-26 (trial, Changes, on a hostile repo): with programs named in its `.git/config` for the file monitor, external diffs, text conversions, a clean filter, a pager, signatures and ssh, and a hook at a change of the index, every read of the page ran the clean filter and no other.
+  A plain `git status` there ran that filter, the file monitor and the hook.
+  A clone brings no such config (Known and not closed).
+- 2026-12-26 (trial, Changes, its cost): the mod's own time for a frame is 1.4 to 2.1 ms as it scrolls, and 4.7 ms to lay out a change of 1684 rows, on this Mac.
+- 2026-12-26 (trial, Changes, its tests): `changes-review` has 41 cases and `tabs-nvim` its own with 21 more, nine of the older ones asked of Files or IDE where they asked it of Changes; with the other folders' 973 pass.
+  Of 27 lines of the press, the place, the lights and the hand-over, each broken alone in a scratch copy, every one turned a case red.
+  It is live and uncommitted since, `herdr-app status` with no error.
+- 2026-12-26 (trial, Changes, owner's answer): approved, and all of it is to be written into this spec.
+- 2026-12-26 (spec): the amendment is written from the code of the trial and not from memory, and reading it so showed six things the trial does not do as it should.
+  Two are mended at once, each seen red first.
+  A character that draws as nothing, an escape or a mark of direction, was not to be seen on the page and went to the agent all the same, and each line of a Windows file would have gone out with its return: both are drawn and sent alike now, by two cases.
+  `hc` takes the words that end a paste out of a text by itself, tried with a stand-in, so no text of a file could have ended the paste and typed on.
+  After a commit that left nothing the page's keys were dead until a click, seen by real keys and gone with the keyboard given back to the page.
+  `changes-review` has 43 cases since, all green, and both fixes are live.
+  The four others are the build's ("What the trial lacks"): a press from another repo, the new files past 400, Neovim's own view of the changes, and the words of two toasts.
+- 2026-12-26 (spec): one phase, `files-ide-changes`, with one checkpoint and one commit, as the two parts share `tabs-nvim` and are built but for the four things.
+  Proposed for the plan step, for the owner's word: the test step and the review folded into the ship, as at the 2026-12-25 amendment, so three approvals are left after this one, plan, build and ship.
+  Filled in here, each for the owner's approval, as no word of theirs settles it: Neovim's view of the changes goes; a press from another repo's terminal shows that repo; what is discarded is never removed by the mod; and checks 36 to 50 and criteria 91 to 101.
+- 2026-12-26 (the owner's answer to the spec): the amendment is approved, with questions 17 to 19 as proposed and what the spec step filled in.
+  So Neovim's own view of the changes is taken out and `<leader>gs` stays; one `claude` in a scratch space is given two comments at the ship and ended after; and what is discarded is kept, with no clearing of the folder.
+  The test step and the review are folded into the ship, so three approvals are left: the plan, the build and the ship.
+- 2026-12-26 (plan, a look in the scratch Herdr, Low Power Mode on): how a press of Changes can know which repo the shown page is for.
+  The scratch core's `docs.json` holds each page's pane by an id of 32 letters and digits, beside its mod, its folder and its name, so the id is as lasting as the tab.
+  `panes()` gives the id and not the folder, so the tab bar, which opens each page, keeps the folder by the id in its own storage.
+  A page of one repo opened "down" under a page of another, and the old one then closed: the new one had the whole place, 710.5 px wide as before, and the keyboard.
+- 2026-12-26 (plan, a fault of the trial): a page has no keys once its tab was left and come back to.
+  By real keys: with the page's pane focused, `G` moved nothing after another tab and back, whether that tab had a page of its own or none, and went to the page's end after a click on the page.
+  The page counts how often it is drawn: a page of a tab that is not shown is not drawn, so two pages in two tabs do not take the keyboard from each other, and the one come back to sees no change that would have it ask.
+  It is the fifth of "What the trial lacks", for the owner's word with the plan (plan, Open question 50).
+- 2026-12-26 (plan, the count of new files left out): `git.js` counts them already and nothing shows it.
+  In a scratch repo of 412 new files and a repo inside it the page shows 399 and the count says 13, where 14 are not shown.
+- 2026-12-26 (plan, the hostile repo of check 50): made by a line of the plan and read by the page's own `git.js` under Node: no canary, and all three after a plain `git status` and two `git diff`.
+- 2026-12-26 (plan, the tests as they are): the seven folders have 1075 cases, 1074 green and one skipped; the 975 of the trial's count are those without the 99 of `e2e`.
+- 2026-12-26 (plan, a fault of the trial): a page opened below its repo's top takes the wrong file.
+  The page's own `git.js` run by Node on `sub/` of a scratch repo with a new `notes.txt` at its top and a tracked, edited `sub/notes.txt`: the new file was listed with the other one's text, and its discard moved `sub/notes.txt` away, kept in the folder of what was discarded.
+  The trial opens such a page in a tab with no terminal, for the folder its Neovim is in, which IDE has started below the top.
+  It is the sixth of "What the trial lacks", and Task 96, the first of the phase, mends it.
+- 2026-12-26 (plan, Neovim with its view of the changes taken out, in a scratch copy): a git status picker opened by hand does what a picker of buffers does today.
+  Files covers it and it goes with the tree, by a close and by a file picked; IDE gives it the keyboard, where the trial closed it; `open` closes it.
+  The reviewer asked for a rule that closes it, and none is made: a picker opened by hand is no view of the module's.
+- 2026-12-26 (plan, one fresh reviewer, against the code): one finding critical, the page below the top; six required, a second page of the tab taken for the new one, a half-written comment lost where a page takes the place of one of its own folder, the picker above, a commit's page counting new files, checks 18 to 30 with no box, and check 50 naming two of the three commands its canaries need; and one optional, a page just left that takes another's keyboard.
+  Each was looked at in the code or run again, and is in the plan.
+- 2026-12-26 (plan): this spec gains dated lines beside this log, each where the plan step found it short: the phase's place, the line for `bac0462`, `README.md`'s `nvim/` line, the toasts' words, how the tab bar knows a page, the keys after a tab is come back to with check 39 and criterion 93, the page's own folder, checks 18 to 30, and what is counted past 400.
+  Lines 121 and 238 of the clone upkeep spec are not among what changes: they run the clones alone, and `usage`, no clone either, is in neither.
+- 2026-12-27 (the owner's answer to the plan): the plan's Phase M and this spec's dated lines of the plan step approved, with the plan's Open questions 50 to 52 as proposed.
+  The dead keys of a page whose tab is come back to are mended in the phase; "Commit all N" and the page count every new path that is not shown, and "Stage all" stages what is shown; and the toasts get the three wordings.
+  The build is next, Tasks 96 to 103 in one step, with Task 96 first and live by itself, as its fault can discard the wrong file now.
+- 2026-12-27 (Task 96, a page stands on its repo's top): `git.js` gains `repoAt`, which asks git for the top of a folder and is the page's one way to its repo, so the reads, the watch, the discard, the undo and the message to an agent cannot stand on two folders.
+  Its cases were red first, and the one of the discard had the tracked `sub/notes.txt` really gone.
+  In the scratch Herdr, before: a page opened for `one/sub` was headed "sub · main" and called `new.txt` "Not text".
+  After: IDE from `one/sub`, its terminal closed, then Changes gave the page of `one/` with its eight files; a hunk of `far.js` discarded and had back left `git diff` with the same `cksum`; and "Open in IDE" opened `one/far.js`.
+- 2026-12-27 (Task 97, a press shows the repo of its terminal): built as the plan has it, with 13 cases of the press and four of its rules more, and in three things more than it has, each for a fault of the trial seen in the scratch Herdr.
+  A page left near its end came back 68 px off, two of three times, as it was placed before its bars were drawn and its height was known: `leftAt` finds the row it was left at again at each layout, until the person moves the page.
+  Two pages of one folder lost the half-written comment, as the new one read before the old one had written: a page puts back once, when it is the one page of its tab, and one that has not yet writes over nothing.
+  A page opened from a terminal by the button had no keys, seven of seven times and with the trial's own code too: Herdr gives a new pane the keyboard, and `pane.focus` once more takes it out of the mod's hands and tells it nothing, so `give` asks only where the pane has it not.
+  So two older cases of `nvim.test.js` changed beside the one the plan names, each by the loss of that last call.
+  And of two pages in a tab the one with the keyboard is the one a press is for, and the second look at the window, after git has answered, closes no page.
+  In the scratch Herdr: by the button and by `cmd-g` from `two/` and back, 710.5 px wide each time, with the keys and at the place it was left; the same after a restart of the app; and a page with no record, half written and scrolled down, ten times of ten.
+- 2026-12-27 (Task 98, the keys after a tab is come back to): seen wrong first, five looks of five: back by a click on the tab, by its key, from another space, with a page in each of two tabs gone to and fro five times with no wait, and the other of those two after it.
+  Nothing but one thing tells a page that it is in sight again: the size of an element of it, which Herdr says once more as the page is drawn anew.
+  It says so at each such return and not as the palette opens or a terminal takes the keyboard, so the page asks for the keyboard then, and looks for nothing by a clock.
+  `keyboardFor` in `model.js` decides who gets it, by three cases that were red first: nobody while another tab is shown, another pane has it or the page has it already; else the box that had it last, where that is still there; else the page.
+  After: `G` works in all five; words typed on after a return, by the tab and by its key, stand in the box, with `git status` as it was; the terminal that had it has it; and the palette and a tab's menu keep what is typed, also as a file is written under them.
+  Found with it, and as it is in the trial: with the palette opened over a page and closed, the page has no keys until a click, unless one went to it by `pane.go`, where Herdr says "focus" once more (plan, Open question 53).
+- 2026-12-27 (Task 99, what the page left out): `dropped` counts each new path that is not on a page of the files on disk, and none for a commit's.
+  Five cases, red first.
+  In the scratch Herdr `many/` says "399 new" and "14 new not shown", whole at 710 px and at 416, and "Commit all 413"; a file written from outside made it 15 after 1.3 seconds.
+  A repo with nothing but a repo of its own in it says "1 new not shown" and, a line more than the plan has, "A repo inside this one is not looked into.", without the green check.
+- 2026-12-27 (Task 100, Neovim's own view of the changes): out of `init.lua`, and `view.lua` holds the name and the title alone.
+  Red first: `go` of `changes`, which answered, and the title with a git status picker opened by hand.
+  A case of the title that asked once was green on the old code, as the title comes some 30 ms after the picker: it asks for 300 ms now.
+  `herdr.test.lua` has 88 names, `view.test.lua` 8 and `harden.test.lua` its 61, all green on the scratch copy and on the tracked config, and the names differ from the trial's by those the plan has; the grep and the format check print nothing.
+  The two cases of git's key in `harden.test.lua` need the test file run by its path in the repo, as the plan's line has it: by the link of a scratch config folder there is no `git/config` beside it.
+- 2026-12-27 (Task 101, the tab bar's words): eight cases red first, for the four things of the plan.
+  In the scratch Herdr `<leader>gs` in a tab's Neovim opened LazyVim's picker with IDE lit and the title `nvim · one`, and each of the three buttons in a tab of a mod alone said "This tab has no folder to open.".
+  The other computer's toast is held by its case alone, as there is no other computer here.
+- 2026-12-27 (Task 102, each line taken out alone): 88 mutations, 27 of the trial's list, carried over to the lines as they are now, and 61 of the lines this phase wrote, and every one turns a case red.
+  At the first run five of the new ones passed, and five cases were written for them, all of the press of Changes: a zoomed page keeps its zoom; a tab that has both a Neovim and another repo's page; a terminal closed while git is asked; a Neovim alone that does not answer; and a page opened for another folder in a tab with no terminal.
+  Four more came with the lines of the next entry and got their cases, and a fifth was a line that did nothing, which went.
+  The wiring of `main.js` has no case, as Node cannot load it: each of its lines of this phase was seen to work by real clicks and keys.
+  The `cksum` of the two mods was the same before the last run and after it.
+- 2026-12-27 (Task 102, the cost of a frame): the trial's code was over the bound of criterion 96 on the page of `one/`, 4006 changed lines in 4048 rows, with Low Power Mode off and on battery, so two things of it were mended, which the plan did not foresee.
+  Its frames took 2.2 to 5.9 ms in the median, and one in some 75 up to 17 ms as the page scrolled and 29 at a jump: the first frame of a hunk of 1000 lines read the colors of them all.
+  Its layouts took 16 to 17 ms in the median and up to 36: half of that was making each line's drawn text anew.
+  Now a frame reads the colors of 120 lines at most, those it shows, and the next ones go on, so a jump far into a long hunk is uncolored for some frames; and a line's drawn text is made once.
+  After: the whole page scrolled by 270 px a frame, 900 frames in three runs, the three highest of each run 8.4, 5.1 and 4.9, then 5.2, 5.1 and 5.1, then 5.2, 4.9 and 4.9 ms, the median 3.9; that one frame of 900 is over the bound.
+  At the top, in the middle and at the end, 20 rounds each in three runs, the highest were 4.2, 6.8 and 9.2 ms, the last where a view jumps and does not scroll.
+  A layout, 320 rounds by itself: the highest 12.3 ms, the median 8.5; a first layout of lines just read 12.6 at most.
+  Right after the rounds of drawing a lone layout took 62 ms, once in 60, and one 21: it did not come again in the 320, and is taken for what those rounds left to be cleaned up, which was not proven.
+- 2026-12-27 (Task 103, the documents): `nvim/README.md`, `README.md` and the clone upkeep spec say what is there now.
+  Herdr's `AGENTS.md` says of Windows that the app stays on that side with `appHome()` and that guest files take Linux paths; where a mod's `exec` runs its programs there it does not say, so what the page needs there is not known, and `README.md` says so.
+- 2026-12-27 (the owner's answer to the build): Tasks 96 to 103 approved as they stand, with the plan's Open questions 53 and 54 as proposed.
+  So the keys that are dead after the palette, and the words of the two boxes that a quit of Herdr loses, are known and left in this phase, and one fix after the ship mends both.
+  The five folders the plan step had left in `$TMPDIR` are removed at the owner's word.
+  The ship is next, Checkpoint M, with the test step and the review in it.
+- 2026-12-27 (the ship of Checkpoint M, the test step): before the review the unit loop, the load check, `shellcheck` and the three files of `nvim/tests/` passed on the build's bytes, at 61 cases for `changes-review` and 88 names for `herdr.test.lua`.
+  One case of `herdr.test.lua` failed now and then: the picker draws its first item again some 10 ms after git's marks have come, and the case took what it saw first.
+  The case waits for the preview it asks about now; the short flicker is Snacks' own and is left.
+- 2026-12-27 (the ship of Checkpoint M, the review of the code): a fresh reviewer found nothing critical, four things high and six required, each fixed in this step, each case red first.
+  High: a change that was staged and discarded stayed in the index and would have gone into the next commit; "Stage all" failed where a file had been removed by `git rm`; two tabs on one folder wrote over each other's comments and marks; and the box of a comment stayed at its line number while the code under it moved.
+  Required: git's refusal was cut at one line with no way to the rest; a large file that was opened kept its old text as it changed; "Show it" pressed as the page was turned to another scope came onto that one; a file that is not UTF-8 was discarded by a patch with other bytes; a double click discarded two changes with one "Undo"; and a hunk opened down to the end of a file with no last newline could not be discarded.
+- 2026-12-27 (the ship of Checkpoint M, the review for security): nothing critical, one thing high and one medium, both fixed with their cases.
+  High: a commit's message could forge a row in the list of commits, and a click on that row made git write over a file of the owner's, as the row's name went to git as an option; git's words are told apart by a byte no message can hold now, and only a name of 40 or 64 hex digits goes to git.
+  Medium: words with hidden marks, very long lines and the name of a branch went to the agent otherwise than they were drawn; all of them go through one rule now.
+  Closed along with them: a log that asks for signatures, files named as what every object has, a large file's print that held its counts alone, a name with a quote and a space in it, and a patch cut at the 8 MiB that Herdr hands on.
+- 2026-12-27 (the ship of Checkpoint M, the review of the tests): one thing critical, three high and two required, all fixed, each case red first.
+  Critical: of two changes alike in one file, discarding one could take the other, and "Undo" then wrote at a third place, as git looks from the line a patch names; the patch names the line where the change stands now.
+  High: what was staged stayed so after a discard, found by the code's reviewer too; a large renamed file came back from "Show it" as a new one, so a discard of its one change would have removed the file; and a hunk of a file in conflict had the button that discards.
+  The reviewer's cases for what was right and not held are in the test files, with `main.test.js` as a new one: `changes-review` has 115 cases, where the build had 61, and `tabs-nvim` 346.
+- 2026-12-27 (the ship of Checkpoint M, the fixes' own lines taken out one by one): of 66 mutations 48 turned a case red, of the 27 looked at again 20, and the last four each with a case that was written for it.
+  What passed all the same was code that did nothing, which went, or a line older than this step.
+- 2026-12-27 (the ship of Checkpoint M, logged and left, with no task made of it).
+  By the security reviewer: what the section on such a tree says of a filter's `process`, a partial clone and an untracked link; a discard and its "Undo" follow a folder that has become a link since the page was read; the marking of the words that differ takes 4.3 s for 16,800 lines of dense prose; a tag can stand for the base in a repo with no `origin/HEAD`; a binary file that git does not know keeps its viewed mark as it changes; a print is no cryptographic hash; and a pipe named by `diff.orderFile`, or named `.gitignore`, holds git until its time is up.
+  By the test reviewer: cases that hold nothing yet, for the rights of the kept folder, the branch's merge base and its budget, the order of the next file to view, the way to more lines under the last hunk, a file that is not on the disk in the tree, and the two titles; some of `model.js`, as the height of a comment; and four cases of `harden.test.lua` that failed under a heavy load alone.
+  By the code's reviewer: a file turned into a link is listed twice, and its old half refuses a discard until the new one is gone.
+  Seen in this step: "Undo" of a change whose lines have moved looks for the nearest place, as `git apply` does; a click on another line's number drops the words of the box that is open; and Snacks dims what is around Files on a wide screen and not on a narrow one.
+- 2026-12-27 (the ship of Checkpoint M, checks 18 to 30 and 36 to 50): all pass, by real clicks and keys in the scratch Herdr off the screen, its two mods the bytes that are committed by `diff -r`, with no hook in them.
+  26 and 49 were asked at once, 27 with Files and with Changes, and 28 by two presses of `cmd-e` and by two clicks on IDE, one Neovim each time.
+  24: the file opened from Files and from hidden, `./gone.txt:3` did nothing, `./sub` opened a window of Finder and `./pic.png` one of Preview, and both were closed again.
+  43: a file staged and unstaged by its button and by `s`, all of them by "Stage all", and "Commit 1 staged" made a commit of that file alone, after which the keys worked.
+  44: a new file with a return in it, no last newline and mode 755, and one of two changes alike in a file, each discarded and put back with its `cksum` and its mode as before.
+  45: one `claude` in the space `one`, its status line set to `true`, was named on the button, got two comments that asked for nothing to be changed, both said "Sent", and it answered with the two words asked for; it was ended after, the files of the repo had the `cksum` they had, and no feed of its terminal came into `~/.cache/herdr-context/`.
+  The first look at that folder asked whether the scratch repo is trusted, which was answered with yes.
+  47: a line written from outside was on the page in a shot 0.5 s after once and 1.6 s after twice, and the view did not move.
+  50: a plain `git status`, `git diff` and `git diff --no-ext-diff` wrote the three canaries first; the page opened there, read again after a change and by its clock, wrote none, and the escape and the mark of direction are seen.
+  A press of `s` there wrote the canary of the file monitor, as git's own `add` does: a stage is the owner's act.
+  In the unit loop and in no check: the tooltip of a refusal, as a window off the screen draws no tooltip.
+- 2026-12-27 (the ship of Checkpoint M, what the checks found): four things, each mended in this step, red first.
+  In a pane lower than thirty lines the end of Files lay on Neovim's status line, and after Neovim went to another repo and back the tree showed the folder as it had been: `herdr.test.lua` has one case more for the second, so 89 names, and one that asks a low screen of the first.
+  The number of a line that is being commented on was all but unseen under the pointer; it has the color of the text now, seen in a shot, as no case holds a color.
+  The fourth is the cost of a frame, of the next entry.
+  Checks 26, 36, 41, 42 and 47 were run once more after them, and the page at its top, in its middle and at its end was the same to the byte before and after the last one.
+- 2026-12-27 (the ship of Checkpoint M, the cost of a frame): measured again with Low Power Mode off, on battery, the page of `one/` scrolled by 270 px a frame.
+  62 frames of 1800 took more than 8 ms, the highest 22, and the code from before the review was no better, so the build's one frame of 900 was a lucky run.
+  The mod's engine is slow at two things that were done anew at every frame: Herdr was asked for its settings for each row, 1.2 ms of a frame, and the pieces of each line were cut again, 3.0 ms.
+  The settings are asked for once a frame now, and a line's pieces are made once for the colors it has.
+  After: one frame of 1800 over 8 ms, at 14.3, and the highest of the others 8.0.
+  A layout took 12 ms at the most and 9 in the median, but for the first ones after the pane was loaded, 43 and 35 ms before the change and 28 after it, which is taken for what the load leaves to be cleaned up and was not proven.
+- 2026-12-27 (the ship of Checkpoint M, restart check 5 and states 22 to 24): after a restart of the scratch Herdr the page was in its pane with its viewed mark and its two comments, Changes was lit, the keys worked without a click, and a press from the terminal in `two/` showed that repo and one from `one/` the first again.
+  State 22 in both shapes at half and at the whole of the window, 23 with all it names, and 24 in the light theme `paper`, at two steps of zoom in and one out, and 420 px wide, were read at full size: nothing is cut off, laid over another thing or out of line.
+- 2026-12-27 (the ship of Checkpoint M, criteria 91 to 101): all are met.
+  91 by the checks above; 92 by the 88 mutations of Task 102 and those of this step; 93 by Tasks 96 to 101 and their cases; 94 by `clone.test.js` and the `diff` against the shipped tab bar; 95 by the three files on the tracked config and the grep, which prints nothing; 96 by the entry on the cost, with the one frame of 1800 it names; 97 by the entry before this one.
+  98: 99, 38, 115, 242, 346, 128 and 205 cases pass in the seven folders, with the one skip in `upstream` as it stands, the five mods load, `view.test.lua` has 8 names, `herdr.test.lua` 89 and `harden.test.lua` 61, the format check prints nothing, and no `*.error` file exists.
+  99 by the names of `git diff --stat 74affda`; 100 by the link check in bash and in zsh; and 101 by the looks before the commit.
+- 2026-12-27 (the ship of Checkpoint M, what is kept): `~/.cache/herdr-ranch-discarded/` holds what the build and the checks discarded, `20261227-104821`, `20261227-133503` and `20261227-133505`, each of these two with its `.staged`, and `20261227-151425`, all of scratch repos.
+  `claude` keeps the session of check 45 as `cd01034a-bdcf-4825-8f97-7744e8d23807.jsonl` under `~/.claude/projects/`.
+  The Mac slept with its lid closed for a part of the step, so each check bound to a time was run while it was awake.
 
 ## Open questions
 
@@ -5525,3 +6119,21 @@ Answered 2026-12-22 at that approval, each as proposed, and the hardening's line
     Proposed: those three as written, and the closed state of each other fix named at the build with its case, logged, and read by the owner at the checkpoint.
     Answered 2026-12-22 at the amendment's approval: as proposed (decisions log, 2026-12-22, the owner's answer to the spec).
     Named 2026-12-24 at Task 78, each with its case but for four: `prettier` and `local_spec`, which stand on nothing a case can take away, and `modeline` and `safe.bareRepository`, whose closed states are not built and are the plan's Open question 41 (decisions log, 2026-12-24, Task 78).
+
+From the 2026-12-26 amendment, each for the owner's answer at the amendment's approval.
+
+- **17.** **Neovim's own view of the changes.**
+  Nothing asks for it any more, and left in it lights the Changes button while no page is shown.
+  Proposed: it is taken out of the `herdr` module with its cases, and `<leader>gs` in Neovim stays as LazyVim has it.
+  The other way: it stays as code nobody calls, and the lights look past it.
+  Answered 2026-12-26 at the amendment's approval: as proposed (decisions log, 2026-12-26, the owner's answer to the spec).
+- **18.** **A real agent at the ship.**
+  That an agent takes the comments was shown with a stand-in alone, and a real one costs a turn of the owner's plan.
+  Proposed: one `claude` in a scratch space at the ship, given two comments that ask for nothing to be changed, and ended after.
+  The other way: the owner sends the first ones in their own work, and says what came.
+  Answered 2026-12-26 at the amendment's approval: as proposed (decisions log, 2026-12-26, the owner's answer to the spec).
+- **19.** **What was discarded, kept without end.**
+  `~/.cache/herdr-ranch-discarded/` grows by each discard, a large new file whole, and nothing empties it.
+  Proposed: it stays so, as emptying it by itself is a way to lose work, and `README.md` names the folder.
+  The other way: what is older than 30 days goes as the page opens.
+  Answered 2026-12-26 at the amendment's approval: as proposed (decisions log, 2026-12-26, the owner's answer to the spec).

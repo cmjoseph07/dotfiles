@@ -1,24 +1,44 @@
 -- What Herdr asks of this Neovim: a view shown, and a title that says which view is shown.
--- The views are LazyVim's own, the Snacks explorer and the git status picker, by the calls behind LazyVim's keys.
--- Herdr calls go through `nvim --server <socket> --remote-expr`. No key is held here.
+-- The one view is Files, a Snacks picker: a tree or a list of the files, each over the whole screen. With it closed,
+-- Neovim shows its files, or its dashboard, which is what Herdr calls IDE. The changes of a repo are a page of Herdr's
+-- own, and a picker the owner opens by hand, of the git status say, is no view.
+-- Herdr calls go through `nvim --server <socket> --remote-expr`. One key is held here, in the Files view alone: Ctrl-E,
+-- which goes from the tree to the list and back.
 
 local view = require("herdr.view")
 
 local M = {}
 
--- The Snacks picker behind each view.
-local SOURCE = { files = "explorer", changes = "git_status" }
+---The open picker of a source in this tab page, if one is.
+---@param source string
+local function picker(source)
+  return Snacks.picker.get({ source = source })[1]
+end
 
----The open picker of a view in this tab page, if one is.
----@param name "files"|"changes"
-local function picker(name)
-  return Snacks.picker.get({ source = SOURCE[name] })[1]
+---@param win integer
+---@return boolean
+local function is_float(win)
+  return vim.api.nvim_win_get_config(win).relative ~= ""
+end
+
+---The explorer that is open in this tab page, if one is: the tree of the Files view, which is a float over the whole
+---screen, or one the owner opened, which has a column beside the files.
+---@param whole boolean the tree of the Files view
+local function explorer(whole)
+  local open = picker("explorer")
+  local win = open and open.layout.root.win
+  return win and vim.api.nvim_win_is_valid(win) and is_float(win) == whole and open or nil
+end
+
+---The open picker of the Files view, if it is open: its tree or its list.
+local function files_picker()
+  return explorer(true) or picker("files")
 end
 
 ---The view this Neovim shows, by what is open.
----@return "files"|"changes"|nil
+---@return "files"|nil
 local function shown()
-  return view.view({ files = picker("files") ~= nil, changes = picker("changes") ~= nil })
+  return files_picker() and "files" or nil
 end
 
 ---The window a file is edited in, which is not the current window while the keyboard is in a view.
@@ -81,13 +101,13 @@ local column = {}
 ---share of the screen, and no count of columns, leaves the width its window has.
 ---@return integer?
 local function column_window()
-  local explorer = picker("files")
-  local win = explorer and explorer.layout.root.win
-  if not (win and vim.api.nvim_win_is_valid(win)) then
+  local open = explorer(false)
+  if not open then
     return nil
   end
+  local win = open.layout.root.win
   if column.win ~= win then
-    local laid = explorer.layout.opts.layout.width
+    local laid = open.layout.opts.layout.width
     column.win = win
     column.width = type(laid) == "number" and laid >= 1 and laid or vim.api.nvim_win_get_width(win)
   end
@@ -179,7 +199,10 @@ end
 ---@param keep? integer the window a call shows a file in
 local function hide_float(keep)
   local win = vim.api.nvim_get_current_win()
-  if win ~= keep and vim.api.nvim_win_get_config(win).relative ~= "" and not vim.bo.filetype:find("^snacks_picker") then
+  local of_a_picker = vim.iter(Snacks.picker.get()):any(function(open)
+    return open:current_win() ~= nil
+  end)
+  if win ~= keep and is_float(win) and not of_a_picker then
     vim.api.nvim_win_hide(win)
   end
 end
@@ -212,74 +235,154 @@ local function heard(fn)
   return done[2]
 end
 
----Gives a call of Snacks two seconds to show what it opens: a picker is listed only once it is shown. A view that
----comes later still comes, and the title says so then.
----@param shown_or_gone fun(): boolean
-local function await(shown_or_gone)
-  vim.wait(2000, shown_or_gone, 10)
-end
+-- The two shapes of the Files view, by the Snacks picker each is. The title says the key that goes to the other.
+local SHAPE = {
+  tree = { source = "explorer", title = "Tree · Ctrl-E: list", other = "list" },
+  list = { source = "files", title = "List · Ctrl-E: tree", other = "tree" },
+}
 
----The explorer of `dir`, the working directory, with the keyboard in its list. LazyVim's key toggles, so an open
----one is not called again. An open one follows the working directory by itself, but may be one the owner opened
----on another folder.
----@param dir string
-local function files(dir)
-  local explorer = picker("files")
-  if not explorer then
-    Snacks.explorer()
-    await(function()
-      return picker("files") ~= nil
-    end)
-  elseif explorer:cwd() ~= dir then
-    explorer:set_cwd(dir)
-    explorer:find()
-  end
-  explorer = picker("files")
-  if explorer then
-    in_normal_mode(function()
-      explorer:focus("list")
-    end)
-  end
-end
+-- The shape the view opens in: the one it was last gone to.
+local shape = "tree"
 
----The git status picker of `dir`, the working directory, opened now, so it shows no older state.
----It takes the keyboard by itself. With no change to list, Snacks says so and shows none.
----@param dir string
-local function changes(dir)
-  if not Snacks.git.get_root(dir) then
-    vim.notify("Not a git repository", vim.log.levels.WARN)
+---Gives the Files view the keyboard: the tree in its list of folders and files, in Normal mode, where / goes to what
+---is typed, and the list where one types.
+---@param open snacks.Picker
+local function focus_files(open)
+  if open.opts.source ~= SHAPE.tree.source then
+    open:focus("input")
     return
   end
-  local status = Snacks.picker.git_status()
-  await(function()
-    return status.closed or picker("changes") ~= nil
+  in_normal_mode(function()
+    open:focus("list")
   end)
 end
 
-local SHOW = { files = files, changes = changes }
+---Opens the Files view in its shape, over the whole screen, with the file it stands at shown beside the names, or
+---under them on a screen of fewer than 120 columns, as LazyVim lays its finder out. A file picked in it closes it.
+---Snacks keeps one explorer in a tab page, so one the owner has open in a column goes as the tree comes.
+---@param dir string
+---@param at? { typed?: string, file?: string } what is typed in the list, and the file the tree stands at, which is
+---else the current one
+local function open_files(dir, at)
+  at = at or {}
+  local as = SHAPE[shape]
+  -- Snacks lists each file twice where it is asked to list while it does, and it asks so by itself as it goes to the
+  -- current file. So the folders down to the file are opened before the tree is listed.
+  local file = shape == "tree" and (at.file or current_file()) or ""
+  local in_tree = vim.fs.relpath(dir, file) ~= nil and vim.uv.fs_stat(file) ~= nil
+  if in_tree then
+    require("snacks.explorer.tree"):open(file)
+  end
+  local column_open = shape == "tree" and explorer(false)
+  if column_open then
+    column_open:close()
+  end
+  ---@param open snacks.Picker
+  local function switch(open)
+    local item = open:current()
+    -- the tree stands at the file the list stood at, and the list has what was typed in the tree
+    local there = { typed = open.input.filter.pattern, file = item and Snacks.picker.util.path(item) }
+    local cwd = open:cwd()
+    -- Insert mode ends only once a call is done, so the one of the input that goes would end that of the one that comes
+    in_normal_mode(vim.schedule_wrap(function()
+      open:close()
+      shape = as.other
+      open_files(cwd, there)
+    end))
+  end
+  local opened = Snacks.picker.pick(as.source, {
+    cwd = dir,
+    title = as.title,
+    pattern = shape == "list" and at.typed or nil,
+    follow_file = false,
+    on_change = function(open)
+      -- as the first one is shown, the tree goes to the file, so no other is shown before it, or to its top where it
+      -- does not list the file, as with one that is hidden
+      if in_tree then
+        in_tree = false
+        if not require("snacks.explorer.actions").reveal(open, file) then
+          open.list:view(1)
+        end
+      end
+    end,
+    jump = { close = true },
+    layout = {
+      preset = function()
+        return vim.o.columns >= 120 and "default" or "vertical"
+      end,
+      preview = true,
+      fullscreen = true,
+      -- the preset asks for thirty lines, and in a pane with fewer the file would lie over the view's lower edge
+      layout = { min_height = 0 },
+    },
+    actions = { herdr_switch = switch },
+    win = {
+      input = { keys = { ["<c-e>"] = { "herdr_switch", mode = { "i", "n" } } } },
+      list = { keys = { ["<c-e>"] = "herdr_switch" } },
+    },
+  })
+  if in_tree then
+    -- with a place to go to that is past the last, Snacks shows none before it has listed them all
+    opened.list:set_target(math.huge)
+  end
+  -- a picker is listed only once it is shown, so the call of Snacks is given two seconds to show it: a view that comes
+  -- later still comes, and the title says so then
+  vim.wait(2000, function()
+    return files_picker() ~= nil
+  end, 10)
+  local open = files_picker()
+  if not open then
+    return
+  end
+  focus_files(open)
+end
+
+---The Files view of `dir`, the working directory. An open one keeps its shape and what is typed in it. The tree follows
+---the working directory and the files in it by itself, and asked again while it does it would list each twice. The list
+---does not, so it lists the files anew, as an agent may have made some since.
+---@param dir string
+local function files(dir)
+  local open = files_picker()
+  if not open then
+    open_files(dir)
+    return
+  end
+  if open:cwd() ~= dir or open.opts.source == SHAPE.list.source then
+    open:set_cwd(dir)
+    open:find()
+  end
+  focus_files(open)
+end
+
+---Closes the Files view, if it is open. Snacks closes a picker that loses the keyboard, so none is open in another
+---tab page.
+local function close_files()
+  local open = files_picker()
+  if open then
+    open:close()
+  end
+end
+
+-- What each name a call gives shows: for `ide` it is what is under the Files view, which has none of its own.
+local SHOW = { files = files, ide = close_files }
 
 ---Moves the working directory to `dir`, by the name the system has for it, which is the one Neovim has for where
 ---it is: a link to a folder, or a / after it, is that folder. Nothing moves, and no DirChanged comes, when Neovim
----is there already.
+---is there already. An open tree goes along by itself, and lists a folder it was in before as it was then, so what it
+---has of that one is let go of first.
 ---@param dir string
 ---@return string dir by that name
 local function move(dir)
   dir = vim.uv.fs_realpath(dir) or dir
-  vim.api.nvim_set_current_dir(dir)
+  if dir ~= vim.uv.cwd() then
+    require("snacks.explorer.tree"):refresh(dir)
+    vim.api.nvim_set_current_dir(dir)
+  end
   return dir
 end
 
----Closes the git status picker, if it is open. Snacks closes one that loses the keyboard, so none is open in
----another tab page.
-local function close_changes()
-  local status = picker("changes")
-  if status then
-    status:close()
-  end
-end
-
----Shows a view with the keyboard in it, in `dir`.
----@param name "files"|"changes"
+---Shows the Files view with the keyboard in it, in `dir`, or for `ide` what is under it.
+---@param name "files"|"ide"
 ---@param dir string
 ---@return string view the view this Neovim then shows, or "" for none
 function M.go(name, dir)
@@ -287,10 +390,7 @@ function M.go(name, dir)
   return heard(function()
     end_pending()
     hide_float()
-    dir = move(dir)
-    -- a git status picker that is open is an older state for Changes, and is not the view asked for by Files
-    close_changes()
-    show(dir)
+    show(move(dir))
     return shown() or ""
   end)
 end
@@ -329,28 +429,25 @@ end
 ---@param other integer a window that holds no file
 ---@return integer
 local function own_window(other)
-  local function is_split(win)
-    return vim.api.nvim_win_get_config(win).relative == ""
-  end
   local view = vim.iter(vim.api.nvim_tabpage_list_wins(0)):find(function(win)
-    return vim.w[win].snacks_layout and is_split(win)
+    return vim.w[win].snacks_layout and not is_float(win)
   end)
   local current = vim.api.nvim_get_current_win()
   local empty = vim.api.nvim_create_buf(false, true)
   vim.bo[empty].bufhidden = "wipe"
   local win =
-    vim.api.nvim_open_win(empty, false, { split = "right", win = view or (is_split(current) and current or other) })
-  local explorer = column_window()
-  if explorer then
-    set_column(explorer, column.width)
+    vim.api.nvim_open_win(empty, false, { split = "right", win = view or (is_float(current) and other or current) })
+  local beside = column_window()
+  if beside then
+    set_column(beside, column.width)
   end
   return win
 end
 
 ---Opens a file at a line and a column, each counted from 1 and the column in bytes, as Neovim counts its own, in
 ---the window a file is edited in, never in a view's, and in one of its own where no window is one. With no line it
----opens at the top, and with no column at the line's start. A git status picker closes, as it does when a file is
----picked in it, and an explorer stays.
+---opens at the top, and with no column at the line's start. A view closes, as it does when a file is picked in it, and
+---an explorer stays.
 ---What is no file there fails and opens nothing: a folder or a missing file. A path from `dir` is made whole
 ---before it is read, so no name is one Neovim would run, as it runs a name that begins `term://`.
 ---@param path string whole, or from `dir`
@@ -370,7 +467,7 @@ function M.open(path, line, col, dir)
     end_pending()
     local win = file_window()
     hide_float(win)
-    close_changes()
+    close_files()
     local buf = vim.fn.bufadd(path)
     vim.bo[buf].buflisted = true
     -- where no window is left that a file is edited in, Snacks gives any that is no float: the file takes none of them

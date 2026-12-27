@@ -1,0 +1,818 @@
+// The Changes pane: every file a change touches, in one page, as a pull request shows them. A pane of its own beside
+// the terminals (pane.split {mod: "changes-review", props: {dir}}), opened by the tab bar's Changes button. What git
+// says is git.js's, what stands where is model.js's, and how it looks is parts.js's.
+
+import { View, div, svg } from "gpui-kit";
+import { h_flex, v_flex, Input, InputState, Textarea, TextareaState } from "gpui-base";
+import { agents, checking, exec, home, nextCommand, notify, panes, props, readTextFile, run, settings, spaces, theme, watchFolder } from "herdr";
+import { repoAt } from "./git.js";
+import { grown, seen } from "./diff.js";
+import { HEIGHT, codeAt, commitWords, emptyWords, isFolded, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, settle, viewOfFile } from "./model.js";
+import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
+
+const NAME = "changes-review";
+const MORE = 20;
+const LEFT = 8;
+const RIGHT = 16;
+
+const stored = (key, none) => { try { return JSON.parse(localStorage.getItem(key)) ?? none; } catch { return none; } };
+const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+/** What every page of a folder keeps in one storage, by its key: read again once a page in another tab has written it. */
+const shared = (key, none) => {
+  let text = null;
+  let value = none;
+  return () => {
+    const now = localStorage.getItem(key);
+    if (now !== text) { text = now; value = stored(key, none); }
+    return value;
+  };
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const told = (error) => String(error?.message ?? error).trim().slice(0, 2000) || "It failed.";
+
+/** The shown tab, which this pane is in whenever a person looks at it or clicks in it. */
+const shownTab = () => spaces().find((space) => space.active)?.tabs.find((tab) => tab.active)?.id ?? null;
+const shownPane = () => { const tab = shownTab(); return panes().find((pane) => pane.mod === NAME && pane.tab === tab) ?? null; };
+
+/** A file with what git says of it now beside its change: whether it is staged, and whether it is in conflict. */
+const standing = (file, { staged, unstaged, left, conflict }) => ({ ...file, staged, unstaged, left, conflict });
+
+export default class Changes extends View {
+  init(_props, cx) {
+    this.dir = props()?.dir ?? null;
+    this.scope = stored("scope", { kind: "work" });
+    this.got = null;
+    this.base = null;
+    this.commits = [];
+    this.folded = {};
+    this.viewed = shared("viewed", {});
+    this.comments = shared("comments", []);
+    this.top = 0;
+    this.size = { width: 700, height: 700 };
+    this.letter = null;
+    this.here = null;
+    this.writing = null;
+    this.picked = null;
+    this.thumb = null;
+    this.open = null;
+    // What was discarded, the last one last.
+    this.undos = [];
+    // Why git could not be read, until it can, and why a thing was not done, until the person has seen it.
+    this.trouble = null;
+    this.refused = null;
+    this.doing = null;
+    this.sending = false;
+    this.stale = false;
+    // The tab this pane is in, once it was drawn there; whether what was kept is back; and where the page then stands.
+    this.tab = null;
+    this.restored = false;
+    this.left = null;
+    this.handle = cx.focus_handle();
+    this.box = TextareaState.new({ placeholder: "What should change here?", rows: 4 });
+    this.box.on("submit", (e, cx) => { if (e.secondary) this.say(cx); });
+    this.message = InputState.new({ placeholder: "Commit message" });
+    this.message.on("submit", (_e, cx) => this.commit(cx));
+    this.message.on("change", (_e, cx) => cx.notify());
+    this.filter = InputState.new({ placeholder: "Go to file" });
+    this.filter.on("change", (_e, cx) => cx.notify());
+    this.filter.on("submit", (_e, cx) => { const [first] = this.found(); if (first) this.go(first, cx); });
+    // Whether a box has the keyboard, and the one that had it last, null for the page itself.
+    this.typing = false;
+    this.last = null;
+    for (const name of ["box", "message", "filter"]) {
+      this[name].on("focus", () => { this.typing = true; this.last = name; });
+      this[name].on("blur", () => { this.typing = false; });
+    }
+    this.acts = Object.fromEntries(["fold", "stage", "discard", "view", "grow", "late", "pick", "sayHunk", "say", "unsay", "edit", "cancel", "go", "closeFiles"].map((name) => [name, (...args) => this[name](...args)]));
+    this.acts.open = (file, at, cx) => this.openFile(file, at, cx);
+    if (checking() || !this.dir) return;
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "focus") cx.spawn((cx) => this.takeKeyboard(cx));
+      }
+    });
+    cx.spawn(async (cx) => {
+      this.repo = await repoAt({ exec, read: readTextFile, folder: this.dir });
+      this.dir = this.repo.root;
+      cx.spawn((cx) => this.watch(cx));
+      await this.read(cx);
+    });
+    // What the watch does not see: another worktree's commit, a fetch, and the hours in the list of commits.
+    cx.timer.every(15000, (cx) => { if (this.isShown()) cx.spawn((cx) => this.read(cx)); });
+  }
+
+  isShown() { return this.tab !== null && this.tab === shownTab(); }
+
+  // What is on the page
+
+  /** Reads what git says now. One read at a time: a call that comes while one is at work has it read once more. */
+  async read(cx) {
+    // Before git has said where the repo's top is there is nothing to read, and the first read follows it.
+    if (!this.repo) return;
+    if (this.reading) { this.again = true; return; }
+    this.reading = true;
+    const started = Date.now();
+    try {
+      const { scope } = this;
+      const got = await this.repo.changes(scope);
+      const [base, commits] = await Promise.all([this.repo.base(got.status), this.repo.commits(), this.readOpened(got)]);
+      if (scope === this.scope) this.take(got, base, commits, cx);
+    } catch (error) {
+      if (this.trouble !== told(error)) { this.trouble = told(error); cx.notify(); }
+    } finally {
+      this.reading = false;
+      this.took = Date.now() - started;
+      this.stale = false;
+    }
+    if (this.again) { this.again = false; await this.read(cx); }
+  }
+
+  /** Gives each file what tells it from the one that is on the page, and reads a large one whole again where the person
+   *  has opened it and it is another since. */
+  async readOpened(got) {
+    const old = this.byPath();
+    got.files = await Promise.all(got.files.map((file) => {
+      file.sign = JSON.stringify([file.print, got.between.from, file.hunks.map((hunk) => [hunk.old, hunk.now])]);
+      const before = old.get(file.path);
+      return file.late && before?.late === false && before.sign !== file.sign ? this.repo.whole(file, got.between).catch(() => file) : file;
+    }));
+  }
+
+  /** Puts what was read on the page. A file that is as it was stays the same one, with the lines opened in it. */
+  take(got, base, commits, cx) {
+    const old = this.byPath();
+    got.files = got.files.map((file) => { const before = old.get(file.path); return before?.sign === file.sign ? standing(before, file) : file; });
+    const face = JSON.stringify([got.files.map((file) => [file.path, file.sign, file.staged, file.unstaged, file.conflict]), got.dropped, got.status.branch, got.status.upstream, got.status.ahead, got.status.behind, base, commits]);
+    if (face === this.face && !this.trouble) return;
+    this.face = face;
+    this.trouble = null;
+    Object.assign(this, { got, base, commits });
+    this.setComments((all) => all.map((one) => (one.scope === this.scopeKey() ? settle([one], got.files)[0] : one)));
+    if (this.writing) [this.writing] = settle([this.writing], got.files);
+    // A file with no change left starts again as one that was not viewed.
+    const files = this.byPath();
+    if (this.scope.kind === "work") this.setMarks((marks) => Object.fromEntries(Object.entries(marks).filter(([path]) => files.has(path))));
+    this.lay();
+    this.restore(cx);
+    cx.notify();
+  }
+
+  // The pane is closed whenever Neovim takes its place, so where the person was is kept, and what they were writing.
+  // Every page of a folder keeps it in one storage, each tab's by itself. A page puts its tab's back once it is the one
+  // page there, as the one whose place it takes writes it only as it closes; and it writes over none that it has not
+  // put back.
+  close() { this.keep(); }
+  isOnly() { return panes().filter((pane) => pane.mod === NAME && pane.tab === this.tab).length === 1; }
+  keep() {
+    const { [this.tab]: mine, ...places } = stored("places", {});
+    if (!this.page || (!this.restored && mine)) return;
+    const i = rowAt(this.page, this.top);
+    const place = { scope: this.scope, key: this.page.rows[i]?.key ?? null, into: this.top - this.page.tops[i], folded: this.folded, writing: this.writing, text: this.writing ? this.box.value() : "", message: this.message.value() };
+    // A tab that is closed comes back as none.
+    const tabs = new Set(spaces().flatMap((space) => space.tabs.map((tab) => tab.id)));
+    store("places", Object.fromEntries(Object.entries({ ...places, [this.tab]: place }).filter(([tab]) => tabs.has(tab))));
+  }
+  restore(cx) {
+    if (this.restored || !this.isOnly()) return;
+    const { [this.tab]: place, ...places } = stored("places", {});
+    // The scope that is stored is the last one looked at in any tab.
+    if (place && JSON.stringify(place.scope) !== JSON.stringify(this.scope)) return this.turnTo(place.scope, cx);
+    this.restored = true;
+    if (!place) return;
+    store("places", places);
+    if (place.message) this.message.set_value(place.message);
+    this.folded = place.folded;
+    if (place.writing) { [this.writing] = settle([place.writing], this.files()); this.box.set_value(place.text); }
+    this.left = place;
+    this.lay();
+  }
+
+  /** Waits for a change under the repo, but for one git ignores or keeps to itself, and reads again. */
+  async watch(cx) {
+    const known = new Set();
+    for (;;) {
+      let paths;
+      try { paths = await watchFolder(this.dir); } catch { return; }
+      const own = `${this.dir}/.git/`;
+      const git = paths.filter((path) => path.startsWith(own) && /^(HEAD|index|MERGE_HEAD|packed-refs|refs\/)/.test(path.slice(own.length)) && !path.endsWith(".lock"));
+      const work = paths.filter((path) => !path.startsWith(own) && path !== `${this.dir}/.git` && !known.has(path));
+      if (!git.length) {
+        if (!work.length) continue;
+        if (work.length <= 100 && await this.repo.ignored(work).catch(() => false)) {
+          if (known.size > 5000) known.clear();
+          for (const path of work) known.add(path);
+          continue;
+        }
+      }
+      // Files are written in runs. A large repo is given a rest as long as its reads take.
+      await cx.sleep(Math.max(150, Math.min(10000, 4 * (this.took ?? 0))));
+      if (this.isShown()) await this.read(cx); else this.stale = true;
+    }
+  }
+
+  scopeKey() { return this.scope.kind === "commit" ? this.scope.id : this.scope.kind; }
+  // What another tab's page wrote is in both of these, as each change of them is one of what is stored by then.
+  marks() { return this.viewed()[this.scopeKey()] ?? {}; }
+  setMarks(change) {
+    // The newest thirty scopes are kept: a commit looked at once is not kept for ever.
+    const { [this.scopeKey()]: marks = {}, ...rest } = this.viewed();
+    store("viewed", Object.fromEntries([...Object.entries(rest).slice(-29), [this.scopeKey(), change(marks)]]));
+  }
+  mine() { return this.comments().filter((one) => one.scope === this.scopeKey()); }
+  setComments(change) { store("comments", change(this.comments())); }
+  files() { return this.got?.files ?? []; }
+  file(path) { return this.files().find((file) => file.path === path); }
+  byPath() { return new Map(this.files().map((file) => [file.path, file])); }
+
+  size_() { return Math.max(11, (settings().font_size ?? 13) - 1.5); }
+  measures() {
+    const size = this.size_();
+    const wide = this.letter ?? size * 0.6;
+    const most = this.files().reduce((most, file) => file.hunks.reduce((most, hunk) => Math.max(most, hunk.now + hunk.nows, hunk.old + hunk.olds), most), 0);
+    const gutter = Math.ceil(Math.max(3, String(most).length) * wide + 16);
+    const width = Math.max(200, this.size.width - LEFT - RIGHT);
+    const high = Math.round(size * 1.6);
+    return { size, wide, gutter, width, high, columns: Math.max(20, Math.floor((width - gutter - 18 - 6) / wide)) };
+  }
+
+  /** Lays the page out again, with what was at the top of the view still there. */
+  lay() {
+    const before = this.page;
+    const look = this.measures();
+    this.look = { ...look, viewed: this.viewed(), comments: this.comments() };
+    this.page = layoutOf(this.files(), {
+      folded: this.folded, viewed: this.marks(), comments: this.mine(), writing: this.writing,
+      columns: look.columns, line: look.high, noteColumns: Math.max(20, Math.floor((look.width - look.gutter - 34) / (12 * 0.6))),
+      top: this.files().length ? this.overviewHeight() : 0,
+    });
+    // A page that was just opened is higher than it comes to be, before its bars are there: where it was left is found
+    // again at each layout until the person moves it.
+    this.top = this.clamp((this.left && leftAt(this.page, this.left)) ?? keepPlace(before, this.page, this.top));
+  }
+
+  overviewHeight() {
+    const { kind } = this.scope;
+    if (kind === "commit") { const body = this.commit_()?.body; return 66 + 20 + (body ? 6 + 17 * Math.min(6, body.split("\n").length) : 0); }
+    return 66 + (kind === "branch" && this.base?.commits ? 6 + 20 * Math.min(4, this.base.commits) : 0);
+  }
+  commit_() { return this.commits.find((one) => one.id === this.scope.id); }
+
+  isNoRepo() { return !this.got && Boolean(this.trouble?.includes("not a git repository")); }
+  isNarrow() { return this.size.width < 520; }
+  room() { return Math.max(100, this.size.height); }
+  clamp(top) { return Math.max(0, Math.min(top, (this.page?.total ?? 0) - this.room())); }
+  /** Moves the view to a height of the page. */
+  move(top, cx) {
+    const next = this.clamp(top);
+    this.here = null;
+    this.left = null;
+    if (next !== this.top) { this.top = next; cx.notify(); }
+  }
+
+  /** The file the view is in, and its head's row: the one whose head is pinned, or the last one gone to. */
+  at() {
+    const { heads, tops, rows } = this.page;
+    if (this.here !== null) { const head = heads.find((head) => rows[head].file.path === this.here); if (head !== undefined) return head; }
+    return heads.findLast((head) => tops[head] <= this.top + 2) ?? heads[0];
+  }
+  current() { return this.page?.heads.length ? this.page.rows[this.at()].file : null; }
+
+  /** The hunk the keys act on: the first one with its head or a line of its own in the upper part of the view. */
+  hunkRow() {
+    const { rows, tops } = this.page;
+    const from = this.top + HEIGHT.file;
+    let i = rowAt(this.page, from + 1);
+    if (this.atHunk && rows.some((row) => row.key === this.atHunk && tops[rows.indexOf(row)] < this.top + this.room())) return rows.find((row) => row.key === this.atHunk);
+    for (; i < rows.length && tops[i] < this.top + this.room(); i++) {
+      if (rows[i].kind === "gap") return rows[i];
+      if (rows[i].kind === "line") return rows.slice(0, i).findLast((row) => row.kind === "gap");
+    }
+    return null;
+  }
+
+  // What a click or a key does
+
+  go(file, cx) {
+    this.open = null;
+    this.atHunk = null;
+    const head = this.page.heads.find((head) => this.page.rows[head].file.path === file.path);
+    if (head === undefined) return;
+    this.left = null;
+    this.top = this.clamp(this.page.tops[head]);
+    this.here = file.path;
+    this.hold();
+    cx.notify();
+  }
+  step(by, cx) {
+    const { heads, rows, tops } = this.page;
+    if (!heads.length) return;
+    const at = this.at();
+    const i = heads.indexOf(at);
+    // Going back from the middle of a file goes to its own head first.
+    const to = by < 0 && this.here === null && this.top > tops[at] + 2 ? i : Math.max(0, Math.min(heads.length - 1, i + by));
+    this.go(rows[heads[to]].file, cx);
+  }
+  stepHunk(by, cx) {
+    const { rows, tops } = this.page;
+    const hunks = rows.map((row, i) => (row.kind === "gap" ? i : -1)).filter((i) => i >= 0);
+    const now = this.hunkRow();
+    const at = now ? hunks.indexOf(rows.indexOf(now)) : -1;
+    const next = hunks[Math.max(0, Math.min(hunks.length - 1, at + by))];
+    if (next === undefined) return;
+    this.move(tops[next] - HEIGHT.file, cx);
+    this.atHunk = rows[next].key;
+    cx.notify();
+  }
+
+  fold(file, cx) {
+    this.folded = { ...this.folded, [file.path]: !isFolded(file, { folded: this.folded, viewed: this.marks() }) };
+    this.lay();
+    cx.notify();
+  }
+  foldAll(cx) {
+    const all = this.files().every((file) => isFolded(file, { folded: this.folded, viewed: this.marks() }));
+    this.folded = Object.fromEntries(this.files().map((file) => [file.path, !all]));
+    this.lay();
+    cx.notify();
+  }
+  /** Marks a file viewed, which folds it, or takes the mark off, which opens it again. */
+  view(file, cx, on = viewOfFile(file, this.marks()) !== "viewed") {
+    this.setMarks(({ [file.path]: _old, ...rest }) => (on ? { ...rest, [file.path]: file.print } : rest));
+    const { [file.path]: _fold, ...folded } = this.folded;
+    this.folded = folded;
+    this.lay();
+    cx.notify();
+  }
+  viewAndNext(cx) {
+    const file = this.current();
+    if (!file) return;
+    this.view(file, cx, true);
+    const next = nextToView(this.files(), this.marks(), file.path);
+    if (next) this.go(next, cx);
+  }
+  nextLeft(cx) {
+    const next = nextToView(this.files(), this.marks(), this.current()?.path);
+    if (next) this.go(next, cx);
+  }
+
+  setScope(scope, cx) {
+    this.open = null;
+    this.hold();
+    if (JSON.stringify(scope) === JSON.stringify(this.scope)) { cx.notify(); return; }
+    this.cancel(cx);
+    this.undos = [];
+    // The person's own choice is not turned back to where the page was left.
+    this.restored = true;
+    store("scope", scope);
+    this.turnTo(scope, cx);
+  }
+  /** Turns the page to a scope, from its top. */
+  turnTo(scope, cx) {
+    Object.assign(this, { scope, got: null, page: null, face: null, top: 0, left: null, here: null, atHunk: null, folded: {} });
+    cx.notify();
+    cx.spawn((cx) => this.read(cx));
+  }
+
+  /** Runs one thing that changes the repo, alone, then reads the repo again. */
+  act(what, work, cx) {
+    if (this.doing) return;
+    this.doing = what;
+    this.refused = null;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try { await work(cx); } catch (error) { this.refused = told(error); }
+      this.doing = null;
+      cx.notify();
+      await this.read(cx);
+    });
+  }
+  stage(file, cx) { this.act("Staging", () => (file.staged && !file.unstaged ? this.repo.unstage([file]) : this.repo.stage([file])), cx); }
+  stageAll(on, cx) { const files = this.files(); this.act("Staging", () => (on ? this.repo.stage(files) : this.repo.unstage(files)), cx); }
+  discard(file, hunk, cx, e) {
+    // The next change moves into the place of one that is gone, under the pointer, and a double click is on one.
+    if (e?.click_count > 1) return;
+    this.act("Discarding", async () => {
+      const saved = await this.repo.takeOut(file, hunk ? [hunk] : file.hunks, `${home()}/.cache/herdr-ranch-discarded`);
+      const name = seen(file.path);
+      this.undos.push({ saved, text: hunk ? `Discarded a change in ${name}` : `Discarded ${file.fresh ? "" : "the changes in "}${name}` });
+    }, cx);
+  }
+  putBack(cx) {
+    const undo = this.undos.at(-1);
+    if (!undo) return;
+    this.act("Putting back", async () => { await this.repo.putBack(undo.saved); this.undos = this.undos.filter((one) => one !== undo); }, cx);
+  }
+  commit(cx) {
+    const message = this.message.value().trim();
+    const files = this.files();
+    if (!message || !files.length || this.scope.kind !== "work") return;
+    const all = !files.some((file) => file.staged);
+    this.act("Committing", async () => {
+      const id = await this.repo.commit(message, all);
+      this.message.set_value("");
+      this.undos = [];
+      // The box goes with the last change, and would take the keyboard with it.
+      this.hold();
+      notify({ title: `Committed ${id}`, level: "success" });
+    }, cx);
+  }
+
+  /** Reads more of a file, and puts it on the page as `change` makes it of the file and what was read, where the page
+   *  still shows that change of it. */
+  more(file, read, change, cx) {
+    const { between } = this.got;
+    cx.spawn(async (cx) => {
+      try {
+        const more = await read(between);
+        const now = this.file(file.path);
+        if (more === null || now?.sign !== file.sign) return;
+        const next = change(now, more);
+        this.got.files = this.files().map((one) => (one === now ? next : one));
+        this.lay();
+      } catch (error) { this.refused = told(error); }
+      cx.notify();
+    });
+  }
+  late(file, cx) {
+    this.folded = { ...this.folded, [file.path]: false };
+    this.more(file, (between) => this.repo.whole(file, between), (now, full) => standing(full, now), cx);
+  }
+  /** Shows more lines over a hunk, or under the last one. */
+  grow({ file, i, kind }, cx) {
+    this.more(file, (between) => this.repo.text(file, between), (now, text) => grown(now, i, text.replace(/\n$/, "").split("\n"), MORE, kind === "tail"), cx);
+  }
+
+  openFile(file, at, cx) {
+    const tab = shownTab();
+    const row = at ?? this.hunkRow();
+    const line = row?.file.path === file.path ? row.hunk.now : file.hunks[0]?.now;
+    // The tab bar opens it, as it opens a link from a terminal, and puts Neovim in this pane's place.
+    globalThis[Symbol.for("ranch.open")] = JSON.stringify({ path: `${this.dir}/${file.path}`, line: Math.max(1, line ?? 1), column: null, tab, terminal: "", folder: this.dir });
+    run("tabs-nvim.open");
+    cx.notify();
+  }
+
+  // Comments
+
+  pick_(row) { return { path: row.file.path, side: row.line.kind === "-" ? "-" : "+", anchor: row.line.kind === "-" ? row.line.old : row.line.now, i: row.i }; }
+  pick(row, _e, cx) {
+    const from = this.pick_(row);
+    this.picked = { ...from, from: from.anchor, to: from.anchor };
+    cx.notify();
+  }
+  /** Follows the pointer from the number it was pressed on to the line it is over, in the same hunk. */
+  drag(e, cx) {
+    if (this.thumb) return this.dragThumb(e, cx);
+    if (!this.picked) return;
+    if (e.pressed_button !== "left") return this.endPick(cx);
+    const y = e.local_position.y / settings().zoom + this.top;
+    const row = this.page.rows[rowAt(this.page, y)];
+    const { picked } = this;
+    if (row?.kind !== "line" || row.file.path !== picked.path || row.i !== picked.i) return;
+    const n = picked.side === "-" ? (row.line.kind === "-" ? row.line.old : null) : row.line.now;
+    if (n === null) return;
+    const [from, to] = [Math.min(picked.anchor, n), Math.max(picked.anchor, n)];
+    if (from !== picked.from || to !== picked.to) { Object.assign(picked, { from, to }); cx.notify(); }
+  }
+  endPick(cx) {
+    const { picked } = this;
+    if (!picked) return;
+    this.picked = null;
+    this.startWriting({ path: picked.path, side: picked.side, from: picked.from, to: picked.to }, cx);
+  }
+  sayHunk(row, cx) {
+    const lines = row.hunk.lines.filter((one) => one.kind !== " ");
+    const side = lines.some((one) => one.kind === "+") ? "+" : "-";
+    const numbers = lines.filter((one) => one.kind === side).map((one) => (side === "-" ? one.old : one.now));
+    this.startWriting({ path: row.file.path, side, from: numbers[0], to: numbers.at(-1) }, cx);
+  }
+  /** Opens the box on some lines, which it goes with from then on, by their code. */
+  startWriting(place, cx, text = "") {
+    this.writing = { ...place, code: codeAt(this.file(place.path), place.side, place.from, place.to) };
+    this.box.set_value(text);
+    this.lay();
+    // The box is under the lines it is about: all of it is brought into the view.
+    const i = this.page.rows.findIndex((row) => row.kind === "write");
+    this.left = null;
+    if (i >= 0) this.top = this.clamp(Math.max(this.top, this.page.tops[i + 1] - this.room() + 12));
+    this.box.focus();
+    cx.notify();
+  }
+  say(cx) {
+    const text = this.box.value().trim();
+    const { writing } = this;
+    if (!writing || !text) return;
+    if (!this.file(writing.path)) { this.refused = `${seen(writing.path)} is no longer on the page, so nothing can be said on it.`; cx.notify(); return; }
+    const { id = Date.now().toString(36), ...place } = writing;
+    this.writing = null;
+    this.setComments((all) => [...all.filter((one) => one.id !== id), { lost: false, ...place, id, scope: this.scopeKey(), text, sent: false }]);
+    this.lay();
+    this.hold();
+    cx.notify();
+  }
+  unsay(one, cx) { this.setComments((all) => all.filter((other) => other.id !== one.id)); this.lay(); cx.notify(); }
+  edit(one, cx) { this.startWriting({ id: one.id, path: one.path, side: one.side, from: one.from, to: one.to }, cx, one.text); }
+  cancel(cx) {
+    if (!this.writing) return;
+    this.writing = null;
+    if (this.page) this.lay();
+    this.hold();
+    cx.notify();
+  }
+
+  unsent() { return this.mine().filter((one) => !one.sent && !one.lost); }
+  agent() {
+    const tab = shownTab();
+    const here = agents().filter((one) => one.tab === tab);
+    return here.find((one) => one.status !== "blocked") ?? here[0] ?? null;
+  }
+  scopeWords() {
+    if (this.scope.kind === "commit") return `commit ${this.commit_()?.short ?? this.scope.id.slice(0, 8)}`;
+    return this.scope.kind === "branch" ? `changes since ${this.base ? nameOf(this.base.name) : "the base"}` : "uncommitted changes";
+  }
+  send(cx) {
+    const agent = this.agent();
+    const comments = this.unsent();
+    if (this.sending || !agent || !comments.length) return;
+    this.sending = true;
+    this.refused = null;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        // hc waits up to a minute for a draft the person has in the agent's box, and the page goes on meanwhile.
+        const { code, stderr } = await exec("hc", ["send", agent.address, messageOf(comments, this.scopeWords())], { timeout: 90000 });
+        if (code !== 0) throw new Error(stderr.trim() || "The agent did not take it.");
+        // One that was changed meanwhile was not sent as it is now.
+        this.setComments((all) => all.map((one) => (comments.some(({ id, text }) => id === one.id && text === one.text) ? { ...one, sent: true } : one)));
+        if (this.page) this.lay();
+      } catch (error) { this.refused = told(error); }
+      this.sending = false;
+      cx.notify();
+    });
+  }
+  copy(cx) { cx.write_to_clipboard(messageOf(this.unsent(), this.scopeWords())); notify({ title: "Copied", level: "success" }); }
+
+  // Keys
+
+  /** Gives the page's own keys the keyboard. */
+  hold() { this.last = null; this.handle.focus(); }
+
+  /** The boxes that are on the page now. */
+  boxes() { return [this.writing && "box", this.scope.kind === "work" && this.files().length && "message", this.open === "files" && "filter"].filter(Boolean); }
+
+  /** Takes the keyboard as the pane becomes the focused one and as its tab is shown again, to where it was. Herdr
+   *  gives it to the pane a moment after it says so, so it is asked for until it is here. */
+  async takeKeyboard(cx) {
+    for (let i = 0; i < 150; i++) {
+      await cx.sleep(20);
+      const to = keyboardFor({ tab: this.tab, shown: shownTab(), focused: shownPane()?.focused === true, has: this.typing || this.handle.is_focused(), last: this.last, boxes: this.boxes() });
+      if (to === null) return;
+      if (to === "page") this.hold(); else this[to].focus();
+    }
+  }
+
+  key(e, cx) {
+    const { key, modifiers: { control, alt, platform, shift } } = e;
+    if (alt || platform) return;
+    // A key typed into a box comes by here on its way, before the box has it.
+    if (this.typing) {
+      if (key === "escape") this.leaveBox(cx);
+      return;
+    }
+    const half = this.room() / 2;
+    const file = this.current();
+    const hunk = () => this.hunkRow();
+    const keys = control
+      ? { d: () => this.move(this.top + half, cx), u: () => this.move(this.top - half, cx) }
+      : {
+        j: () => (shift ? this.step(1, cx) : this.move(this.top + 60, cx)), k: () => (shift ? this.step(-1, cx) : this.move(this.top - 60, cx)),
+        down: () => this.move(this.top + 60, cx), up: () => this.move(this.top - 60, cx),
+        space: () => this.move(this.top + (shift ? -1 : 1) * (this.room() - 80), cx),
+        pagedown: () => this.move(this.top + this.room() - 80, cx), pageup: () => this.move(this.top - this.room() + 80, cx),
+        g: () => this.move(shift ? Infinity : 0, cx), home: () => this.move(0, cx), end: () => this.move(Infinity, cx),
+        "]": () => this.step(1, cx), "[": () => this.step(-1, cx), right: () => this.step(1, cx), left: () => this.step(-1, cx),
+        n: () => this.stepHunk(shift ? -1 : 1, cx), p: () => this.stepHunk(-1, cx),
+        v: () => this.viewAndNext(cx), x: () => file && this.fold(file, cx), enter: () => file && this.fold(file, cx),
+        e: () => file && file.status !== "D" && this.openFile(file, null, cx),
+        s: () => file && this.scope.kind === "work" && this.stage(file, cx),
+        c: () => { const row = hunk(); if (row) this.sayHunk(row, cx); },
+        f: () => this.showFiles(cx), "/": () => this.showFiles(cx),
+        escape: () => { if (this.open) { this.open = null; cx.notify(); } },
+      };
+    const press = Object.hasOwn(keys, key) ? keys[key] : null;
+    if (!press || !this.page) return;
+    cx.stop_propagation();
+    press();
+  }
+
+  /** Escape in a box: the list of files closes, a comment with nothing in it goes, and the page has the keys again. */
+  leaveBox(cx) {
+    cx.stop_propagation();
+    if (this.open) this.open = null;
+    else if (this.writing && !this.box.value().trim()) this.cancel(cx);
+    this.hold();
+    cx.notify();
+  }
+
+  showFiles(cx) {
+    this.open = this.open === "files" ? null : "files";
+    this.filter.set_value("");
+    if (this.open) this.filter.focus();
+    cx.notify();
+  }
+  closeFiles(cx) { if (this.open) { this.open = null; cx.notify(); } }
+  found() {
+    const words = this.filter.value().toLowerCase().split(/\s+/).filter(Boolean);
+    return this.files().filter((file) => words.every((word) => file.path.toLowerCase().includes(word)));
+  }
+
+  // The bar at the right: where the view is in the page
+
+  thumbOf() {
+    const room = this.room();
+    const total = Math.max(room, this.page.total);
+    const height = Math.max(28, (room / total) * room);
+    return { height, top: total > room ? (this.top / (total - room)) * (room - height) : 0, needed: total > room };
+  }
+  dragThumb(e, cx) {
+    if (e.pressed_button !== "left") { this.thumb = null; cx.notify(); return; }
+    const { height } = this.thumbOf();
+    const y = e.local_position.y / settings().zoom - this.thumb.into;
+    this.move((y / Math.max(1, this.room() - height)) * (this.page.total - this.room()), cx);
+  }
+
+  // Drawing
+
+  /** One row at its place in the view. */
+  row(ink, font, i, t) {
+    const row = this.page.rows[i];
+    const { size, wide, gutter, width, high } = this.look;
+    const { acts } = this;
+    const own = this.scope.kind === "work";
+    const look = { row, size, high, wide, gutter, font, own, acts };
+    const drawn = () => {
+      if (row.kind === "top") return overview(ink, { ...overviewOf(this.files(), this.got.dropped), scope: this.scope, base: this.base, commit: this.commit_(), commits: this.commits, words: this.scopeWords(), now: Date.now() / 1000, go: (path, cx) => this.go({ path }, cx), pickCommit: (id, cx) => this.setScope({ kind: "commit", id }, cx) });
+      if (row.kind === "file") return fileHead(ink, { file: row.file, folded: isFolded(row.file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(row.file, this.marks()), own, pinned: false, narrow: this.isNarrow(), acts });
+      if (row.kind === "gap") return gap(ink, { ...look, here: this.atHunk === row.key });
+      if (row.kind === "tail") return tail(ink, look);
+      if (row.kind === "note") return note(ink, look);
+      if (row.kind === "comment") return comment(ink, look);
+      if (row.kind === "write") return write(ink, { ...look, box: Textarea.new(this.box), place: this.writing, editing: Boolean(this.writing?.id) });
+      if (row.kind === "end") return isFolded(row.file, { folded: this.folded, viewed: this.marks() }) ? null : div().w_full().h(HEIGHT.end - HEIGHT.space).rounded_b(7).bg(ink.surface).border_l(1).border_r(1).border_b(1).border_color(ink.border);
+      const { picked, writing } = this;
+      const range = picked ?? (writing?.lost ? null : writing);
+      const n = range && range.path === row.file.path ? (range.side === "-" ? (row.line.kind === "-" ? row.line.old : null) : row.line.now) : null;
+      return line(ink, { ...look, picked: n !== null && n >= range.from && n <= range.to });
+    };
+    const el = drawn();
+    return el && div().absolute().left(LEFT).top(t).w(width).h(row.h).child(el);
+  }
+
+  body(ink) {
+    const { rows, tops, heads } = this.page;
+    const out = [];
+    const first = rowAt(this.page, this.top);
+    let end = first;
+    while (end < rows.length && tops[end] < this.top + this.room()) end++;
+    this.behind = !readColors(rows.slice(first, end));
+    const font = settings().font_family ?? "monospace";
+    for (let i = first; i < end; i++) {
+      const el = this.row(ink, font, i, tops[i] - this.top);
+      if (el) out.push(el);
+    }
+    // The head of the file the view is in stays at the top, until the next file's pushes it out.
+    const at = heads.findLast((head) => tops[head] < this.top);
+    if (at !== undefined) {
+      const { file } = rows[at];
+      const next = heads[heads.indexOf(at) + 1];
+      const under = (next === undefined ? this.page.total : tops[next]) - HEIGHT.end - this.top;
+      if (under > 0) out.push(div().absolute().left(0).top(Math.min(0, under - HEIGHT.file)).w(this.size.width - RIGHT + 2).h(HEIGHT.file).pl(LEFT).pr(2).bg(ink.background).child(
+        fileHead(ink, { file, folded: isFolded(file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(file, this.marks()), own: this.scope.kind === "work", pinned: true, narrow: this.isNarrow(), acts: this.acts })));
+    }
+    const thumb = this.thumbOf();
+    if (thumb.needed) out.push(div().id("thumb").absolute().right(3).top(thumb.top).w(8).h(thumb.height).rounded(4).bg(this.thumb ? ink.muted : `${ink.muted}66`).hover((s) => s.bg(ink.muted))
+      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.thumb = { into: (e.local_position?.y ?? 0) / settings().zoom }; cx.notify(); }));
+    return out;
+  }
+
+  scopeLabel() {
+    if (this.scope.kind === "commit") { const one = this.commit_(); return one ? `${one.short}  ${one.subject}` : this.scope.id.slice(0, 8); }
+    if (this.scope.kind === "branch") return this.base ? `Since ${nameOf(this.base.name)}` : "Branch";
+    return "Uncommitted";
+  }
+
+  header(ink) {
+    const files = this.files();
+    const marks = this.marks();
+    const seen = files.filter((file) => viewOfFile(file, marks) === "viewed").length;
+    const own = this.scope.kind === "work";
+    const repo = (this.dir ?? "").slice((this.dir ?? "").lastIndexOf("/") + 1);
+    const status = this.got?.status;
+    const first = h_flex().h(36).flex_none().px(10).gap(8).items_center()
+      .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), on: true, tip: "What to look at: what is not committed, the branch, or one commit" }, (cx) => { this.open = this.open === "scope" ? null : "scope"; cx.notify(); }))
+      .child(h_flex().flex_1().min_w(0).gap(5).items_center().text_size(11.5).text_color(ink.dim)
+        .child(svg(`${ICONS}/git-branch.svg`).size(12).flex_none())
+        .child(div().min_w(0).truncate().child(status ? `${repo} · ${status.branch === null ? "no branch" : nameOf(status.branch)}` : repo))
+        .when(Boolean(status?.ahead), (el) => el.child(div().flex_none().text_color(ink.muted).tooltip(`${plural(status.ahead, "commit")} not pushed to ${status.upstream}`).id("ahead").child(`↑${status.ahead}`)))
+        .when(Boolean(status?.behind), (el) => el.child(div().flex_none().child(`↓${status.behind}`))))
+      .when(Boolean(this.doing), (el) => el.child(div().flex_none().text_size(11.5).text_color(ink.muted).child(`${this.doing}…`)))
+      .when(own && files.length > 0, (el) => el.child(files.every((file) => file.staged && !file.unstaged)
+        ? button(ink, "unstage-all", { label: "Unstage all", quiet: true }, (cx) => this.stageAll(false, cx))
+        : button(ink, "stage-all", { label: "Stage all", quiet: true }, (cx) => this.stageAll(true, cx))))
+      .when(files.length > 0, (el) => el.child(button(ink, "fold-all", { icon: "unfold", quiet: true, tip: "Fold or open every file" }, (cx) => this.foldAll(cx))));
+    const second = h_flex().h(30).flex_none().px(10).pb(6).gap(9).items_center()
+      .child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /" }, (cx) => this.showFiles(cx)))
+      .child(strip(ink, { files, viewed: (file) => viewOfFile(file, marks), here: this.current(), acts: this.acts }))
+      .child(h_flex().id("seen").flex_none().h(22).px(6).gap(6).items_center().rounded(5).cursor_pointer().text_size(11.5).text_color(seen === files.length ? ink.come : ink.muted)
+        .hover((s) => s.bg(ink.hover)).tooltip("Go to the next file that is not viewed. v marks one and goes on.").on_mouse_down("left", stop).on_click((_e, cx) => this.nextLeft(cx))
+        .when(seen === files.length, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(12)))
+        .child(`${seen}/${files.length} viewed`));
+    return v_flex().flex_none().bg(ink.surface).border_b(1).border_color(ink.border).child(first).when(files.length > 0, (el) => el.child(second));
+  }
+
+  footer(ink) {
+    const bars = [];
+    const bar = () => h_flex().h(38).flex_none().px(10).gap(8).items_center().bg(ink.surface).border_t(1).border_color(ink.border).text_size(12).text_color(ink.muted);
+    const undo = this.undos.at(-1);
+    const trouble = this.refused ?? (this.isNoRepo() ? null : this.trouble);
+    if (trouble) bars.push(bar().child(div().flex_1().min_w(0).truncate().text_color(ink.gone).id("trouble").tooltip(trouble).child(trouble.split(/\s*\n\s*/).join("  ")))
+      .child(button(ink, "trouble-x", { icon: `${ICONS}/x.svg`, quiet: true }, (cx) => { this.refused = null; this.trouble = null; cx.notify(); })));
+    if (undo) bars.push(bar().child(div().flex_1().min_w(0).truncate().child(undo.text)).child(button(ink, "undo", { icon: "undo", label: "Undo", on: true }, (cx) => this.putBack(cx))).child(button(ink, "undo-x", { icon: `${ICONS}/x.svg`, quiet: true }, (cx) => { this.undos = []; cx.notify(); })));
+    const unsent = this.unsent().length;
+    if (unsent) {
+      const agent = this.agent();
+      bars.push(bar().child(svg("mods/changes-review/comment.svg").size(13).flex_none()).child(div().flex_1().min_w(0).truncate().child(`${plural(unsent, "comment")} not sent yet`))
+        .child(button(ink, "copy", { label: "Copy", quiet: true, tip: "Copy the comments as one message" }, (cx) => this.copy(cx)))
+        .child(agent
+          ? button({ ...ink, raised: ink.solid, hover: ink.solid }, "send", { icon: "send", label: this.sending ? "Sending…" : `Send to ${agent.program?.name ?? "the agent"}`, tone: ink.solid_foreground, tip: "Goes in as one message, and starts the agent" }, (cx) => this.send(cx))
+          : div().flex_none().text_color(ink.dim).child("No agent in this tab")));
+    }
+    const files = this.files();
+    if (this.scope.kind === "work" && files.length) {
+      const staged = files.filter((file) => file.staged).length;
+      const ready = this.message.value().trim() !== "";
+      bars.push(bar().child(div().flex_1().min_w(0).h(26).px(8).flex().items_center().rounded(6).bg(ink.background).border_1().border_color(ink.border).text_color(ink.foreground).child(Input.new(this.message)))
+        .child(button(ready ? { ...ink, raised: ink.solid, hover: ink.solid } : ink, "commit", { icon: `${ICONS}/check.svg`, label: commitWords(files, this.got.dropped), tone: ready ? ink.solid_foreground : ink.dim, tip: staged ? "Commits what is staged" : "Nothing is staged, so every change goes in" }, (cx) => this.commit(cx))));
+    }
+    return v_flex().flex_none().children(bars);
+  }
+
+  empty(ink) {
+    const say = (title, text) => v_flex().size_full().items_center().justify_center().gap(6).child(div().text_size(14).text_color(ink.muted).child(title)).child(div().text_size(12).text_color(ink.dim).child(text));
+    if (!this.dir) return say("No folder", "Open this pane from the Changes button.");
+    if (!this.got) return this.trouble ? say(this.isNoRepo() ? "Not a git repository" : "Git could not read this folder", this.dir) : say("Reading…", "");
+    const { commits, got: { dropped } } = this;
+    return v_flex().size_full().items_center().justify_center().gap(6)
+      .when(!dropped, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(22).text_color(ink.come)))
+      .child(div().text_size(14).text_color(ink.muted).child(emptyWords(this.scope.kind, dropped)))
+      // With no file on the page, what is left out is a repo inside this one: any other new file would be on it.
+      .when(dropped > 0, (el) => el.child(div().text_size(12).text_color(ink.dim).child("A repo inside this one is not looked into.")))
+      .when(this.scope.kind === "work" && this.base?.commits > 0, (el) => el.child(button(ink, "to-branch", { label: `Look at ${plural(this.base.commits, "commit")} since ${nameOf(this.base.name)}` }, (cx) => this.setScope({ kind: "branch" }, cx))))
+      .when(commits.length > 0, (el) => el.child(button(ink, "to-last", { label: `Last commit: ${commits[0].subject.slice(0, 50)}`, quiet: true }, (cx) => this.setScope({ kind: "commit", id: commits[0].id }, cx))));
+  }
+
+  render(cx) {
+    const ink = inks(theme());
+    this.tab = shownTab();
+    if (this.stale) { this.stale = false; cx.spawn((cx) => this.read(cx)); }
+    if (!this.restored && this.got && this.isOnly()) cx.spawn(async (cx) => { await cx.sleep(0); this.restore(cx); cx.notify(); });
+    // Herdr tells a mod of the keyboard only as pane.go moves it here, and not for a press of the Changes button.
+    const focused = shownPane()?.focused === true;
+    if (focused && !this.focused) cx.spawn((cx) => this.takeKeyboard(cx));
+    this.focused = focused;
+    const zoom = settings().zoom;
+    const size = this.size_();
+    if (this.page && (size !== this.look.size || this.look.viewed !== this.viewed() || this.look.comments !== this.comments())) this.lay();
+    const files = this.files();
+    const marks = this.marks();
+    // Colors that a frame has no time to read are read by the next ones.
+    this.behind = false;
+    const body = [...(files.length ? [] : [this.empty(ink)]), ...(this.page && (files.length || this.writing) ? this.body(ink) : [])];
+    if (this.behind) cx.spawn(async (cx) => { await cx.sleep(0); cx.notify(); });
+    return v_flex().size_full().relative().bg(ink.background).text_color(ink.foreground).track_focus(this.handle)
+      .on_key_down((e, cx) => this.key(e, cx))
+      .child(this.header(ink))
+      .child(div().id("body").flex_1().min_h(0).relative().overflow_hidden()
+        .on_mouse_down("left", (_e, cx) => { this.hold(); if (this.open) { this.open = null; cx.notify(); } })
+        .on_mouse_up("left", (_e, cx) => { if (this.thumb) { this.thumb = null; cx.notify(); } this.endPick(cx); })
+        .on_window_mouse_move((e, cx) => this.drag(e, cx))
+        .on_scroll_wheel((e, cx) => { if (this.page && !this.open) { this.atHunk = null; this.move(this.top - e.delta.y, cx); } })
+        .on_size_change(({ width, height }, cx) => {
+          const next = { width: width / zoom, height: height / zoom };
+          if (next.width === this.size.width && next.height === this.size.height) return;
+          this.size = next;
+          if (this.got) this.lay();
+          cx.notify();
+        })
+        // A letter's width in the terminals' font, from a hundred of them, as nothing says it. It is told once more as
+        // the page is in sight again, its tab come back to, which nothing else says: the keyboard is asked for then.
+        .child(div().absolute().left(0).top(-100).id("letters").whitespace_nowrap().font_family(settings().font_family ?? "monospace").text_size(size)
+          .on_size_change(({ width }, cx) => { cx.spawn((cx) => this.takeKeyboard(cx)); const letter = width / zoom / 100; if (letter > 0 && letter !== this.letter) { this.letter = letter; if (this.got) this.lay(); cx.notify(); } })
+          .child("0".repeat(100)))
+        .children(body))
+      .child(this.footer(ink))
+      .when(this.open === "files", (el) => el.child(div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: div().flex_1().text_size(12.5).child(Input.new(this.filter)), acts: this.acts, width: this.size.width, height: this.size.height }))))
+      .when(this.open === "scope", (el) => el.child(menu(ink, { scope: this.scope, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.size.width, height: this.size.height, pick: (scope, cx) => this.setScope(scope, cx), close: (cx) => this.closeFiles(cx) })));
+  }
+}

@@ -27,8 +27,8 @@ const apart = (ours, theirs) => {
 const { own, gone } = apart(clone, snapshot);
 
 // The clone's own lines: its imports, the commands of a tab's Neovim, which end init, and the press and the
-// light of the two buttons. Every other line is Herdr's, so a newer shipped tab bar merges in cleanly. A line
-// added here is a line the next merge carries.
+// light of the buttons, with the third, IDE. Every other line is Herdr's, so a newer shipped tab bar merges
+// in cleanly. A line added here is a line the next merge carries.
 const OWN = [
   'import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, checking, terminals } from "herdr";',
   'import { tabNvim } from "./nvim.js";',
@@ -40,12 +40,13 @@ const OWN = [
   "    cx.spawn(async (cx) => {",
   "      for (;;) this.nvim.command(await nextCommand(), cx);",
   "    });",
-  "    // A button is lit while the shown tab's Neovim is shown on its view, and dim where a press can open nothing.",
+  "    // A button is lit while the shown tab's Neovim is shown on its view, or while the tab has the changes, and dim where a press can open nothing.",
   "    const { lit, dim } = lights(space, panes(), terminals());",
   "      const on = lit === id;",
   "        .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : dim ? t.dim : t.muted)",
   '        .hover(s => dim ? s : s.bg(t.hover)).on_mouse_down("left", stop)',
   "        .on_click((_e, cx) => cx.spawn(cx => this.nvim.press(id, cx))).child(svg(icon).size(14)).child(label);",
+  '      .child(panelButton("ide", "IDE", "mods/tabs-nvim/ide.svg"))',
 ];
 
 // The snapshot's lines the clone stands changed in. One that Herdr changes is carried by hand at its uptake.

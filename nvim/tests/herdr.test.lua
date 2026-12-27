@@ -41,19 +41,30 @@ local function asks(nvim)
     end
   end
 
+  ---The title is that one, and no event that is still to come changes it.
+  function nvim.title_stays(want)
+    for _ = 1, 10 do
+      same(nvim.title(), want)
+      vim.wait(30)
+    end
+  end
+
   function nvim.mode_is(want)
     till("the mode " .. want, function()
       return nvim.ask("return vim.fn.mode()") == want
     end)
   end
 
-  ---What is open of a view, and where the keyboard is.
+  ---What is open of an explorer in a column, as the owner opens one, and where the keyboard is.
   function nvim.explorer()
     return nvim.ask([[
       local picker = Snacks.picker.get({ source = "explorer" })[1]
+      if picker and vim.api.nvim_win_get_config(picker.layout.root.win).relative ~= "" then
+        picker = nil
+      end
       local item = picker and picker:current()
       return {
-        open = #Snacks.picker.get({ source = "explorer" }),
+        open = picker and 1 or 0,
         cwd = picker and picker:cwd(),
         file = item and item.file,
         filetype = vim.bo.filetype,
@@ -61,30 +72,94 @@ local function asks(nvim)
     ]])
   end
 
-  ---What is open of the Changes view: its pickers in every tab page, the files it lists, and where the keyboard is.
-  function nvim.changes()
+  ---Opens the explorer by hand, as LazyVim's key does, with the keyboard in its list.
+  function nvim.open_explorer()
+    nvim.ask("Snacks.explorer()")
+    till("the explorer", function()
+      return nvim.ask("return vim.bo.filetype") == "snacks_picker_list"
+    end)
+  end
+
+  ---What is open of the Files view: its shape, its folder, the files and folders it lists, what is typed in it, the
+  ---one it stands at, the one its preview shows, and where the keyboard is.
+  function nvim.files()
     return nvim.ask([[
-      local picker = Snacks.picker.get({ source = "git_status" })[1]
-      local files = {}
-      for _, item in ipairs(picker and picker:items() or {}) do
-        table.insert(files, item.status .. " " .. item.file)
+      local open = Snacks.picker.get({ source = "files" })
+      local tree = Snacks.picker.get({ source = "explorer" })[1]
+      if tree and vim.api.nvim_win_get_config(tree.layout.root.win).relative ~= "" then
+        table.insert(open, tree)
       end
-      table.sort(files)
+      local picker = open[1]
+      local cwd = picker and picker:cwd()
+      local function name(item)
+        return item and (vim.fs.relpath(cwd, Snacks.picker.util.path(item)) or item.file)
+      end
       return {
-        open = #Snacks.picker.get({ source = "git_status", tab = false }),
+        open = #open,
+        shape = picker and (picker == tree and "tree" or "list"),
+        listing = picker and tostring(picker.finder.items),
         loading = picker ~= nil and picker:is_active() == true,
-        files = files,
+        cwd = cwd,
+        files = vim.iter(picker and picker:items() or {}):map(name):totable(),
+        typed = picker and picker.input.filter.pattern,
+        at = picker and name(picker:current()),
+        previewed = picker and name(picker.preview.item),
         filetype = vim.bo.filetype,
       }
     ]])
   end
 
-  ---The Changes view once git has answered.
-  function nvim.changes_listed()
-    return till("the list of changes", function()
-      local changes = nvim.changes()
-      return not changes.loading and changes
+  ---The Files view once it is in that shape and lists these, in any order, and has listed no more for a while. As it
+  ---opens, Snacks lists a tree again when git has said what is changed, and a key typed in those few milliseconds, as
+  ---only a case can, is lost.
+  function nvim.files_are(shape, files)
+    local got, listing, since
+    local ok, view = pcall(till, "the files", function()
+      got = nvim.files()
+      table.sort(got.files)
+      if got.shape ~= shape or got.loading or not vim.deep_equal(got.files, files) then
+        listing = nil
+        return false
+      end
+      if got.listing ~= listing then
+        listing, since = got.listing, vim.uv.hrtime()
+      end
+      return vim.uv.hrtime() - since > 150e6 and got
     end)
+    if not ok then
+      error(("the files are %s, want a %s of %s"):format(vim.inspect(got), shape, vim.inspect(files)), 2)
+    end
+    return view
+  end
+
+  ---Waits until the Files view stands at that file and shows it.
+  function nvim.files_at(file)
+    till("the view at " .. file, function()
+      local got = nvim.files()
+      return got.at == file and got.previewed == file
+    end)
+  end
+
+  function nvim.type(keys)
+    vim.rpcrequest(nvim.chan, "nvim_input", keys)
+  end
+
+  ---The git status pickers that are open, in every tab page.
+  function nvim.statuses()
+    return nvim.ask("return #Snacks.picker.get({ source = 'git_status', tab = false })")
+  end
+
+  ---Opens a git status picker as the owner does, which is no view of the module's, and waits until it lists both
+  ---files of change_two and one types in it.
+  function nvim.open_status()
+    nvim.ask("Snacks.picker.git_status()")
+    till("the git status picker", function()
+      return nvim.ask([[
+        local picker = Snacks.picker.get({ source = "git_status" })[1]
+        return picker and not picker:is_active() and #picker:items() == 2 and vim.bo.filetype == "snacks_picker_input"
+      ]])
+    end)
+    nvim.mode_is("i")
   end
 
   ---Keeps what the module says to the owner, to be read with nvim.notices().
@@ -216,57 +291,301 @@ case("the config starts the module, which turns the title on and holds no key", 
   same(keys, {})
 end)
 
-case("go to Files opens the explorer at the repo's top with the keyboard in it", function(s, start_nvim)
+-- The scratch repo, as the tree lists it with its folder closed and open, and as the list does.
+local CLOSED = { ".", "one.txt", "sub", "two.txt" }
+local OPENED = { ".", "one.txt", "sub", "sub/deep.txt", "two.txt" }
+local LISTED = { "one.txt", "sub/deep.txt", "two.txt" }
+
+case("go to Files opens the tree of the repo with the keyboard in it and shows a file", function(s, start_nvim)
   local nvim = start_nvim()
   same(nvim.go("files", s.repo), "files")
-  same(nvim.explorer(), { open = 1, cwd = s.repo, file = s.repo, filetype = "snacks_picker_list" })
+  local tree = nvim.files_are("tree", CLOSED)
+  same({ tree.open, tree.cwd, tree.filetype }, { 1, s.repo, "snacks_picker_list" })
+  nvim.mode_is("n")
+  nvim.type("G")
+  nvim.files_at("two.txt")
   nvim.title_is("Files · repo")
 end)
 
-case("go to Files shows the current buffer's file in the tree", function(s, start_nvim)
+case("the tree stands at the current file, with its folder open", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/sub/deep.txt")
   same(nvim.go("files", s.repo), "files")
-  till("the file in the tree", function()
-    return nvim.explorer().file == s.repo .. "/sub/deep.txt"
-  end)
-  same(nvim.explorer().filetype, "snacks_picker_list")
+  nvim.files_are("tree", OPENED)
+  nvim.files_at("sub/deep.txt")
   nvim.title_is("Files · deep.txt")
 end)
 
-case("go to Files gives an open explorer the keyboard and does not close it", function(s, start_nvim)
+-- Snacks lists a big folder in parts, and shows the first part before it has the rest. The first file it shows is what
+-- is asked: it lists them all anew as git's marks come, and on a busy Mac the preview is at the top for a moment then.
+case(
+  "the tree stands at the current file, the last of a big folder, and shows no other before it",
+  function(s, start_nvim)
+    for i = 1, 3000 do
+      write(("%s/sub/%04d.txt"):format(s.repo, i), "text\n")
+    end
+    local nvim = start_nvim()
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/sub/3000.txt")
+    nvim.ask([[
+    _G.shown = {}
+    local preview = require("snacks.picker.core.preview")
+    local show = preview.show
+    preview.show = function(self, picker)
+      table.insert(_G.shown, vim.fs.basename(picker:current().file))
+      return show(self, picker)
+    end
+  ]])
+    nvim.go("files", s.repo)
+    nvim.files_at("sub/3000.txt")
+    same(nvim.ask("return _G.shown[1]"), "3000.txt")
+  end
+)
+
+case("the tree stands at its top where it does not list the current file", function(s, start_nvim)
+  write(s.repo .. "/.hidden", "text\n")
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/.hidden")
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  nvim.files_at(".")
+end)
+
+case("in the tree Enter opens a folder, and a file alone with the tree gone", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  nvim.type("j<CR>")
+  nvim.files_are("tree", OPENED)
+  nvim.type("j")
+  nvim.files_at("sub/deep.txt")
+  nvim.type("<CR>")
+  nvim.title_is("nvim · deep.txt")
+  nvim.mode_is("n")
+  same(nvim.at().file, s.repo .. "/sub/deep.txt")
+  same({ nvim.files().open, nvim.splits() }, { 0, 1 })
+end)
+
+case("what is typed in the tree leaves the files it names, each in its folder", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  nvim.type("/deep")
+  nvim.files_are("tree", { ".", "sub", "sub/deep.txt" })
+end)
+
+case("Ctrl-E goes from the tree to the list and back, to the file the list stood at", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
   nvim.go("files", s.repo)
-  nvim.ask("vim.api.nvim_set_current_win(vim.fn.bufwinid(...))", s.repo .. "/one.txt")
-  same(nvim.explorer().filetype, "text")
+  nvim.files_are("tree", CLOSED)
+  nvim.type("<C-e>")
+  same(nvim.files_are("list", LISTED).filetype, "snacks_picker_input")
+  nvim.mode_is("i")
+  nvim.title_is("Files · one.txt")
+  nvim.type("deep")
+  nvim.files_are("list", { "sub/deep.txt" })
+  nvim.type("<C-e>")
+  same(nvim.files_are("tree", OPENED).filetype, "snacks_picker_list")
+  nvim.files_at("sub/deep.txt")
+  nvim.mode_is("n")
+  same(nvim.files().open, 1)
+  nvim.title_is("Files · one.txt")
+end)
+
+-- Snacks shows a folder with no line numbers, and leaves them out of a file it shows in its place at once.
+case("the file the tree is gone to has its lines numbered", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  for _ = 1, 3 do
+    nvim.type("<C-e>")
+    nvim.files_are("list", LISTED)
+    nvim.type("deep")
+    nvim.files_at("sub/deep.txt")
+    nvim.type("<C-e>")
+    nvim.files_are("tree", OPENED)
+    nvim.files_at("sub/deep.txt")
+    local lines = nvim.ask([[
+      vim.cmd.redraw()
+      local win = Snacks.picker.get()[1].preview.win.win
+      local at = vim.fn.win_screenpos(win)
+      -- its lines come under its border
+      return vim.iter({ 1, 2, 3 }):map(function(row)
+        local cells = vim.iter(vim.fn.range(at[2], at[2] + 18)):map(function(col)
+          return vim.fn.screenstring(at[1] + row, col)
+        end)
+        return (vim.trim(cells:join("")):gsub("%s+", " "))
+      end):totable()
+    ]])
+    same(lines, { "1 alpha", "2 beta", "3 gamma delta" })
+  end
+end)
+
+case("the list has what was typed in the tree", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  nvim.type("/two")
+  nvim.files_are("tree", { ".", "two.txt" })
+  nvim.type("<C-e>")
+  same(nvim.files_are("list", { "two.txt" }).typed, "two")
+  -- and one types on in it, at the end
+  nvim.type(".tx")
+  till("what is typed on", function()
+    return nvim.files().typed == "two.tx"
+  end)
+  nvim.mode_is("i")
+end)
+
+case("a file picked in the list is open alone, and Files opens as a list the next time", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.type("<C-e>")
+  nvim.files_are("list", LISTED)
+  nvim.type("deep")
+  nvim.files_are("list", { "sub/deep.txt" })
+  nvim.type("<CR>")
+  nvim.title_is("nvim · deep.txt")
+  nvim.mode_is("n")
+  same(nvim.at().file, s.repo .. "/sub/deep.txt")
+  same({ nvim.files().open, nvim.splits() }, { 0, 1 })
   same(nvim.go("files", s.repo), "files")
-  same(nvim.explorer(), { open = 1, cwd = s.repo, file = s.repo .. "/one.txt", filetype = "snacks_picker_list" })
+  same(nvim.files_are("list", LISTED).open, 1)
+end)
+
+-- On a screen as wide as half of Herdr's window, on a narrow one and on a wide one, each as low as half of its height. The
+-- view leaves the last line alone, that of messages, and its lower edge is under the file and not behind it.
+case("Files fills the screen in both shapes, and shows the file under the names or beside them", function(s, start_nvim)
+  for _, columns in ipairs({ 80, 50, 160 }) do
+    s.sock = s.root .. "/" .. columns .. ".sock"
+    local nvim = start_nvim(s.repo, columns)
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+    for _, shape in ipairs({ "tree", "list" }) do
+      same(nvim.go("files", s.repo), "files")
+      nvim.files_are(shape, shape == "tree" and CLOSED or LISTED)
+      local laid = nvim.ask([[
+        local picker = Snacks.picker.get()[1]
+        local function box(win)
+          local at = vim.fn.win_screenpos(win)
+          return { top = at[1], left = at[2], width = vim.fn.winwidth(win), height = vim.fn.winheight(win) }
+        end
+        return {
+          root = box(picker.layout.root.win),
+          names = box(picker.list.win.win),
+          preview = box(picker.preview.win.win),
+        }
+      ]])
+      same({ shape, laid.root.top, laid.root.left }, { shape, 1, 1 })
+      same({ laid.root.width >= columns - 2, laid.root.height >= 24 - 4 }, { true, true })
+      same({ shape, columns, laid.preview.top + laid.preview.height + 1 }, { shape, columns, 23 })
+      local under, beside = laid.preview.top > laid.names.top, laid.preview.left > laid.names.left
+      same({ shape, under, beside }, { shape, columns < 120, columns >= 120 })
+      nvim.type("<C-e>")
+    end
+  end
+end)
+
+-- An agent makes and removes files in the pane beside it, while the view is hidden or left.
+case("go to Files gives an open list the keyboard, keeps what is typed and lists a new file", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.type("<C-e>")
+  nvim.files_are("list", LISTED)
+  nvim.type("txt")
+  till("what is typed", function()
+    return nvim.files().typed == "txt"
+  end)
+  write(s.repo .. "/three.txt", "three\n")
+  same(nvim.go("files", s.repo), "files")
+  local list = nvim.files_are("list", { "one.txt", "sub/deep.txt", "three.txt", "two.txt" })
+  same({ list.open, list.typed, list.filetype }, { 1, "txt", "snacks_picker_input" })
+  nvim.mode_is("i")
+end)
+
+case("an open tree lists a new file by itself, and go to Files gives it the keyboard", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  write(s.repo .. "/three.txt", "three\n")
+  nvim.files_are("tree", { ".", "one.txt", "sub", "three.txt", "two.txt" })
+  -- the keyboard in the preview, which is a window of the view: it is not hidden as another plugin's float is
+  nvim.ask("Snacks.picker.get({ source = 'explorer' })[1]:focus('preview')")
+  same(nvim.go("files", s.repo), "files")
+  same(nvim.files().filetype, "snacks_picker_list")
+  same(nvim.ask("return Snacks.picker.get({ source = 'explorer' })[1].preview.win:valid()"), true)
 end)
 
 case("go with another folder moves the working directory there and keeps the open buffers", function(s, start_nvim)
-  local nvim = start_nvim()
-  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.ask("vim.cmd.edit(...)", s.repo .. "/two.txt")
-  nvim.go("files", s.repo)
-  same(nvim.go("files", s.other), "files")
-  same(nvim.ask("return vim.fn.getcwd()"), s.other)
-  local explorer = nvim.explorer()
-  same({ explorer.open, explorer.cwd, explorer.filetype }, { 1, s.other, "snacks_picker_list" })
-  same(nvim.ask("return vim.fn.buflisted(...)", s.repo .. "/one.txt"), 1)
-  same(nvim.ask("return vim.fn.buflisted(...)", s.repo .. "/two.txt"), 1)
-  nvim.title_is("Files · two.txt")
+  for _, shape in ipairs({ "tree", "list" }) do
+    s.sock = s.root .. "/" .. shape .. ".sock"
+    local nvim = start_nvim()
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+    nvim.ask("vim.cmd.edit(...)", s.repo .. "/two.txt")
+    nvim.go("files", s.repo)
+    if shape == "list" then
+      nvim.type("<C-e>")
+    end
+    nvim.files_are(shape, shape == "tree" and CLOSED or LISTED)
+    same(nvim.go("files", s.other), "files")
+    same(nvim.ask("return vim.fn.getcwd()"), s.other)
+    local view = nvim.files_are(shape, shape == "tree" and { ".", "else.txt" } or { "else.txt" })
+    same({ view.open, view.cwd }, { 1, s.other })
+    same(nvim.ask("return vim.fn.buflisted(...)", s.repo .. "/one.txt"), 1)
+    same(nvim.ask("return vim.fn.buflisted(...)", s.repo .. "/two.txt"), 1)
+    nvim.title_is("Files · two.txt")
+  end
 end)
 
-case("go to Files aims an explorer that is open on another folder at the working directory", function(s, start_nvim)
+-- With no watch of the folders, as a watch that starts is told of what was done right before it.
+case("an open tree gone to another folder and back lists what came and went meanwhile", function(s, start_nvim)
   local nvim = start_nvim()
-  nvim.ask("Snacks.explorer({ cwd = ... })", s.repo .. "/sub")
-  till("the explorer", function()
-    return nvim.explorer().cwd == s.repo .. "/sub"
-  end)
+  nvim.ask("Snacks.picker.sources.explorer.watch = false")
+  nvim.go("files", s.repo)
+  nvim.files_are("tree", CLOSED)
+  local function there_and_back(change, files)
+    nvim.go("files", s.other)
+    nvim.files_are("tree", { ".", "else.txt" })
+    change()
+    nvim.go("files", s.repo)
+    nvim.files_are("tree", files)
+  end
+  there_and_back(function()
+    write(s.repo .. "/three.txt", "three\n")
+  end, { ".", "one.txt", "sub", "three.txt", "two.txt" })
+  there_and_back(function()
+    vim.fs.rm(s.repo .. "/three.txt")
+  end, CLOSED)
+end)
+
+-- Snacks closes an open explorer where a second is asked for, and opens none.
+case("go to Files with an explorer open in a column opens the tree in its place", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.open_explorer()
   same(nvim.go("files", s.repo), "files")
-  local explorer = nvim.explorer()
-  same({ explorer.open, explorer.cwd, explorer.filetype }, { 1, s.repo, "snacks_picker_list" })
+  nvim.files_are("tree", CLOSED)
+  same({ nvim.files().open, nvim.explorer().open, nvim.splits() }, { 1, 0, 1 })
+end)
+
+case("go to IDE from Files closes it and gives the file the keyboard", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
+  same(nvim.go("files", s.repo), "files")
+  same(nvim.go("ide", s.repo), "")
+  nvim.mode_is("n")
+  same({ nvim.files().open, nvim.splits() }, { 0, 1 })
+  same(nvim.at().file, s.repo .. "/one.txt")
+  nvim.title_is("nvim · one.txt")
+end)
+
+case("go to IDE with no view open moves the working directory and leaves the rest as it is", function(s, start_nvim)
+  local nvim = start_nvim()
+  nvim.ask("vim.cmd.edit(...)", s.repo .. "/sub/deep.txt")
+  nvim.ask("vim.api.nvim_win_set_cursor(0, { 3, 6 })")
+  nvim.open_explorer()
+  nvim.ask("vim.api.nvim_set_current_win(vim.fn.bufwinid(...))", s.repo .. "/sub/deep.txt")
+  same(nvim.go("ide", s.repo .. "/sub"), "")
+  same(nvim.ask("return vim.fn.getcwd()"), s.repo .. "/sub")
+  same(nvim.at(), { file = s.repo .. "/sub/deep.txt", line = 3, col = 7, holds_a_file = true })
+  same(nvim.explorer().open, 1)
 end)
 
 case("go to the folder Neovim is in leaves the working directory as it is", function(s, start_nvim)
@@ -283,44 +602,38 @@ case("go to the folder Neovim is in leaves the working directory as it is", func
   same(nvim.ask("return { vim.fn.getcwd(), _G.moves }"), { s.repo, 0 })
 end)
 
-case("go by a link to the folder Neovim is in, or with a / after it, moves and aims nothing", function(s, start_nvim)
+case("go by a link to the folder Neovim is in, or with a / after it, moves nothing", function(s, start_nvim)
   assert(vim.uv.fs_symlink(s.repo, s.root .. "/link"))
   local nvim = start_nvim()
   nvim.go("files", s.repo)
   nvim.ask([[
-    _G.moves, _G.aims = 0, 0
+    _G.moves = 0
     vim.api.nvim_create_autocmd("DirChanged", {
       callback = function()
         _G.moves = _G.moves + 1
       end,
     })
-    local explorer = Snacks.picker.get({ source = "explorer" })[1]
-    local set_cwd = explorer.set_cwd
-    explorer.set_cwd = function(...)
-      _G.aims = _G.aims + 1
-      return set_cwd(...)
-    end
   ]])
   same(nvim.go("files", s.root .. "/link"), "files")
   same(nvim.go("files", s.repo .. "/"), "files")
-  same(nvim.ask("return { vim.fn.getcwd(), _G.moves, _G.aims }"), { s.repo, 0, 0 })
-  same(nvim.explorer().cwd, s.repo)
+  same(nvim.ask("return { vim.fn.getcwd(), _G.moves }"), { s.repo, 0 })
+  same(nvim.files().cwd, s.repo)
 end)
 
-case("go to Files from Insert mode in a file ends in Normal mode in the list", function(s, start_nvim)
+case("go to Files from Insert mode in a file ends in Normal mode in the tree", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
   nvim.ask("vim.cmd.startinsert()")
   nvim.mode_is("i")
   same(nvim.go("files", s.repo), "files")
   nvim.mode_is("n")
-  same(nvim.explorer().filetype, "snacks_picker_list")
+  same(nvim.files().filetype, "snacks_picker_list")
 end)
 
 -- which-key waits for the next key of Visual and Operator-pending mode in an event of its own, in which no other
 -- event is heard, and a call may come while it waits.
 case(
-  "go to Files from Visual mode in a file ends in Normal mode in the list, and the title follows",
+  "go to Files from Visual mode in a file ends in Normal mode in the tree, and the title follows",
   function(s, start_nvim)
     local nvim = start_nvim()
     nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
@@ -328,7 +641,7 @@ case(
     nvim.mode_is("V")
     same(nvim.go("files", s.repo), "files")
     nvim.mode_is("n")
-    same(nvim.explorer().filetype, "snacks_picker_list")
+    same(nvim.files().filetype, "snacks_picker_list")
     nvim.title_is("Files · one.txt")
   end
 )
@@ -352,11 +665,11 @@ local function float(nvim, term)
   ))
 end
 
-case("go to Files from a float that has the keyboard hides the float and shows the explorer", function(s, start_nvim)
+case("go to Files from a float that has the keyboard hides the float and shows the tree", function(s, start_nvim)
   local nvim = start_nvim()
   local buf = float(nvim)
   same(nvim.go("files", s.repo), "files")
-  same(nvim.explorer().filetype, "snacks_picker_list")
+  same(nvim.files().filetype, "snacks_picker_list")
   same(nvim.ask("return #vim.fn.win_findbuf(...)", buf), 0)
 end)
 
@@ -364,7 +677,7 @@ end)
 -- explorer's column was 6 wide from then on.
 case("the explorer's column is as wide after the screen was narrow as it was before", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   local before = nvim.explorer_width()
   nvim.resize(29)
   nvim.explorer_width()
@@ -377,7 +690,7 @@ case(
   "the explorer's column is as wide again after the keyboard went to a file on a narrow screen",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     same(nvim.explorer_width(), 40)
     nvim.resize(29)
     nvim.open("one.txt", 1, 1, s.repo)
@@ -389,7 +702,7 @@ case(
 
 case("the explorer's column is as wide again after a screen made narrow in two steps", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.resize(29)
   nvim.resize(12)
   same(nvim.explorer_width(), 6)
@@ -399,7 +712,7 @@ end)
 
 case("an explorer opened on a narrow screen has its layout's width once the screen is wide", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 29)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   same(nvim.explorer_width() < 40, true)
   nvim.resize(120)
   same(nvim.explorer_width(), 40)
@@ -409,7 +722,7 @@ case(
   "a width the owner gave the explorer's column is the one it has again after a narrow screen",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.drag_explorer(25)
     same(nvim.explorer_width(), 25)
     nvim.resize(29)
@@ -429,7 +742,7 @@ case(
   "the columns a screen gains go to the explorer's column first, and a file's window keeps its own",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.open("one.txt", 1, 1, s.repo)
     nvim.resize(29)
     same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 8, 20 })
@@ -445,7 +758,7 @@ case(
   "the explorer's column squeezed for a split that closed again is not held to be that narrow",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.open("one.txt", 1, 1, s.repo)
     nvim.resize(60)
     same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 39, 20 })
@@ -461,7 +774,7 @@ case(
 -- Neovim takes from the windows of fixed width in turn, so one of them can still be wide while the column is squeezed.
 case("another window of fixed width beside the explorer's column is no room to spare", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.open("one.txt", 1, 1, s.repo)
   nvim.ask([[
     local file = vim.api.nvim_get_current_win()
@@ -485,7 +798,7 @@ case(
   "the explorer's column is as wide again after a screen so narrow that it had no column left",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.open("one.txt", 1, 1, s.repo)
     for _, narrow in ipairs({ 25, 24, 23, 22, 21 }) do
       nvim.resize(narrow)
@@ -499,7 +812,7 @@ case(
 -- A window under the others is as wide as the screen, and has no column to give to the one beside a file.
 case("a window under the explorer's column and the file is no room to spare", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.open("one.txt", 1, 1, s.repo)
   nvim.ask("vim.cmd('botright 5split two.txt') vim.cmd.wincmd('p')")
   for _, narrow in ipairs({ 60, 45, 29, 24 }) do
@@ -512,7 +825,7 @@ end)
 
 case("the columns the explorer's column is given back come from every file's window alike", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.open("one.txt", 1, 1, s.repo)
   nvim.ask("vim.cmd('vsplit two.txt')")
   -- at 24 and 29 columns Neovim lays the windows out past the screen's edge
@@ -531,7 +844,7 @@ case(
   "a width the owner gave the explorer's column is kept while a file's window has 21 columns left",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 80)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.open("one.txt", 1, 1, s.repo)
     nvim.drag_explorer(58)
     same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 58, 21 })
@@ -544,7 +857,7 @@ case(
 -- The column stays as narrow as the split made it, and a window that opens under it changes its height alone.
 case("a new height of the explorer's column is no new width", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 120)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.open("one.txt", 1, 1, s.repo)
   nvim.resize(60)
   same(nvim.explorer_width(), 39)
@@ -563,7 +876,7 @@ end)
 
 case("a column wider than its layout says is not made narrower by a screen that gains columns", function(s, start_nvim)
   local nvim = start_nvim(s.repo, 60)
-  same(nvim.go("files", s.repo), "files")
+  nvim.open_explorer()
   nvim.open("one.txt", 1, 1, s.repo)
   -- with no column to spare in the file's window the width is not kept, and it stays all the same
   nvim.drag_explorer(45)
@@ -576,7 +889,7 @@ case(
   "a screen that only loses columns leaves the explorer's column and a file's window to Neovim",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.open("one.txt", 1, 1, s.repo)
     nvim.resize(70)
     same({ nvim.explorer_width(), nvim.file_width(s.repo .. "/one.txt") }, { 40, 29 })
@@ -589,7 +902,7 @@ case(
   "the explorer's column, once Snacks no longer answers, is Neovim's own and the owner is told once",
   function(s, start_nvim)
     local nvim = start_nvim(s.repo, 120)
-    same(nvim.go("files", s.repo), "files")
+    nvim.open_explorer()
     nvim.keep_notices()
     -- the title asks Snacks too, and would be told of first
     nvim.ask("vim.api.nvim_del_augroup_by_name('herdr_title')")
@@ -605,27 +918,30 @@ case(
 )
 
 case("go to a view the module does not have fails and opens nothing", function(s, start_nvim)
+  change_two(s)
   local nvim = start_nvim()
-  local ok, err = pcall(nvim.go, "nope", s.repo)
-  same({ ok, tostring(err):find("no view nope", 1, true) ~= nil }, { false, true })
-  same(nvim.explorer().open, 0)
+  -- the changes of a repo are a page of Herdr's, and no view of this Neovim
+  for _, name in ipairs({ "nope", "changes" }) do
+    local ok, err = pcall(nvim.go, name, s.repo)
+    same({ ok, tostring(err):find("herdr: no view " .. name, 1, true) ~= nil }, { false, true })
+    same({ nvim.explorer().open, nvim.files().open, nvim.statuses() }, { 0, 0, 0 })
+  end
 end)
 
-case("the title follows an explorer opened and closed by hand", function(s, start_nvim)
+case("the title follows a finder opened and closed by hand", function(s, start_nvim)
   local nvim = start_nvim()
-  nvim.ask("Snacks.explorer()")
+  nvim.ask("Snacks.picker.files()")
   nvim.title_is("Files · repo")
-  nvim.ask("Snacks.explorer()")
+  nvim.ask("Snacks.picker.get({ source = 'files' })[1]:close()")
   nvim.title_is("nvim · repo")
 end)
 
-case("the title follows an explorer closed while the keyboard is in a file", function(s, start_nvim)
+case("the title is the file's while an explorer opened by hand is beside it", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.go("files", s.repo)
-  nvim.title_is("Files · one.txt")
-  nvim.ask("vim.api.nvim_set_current_win(vim.fn.bufwinid(...))", s.repo .. "/one.txt")
-  nvim.ask("Snacks.picker.get({ source = 'explorer' })[1]:close()")
+  nvim.title_is("nvim · one.txt")
+  nvim.open_explorer()
+  same(nvim.explorer().open, 1)
   nvim.title_is("nvim · one.txt")
 end)
 
@@ -643,14 +959,6 @@ case("the title follows the current file, its new name and the working directory
   same(nvim.title(), "nvim · repo")
   nvim.ask("vim.cmd.cd(...)", s.other)
   same(nvim.title(), "nvim · other")
-end)
-
-case("the title follows an explorer opened with the keyboard left in the file", function(s, start_nvim)
-  local nvim = start_nvim()
-  nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.ask("Snacks.explorer({ enter = false })")
-  nvim.title_is("Files · one.txt")
-  same(nvim.explorer().filetype, "text")
 end)
 
 case("a name with a percent sign is in the title as it is", function(s, start_nvim)
@@ -730,91 +1038,26 @@ case(
   end
 )
 
-case("go to Changes lists the staged and the unstaged file with the keyboard in it", function(s, start_nvim)
+case("the title names no view while a git status picker opened by hand is open", function(s, start_nvim)
   change_two(s)
   local nvim = start_nvim()
-  same(nvim.go("changes", s.repo), "changes")
-  same(nvim.changes_listed(), {
-    open = 1,
-    loading = false,
-    files = { " M two.txt", "M  one.txt" },
-    filetype = "snacks_picker_input",
-  })
-  nvim.title_is("Changes · repo")
+  nvim.open_status()
+  nvim.title_stays("nvim · repo")
+  same(nvim.statuses(), 1)
 end)
 
-case("a second go to Changes, after a third file changed, lists three in one picker", function(s, start_nvim)
+case("go to Files over a git status picker shows the tree over the whole screen", function(s, start_nvim)
   change_two(s)
   local nvim = start_nvim()
-  nvim.go("changes", s.repo)
-  same(#nvim.changes_listed().files, 2)
-  write(s.repo .. "/sub/deep.txt", "changed\n")
-  same(nvim.go("changes", s.repo), "changes")
-  same(nvim.changes_listed(), {
-    open = 1,
-    loading = false,
-    files = { " M sub/deep.txt", " M two.txt", "M  one.txt" },
-    filetype = "snacks_picker_input",
-  })
-end)
-
-case("go to Changes outside a repo gives the notice, opens nothing and answers with no view", function(s, start_nvim)
-  local nvim = start_nvim()
-  nvim.keep_notices()
-  same(nvim.go("changes", s.other), "")
-  same(nvim.notices(), { "Not a git repository" })
-  same(nvim.changes().open, 0)
-  same(nvim.ask("return vim.fn.getcwd()"), s.other)
-  nvim.title_is("nvim · other")
-end)
-
-case("go to Changes outside a repo, with the explorer open, answers with the view that stays", function(s, start_nvim)
-  local nvim = start_nvim()
-  nvim.go("files", s.repo)
-  nvim.keep_notices()
-  same(nvim.go("changes", s.other), "files")
-  same(nvim.notices(), { "Not a git repository" })
-  same(nvim.changes().open, 0)
-  nvim.title_is("Files · other")
-end)
-
-case("go to Changes in a repo with no change opens nothing and answers at once with no view", function(s, start_nvim)
-  local nvim = start_nvim()
-  local asked = vim.uv.hrtime()
-  same(nvim.go("changes", s.repo), "")
-  same(vim.uv.hrtime() - asked < 1e9, true)
-  same(nvim.changes().open, 0)
-  nvim.title_is("nvim · repo")
-end)
-
-case("the title reads Changes while the picker is open, and the view under it once it closes", function(s, start_nvim)
-  change_two(s)
-  local nvim = start_nvim()
-  nvim.ask("vim.cmd.edit(...)", s.repo .. "/two.txt")
-  nvim.go("files", s.repo)
-  same(nvim.go("changes", s.repo), "changes")
-  nvim.title_is("Changes · two.txt")
-  nvim.ask("Snacks.picker.get({ source = 'git_status' })[1]:close()")
-  nvim.title_is("Files · two.txt")
-end)
-
-case("the title follows a git status picker opened by hand", function(s, start_nvim)
-  change_two(s)
-  local nvim = start_nvim()
-  nvim.ask("Snacks.picker.git_status()")
-  nvim.title_is("Changes · repo")
-end)
-
-case("go to Files from Changes closes the picker and answers with files", function(s, start_nvim)
-  change_two(s)
-  local nvim = start_nvim()
-  nvim.go("changes", s.repo)
-  nvim.changes_listed()
+  nvim.open_status()
   same(nvim.go("files", s.repo), "files")
-  same(nvim.changes().open, 0)
-  local explorer = nvim.explorer()
-  same({ explorer.open, explorer.filetype }, { 1, "snacks_picker_list" })
+  nvim.files_are("tree", CLOSED)
+  local tree = nvim.files()
+  same({ tree.open, tree.filetype }, { 1, "snacks_picker_list" })
   nvim.title_is("Files · repo")
+  same(nvim.go("ide", s.repo), "")
+  same({ nvim.files().open, nvim.statuses(), nvim.splits() }, { 0, 0, 1 })
+  nvim.title_is("nvim · repo")
 end)
 
 case("open with no view open puts the file at its line and column", function(s, start_nvim)
@@ -834,39 +1077,41 @@ end)
 case("open from the explorer puts the file in a file's window, and the explorer stays", function(s, start_nvim)
   local nvim = start_nvim()
   local deep = s.repo .. "/sub/deep.txt"
-  nvim.go("files", s.repo)
-  same(nvim.open(deep, 3, 7, s.repo), "files")
+  nvim.open_explorer()
+  same(nvim.open(deep, 3, 7, s.repo), "")
   same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
   same(nvim.explorer().open, 1)
-  nvim.title_is("Files · deep.txt")
+  nvim.title_is("nvim · deep.txt")
 end)
 
 case("open from the git status picker puts the file in a file's window and closes it", function(s, start_nvim)
   change_two(s)
   local nvim = start_nvim()
   local deep = s.repo .. "/sub/deep.txt"
-  nvim.go("changes", s.repo)
-  nvim.changes_listed()
-  nvim.mode_is("i")
+  nvim.open_status()
   same(nvim.open(deep, 3, 7, s.repo), "")
   nvim.mode_is("n")
   same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
-  same(nvim.changes().open, 0)
+  same(nvim.statuses(), 0)
   nvim.title_is("nvim · deep.txt")
 end)
 
-case("open with both views open leaves the explorer under the file", function(s, start_nvim)
-  change_two(s)
+case("open from Files puts the file in a file's window and closes the tree or the list", function(s, start_nvim)
   local nvim = start_nvim()
   local deep = s.repo .. "/sub/deep.txt"
-  nvim.go("files", s.repo)
-  nvim.go("changes", s.repo)
-  nvim.changes_listed()
-  same(nvim.open(deep, 2, 2, s.repo), "files")
-  nvim.mode_is("n")
-  same(nvim.at(), { file = deep, line = 2, col = 2, holds_a_file = true })
-  same({ nvim.changes().open, nvim.explorer().open }, { 0, 1 })
-  nvim.title_is("Files · deep.txt")
+  for _, shape in ipairs({ "tree", "list" }) do
+    nvim.go("files", s.repo)
+    if shape == "list" then
+      nvim.type("<C-e>")
+      nvim.mode_is("i")
+    end
+    same(nvim.files().shape, shape)
+    same(nvim.open(deep, 2, 2, s.repo), "")
+    nvim.mode_is("n")
+    same(nvim.at(), { file = deep, line = 2, col = 2, holds_a_file = true })
+    same({ nvim.files().open, nvim.splits() }, { 0, 1 })
+    nvim.title_is("nvim · deep.txt")
+  end
 end)
 
 case("open from Insert mode in a file ends in Normal mode at the line and column", function(s, start_nvim)
@@ -1068,7 +1313,7 @@ case("open beside the explorer left alone gives its column the width it is meant
     return nvim.ask("return os.time()") > shown
   end)
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.go("files", s.repo)
+  nvim.open_explorer()
   nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
   same(nvim.explorer_width() > 100, true)
   local buffers = #nvim.buffers()
@@ -1092,24 +1337,24 @@ case("open with the explorer alone left gives the file a window beside it", func
   local nvim = start_nvim()
   local deep = s.repo .. "/sub/deep.txt"
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.go("files", s.repo)
+  nvim.open_explorer()
   nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
-  same(nvim.open(deep, 3, 7, s.repo), "files")
+  same(nvim.open(deep, 3, 7, s.repo), "")
   same(nvim.at(), { file = deep, line = 3, col = 7, holds_a_file = true })
   same(nvim.explorer().open, 1)
 end)
 
-case("open with a view alone left that is no explorer gives the file a window beside it", function(s, start_nvim)
+case("open with a picker alone left that is no view gives the file a window beside it", function(s, start_nvim)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.ask("Snacks.picker.files({ layout = 'sidebar', auto_close = false })")
+  nvim.ask("Snacks.picker.git_files({ layout = 'sidebar', auto_close = false })")
   till("the list", function()
     return nvim.ask("return #vim.api.nvim_tabpage_list_wins(0) > 1")
   end)
   nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
   same(nvim.open("two.txt", 1, 1, s.repo), "")
   same(nvim.at(), { file = s.repo .. "/two.txt", line = 1, col = 1, holds_a_file = true })
-  same(nvim.ask("return #Snacks.picker.get({ source = 'files' })"), 1)
+  same(nvim.ask("return #Snacks.picker.get({ source = 'git_files' })"), 1)
 end)
 
 -- Noice shows an error of many lines in a split under every other window. Snacks gives a file the window whose buffer
@@ -1203,14 +1448,14 @@ case("open at a swap file left behind opens the file at its line and keeps the s
   same(nvim.at(), { file = deep, line = 1, col = 1, holds_a_file = true })
 end)
 
-case("open at a swap file left behind gives the file a window beside a view left alone", function(s, start_nvim)
+case("open at a swap file left behind gives the file a window beside an explorer left alone", function(s, start_nvim)
   local deep = s.repo .. "/sub/deep.txt"
   leave_swap(s, start_nvim, deep)
   local nvim = start_nvim()
   nvim.ask("vim.cmd.edit(...)", s.repo .. "/one.txt")
-  nvim.go("files", s.repo)
+  nvim.open_explorer()
   nvim.ask("vim.api.nvim_win_close(vim.fn.bufwinid(...), true)", s.repo .. "/one.txt")
-  same(nvim.open(deep, 2, 1, s.repo), "files")
+  same(nvim.open(deep, 2, 1, s.repo), "")
   same(nvim.at(), { file = deep, line = 2, col = 1, holds_a_file = true })
 end)
 
@@ -1282,11 +1527,11 @@ case("a path with a ', a space and a letter beyond ASCII arrives whole by --remo
   end
   same(remote(("v:lua.require'herdr'.go('files', %s)"):format(quoted(dir))), { 0, "files", "" })
   same(nvim.ask("return vim.fn.getcwd()"), dir)
-  same(remote(("v:lua.require'herdr'.open(%s, 3, 5, %s)"):format(quoted(path), quoted(dir))), { 0, "files", "" })
+  same(remote(("v:lua.require'herdr'.open(%s, 3, 5, %s)"):format(quoted(path), quoted(dir))), { 0, "", "" })
   same(nvim.at(), { file = path, line = 3, col = 5, holds_a_file = true })
-  nvim.title_is("Files · señor's notes.md")
+  nvim.title_is("nvim · señor's notes.md")
   local with_no_line = ("v:lua.require'herdr'.open(%s, v:null, v:null, %s)"):format(quoted(path), quoted(dir))
-  same(remote(with_no_line), { 0, "files", "" })
+  same(remote(with_no_line), { 0, "", "" })
   same(nvim.at(), { file = path, line = 1, col = 1, holds_a_file = true })
 end)
 
@@ -1306,7 +1551,7 @@ case("a caller of --remote-expr tells a call that failed from an answer of no vi
   local none = s.repo .. "/none.txt"
   local open = ("v:lua.require'herdr'.open('%s', 1, 1, '%s')"):format(none, s.repo)
   same(failure(open, "herdr: no file " .. none), { 2, "", true })
-  local no_view = remote(("v:lua.require'herdr'.go('changes', '%s')"):format(s.other))
+  local no_view = remote(("v:lua.require'herdr'.go('ide', '%s')"):format(s.other))
   same({ no_view.code, no_view.stdout, no_view.stderr }, { 0, "", "" })
 end)
 

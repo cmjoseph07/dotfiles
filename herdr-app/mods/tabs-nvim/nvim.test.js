@@ -55,7 +55,7 @@ const windowOf = (t) => {
     terminals: [],
     panes: [],
     neovims: new Map(),
-    tops: new Map([[FOLDER, REPO]]),
+    tops: new Map([[FOLDER, REPO], ["/work/other/sub", "/work/other"]]),
     // The mod's own storage, which link.js writes a click into.
     storage: new Map(),
     hasNvim: true,
@@ -64,6 +64,8 @@ const windowOf = (t) => {
     module: true,
     loads: true,
     opens: true,
+    // Herdr gives a new page the keyboard, unless this says it has not.
+    keyless: false,
     clock: () => clock,
   };
 
@@ -93,6 +95,21 @@ const windowOf = (t) => {
     w.neovims.set(socket, { terminal: terminal.address, cwd, module: true, loaded: true, view, stopped: false });
     return terminal;
   };
+  /** The pane of a tab's changes, as an earlier press left it. */
+  w.changes = (tab = TAB, { keyboard = true } = {}) => {
+    const pane = { pane: `p-changes${++count}`, terminal: null, mod: "changes-review", tab, focused: false, zoomed: false };
+    w.panes.push(pane);
+    if (keyboard) focus(pane);
+    return pane;
+  };
+  /** The folder a page was opened for, as the tab bar keeps it, and every one it keeps. */
+  w.record = () => JSON.parse(w.storage.get("pages") ?? "{}");
+  w.opened = ({ pane }, dir) => w.storage.set("pages", JSON.stringify({ ...w.record(), [pane]: dir }));
+  w.pages = (tab = TAB) => w.panes.filter((pane) => pane.mod === "changes-review" && pane.tab === tab).map((pane) => pane.pane);
+  /** Gives a terminal or a page the keyboard, as a click does. */
+  w.keyboard = (one) => focus(w.panes.find((pane) => pane.pane === one.pane || pane.terminal === one.address));
+  /** A terminal of the tab in another repo, below its top, with the keyboard. */
+  w.other = () => w.shell(TAB, "/work/other/sub");
   w.select = (tab) => w.spaces[0].tabs.forEach((other) => { other.active = other.id === tab; });
 
   /** Runs `fn` once, before the first call whose line holds `text` is answered. */
@@ -106,8 +123,7 @@ const windowOf = (t) => {
 
   const titleOf = (terminal) => {
     const nvim = [...w.neovims.values()].find((one) => one.terminal === terminal);
-    const word = { files: "Files", changes: "Changes" }[nvim?.view] ?? "nvim";
-    return nvim ? `${word} · ${nvim.cwd.split("/").pop()}` : "zsh";
+    return nvim ? `${nvim.view === "files" ? "Files" : "nvim"} · ${nvim.cwd.split("/").pop()}` : "zsh";
   };
 
   /** One question to a Neovim, answered as a real one answers it. */
@@ -128,12 +144,13 @@ const windowOf = (t) => {
     const file = /^v:lua\.require'herdr'\.open\('(.*)', (\d+|v:null), (\d+|v:null), '(.*)'\)$/.exec(expr);
     if (!call && !file) return ended(2, "", "E15: Invalid expression\n");
     if (!nvim.module) return ended(2, "", NO_MODULE);
+    if (call && !["files", "ide"].includes(call[1])) return ended(2, "", `E5108: Lua: herdr: no view ${call[1]}\n`);
     if (call) {
       Object.assign(nvim, { view: call[1], cwd: call[2].replaceAll("''", "'") });
-      return ended(0, call[1]);
+      return ended(0, call[1] === "ide" ? "" : call[1]);
     }
-    // A file opens in a window that holds a file: an open git status picker closes, and an open explorer stays.
-    Object.assign(nvim, { view: nvim.view === "files" ? "files" : null, cwd: file[4], file: file[1] });
+    // A file opens in a window that holds a file: an open view closes.
+    Object.assign(nvim, { view: null, cwd: file[4], file: file[1] });
     return ended(0, nvim.view ?? "");
   };
 
@@ -157,6 +174,9 @@ const windowOf = (t) => {
     },
     "terminal.park": ({ terminal }) => { w.panes = w.panes.filter((pane) => pane.terminal !== terminal); },
     "terminal.kill": ({ terminal }) => later.push(() => end(terminal)),
+    "pane.split": ({ pane, mod }) => { if (w.opens && mod === "changes-review") w.changes(w.panes.find((one) => one.pane === pane).tab, { keyboard: !w.keyless }); },
+    "pane.close": ({ pane }) => { w.panes = w.panes.filter((one) => one.pane !== pane); },
+    "pane.rename": () => {},
     "pane.focus": ({ pane, terminal }) => focus(w.panes.find((one) => one.pane === pane || one.terminal === terminal)),
     "pane.zoom": ({ pane }) => {
       const one = w.panes.find((other) => other.pane === pane);
@@ -248,6 +268,14 @@ const WANT = { path: FILE, line: 2, column: 1, tab: TAB, terminal: "t1", folder:
 
 const count = (w, text) => w.log.filter((line) => line.includes(text)).length;
 
+const CHANGES_PANE = "p-changes2";
+const split = (pane, direction, dir) => `pane.split ${JSON.stringify({ pane, direction, mod: "changes-review", props: { dir } })}`;
+const named = (pane) => `pane.rename ${JSON.stringify({ pane, name: "Changes" })}`;
+const focusOn = (pane) => `pane.focus ${JSON.stringify({ pane })}`;
+const closed = (pane) => `pane.close ${JSON.stringify({ pane })}`;
+const OTHER_REPO = "/work/other";
+const OTHER_TOP = `git -C ${OTHER_REPO}/sub rev-parse --show-toplevel`;
+
 // --- a start ---
 
 test("a first press starts Neovim on the tab's socket at the repo's top, labels it, waits for its config and shows the view", async (t) => {
@@ -266,8 +294,8 @@ test("the folder of sockets is made its owner's alone before anything is asked o
 test("the mod speaks to a Neovim by --remote-expr and no other way", async (t) => {
   const { w, press } = scene(t);
   await press("files");
-  await press("changes");
-  await press("changes");
+  await press("ide");
+  await press("ide");
   const asks = w.log.filter((line) => line.startsWith("nvim "));
   assert.ok(asks.length >= 5);
   for (const line of asks) assert.match(line, /^nvim --server \S+ --remote-expr /);
@@ -277,7 +305,7 @@ test("a started Neovim carries the tab's label, so the next press finds it and s
   const { w, press } = scene(t);
   await press("files");
   assert.equal(w.terminals[1].labels["herdr.nvim"], TAB);
-  await press("changes");
+  await press("ide");
   assert.equal(count(w, "terminal.open"), 1);
 });
 
@@ -468,23 +496,23 @@ test("no pane is kept while a press is at work: a started Neovim has the keyboar
 test("a press with Neovim hidden gives it its pane at the right, then shows the view and gives it the keyboard", async (t) => {
   const { w, press } = scene(t);
   w.neovim(TAB, { pane: false });
-  await press("changes");
-  assert.deepEqual(w.log, [PING, 'terminal.keep {"terminal":"t2","place":"right"}', TOP, go("changes", REPO), 'pane.focus {"terminal":"t2"}']);
+  await press("files");
+  assert.deepEqual(w.log, [PING, 'terminal.keep {"terminal":"t2","place":"right"}', TOP, go("files", REPO), 'pane.focus {"terminal":"t2"}']);
 });
 
 test("a hidden Neovim whose pane does not come back in five seconds is said, and no view is asked for", async (t) => {
   const { w, press } = scene(t);
   w.neovim(TAB, { pane: false });
   w.opens = false;
-  await press("changes");
+  await press("files");
   assert.deepEqual(w.log.slice(-2), ['terminal.keep {"terminal":"t2","place":"right"}', `toast: ${TOAST.stuck}`]);
 });
 
-test("a press of the other view shows it in the shown Neovim, with nothing hidden and no pane asked for", async (t) => {
+test("a press of a view shows it in a Neovim that is shown without it, with nothing hidden and no pane asked for", async (t) => {
   const { w, press } = scene(t);
-  w.neovim(TAB, { view: "files" });
-  await press("changes");
-  assert.deepEqual(w.log, [PING, TOP, go("changes", REPO), 'pane.focus {"terminal":"t2"}']);
+  w.neovim(TAB, { view: null });
+  await press("files");
+  assert.deepEqual(w.log, [PING, TOP, go("files", REPO), 'pane.focus {"terminal":"t2"}']);
 });
 
 test("a press while Herdr names nothing that has the keyboard shows the view and hides nothing", async (t) => {
@@ -512,6 +540,31 @@ test("a folder outside a repo is handed on as it is", async (t) => {
   assert.match(w.log.find((line) => line.startsWith("terminal.open")), /"folder":"\/work\/repo\/sub"/);
 });
 
+test("a press of IDE starts Neovim in the terminal's own folder, not at the top of its repo", async (t) => {
+  const { w, press } = scene(t);
+  await press("ide");
+  assert.match(w.log.find((line) => line.startsWith("terminal.open")), /"folder":"\/work\/repo\/sub"/);
+  assert.deepEqual(w.log.slice(-2), [go("ide", FOLDER), 'pane.focus {"terminal":"t2"}']);
+  assert.ok(!w.log.includes(TOP));
+});
+
+test("a press of IDE from a view shows Neovim with none, and a second press hides it", async (t) => {
+  const { w, press } = scene(t);
+  await press("files");
+  await press("ide");
+  assert.deepEqual(w.log.slice(-2), [go("ide", FOLDER), 'pane.focus {"terminal":"t2"}']);
+  await press("ide");
+  assert.equal(w.log.at(-1), 'terminal.park {"terminal":"t2"}');
+  assert.equal(count(w, "terminal.kill"), 0);
+});
+
+test("the mod's command ide is a press of IDE", async (t) => {
+  const w = windowOf(t);
+  w.shell();
+  await tabNvim(w.cx).command("ide", w.cx);
+  assert.equal(count(w, go("ide", FOLDER)), 1);
+});
+
 test("a folder with a ' in its name travels with the quote doubled", async (t) => {
   const { w, press } = scene(t);
   w.neovim(TAB, { view: "files", keyboard: false });
@@ -523,17 +576,17 @@ test("a folder with a ' in its name travels with the quote doubled", async (t) =
 
 test("a folder with a control character in its name is refused and said, and nothing is asked of Neovim with it", async (t) => {
   const { w, press } = scene(t);
-  w.neovim(TAB, { view: "files", keyboard: false });
+  w.neovim(TAB, { view: null, keyboard: false });
   w.shell(TAB, "/work/a\nb");
-  await press("changes");
+  await press("files");
   assert.deepEqual(w.log, [PING, "git -C /work/a\nb rev-parse --show-toplevel", `toast: ${TOAST.name}`]);
 });
 
 test("a Neovim with no shell pane beside it is asked for its own folder, and shown the view there", async (t) => {
   const w = windowOf(t);
-  w.neovim(TAB, { view: "files", cwd: "/work/own" });
-  await tabNvim(w.cx).press("changes", w.cx);
-  assert.deepEqual(w.log, [PING, OWN, go("changes", "/work/own"), 'pane.focus {"terminal":"t1"}']);
+  w.neovim(TAB, { view: null, cwd: "/work/own" });
+  await tabNvim(w.cx).press("files", w.cx);
+  assert.deepEqual(w.log, [PING, OWN, go("files", "/work/own"), 'pane.focus {"terminal":"t1"}']);
 });
 
 test("a tab zoomed on another pane has its zoom ended before Neovim's pane opens", async (t) => {
@@ -576,7 +629,7 @@ test("with the tab zoomed on another pane, the zoom is ended before that pane is
   w.neovim(TAB, { pane: false });
   w.neovims.get(SOCKET).stopped = true;
   w.panes[0].zoomed = true;
-  await press("changes");
+  await press("files");
   assert.deepEqual(w.log, [PING, 'pane.zoom {"pane":"p-t1"}', 'terminal.keep {"terminal":"t2","place":"right"}', `toast: ${TOAST.silent}`]);
 });
 
@@ -688,8 +741,8 @@ test("a press from that shell, with the keyboard in it, is for its folder", asyn
 test("a press in a tab whose one shell is what a lost Neovim left starts a Neovim beside it, in that shell's folder", async (t) => {
   const w = windowOf(t);
   leftover(w);
-  await tabNvim(w.cx).press("changes", w.cx);
-  assert.deepEqual(w.log, [...LEFT("t1"), ...START, `hc label t2 herdr.nvim=${TAB}`, READY, TOP, go("changes", REPO), 'pane.focus {"terminal":"t2"}']);
+  await tabNvim(w.cx).press("files", w.cx);
+  assert.deepEqual(w.log, [...LEFT("t1"), ...START, `hc label t2 herdr.nvim=${TAB}`, READY, TOP, go("files", REPO), 'pane.focus {"terminal":"t2"}']);
 });
 
 test("a press leaves the hidden shell a lost Neovim left its label in a tab with no shell pane, so it still ends with its tab", async (t) => {
@@ -763,8 +816,8 @@ test("the command of a view is a press of it", async (t) => {
   const { w, command } = scene(t);
   await command("files");
   assert.equal(w.log.at(-2), go("files", REPO));
-  await command("changes");
-  assert.equal(w.log.at(-2), go("changes", REPO));
+  await command("ide");
+  assert.equal(w.log.at(-2), go("ide", FOLDER));
 });
 
 test("a command that is none of the mod's does nothing", async (t) => {
@@ -797,7 +850,7 @@ test("a link gives a hidden Neovim its pane again, then opens the file", async (
   assert.deepEqual(w.log, [PING, 'terminal.keep {"terminal":"t2","place":"right"}', TOP, open(FILE, 2, 1, REPO), 'pane.focus {"terminal":"t2"}']);
 });
 
-for (const view of ["files", "changes", null]) {
+for (const view of ["files", "ide", null]) {
   test(`a link never hides a Neovim: one shown with the keyboard, on ${view ?? "no view"}, opens the file and keeps its pane`, async (t) => {
     const { w, link } = scene(t);
     w.neovim(TAB, { view });
@@ -926,4 +979,322 @@ test("a link speaks to Neovim by --remote-expr and no other way", async (t) => {
   const asks = w.log.filter((line) => line.startsWith("nvim "));
   assert.ok(asks.length >= 4);
   for (const line of asks) assert.match(line, /^nvim --server \S+ --remote-expr /);
+});
+
+// --- the changes ---
+
+test("a press of Changes opens their pane at the right of the shell, on the top of its repo, and gives it the keyboard", async (t) => {
+  const { w, press } = scene(t);
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t1", "right", REPO), named(CHANGES_PANE)]);
+  assert.equal(w.panes.find((pane) => pane.focused).pane, CHANGES_PANE);
+});
+
+test("a page that has the keyboard as it opens is not given it again, which would take it out of the page's hands, and one that has not is", async (t) => {
+  const { w, press } = scene(t);
+  await press("changes");
+  assert.equal(count(w, "pane.focus"), 0);
+  w.other();
+  w.before(OTHER_TOP, () => { w.keyless = true; });
+  await press("changes");
+  assert.equal(w.log.at(-1), focusOn("p-changes4"));
+});
+
+test("the changes open beside the terminal that last had the keyboard, where another mod's pane has it", async (t) => {
+  const { w, press } = scene(t);
+  const board = { pane: "p-board", terminal: null, mod: "board", tab: TAB, focused: false, zoomed: false };
+  w.panes.push(board);
+  w.keyboard(board);
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t1", "right", REPO), named(w.pages()[0])]);
+});
+
+test("a shell that has the label of the tab's Neovim is not one, and no press of Changes hides it", async (t) => {
+  const { w, press } = scene(t);
+  w.terminal(TAB, ["/bin/zsh"], REPO, { labels: { "herdr.nvim": TAB }, keyboard: false });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t1", "right", REPO), named(w.pages()[0])]);
+});
+
+test("the mod's command changes is a press of Changes", async (t) => {
+  const { w, command } = scene(t);
+  await command("changes");
+  assert.equal(w.log[1], split("p-t1", "right", REPO));
+});
+
+test("the changes take the place of a shown Neovim: their pane opens under its own, and then it is hidden, running", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { view: "files" });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t2", "down", REPO), named("p-changes3"), 'terminal.park {"terminal":"t2"}']);
+});
+
+test("a Neovim stays where it is when the pane of the changes does not open, and the press says so", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { view: "files" });
+  w.opens = false;
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t2", "down", REPO), `toast: ${TOAST.noChanges}`]);
+});
+
+test("a press of Changes with the keyboard in them gives it back and closes them", async (t) => {
+  const { w, press } = scene(t);
+  await press("changes");
+  w.log.length = 0;
+  await press("changes");
+  assert.deepEqual(w.log, [focusOn("p-t1"), `pane.close {"pane":"${CHANGES_PANE}"}`]);
+});
+
+test("a press of Changes with the keyboard elsewhere gives it to them, and ends a zoom on another pane first", async (t) => {
+  const { w, press } = scene(t);
+  w.opened(w.changes(TAB, { keyboard: false }), REPO);
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, focusOn(CHANGES_PANE)]);
+  w.log.length = 0;
+  w.panes.forEach((pane) => Object.assign(pane, { focused: pane.terminal === "t1", zoomed: pane.terminal === "t1" }));
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, 'pane.zoom {"pane":"p-t1"}', focusOn(CHANGES_PANE)]);
+});
+
+test("a press of Changes from a terminal in another repo opens that repo's page in the place of the shown one, which goes only then", async (t) => {
+  const { w, press } = scene(t);
+  await press("changes");
+  w.other();
+  w.log.length = 0;
+  await press("changes");
+  assert.deepEqual(w.log, [OTHER_TOP, split(CHANGES_PANE, "down", OTHER_REPO), named("p-changes4"), closed(CHANGES_PANE)]);
+  assert.deepEqual(w.pages(), ["p-changes4"]);
+});
+
+test("the shown page stays when the one of another repo does not come, and the press says so", async (t) => {
+  const { w, press } = scene(t);
+  await press("changes");
+  w.other();
+  w.log.length = 0;
+  w.opens = false;
+  await press("changes");
+  assert.deepEqual(w.log, [OTHER_TOP, split(CHANGES_PANE, "down", OTHER_REPO), `toast: ${TOAST.noChanges}`]);
+  assert.deepEqual(w.pages(), [CHANGES_PANE]);
+});
+
+test("the folder a page was opened for is known to a tab bar that starts again", async (t) => {
+  const { w, shell, press } = scene(t);
+  await press("changes");
+  w.keyboard(shell);
+  w.log.length = 0;
+  await tabNvim(w.cx).press("changes", w.cx);
+  assert.deepEqual(w.log, [TOP, focusOn(CHANGES_PANE)]);
+});
+
+test("a page with no folder on record is taken for another repo's: one the tab bar knows takes its place", async (t) => {
+  const { w, press } = scene(t);
+  w.changes(TAB, { keyboard: false });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split(CHANGES_PANE, "down", REPO), named("p-changes3"), closed(CHANGES_PANE)]);
+  assert.deepEqual(w.record(), { "p-changes3": REPO });
+});
+
+test("a tab that has two pages is left with the new one alone, and the record is the new one's", async (t) => {
+  const { w, press } = scene(t);
+  w.opened(w.changes(TAB, { keyboard: false }), "/work/first");
+  w.changes(TAB, { keyboard: false });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split(CHANGES_PANE, "down", REPO), named("p-changes4"), closed(CHANGES_PANE), closed("p-changes3")]);
+  assert.deepEqual([w.pages(), w.record()], [["p-changes4"], { "p-changes4": REPO }]);
+});
+
+test("a page that is closed by hand while git is asked is opened again beside the terminal", async (t) => {
+  const { w, press } = scene(t);
+  w.opened(w.changes(TAB, { keyboard: false }), REPO);
+  w.before(TOP, () => { w.panes = w.panes.filter((pane) => pane.pane !== CHANGES_PANE); });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, split("p-t1", "right", REPO), named("p-changes3")]);
+});
+
+test("a page that gets the keyboard while git is asked is not closed: the press was not made in it", async (t) => {
+  const { w, press } = scene(t);
+  const page = w.changes(TAB, { keyboard: false });
+  w.opened(page, REPO);
+  w.before(TOP, () => w.keyboard(page));
+  await press("changes");
+  assert.deepEqual(w.log, [TOP]);
+  w.other();
+  w.log.length = 0;
+  w.before(OTHER_TOP, () => w.keyboard(page));
+  await press("changes");
+  assert.deepEqual([w.log[1], w.pages()], [split(CHANGES_PANE, "down", OTHER_REPO), ["p-changes4"]]);
+});
+
+test("the record of a page that is gone is dropped as the next one is written", async (t) => {
+  const { w, press } = scene(t);
+  const elsewhere = w.changes(OTHER_TAB, { keyboard: false });
+  w.opened(elsewhere, "/work/elsewhere");
+  w.opened({ pane: "p-gone" }, "/work/gone");
+  await press("changes");
+  assert.deepEqual(w.record(), { [elsewhere.pane]: "/work/elsewhere", "p-changes3": REPO });
+});
+
+test("a terminal outside a repo has the page of its own folder", async (t) => {
+  const { w, press } = scene(t);
+  w.shell(TAB, "/tmp/plain");
+  await press("changes");
+  w.keyboard(w.terminals[1]);
+  w.log.length = 0;
+  await press("changes");
+  assert.deepEqual(w.log, ["git -C /tmp/plain rev-parse --show-toplevel", focusOn("p-changes3")]);
+});
+
+test("a press from a folder below the page's top gives the page the keyboard", async (t) => {
+  const { w, press } = scene(t);
+  w.opened(w.changes(TAB, { keyboard: false }), REPO);
+  await press("changes");
+  assert.deepEqual([w.log.at(-1), w.pages()], [focusOn(CHANGES_PANE), [CHANGES_PANE]]);
+});
+
+test("a press in a tab with no terminal gives the page the keyboard, whatever it was opened for", async (t) => {
+  for (const dir of [null, OTHER_REPO]) {
+    const w = windowOf(t);
+    const page = w.changes(TAB, { keyboard: false });
+    if (dir) w.opened(page, dir);
+    await tabNvim(w.cx).press("changes", w.cx);
+    assert.deepEqual(w.log, [focusOn(page.pane)]);
+  }
+});
+
+test("a page that is zoomed keeps its zoom as a press gives it the keyboard", async (t) => {
+  const { w, press } = scene(t);
+  const page = w.changes(TAB, { keyboard: false });
+  w.opened(page, REPO);
+  page.zoomed = true;
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, focusOn(page.pane)]);
+});
+
+test("with a Neovim and another repo's page in the tab the new page takes that page's place, and both of them go", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { keyboard: false });
+  const page = w.changes(TAB, { keyboard: false });
+  w.opened(page, OTHER_REPO);
+  await press("changes");
+  assert.equal(w.log[1], split(page.pane, "down", REPO));
+  assert.deepEqual([w.pages().includes(page.pane), w.pages().length, w.panes.length], [false, 1, 2]);
+});
+
+test("a press of Changes whose terminal is closed while git is asked says the tab has no folder, and opens nothing", async (t) => {
+  const { w, press } = scene(t);
+  w.before(TOP, () => { w.panes = []; });
+  await press("changes");
+  assert.deepEqual(w.log, [TOP, `toast: ${TOAST.folder}`]);
+});
+
+test("a press of Changes beside a Neovim alone that does not answer says so, and opens nothing", async (t) => {
+  const w = windowOf(t);
+  w.neovim(TAB);
+  w.neovims.get(SOCKET).stopped = true;
+  await tabNvim(w.cx).press("changes", w.cx);
+  assert.deepEqual(w.log, [OWN, `toast: ${TOAST.silent}`]);
+});
+
+test("a Neovim that takes the place of the changes closes every page of the tab", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { pane: false });
+  w.changes(TAB, { keyboard: false });
+  w.changes();
+  await press("files");
+  assert.deepEqual(w.pages(), []);
+});
+
+test("changes that are alone in their tab are not closed, as the tab would go with them", async (t) => {
+  const w = windowOf(t);
+  w.changes();
+  await tabNvim(w.cx).press("changes", w.cx);
+  assert.deepEqual(w.log, [`toast: ${TOAST.loneChanges}`]);
+});
+
+test("a Neovim with no shell pane beside it is asked for its folder, and the changes of the repo it is in take its place", async (t) => {
+  const w = windowOf(t);
+  w.neovim(TAB, { cwd: FOLDER });
+  await tabNvim(w.cx).press("changes", w.cx);
+  assert.deepEqual(w.log.slice(0, 3), [OWN, TOP, split("p-t1", "down", REPO)]);
+});
+
+test("the changes of another tab are not the shown tab's: a press opens its own", async (t) => {
+  const { w, press } = scene(t);
+  w.changes(OTHER_TAB, { keyboard: false });
+  await press("changes");
+  assert.equal(w.log[1], split("p-t1", "right", REPO));
+});
+
+test("a press of Changes whose tab is left while git is asked opens nothing", async (t) => {
+  const { w, press } = scene(t);
+  w.before(TOP, () => w.select(OTHER_TAB));
+  await press("changes");
+  assert.deepEqual(w.log, [TOP]);
+});
+
+test("a press of Changes that ends where no rule foresaw it says so in their name, and not in Neovim's", async (t) => {
+  const { w, press } = scene(t);
+  globalThis.herdrStandIn.run = () => { throw new Error("no such pane"); };
+  await press("changes");
+  assert.deepEqual(w.toasts, ["Changes: no such pane"]);
+});
+
+test("a press of Changes in a tab with no terminal, no Neovim and no page says it has no folder", async (t) => {
+  const w = windowOf(t);
+  await tabNvim(w.cx).press("changes", w.cx);
+  assert.deepEqual(w.log, [`toast: ${TOAST.folder}`]);
+});
+
+test("a press of Changes in a space of another machine says so and reaches for nothing", async (t) => {
+  const { w, press } = scene(t);
+  w.spaces[0].machine = "studio";
+  await press("changes");
+  assert.deepEqual(w.log, [`toast: ${TOAST.remote}`]);
+});
+
+test("a Neovim started from the changes opens under them, and they go once it has its pane", async (t) => {
+  const { w, press } = scene(t);
+  w.changes();
+  await press("files");
+  const opening = `terminal.open ${JSON.stringify({ argv: ["nvim", "--listen", SOCKET], folder: REPO, place: "down" })}`;
+  assert.deepEqual(w.log.slice(START.length - 1, START.length + 3), [focusOn(CHANGES_PANE), opening, `pane.close {"pane":"${CHANGES_PANE}"}`, `hc label t3 herdr.nvim=${TAB}`]);
+});
+
+test("a hidden Neovim comes back in the place of the changes", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { pane: false });
+  w.changes();
+  await press("files");
+  assert.deepEqual(w.log, [PING, focusOn("p-changes3"), 'terminal.keep {"terminal":"t2","place":"down"}', 'pane.close {"pane":"p-changes3"}', TOP, go("files", REPO), 'pane.focus {"terminal":"t2"}']);
+});
+
+test("the changes stay while a Neovim gets no pane", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { pane: false });
+  w.changes();
+  w.opens = false;
+  await press("files");
+  assert.equal(count(w, "pane.close"), 0);
+  assert.deepEqual(w.toasts, [TOAST.stuck]);
+});
+
+test("a Neovim shown beside the changes is left alone in the right half", async (t) => {
+  const { w, press } = scene(t);
+  w.neovim(TAB, { view: null });
+  w.changes();
+  await press("files");
+  assert.deepEqual(w.log, [PING, 'pane.close {"pane":"p-changes3"}', TOP, go("files", REPO), 'pane.focus {"terminal":"t2"}']);
+});
+
+test("a file of the changes is handed over in the window, opened once, and is taken before a click left in the storage", async (t) => {
+  const { w, command } = scene(t);
+  t.after(() => { delete globalThis[Symbol.for(HANDOFF.shared)]; });
+  w.neovim();
+  w.storage.set(HANDOFF.key, JSON.stringify({ ...WANT, path: `${FOLDER}/other.txt` }));
+  globalThis[Symbol.for(HANDOFF.shared)] = JSON.stringify(WANT);
+  await command(HANDOFF.command);
+  assert.equal(w.log.at(-2), open(FILE, 2, 1, REPO));
+  w.log.length = 0;
+  await command(HANDOFF.command);
+  assert.deepEqual(w.log, []);
 });

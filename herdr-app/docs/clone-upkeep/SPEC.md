@@ -87,7 +87,7 @@ herdr-app/
   mods/spaces-cards/clone.test.js    its scan reads main.js and every file it lists; no shipped spaces name in its code
   mods/agents-context/main.js        the four 0.1.18 changes, by merge
   mods/agents-context/clone.test.js  the tied lines are the snapshot's; the sort menu's own name; its scan reads main.js and every file it lists; no shipped agents name in its code
-  mods/tabs-nvim/main.js             the shipped tab bar, its imports, the command loop that ends init and the press and the light of the two buttons aside, by merge
+  mods/tabs-nvim/main.js             the shipped tab bar, its imports, the command loop that ends init and the press and the light of the three buttons aside, by merge
   mods/tabs-nvim/clone.test.js       main.js is the snapshot but for its own lines, each written there; its scan reads main.js and every file it lists; no shipped tabs name in its code, the snapshot's own lines that draw its pictures aside
   mods/*/mod.json, layouts/Ranch.json   cloned_from.version
 ```
@@ -278,7 +278,7 @@ Before step 1:
    `agents-context/main.js` is merged, with "Merge agents-context/main.js": into a scratch file, any conflict resolved there, then its check, which prints nothing when the merge changed the clone's lines exactly as Herdr changed its own.
    Each hunk of the merge is also read where it landed: a hunk can land, with no conflict, in code of the clone's own that only looks like Herdr's.
    A change that merged cleanly but was decided against is taken back out of the scratch file by hand, and only then is the scratch file copied over the clone.
-   `tabs-nvim/main.js` is merged the same way, with "Merge tabs-nvim/main.js": the clone's own lines are its imports, the command loop that ends `init`, and the press and the light of the two buttons, and everything else is Herdr's.
+   `tabs-nvim/main.js` is merged the same way, with "Merge tabs-nvim/main.js": the clone's own lines are its imports, the command loop that ends `init`, and the press and the light of the three buttons, and everything else is Herdr's.
    `tabs-nvim/clone.test.js` holds those lines, and the snapshot's lines they stand in place of, each written out: a merge that changes one, or leaves a line of Herdr's changed, is red until the list is carried by hand.
    `spaces-cards/main.js`, the three `mod.json` files and `layouts/Ranch.json` are carried by hand, change by change from step 1's diff, never merged.
    `layouts/Ranch.json` holds one block that is a local addition, `usage`, between `sidebar-lists` and `sidebar-footer` ([Ranch spec](../ranch/SPEC.md#usage-readout-usage)): no shipped layout has it, and it is carried across each re-clone of the layout.
@@ -801,6 +801,10 @@ Never:
   This spec keeps `Status: done`.
 - 2026-12-16 (Ranch, Checkpoint I's review): "What each clone changes" had no line for `tabs-nvim`, so an uptake would have shown nothing of that clone; its `main.js` and `mod.json` are compared now, and `move.test.js` holds that the block names every clone.
   The three local changes of `layouts/Ranch.json` and the link rule of `tabs-nvim/mod.json`, each carried by hand, are held by `drift.test.js`: with one of them lost in a re-clone every test was green before.
+  This spec keeps `Status: done`.
+- 2026-12-27 (Ranch, Files, IDE and Changes): `tabs-nvim` has three buttons, IDE beside Files and Changes, so the two lines on its own lines say three.
+  The line of the button, written out in `clone.test.js`, and its icon, `ide.svg`, are the clone's own.
+  `changes-review`, the page that Changes opens, is a mod of the Ranch spec's own and a clone of nothing, so an uptake reads nothing of it ([Ranch spec](../ranch/SPEC.md#files-ide-and-changes)).
   This spec keeps `Status: done`.
 
 ## Open questions

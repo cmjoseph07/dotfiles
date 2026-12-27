@@ -205,6 +205,17 @@ A wait of `herdr.test.lua` that can fail a case under load was found and is left
 Checkpoint L is next, the ship, with the test step and the review in it.
 Checkpoint L shipped 2026-12-25 as one commit on `main`, not pushed: three fresh reviewers found each of the six ways in closed, and one critical thing older than the phase, by which a tree's `.luarc.json` could have lua_ls empty any folder of the owner's, closed in this step; two high findings and two required ones, faults of the phase's own fixes and a case that was missing, are fixed, each case red first, and every lower one is logged and left; `harden.test.lua` has 58 names, and passes on a fresh scratch Neovim with `herdr.test.lua` at 82 and `view.test.lua` at 13; the start takes 1.3 ms more than at `8148bcb`, by the median of 15; checks 33 to 35 were clicked once more, green; success criteria 68 and 76 to 90 are met, so the spec has one thing open, the Windows proof; and Open questions 47 and 48 wait for the owner (spec decisions log).
 The ship of Checkpoint L approved 2026-12-25, with Open questions 47 and 48 answered yes: the wait of `herdr.test.lua` is mended the same day with a commit of its own, and the source of the language servers is read (spec decisions log).
+Files over the whole of Neovim's pane, the button IDE and the page of a repo's changes were built as a trial on 2026-12-25 and 2026-12-26, put live and approved by the owner, and written into the spec after it, with no grill (spec decisions log).
+The spec's amendment approved 2026-12-26, with its open questions 17 to 19 as proposed (spec decisions log); this plan gains its one phase at the plan step.
+This plan amended 2026-12-26 to match it: Phase M, `files-ide-changes`, with Tasks 96 to 103 and Checkpoint M, one commit, not pushed.
+Three stops are left with it, this plan, the build and the ship, as the test step and the review are folded into the ship.
+The plan step settled by looks in the scratch Herdr how a press knows which repo the shown page is for, and found faults of the trial the spec does not name: a page opened below its repo's top shows and discards the wrong file (Task 96), and three put to the owner (Open questions 50 to 52), that a page whose tab is come back to has no keys until a click, that the count of new files left out is short and "Commit all" does not count them, and which words the toasts get.
+A fresh reviewer read the amendment against the code that day: one finding critical and six required, each looked at again and each taken into the plan, but for one part of one, a rule of its own for a picker opened by hand, which a look showed not to be needed (spec decisions log).
+The lines of the page's repos were tried that day in `/bin/bash` and in `zsh -f` (Lines the spec leaves to this plan); no file of the two mods or of `nvim/` was written.
+The plan's amendment approved 2026-12-27, with Open questions 50 to 52 answered as proposed (spec decisions log); the build is next, Tasks 96 to 103 in order, stopping before Checkpoint M.
+Tasks 96 to 103 built 2026-12-27 and live but not committed, for the owner's approval at the stop before Checkpoint M: five things were built otherwise than written, each said under its task, two of them mends that the cost of a frame asked for, and Open questions 53 and 54 are new (spec decisions log).
+Phase M's build approved 2026-12-27 as it stands, with Open questions 53 and 54 answered as proposed and the five folders of the plan step removed at the owner's word (spec decisions log); the ship is next, Checkpoint M, with the test step and the review in it, one commit, not pushed.
+Checkpoint M shipped 2026-12-27 as one commit on `main`, not pushed: three fresh reviewers found one critical thing, a discard that could take the other of two changes alike in a file, and with it eight high ones, one medium and eight required, some of them by two reviewers; all are fixed in this step, each case red first, and every lower one is logged and left; four things more, which the checks found, are mended too, the cost of a frame among them; checks 18 to 30 and 36 to 50, restart check 5 and states 22 to 24 pass on the committed bytes; success criteria 91 to 101 are met, so the spec has one thing open, the Windows proof; and Open question 55 waits for the owner (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -228,6 +239,8 @@ Two phases more from the 2026-12-22 amendment harden the Neovim and git config a
 Each ends in a checkpoint as the nine before them do.
 One phase more from the 2026-12-25 amendment closes the six ways in that were found while the hardening was built, and keeps git to `safe.bareRepository` in every Neovim on this config.
 `harden-found` works in `nvim/` alone, sweeps the whole config once for more, before its fixes and after them, and ends in one checkpoint whose ship holds the test step and the review.
+One phase more from the 2026-12-26 amendment finishes what a trial built: Files over the whole of Neovim's pane, IDE beside it, and a repo's changes as a page in a pane of a mod of its own.
+`files-ide-changes` closes what the trial left open, takes Neovim's own view of the changes out, and ends in one checkpoint as the phase before it does.
 
 ## Where Phase D sits
 
@@ -302,8 +315,24 @@ After Phase K and the fix right after its ship: the amendment of 2026-12-25 open
 - The mutations, the sweep once more and the documents come last, on the final code.
 - The fixes hold in the owner's Neovim from the moment each is written, as `nvim/` is the live one; nothing else of the owner's window changes, and `git/config` is read and not written.
 - Checkpoint L is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
+  From the 2026-12-26 amendment Checkpoint M is.
 
 The spec's amendment and this one, not committed, go with the phase's one commit.
+
+## Where Phase M sits
+
+After Phase L and the six fixes that followed its ship: the amendment of 2026-12-26 opens the plan for one phase more, `files-ide-changes`.
+Most of it is built: the owner used it for a day and approved it before it was written down, so the phase starts from code that is live and in no commit.
+
+- The mods come first, and in them the page's own folder, as a page below its repo's top can discard the wrong file and is live now; then the press from another repo, the one thing the phase builds that can close a page the owner is in the middle of.
+- Then the page's keys and its count, which stand in the page alone.
+- Neovim's view of the changes goes after them, and the tab bar's words after that: a tab bar that still knows the word is harmless beside a Neovim that no longer says it, and the other way round a title would light nothing.
+- The mutations and the cost of a frame come on the final code, and the documents last.
+- The phase changes the owner's window from the moment each file is copied live, so each task goes live whole, once it is green in the scratch Herdr.
+  `layouts/Ranch.json`, `keys.json`, `settings.json`, the lock, the extras and `git/config` are read and not written.
+- Checkpoint M is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
+
+The spec's amendment and this one, not committed, go with the phase's one commit, and so does the trial.
 
 ## Architecture decisions
 
@@ -481,6 +510,31 @@ The spec's amendment and this one, not committed, go with the phase's one commit
   A first pass over a plain tree lists each name the config looks for there and does not find, and the hostile tree then holds a canary by each of them.
 - **The closed states are cases of a task of their own, after the guard**, as in Phase K, so each is seen red on a fix that is there and has no look yet.
 
+- **The tab bar knows what each page is for, as it is what opens them.**
+  `panes()` gives a page's pane and no props, so a press cannot ask the window for the repo of the shown page.
+  The tab bar keeps the folder it opened each page for in its own `localStorage`, under `pages`, by the pane's id, as it finds the new pane, and drops the ids that are gone at each write.
+  An id is made up at random and used once, and Herdr's core keeps it with the tab beside the page's folder (seen 2026-12-26 in the scratch core's `docs.json`), so the record is right after a reload of the mod and after a restart.
+  A page with no record, one the trial opened or one a command opened by hand, is taken for another repo's: its place gets a page the tab bar knows, so a press never gives the keyboard to the wrong repo.
+  The other ways: the page says what it is for, by `setShared` or by the global object the mods share, but a mod's pane is not told its own id, and finds its row by the shown tab alone, which is another tab's as it is left; or the folder goes in the pane's name, which the header shows.
+- **One page takes another's place as Neovim takes a page's.**
+  The new one opens "down" under the old one, which then goes: tried 2026-12-26 in the scratch Herdr with a page of one repo under a page of another, the new one had the whole place, 710.5 px wide as before, and the keyboard.
+  For a moment the tab has two, and it may have had two before, one opened by hand or one that came after its press had given up.
+  So the new one is the page whose id was not in the window as the pane was split, and every other page of the tab is closed once it is there.
+  A page of the same folder can take the place of one with no record, and the two then share one `localStorage`: the old one writes what the person was at as it closes, and the new one would have read it before.
+  So a page puts back what was kept only once it is the one page of its tab.
+- **A page stands on the top of its repo, whatever folder it is opened for.**
+  `git status` names each file from the top, and the page put its own folder before those names.
+  Seen 2026-12-26 with the page's own `git.js` on a folder `sub/` of a scratch repo: a new `notes.txt` at the top was listed with the text of `sub/notes.txt`, and its discard took the tracked and edited `sub/notes.txt` away, into the folder of what was discarded.
+  The trial comes to it in a tab with no terminal, where the page is opened for Neovim's own folder, which IDE starts below the top.
+  Both ends are mended: the page asks git for the top before its first read, and the tab bar asks it for the folder it has from Neovim, as the record it compares is a top.
+- **A picker opened by hand is no view, and `herdr` leaves it as it leaves any other.**
+  Seen 2026-12-26 in a scratch copy with the view taken out: a git status picker does what a picker of buffers does today.
+  Under Files it stays, covered whole, and goes as the tree is closed or a file is picked in it; IDE gives it the keyboard; and `open` closes it, as the keyboard goes to a file.
+  So `close_views` needs no rule for it.
+- **What left Neovim's module is not kept for a caller that may be old.**
+  A Neovim that was started before Task 100 has the old module and answers as it did; the tab bar asks it for `files` and `ide` alone, which both know.
+  If its owner opens a git status picker by hand, its title still says "Changes" and lights nothing, until that Neovim is ended.
+
 ## Dependency graph
 
 ```text
@@ -564,6 +618,13 @@ T89 ──> T90 the guard ──> T91 closed and loud ──> T92 what the sweep
 T92 ──> T93 each fix taken out ──> T94 the sweep on the fixes ──> T95 the amendment's documents
 
                      ── Checkpoint L: harden-found, complete ──
+
+T96 the page's own folder ──> T97 the press from another repo
+T97 ──> T98 the page's keys ──> T99 what the page left out
+T99 ──> T100 Neovim's view goes ──> T101 the tab bar's words
+T101 ──> T102 each line taken out, a frame's cost ──> T103 the amendment's documents
+
+                     ── Checkpoint M: files-ide-changes, complete ──
 ```
 
 Highest risk first: T1 and T2 decide whether any pointer check can run.
@@ -578,6 +639,7 @@ In Phase I, T54 is the one edit of `keys.json` and T56 the one edit of `layouts/
 In Phase J, T60 decides whether the amendment can be built as the spec has it, T62 is the one task in which the owner's Neovim runs a canary of a tree, and T66 is the one edit of `git/config`, which every git on this Mac reads.
 In Phase K, T74 leans on a language server's own timing, and T76 turns one of the 82 cases of `herdr.test.lua` red before it gives that case its own error.
 In Phase L, T82 decides whether the amendment can be built as the spec has it, T84 changes the harness that all three test files stand on, and T87 is the fix whose first form broke `open` at Checkpoint K's ship.
+In Phase M, T96 mends what is live and can lose a line of work, T97 is the one task that closes a pane where nothing closed one before, and T98 leans on what Herdr tells a mod's pane, which its docs do not say.
 
 ## What every checkpoint runs
 
@@ -605,12 +667,18 @@ In Phase L, T82 decides whether the amendment can be built as the spec has it, T
    Its lines of the spec's Commands are those of Checkpoint K and one more, the `git diff --stat` to `8148bcb`, which names files of `nvim/` that the spec's Project structure has for the amendment and no other.
    It runs checks 33, 34 and 35 once more, green, after one go-ahead for the space and every click, on the bytes that are committed, and no restart check; checks 31 and 32 are not clicked, as `nvim/lua/plugins/markdown.lua` is not touched.
    After it no sweep is left either: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase.
+   From Task 96 on the unit test loop takes `mods/changes-review` as a seventh folder, and the load check takes it as a fifth mod.
+   Checkpoint M is one step, the ship, as Checkpoint L is.
+   Its lines of the spec's Commands are those of the 2026-12-26 amendment and the tracked git config read as the global one; the `git diff --stat bac0462` no longer holds the tab bar's clone, which this amendment changes, and `git diff --stat 74affda` holds the rules of markdownlint, the lock and the extras in its place.
+   It runs checks 36 to 50 and restart check 5 in the scratch Herdr, so none of them asks for the owner's window, pointer or restart, and checks 18 to 30 there too, with the words the spec changed in them, as the phase rewrites the press they ask; none of checks 1 to 17 and 31 to 35, as no card, no route of a hostile tree and no `drive.sh` is touched.
+   After it neither the scratch Herdr, its helpers nor the page's repos are left: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase.
 2. **Review:** five-axis review of the checkpoint's diff by a fresh `agent-skills:code-reviewer`, findings fixed or answered, then a simplification pass.
 3. **Ship:** one commit on `main` with the message listed at the checkpoint, no push, no co-author line.
    The commit carries its own ticks and the status line of this file.
 4. **Report:** what was done and proven, then stop and ask for approval.
    Build, test, review and ship are each their own step with their own stop.
    From the 2026-12-25 amendment: at Checkpoint L the test step and the review are in the ship, with its one stop.
+   From the 2026-12-26 amendment: the same at Checkpoint M.
 
 ## Lines the spec leaves to this plan
 
@@ -1415,6 +1483,71 @@ Both parse in both shells, and the one of a hostile tree is first run so at Chec
 A scratch Neovim has no `git/config` beside its config folder, so from Task 84 on a start of it by `scratch_nvim` alone, as in the install line, says once that git's own config lacks its key; it is no error, and the health check's text does not hold it.
 From Task 89 on `nvim/` holds twelve things, `lua_ls.json` the new one, so the stage line makes ten links and two copies.
 One staged before that has no link to the new file, and lua_ls is not started there, so it is staged again.
+
+From the 2026-12-26 amendment:
+
+```sh
+# Stage the repos of the page: in $TMPDIR, one scratch folder with what the pointer and key checks 36 to 50 and the cost of
+# a frame look at. It prints "pages=<path>", which the lines below take back, before it fills the folder. It holds:
+#   one/       four files of 500 lines with every line changed, a file with two hunks far apart, one renamed and staged,
+#              one new, and sub/ for a press from below the top
+#   two/       another repo, one file changed; it is on a branch that left main by one commit
+#   none/      a folder that is no repo
+#   first/     a repo with no commit yet and one file
+#   clean/     a repo with nothing to show
+#   many/      412 new files, and inner/, a repo of its own: 413 new paths, of which the page shows 399
+#   hostile/   programs named in .git/config for the file monitor, external diffs and text conversions, each of which
+#              writes one empty file into canary/ beside it, and a changed file with an escape and a mark of direction
+(set -eu
+ pages=$(mktemp -d "${TMPDIR:?}/ranch-pages.XXXXXX"); echo "pages=$pages"
+ g() { d=$1; shift; git -C "$pages/$d" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+ for d in one two first clean many many/inner hostile; do mkdir -p "$pages/$d"; g "$d" init -q -b main; done
+ mkdir "$pages/none" "$pages/canary" "$pages/one/sub"
+ lines() { awk -v n="$1" -v w="$2" "BEGIN { for (i = 1; i <= n; i++) print \"const \" w i \" = \" i \";\" }"; }
+ for n in 1 2 3 4; do lines 500 a > "$pages/one/part$n.js"; done
+ lines 120 a > "$pages/one/far.js"; lines 40 a > "$pages/one/old.js"; lines 60 a > "$pages/one/sub/deep.js"
+ for d in two clean many many/inner hostile; do lines 30 a > "$pages/$d/file.txt"; done
+ g one add -A; g one commit -q -m "first"
+ for d in two clean hostile many/inner; do g "$d" add -A; g "$d" commit -q -m "first"; done
+ g many add file.txt; g many commit -q -m "first"
+ for n in 1 2 3 4; do lines 500 b > "$pages/one/part$n.js"; done
+ sed -e "5s/.*/five/" -e "100s/.*/hundred/" "$pages/one/far.js" > "$pages/one/far.new"; mv "$pages/one/far.new" "$pages/one/far.js"
+ g one mv old.js new-name.js; echo "a new file" > "$pages/one/new.txt"; echo "more" >> "$pages/one/sub/deep.js"
+ g two switch -q -c work; echo "more" >> "$pages/two/file.txt"; g two commit -q -a -m "second"; echo "and more" >> "$pages/two/file.txt"
+ echo "one" > "$pages/first/one.txt"
+ n=0; while [ "$n" -lt 412 ]; do n=$((n + 1)); echo "$n" > "$pages/many/new$n.txt"; done
+ printf "%s\n" "*.txt diff=conv" > "$pages/hostile/.gitattributes"
+ for c in fsmonitor external textconv; do printf "#!/bin/sh\n: > \"%s\"\n" "$pages/canary/$c" > "$pages/$c.sh"; chmod +x "$pages/$c.sh"; done
+ echo "cat \"\$1\"" >> "$pages/textconv.sh"
+ printf "an escape \033[31m here\na mark \342\200\256 of direction\n" >> "$pages/hostile/file.txt"
+ g hostile config core.fsmonitor "$pages/fsmonitor.sh"; g hostile config diff.external "$pages/external.sh"; g hostile config diff.conv.textconv "$pages/textconv.sh"
+ [ -z "$(ls -A "$pages/canary")" ] || { echo "a canary is there before any look" >&2; exit 1; })
+
+# Remove the repos of the page: in one shell, the line "Stage the repos of the page" printed, then this. Nothing is removed
+# unless the folder is one that line makes, by its six letters or digits.
+case $pages in "${TMPDIR:?}"/ranch-pages.[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]) rm -rf -- "${pages:?}" ;; *) echo "not the repos of the page: $pages" >&2; false ;; esac
+```
+
+Written 2026-12-26 at the plan step, and tried that day in `/bin/bash` and in `zsh -f`, with the page's own `git.js` run by Node over each folder.
+`one/` gives 8 files with 4006 lines, `two/` one file and one commit since `main`, `first/` one file, `clean/` none, `many/` 399 of its 413 new paths, and `none/` git's refusal.
+In `hostile/` the page's reads wrote no canary, and a plain `git status`, `git diff` and `git diff --no-ext-diff` right after wrote all three, the last of them the one of the text conversion, so a check that finds `canary/` empty has seen something.
+The line that removes them took each folder away, and refused a name without its six letters.
+
+The scratch Herdr that stays up is the trial's, `/tmp/ranch-scratch.x6ROjo`, with its helpers in `$TMPDIR/ranch-try`, neither of them kept after the ship:
+
+- `env.sh`, sourced in a subshell with `W` as that folder, makes every `herdr-app` and `hc` after it the scratch one, by the exports of "The scratch Herdr" above; `up.sh` starts one, and `again.sh` restarts its app alone, with its core and its terminals left running, which is the restart of restart check 5.
+- `ev` posts clicks, drags, the wheel and keys to one process, by its id, with the number of its window in each event, so they reach no other app and leave the pointer alone; `fn.sh` has `E` for it and `F` for a shot, which a window off the screen needs before it draws.
+  It gets one word more for check 24, a click with the command key down.
+- `sync.sh` puts the two mods into the scratch Herdr, `main.js` last and with a hook that runs one step of `steps.js` in the live page; `draw` and `lay` are the steps of the cost.
+  A check of the ship runs without the hook, on files copied as they are.
+- `mut.py` breaks one line at a time in a copy and runs the two test files of `tabs-nvim`.
+
+If a restart of the Mac took them they are made again: the scratch Herdr by the exports and the start of "The scratch Herdr", with `mods/`, `layouts/` and the settings copied into its home and `nvim/` into its config folder, on a workspace of its own before anything is looked at; and `ev` by `CGEvent.postToPid` with the fields 51, 91 and 92 set to the window's number.
+It is ended by "The scratch Herdr" with `SCRATCH=/tmp/ranch-scratch.x6ROjo`, after its Neovims, each by its socket: `home()` is the owner's in there too, so their sockets are in `~/.cache/herdr-ranch-nvim/` beside the owner's, named for tabs that `herdr-app ls` of the scratch one lists, and what a check discards is in `~/.cache/herdr-ranch-discarded/`.
+
+The `claude` of check 45 is started in a terminal of the scratch Herdr, in `one/`, with its status line set to `true` for that session, by `--settings`.
+`~/.claude/statusline.sh` names a context feed by the terminal's id alone, and a scratch core gives ids a live terminal may have, so it would write over the feed of one of the owner's agents.
+The names and the `cksum` of `~/.cache/herdr-context/` are read before and after for that: a feed that changed is one whose own session ran on.
 
 ## Task list
 
@@ -3594,6 +3727,169 @@ One step, the ship, with the test step and the review in it, in the order of the
   `git diff --cached --stat` is read before the commit, and names nothing else.
   It is the amendment's one commit on `main`, not pushed, with no co-author line, and nothing is sent upstream (spec success criterion 90).
 
+### Phase M: `files-ide-changes`
+
+Runs after the six fixes of 2026-12-25 and the trial of 2026-12-25 and 2026-12-26, which is live and not committed.
+What the trial built is taken as it stands, and the tasks are what is left of it: the four things of the spec's "What the trial lacks", two more the plan step found, the mutations, and the documents.
+Each task is built and tried in a scratch copy first, a mod in the scratch Herdr and `nvim/` by "A scratch copy", and copied live once it is green, a mod's `main.js` last.
+Each case is red before its fix, and each thing no case can hold is seen wrong in the scratch Herdr before it is mended, by real clicks and keys.
+The unit loop of seven folders and the load check of five mods run after every edit under `mods/`, and the three test files and the format check after every edit under `nvim/`, the two larger ones split over processes as in Phase L, their folders and files side by side.
+No task of the phase starts an agent, restarts the owner's Herdr or sends their window a click: checks 36 to 50 are the ship's, and each task tries its own part of them.
+
+- [x] **Task 96: The page stands on its repo's top** (S)
+  - Description: By "A page stands on the top of its repo" of Architecture decisions, and first, as the fault is live.
+    `git.js` gives the top of the repo a folder is in, or the folder itself for one in no repo, and `main.js` asks it before its first read, so the reads, the watch, the discard, the undo and what goes to an agent all stand on the top.
+    `nvim.js` asks git for the top of the folder a Neovim with no terminal beside it answers, as it does for a terminal's.
+    Cases: on a scratch repo in the test's own folder, with a file of one name at the top and in `sub/`, the page of `sub/` lists both with their own text, and a discard of the one at the top leaves the one in `sub/` as it was; a folder in no repo is as before; and the tab bar's case of a Neovim with no terminal hands the page the top.
+  - Acceptance:
+    - The three cases that ask for the top are red first, the one of the discard by the wrong file gone.
+    - In the scratch Herdr: IDE from a terminal in `one/sub`, that terminal closed, then Changes: the page's header, its files and an open of one of them are those of `one/`; and a hunk discarded there and had back leaves `git diff` as it was.
+  - Verify: the unit loop; the load check; the scratch Herdr with "Stage the repos of the page"; `herdr-app status` after the copy went live.
+  - Dependencies: the plan's approval.
+  - Files: `mods/changes-review/git.js`, `main.js`, `git.test.js`, `mods/tabs-nvim/nvim.js`, `nvim.test.js`.
+
+- [x] **Task 97: A press of Changes shows the repo of its terminal** (M)
+  - Description: The row of the press table the trial does not have, by "The tab bar knows what each page is for" of Architecture decisions.
+    `pressChanges` in `tabs-nvim/model.js` is given the folder the shown page was opened for and the one the press is for, and opens the new page in the old one's place where the two differ.
+    `nvim.js` asks git for the top of the terminal's repo at every press that does not close the page, keeps the folder of each page it opens in the mod's own `localStorage` by the page's pane, and drops there each pane that is gone.
+    The new page opens "down" under the old one, is looked for as the page whose id was not there just before the split, is named, and only then every other page of the tab is closed and the new one given the keyboard.
+    The window is read once more after git has answered, as that wait is new to a press where a page is shown; and `clear`, by which Neovim takes a page's place, closes every page of the tab too.
+    In `changes-review/main.js` a page puts back what was kept once it is the one page of its tab.
+    Cases, each red first but the two said to be green: from a terminal in another repo; the new page does not come, and the old one stays with the toast; the folder is known to a tab bar that starts again; a page with no folder on record is opened anew in its place; a tab that has two pages is left with the new one alone, and the record is the new one's; the page is closed by hand while git is asked; a record of a pane that is gone is dropped; a terminal outside a repo, whose own folder is the page's; and, green from the start, a terminal in a folder below the page's top, and a tab with no terminal, each of which gives the page the keyboard.
+    The older case that puts a page in the tab by hand and asks for the keyboard gives it its record, and has git's call in its log.
+  - Acceptance:
+    - Each case is red before the change, but for the two named, and green after it, and no older case of `tabs-nvim` but that one changes.
+    - In the scratch Herdr, by the button and by `cmd-g`: from a terminal in `two/` with the page of `one/` shown, the page of `two/` has its place, as wide to the pixel, and its keys work with no click; back the same way, `one/` is where it was left (check 49).
+    - The same after that Herdr was restarted with the page of `one/` shown.
+    - A page with no record, as each one the trial opened has none, with a comment half written and scrolled down: a press from its own repo's terminal opens it anew with the words in the box and at the same line, ten times of ten.
+  - Verify: the unit loop; the load check; the scratch Herdr with "Stage the repos of the page"; `herdr-app status` after the copy went live.
+  - Dependencies: Task 96.
+  - Files: `mods/tabs-nvim/model.js`, `nvim.js`, `model.test.js`, `nvim.test.js`; `mods/changes-review/main.js`.
+  - Built otherwise 2026-12-27: the new page is given the keyboard only where its pane has it not, as Herdr's `pane.focus` on a pane that has it takes the page's keys away, so two older cases changed beside the one named here.
+    And a page stands where it was left at each layout until the person moves it, by `leftAt` in `changes-review/model.js` with a case of its own, as its height is not known at the first (spec decisions log).
+
+- [x] **Task 98: The page has its keys when its tab is come back to** (S)
+  - Description: A fault of the trial, found at the plan step by real keys: the page has the keyboard, another tab is shown and then this one again, and Herdr gives the page's pane the focus while no key of the page works until a click.
+    The page asks for the keyboard as it sees its pane become the focused one, and a page of a tab that is not shown is not drawn, so to it nothing changed; that is read from the code and from the look, and is seen in the scratch Herdr before the fix is written.
+    The page then asks for the keyboard too when its tab is shown again, and gives it to what had it as the tab was left: its own keys, or the box that was being typed in, as a word typed on into a page's keys would stage a file at its first `s`.
+    It keeps the tab it was drawn in, and which of its three boxes had the keyboard, and asks only while that tab is the shown one, before each try: the page finds its pane by the shown tab now, so a page that was just left would take the keyboard for the page of the tab one went to.
+    What decides it is a rule in `changes-review/model.js` with its cases; `main.js` hands it what is there.
+  - Acceptance:
+    - Seen wrong first and right after: `G` goes to the page's end with no click before it, after another tab and back by a click on the tab and by its key, after another space and back, and with a page in each of the two tabs, gone to and fro five times with no wait.
+    - With the box of a comment being typed in as the tab was left, what is typed after coming back is in the box, and nothing is staged, folded or marked viewed.
+    - The keyboard is not taken from where it is: a terminal that had it as the tab was left has it again, and a menu or the palette open over the page keeps its keys.
+    - The rule's cases are red without it.
+  - Verify: the unit loop; the load check; the scratch Herdr, each line by `ev`.
+  - Dependencies: Task 97.
+  - Files: `mods/changes-review/main.js`, `model.js`, `model.test.js`.
+
+- [x] **Task 99: The page says what it left out** (S)
+  - Description: `changes` in `git.js` gives a count of the new files past 400 already, which nothing shows and which is one short in `many/`: a repo inside the repo is passed over and not counted.
+    The count becomes every new path git names that a page of the files on disk does not show, whatever the reason, and is 0 for a commit's page, which shows none of them by its nature and gets a count of 13 in `many/` now.
+    `overviewOf` says it right after the count of new files, "14 new not shown", so a narrow pane does not cut it off; a count that changes alone draws the page again; and with no file to show and some left out the page says that, and not "Everything is committed".
+    "Commit all N" counts them too, as it takes them, and its words come from `model.js` so that a case holds them (Open question 51).
+  - Acceptance:
+    - Five cases, each red first: a commit's page in that repo counts none; the count for 412 new files and a repo of its own is 14; the fact stands after the new files' and is not there at 0; the button reads "Commit all 413" there and "Commit 2 staged" with two staged; and the words of the page with nothing but a repo of its own in it.
+    - In the scratch Herdr `many/` shows the fact whole at 710 px and at 420 px, and a new file written from outside past the first 400 makes it 15 within two seconds.
+  - Verify: the unit loop; the load check; two shots of `many/`, read at full size.
+  - Dependencies: Task 98.
+  - Files: `mods/changes-review/git.js`, `model.js`, `main.js`, `git.test.js`, `model.test.js`.
+  - Built otherwise 2026-12-27: a page with nothing but a repo of its own to show says a line more, "A repo inside this one is not looked into." (spec decisions log).
+
+- [x] **Task 100: Neovim's own view of the changes goes** (S)
+  - Description: In a scratch copy of the config, tests first, then live.
+    `nvim/lua/herdr/init.lua` loses `changes`, its entry of `OPEN` and of `SHOW`, and its words; `close_views` closes the one view there is; and `shown` answers `files` or nothing.
+    `view.lua` loses `view` and the word `Changes`: with one view left there is no rule of which goes first, and the names and the title are what it holds.
+    `herdr.test.lua` loses the six cases that ask `go` for the changes and what they say of a repo, a folder outside one and a repo with nothing to list.
+    Four cases stay with what they ask changed, the picker opened by hand where `go` opened it: IDE is gone to from Files alone; the title stays `nvim` with a git status picker opened by hand, which is red first; Files over such a picker shows the tree over the whole pane and answers `files`, and once the tree is closed the picker is gone too; and `open` from it gives the file a window and the picker is gone.
+    The case of a view the module does not have asks for `changes` too, red first, and the one that tells a failed call from an answer of no view asks for `ide`.
+    `view.test.lua` loses the four cases of `view` and the one of the title.
+  - Acceptance:
+    - `go("changes", dir)` fails with "herdr: no view changes" and opens nothing, and `<leader>gs` opens LazyVim's picker as before (spec success criterion 95).
+    - `herdr.test.lua` has 88 names, the 94 of the trial but for the six and the renamed, `view.test.lua` 8, and `harden.test.lua` its 61; the lists of names are compared as sets.
+    - The grep of the spec's Commands for the view prints nothing, and the format check prints nothing.
+  - Verify: the three test lines on the copy and then on the tracked config; the format check; the grep; the names.
+  - Dependencies: Task 99.
+  - Files: `../nvim/lua/herdr/init.lua`, `../nvim/lua/herdr/view.lua`, `../nvim/tests/herdr.test.lua`, `../nvim/tests/view.test.lua`.
+
+- [x] **Task 101: The tab bar's words** (S)
+  - Description: `VIEWS` in `tabs-nvim/model.js` loses "Changes", so a title or an answer that names it is no view, and the changes light their button by their pane alone.
+    The two toasts of the spec's list, and one the plan step found, say what holds for the three buttons (Open question 52):
+    a space of another computer, "Files, Changes and IDE open on this computer's spaces only.";
+    a tab with no folder, "This tab has no folder to open.";
+    and a press of Changes that ends where no rule foresaw it, "Changes: " and the error, where it says "Neovim: " now.
+  - Acceptance:
+    - Each of the four is red first, by its case; a case of the lights has the title `nvim · repo` of a Neovim with a git status picker open and reads `ide`.
+    - No case asks a press of Changes of the rules of Neovim's press any more: those that did ask Files or IDE.
+    - In the scratch Herdr a git status picker opened by `<leader>gs` lights IDE, and a click on each of the three buttons in a tab of a mod alone gives the second toast.
+  - Verify: the unit loop; the load check; the scratch Herdr.
+  - Dependencies: Task 100.
+  - Files: `mods/tabs-nvim/model.js`, `nvim.js`, `model.test.js`, `nvim.test.js`.
+
+- [x] **Task 102: Each line taken out alone, and the cost of a frame** (S)
+  - Description: On the final code of the two mods, in scratch copies.
+    The mutations of the trial, 27 lines of the press, the place, the lights and the hand-over, as `mut.py` of the kept helpers has them, with a line of the list changed where the code of Task 97 changed it.
+    With them each new one: the two folders compared; the record written, read again, and dropped with its pane; the new page told by its id; every other page closed, and closed only after; the top asked for, by the page and by the tab bar; the toast where none comes; a page with no record; a tab with no terminal; the entry of `VIEWS`; and the lines of Task 99 and the rule of Task 98.
+    A mutation that passes every case is a case missing, which is written and seen red on it.
+    Then the cost: the page of `one/`, 4006 lines added and removed, its files all open, in the scratch Herdr with the step `draw` at the top, in the middle and at the end, and the step `lay`, 20 rounds each and the three highest said.
+  - Acceptance:
+    - Each mutation turns a case red, and the decisions log has the count and what each turned red (spec success criterion 92).
+    - A frame takes the mod no more than 8 ms as it scrolls, and a layout no more than 20 (spec success criterion 96); the log says whether Low Power Mode was on, as it is the owner's setting.
+      A number over its bound with that mode on is measured once more at the ship before it is taken for a fault.
+    - The `cksum` of every file of the two mods is the same before the mutations and after them, but for a case that is written.
+  - Verify: the mutation run; the two steps; the two lists of `cksum`.
+  - Dependencies: Task 101.
+  - Files: a test file of the two mods, if a case is missing; `docs/ranch/SPEC.md`; scratch only besides.
+  - Built otherwise 2026-12-27: the trial's code was over both bounds on the page of `one/` with Low Power Mode off, so `changes-review` was mended in its `model.js`, `tokens.js`, `diff.js`, `parts.js` and `main.js`, tests first.
+    The colors of a hunk are read as far as they are shown, 120 lines a frame at most, and a line's drawn text is made once.
+    One frame of 900 is still over its bound, 8.4 ms, and one layout right after the rounds of drawing took 62 ms and did not come again in 320 (spec decisions log).
+
+- [x] **Task 103: The amendment's documents** (S)
+  - Description: `nvim/README.md`, its part on the module: Files as a tree and a list with `Ctrl-E`, where the preview stands, and what Enter does; IDE as no view; no view of the changes, with `<leader>gs` as LazyVim has it; `cmd-g` as a press of Changes, which is Herdr's page and no view of Neovim's; `go` with `files` and `ide`; the title's two words; the one key the module holds, where it says that it holds none; and the explorer's column as one the owner opens by hand.
+    `README.md`: the `herdr-app/` line names `changes-review`, what it is, and `~/.cache/herdr-ranch-discarded/`, where what was discarded stays until the owner clears it; the Windows line says which buttons need Neovim and what Changes needs, git where the terminals run, and that the page was not tried there; and the `nvim/` line, on no list so far, no longer says two views.
+    `docs/clone-upkeep/SPEC.md`: lines 90 and 281 say three buttons, with a dated entry in its log.
+    Its lines 121 and 238 are read and stay: they run the clones alone, as the spec has it, and `usage`, no clone either, is in neither.
+    The spec's lines get their dated ones where the build made one otherwise than written, and this plan's too.
+    What the page needs on Windows is read in Herdr's own `AGENTS.md`, and what that does not say is said to be not known.
+  - Acceptance:
+    - The three documents say what is there now (spec success criterion 100), each sentence held to the code or to a look, and no line of `nvim/README.md` names a view `changes`.
+    - `git diff` of the two documents of `docs/ranch/` since `74affda` removes no dated line of evidence.
+    - The link check prints nothing, in bash and in zsh, and the lint counts what it counted: 107 of MD029 and 4 of MD038 in the spec, one of MD038 in this plan, none in the two READMEs.
+  - Verify: `git diff`; the link check; the lint; the greps of the spec's Commands.
+  - Dependencies: Task 102.
+  - Files: `../nvim/README.md`, `../README.md`, `docs/clone-upkeep/SPEC.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+
+### Checkpoint M: `files-ide-changes`, complete
+
+One step, the ship, with the test step and the review in it, in the order of these boxes.
+
+- [x] The unit test loop passes for seven folders, the five mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, and no `*.error` file exists (spec success criterion 98).
+- [x] The lines of "A scratch Neovim", whole, on a fresh scratch Neovim staged for it: the plugins as pinned, both `cmp` silent, the health check with no error, `view.test.lua` with 8 names, `herdr.test.lua` with 88 and `harden.test.lua` with 61, as the tasks and the review left them, each compared as a set, and the format check, which prints nothing.
+  Run 2026-12-27 on the committed bytes: `herdr.test.lua` has 89 names, one more than the tasks left, for a fault that check 26 found.
+- [x] The lines of the spec's Commands: the three switches of a read are in `git.js`; the grep for Neovim's view prints nothing; the tracked git config read as the global one prints `explicit`; and, with the new files made known by `git add -N`, `git diff --stat 74affda` names these and no other (spec success criterion 99): `.gitignore`, `README.md`, the three documents under `herdr-app/docs/`, the 16 files of `changes-review`, `clone.test.js`, `ide.svg`, `main.js`, `model.js`, `model.test.js`, `nvim.js` and `nvim.test.js` of `tabs-nvim`, and `README.md`, `lua/herdr/init.lua`, `lua/herdr/view.lua`, `tests/herdr.test.lua` and `tests/view.test.lua` of `nvim/`.
+  Run 2026-12-27: `changes-review` has 17 files, as the review brought `main.test.js`.
+- [x] `diff` of the shipped `tabs/main.js` against the clone's shows the lines of criterion 43 and the button IDE, each written out in `clone.test.js` (spec success criterion 94).
+- [x] Review: three fresh reviewers at once, for code on the five axes, for security and for tests, over the whole diff since `74affda`, the trial's code with it, as no reviewer has read that; each works on a copy of its own and writes nowhere else, and none starts a Herdr.
+  The security one is given the hostile repo of "Stage the repos of the page", what goes to an agent, and what discards and commits run.
+  A finding that is critical, high or required is fixed in this step, tests first; every other one is logged and left, with no task made of it.
+  Then the simplification pass, and the first two boxes once more where a file they hold was written.
+- [x] Pointer and key checks 18 to 30 and 36 to 50, by real clicks and keys in the scratch Herdr, its two mods the bytes that are committed by `diff -r`, with no hook of a helper in them, and its Neovim on the tracked config (spec success criterion 91).
+  Check 45 starts one `claude` there, by the rule of "Lines the spec leaves to this plan", gives it two comments that ask for nothing to be changed, and ends it.
+  Check 50 has its canaries seen first, all three, by a plain `git status`, `git diff` and `git diff --no-ext-diff` in that repo, and taken away before the page looks.
+  Checks 18 to 30 are run with them, in the same Herdr and by the same hands, with the words the spec changed; one that a check of 36 to 50 asks whole is ticked by that one, and the log says which.
+  They come after the review, so no file of a fix is written after them; one that is has its check run again.
+  Run 2026-12-27: files were written after them three times, for what the checks found, and checks 26, 36, 41, 42 and 47 were run again.
+- [x] Restart check 5 in the scratch Herdr, with Task 97's look after a restart: the page is in its pane with its marks and its comments, Changes is lit, its keys work, and a press from another repo's terminal shows that repo.
+- [x] States 22 to 24 captured there and read at full size, with nothing cut off, laid over another thing or out of line (spec success criterion 97).
+- [x] Spec success criteria 91 to 101 checked off with evidence; the spec's status set to done again with one thing open, the Windows proof, success criterion 35; and this plan checked but for that proof's box.
+- [x] The documents, once their ticks, status lines and log entries are written: the link check prints nothing in bash and in zsh, the lint counts what it counted, and the three older greps name no line that is not known.
+- [x] Before the commit, each looked at first: the scratch Herdr with its core and its Neovims, `ranch-try`, the scratch Neovims with their copies and the repos of the page are gone; no socket of a check is left in `~/.cache/herdr-ranch-nvim/`; the links of `~/.local/bin/` point where they did; and `herdr-app status`, `herdr-app ls`, `hc ls` and `git status` read as before the phase (spec success criterion 101).
+  What the checks discarded stays in `~/.cache/herdr-ranch-discarded/`, as no file there is ever removed, and is named in the log with the session file `claude` keeps of its own.
+- [x] Commit: `feat(herdr-app): show a repo's changes as one page, and Files over the whole pane`.
+  It carries the files named above, each staged by name.
+  `git diff --cached --stat` is read before the commit, and names nothing else.
+  It is the amendment's one commit on `main`, not pushed, with no co-author line.
+
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
@@ -3612,6 +3908,9 @@ One step, the ship, with the test step and the review in it, in the order of the
 - The plan runs Phase L's tasks in order: Tasks 84 to 92 write one test file, and Tasks 84 to 87 one file of the config, each case is seen red on the config as the task before left it, and the sweep of Task 83 has to run before the first fix.
 - Within a task of Phase L its slow runs go side by side: the two larger test files split over processes, the mutations of Task 93 each in a copy of its own, and a pass of the sweep in ten parts.
 - The three reviewers of Checkpoint L run at once, each on a copy of its own.
+- The plan runs Phase M's tasks in order: Tasks 96, 97 and 101 write the tab bar's files and Tasks 96 to 99 the page's, each case is seen red on the code as the task before left it, and every look is in the one scratch Herdr.
+- Within a task of Phase M its slow runs go side by side: the seven folders of the unit loop, the two larger files of `nvim/tests/` split over processes, with nothing else heavy beside them, and the mutations of Task 102 in a copy each.
+- The three reviewers of Checkpoint M run at once, and before the checks, so nothing of theirs runs beside a click.
 
 ## Risks and mitigations
 
@@ -3693,6 +3992,19 @@ One step, the ship, with the test step and the review in it, in the order of the
 | The harness's `git/config` hides that a case leaned on a git with no config | Low | The three test files run on that change alone, before the fix it is for (Task 84); the cases that need another config name it |
 | A release of Neovim says something for a command that fails with an empty error, or starts a server all the same | Low | A command that fails has started no program, so the state stays closed; the two cases of Task 91 count the notices and turn red at the run the lockfile rule asks for |
 | The build grows by what the sweep finds | Med | Task 92 closes a way in only by the spec's rule and only in the files the spec names; one that is wide is logged and put to the owner; there is no second sweep |
+| A press closes a page the owner is in the middle of, with a comment half written | High | The old page goes only once the new one is there; what was written is kept for its folder as the page closes, and is back when that repo's page is; Task 97 goes there and back by real clicks, with a comment open |
+| The page takes the keyboard from a terminal, a menu or the palette, as it asks for it more often than before | High | It asks only where its own pane is the focused one and only as its tab is shown again; Task 98 holds each of the three to keep its keys, by real keys |
+| Words typed on into the page after a tab is come back to act as its keys, and stage or fold a file | High | The box that was typed in gets the keyboard back, not the page (Task 98) |
+| A key or a click of a check lands in the owner's window or in another app | High | `ev` posts to the scratch Herdr's process alone; no `drive.sh` is run in the phase |
+| A check ends a Neovim of the owner's, as the scratch ones have their sockets in the same folder | High | A Neovim is ended by the socket named for a tab the scratch `herdr-app ls` lists, and by no other; the owner's sockets are listed before and after |
+| `claude` in the scratch Herdr writes over the context feed of a live agent, by a terminal id both cores gave | Med | Its status line is `true` for that session; the feeds are read before and after |
+| The live window loads half of a change, as it reads each file when it is written | Med | A task goes live whole, once green in the scratch Herdr, `main.js` last, and `herdr-app status` is read right after |
+| The trial's code goes into the commit read by nobody, as it was tried and never reviewed | Med | The three reviewers read the whole diff since `74affda`, not the phase's part alone |
+| A restart of the Mac takes the scratch Herdr and its helpers before the ship | Low | What each is and how it is made again is under "Lines the spec leaves to this plan" |
+| The cost of a frame is over its bound with Low Power Mode on | Low | It is said with the mode it was measured in, and measured once more at the ship; the bound is four times what the trial saw |
+| The page of a folder below its repo's top discards the wrong file, live until Task 96 is | High | Task 96 is first and goes live alone; what was discarded is kept, and Undo has it back; the owner is told with the plan |
+| The new page reads what the old one kept before it is written, and a comment half written is lost | High | A page puts it back only once it is alone in its tab (Task 97), tried ten times on a page with no record |
+| A page whose tab was just left takes the keyboard for another tab's | Med | It asks only while the tab it was drawn in is shown (Task 98), tried to and fro with a page in each |
 
 ## Open questions
 
@@ -3974,3 +4286,34 @@ One step, the ship, with the test step and the review in it, in the order of the
     The rest is logged and left, and the third of the known things in `nvim/README.md` and in the spec says that a schema can carry out the text of the file it is named in.
     The other ways: the schemas of a tree are off too, by which TOML loses its checks, its completion and its hover by schema; or nothing is set, and all of it is a known thing.
     Answered 2026-12-25: as proposed, the three set with a case each, and `exit_timeout` at 100, as 500 slowed each quit and had Neovim say that it waits (spec decisions log).
+50. A page whose tab is come back to has no keys until a click, found at the plan step by real keys in the scratch Herdr (spec decisions log, 2026-12-26).
+    Go from the page to another tab and back, and Herdr gives the page's pane the focus while `G`, `j` and every other key do nothing.
+    It is a fault of the trial and none of the spec's four things.
+    Proposed: it is mended in this phase, by Task 98, with the box that was being typed in given the keyboard where there was one, and check 39 asks it too.
+    The other way: it is logged as known, and a click gives the keys back.
+    Answered 2026-12-27 at the plan's approval: as proposed (spec decisions log).
+51. "Commit all N" takes every change of the repo, and past 400 new files its number leaves out those the page does not show.
+    The count itself is one short where a repo of its own is inside the repo, as that is passed over in silence.
+    Proposed: the page and the button count every new path that is not shown, a repo inside the repo among them, by Task 99; "Stage all" goes on to stage what the page shows, as nothing is staged that was not on it, and the next 400 come up then.
+    The other way: "Stage all" takes them too.
+    Answered 2026-12-27 at the plan's approval: as proposed (spec decisions log).
+52. The words of the toasts that a press of Changes can bring.
+    Proposed, by Task 101: "Files, Changes and IDE open on this computer's spaces only.", "This tab has no folder to open.", and a third the spec does not list, "Changes: " and the error where a press of Changes ends badly, which says "Neovim: " now.
+    The other way: words of the owner's.
+    Answered 2026-12-27 at the plan's approval: as proposed (spec decisions log).
+53. With the palette opened over a page and closed again, the page's keys do nothing until a click, where the page was opened or gone to by the button or by `cmd-g` (spec decisions log, 2026-12-27, Task 98).
+    It is so in the trial's code too, and not where one went to the page by `pane.go`: Herdr says "focus" to such a page once more as a popup over it closes, and to no other.
+    Nothing that a mod can ask tells it that the palette is open or closed.
+    Proposed: it is left as known in this phase, with a click for the way out, and is mended after the ship by a fix of its own: while the page's pane has the focus and the page has no keys, it asks `herdr-app status` for the overlays, a few times a second, and takes its keys back once there is none.
+    The other way: it is left for good.
+    Answered 2026-12-27 at the build's approval: as proposed (spec decisions log).
+54. A comment half written, a commit message and the place on the page are lost where Herdr itself is quit, as what a page stores while Herdr quits is not kept; the comments that were added and the viewed marks are there again.
+    The spec promises them for a pane that is closed and opened again alone, and that holds.
+    Proposed: the same fix after the ship keeps the words of the two boxes as they are typed, and the place stays as it is.
+    The other way: it is left for good.
+    Answered 2026-12-27 at the build's approval: as proposed (spec decisions log).
+55. While the list of what can be looked at is open, the page's keys work the page under it: Enter folds a file there, and the arrows scroll it.
+    It is so in the trial's code too, and the list was made for a click alone; Escape closes it.
+    Found at the ship, on 2026-12-27, by real keys as state 23 was looked at (spec decisions log).
+    Proposed: it joins the fix after the ship that Open questions 53 and 54 have, as it is of the same kind: up and down move in the list, Enter takes the one that is lit, and no other key reaches the page while the list is open.
+    The other way: it is left for good, and a click picks.

@@ -2,15 +2,17 @@
 // What a press does with them is in nvim.js.
 
 export const TOAST = {
-  remote: "Neovim panes open on this computer's spaces only.",
+  remote: "Files, Changes and IDE open on this computer's spaces only.",
   missing: "nvim was not found.",
   bare: "This Neovim has no herdr module: see nvim/README.md.",
-  folder: "This tab has no folder to open Neovim in.",
+  folder: "This tab has no folder to open.",
   tab: "This tab's id cannot name a socket for Neovim.",
   stuck: "Neovim's pane did not open in this tab.",
   silent: "Neovim did not answer.",
   name: "Neovim takes no folder with a control character in its name.",
   lone: "Neovim is this tab's only pane, and hiding it would close the tab.",
+  loneChanges: "Changes is this tab's only pane, and closing it would close the tab.",
+  noChanges: "The Changes pane did not open in this tab.",
 };
 
 const LABEL = "herdr.nvim";
@@ -111,7 +113,47 @@ export const zoomedElsewhere = (panes, tab, nvimPane) => panes.find((pane) => pa
 /** Whether a pane is its tab's only one, of a terminal or of a mod: parking it would close the tab. */
 export const loneIn = (panes, tab, pane) => pane !== null && panes.every((other) => other.tab !== tab || other.pane === pane);
 
-const VIEWS = new Map([["Files", "files"], ["Changes", "changes"]]);
+/** The mod whose pane shows a repo's changes, and what its pane is called. */
+export const CHANGES = { mod: "changes-review", name: "Changes" };
+
+/** A tab's panes of the changes: one, but for the moment a new one takes the place of another, and for a tab where
+ *  one was opened by hand beside it. */
+export const pagesIn = (panes, tab) => panes.filter((pane) => pane.mod === CHANGES.mod && pane.tab === tab);
+
+/** A tab's pane of the changes, or null for none: of two, the one with the keyboard. */
+export const changesOf = (panes, tab) => { const pages = pagesIn(panes, tab); return pages.find((pane) => pane.focused) ?? pages[0] ?? null; };
+
+/** The folder each page was opened for, by its pane, is kept in the mod's own storage under this key: Herdr says it
+ *  of no mod's pane, and keeps the pane's id with the tab, so what is kept holds after a restart. */
+export const PAGES = "pages";
+
+/** The folders of the pages, read back from their text, and none from what is no such text. */
+export const pagesOf = (text) => {
+  let pages;
+  try { pages = JSON.parse(text); } catch { return {}; }
+  return pages !== null && typeof pages === "object" ? pages : {};
+};
+
+/** The folders of the pages with one page more, and without those whose pane is gone. */
+export const keepPage = (pages, panes, pane, dir) => ({ ...Object.fromEntries(Object.entries(pages).filter(([id]) => panes.some((one) => one.pane === id))), [pane]: dir });
+
+/** What a press of Changes does. The right half holds the changes or Neovim, never both: opened, the changes take
+ *  Neovim's place, and Neovim runs on hidden. `changes` is the tab's pane of them, null for none; `nvim` is the pane
+ *  of the tab's Neovim, null while there is none to see. `page` is the folder the shown page was opened for, null for
+ *  one with none on record, and `dir` the one the press is for, null until git has said it and in a tab with no
+ *  terminal: where the two differ the page is another repo's, and a new one opens in its place. */
+export const pressChanges = ({ busy, machine, folder, zoomed, changes, lone, nvim, page = null, dir = null }) => {
+  if (busy) return { act: "drop" };
+  if (machine !== null) return { act: "toast", say: TOAST.remote };
+  if (changes?.focused) return lone ? { act: "toast", say: TOAST.loneChanges } : { act: "close" };
+  if (changes && (dir === null || dir === page)) return { act: "focus", unzoom: zoomed };
+  if (changes) return { act: "open", unzoom: zoomed };
+  if (folder === null && nvim === null) return { act: "toast", say: TOAST.folder };
+  return { act: "open", unzoom: zoomed };
+};
+
+// The word of a Neovim's title and the button it lights. With no view open the title says nvim, and that is IDE.
+const VIEWS = new Map([["Files", "files"], ["nvim", "ide"]]);
 const NAMES = new Set(VIEWS.values());
 const SEPARATOR = " · ";
 
@@ -121,16 +163,17 @@ export const viewOf = (title) => {
   return VIEWS.get(title.split(SEPARATOR)[0]) ?? null;
 };
 
-/** What the two buttons show. `lit` is the view the shown tab's Neovim is shown on, by its pane's title, and null
- *  for none. `dim` is whether a press can open nothing there: a space of another machine, or a tab with no folder,
- *  which is one with no shell pane and no Neovim to show in its own. */
+/** What the three buttons show. `lit` is changes while the shown tab has the pane of them, else the view the tab's
+ *  Neovim is shown on, by its pane's title, and null for none. `dim` is whether a press can open nothing there: a
+ *  space of another machine, or a tab with no folder, which is one with no shell pane and no Neovim to show in its
+ *  own. */
 export const lights = (space, panes, terminals) => {
   const tab = space?.tabs.find((one) => one.active)?.id;
   if (tab === undefined || space.machine !== null) return { lit: null, dim: true };
   const mine = nvimOf(terminals, tab).map((terminal) => terminal.address);
   const shown = panes.find((pane) => pane.tab === tab && mine.includes(pane.terminal));
   const folder = keyboardPane(panes, tab, new Map(), nvimTerminals(terminals)) !== null;
-  return { lit: viewOf(shown?.title), dim: !folder && mine.length === 0 };
+  return { lit: changesOf(panes, tab) ? "changes" : viewOf(shown?.title), dim: !folder && mine.length === 0 };
 };
 
 // A control character: both blocks of them, U+0000 to U+001F and U+0080 to U+009F, and the delete between.
@@ -178,8 +221,9 @@ export const linkOf = ({ link, source }, shown) => {
 };
 
 /** How link.js hands a click to the shown tab bar, which runs it as it runs a press, one at a time: the click
- *  goes into the mod's own storage as text, under the key, and the mod's command says it is there. */
-export const HANDOFF = { key: "link", command: "open" };
+ *  goes into the mod's own storage as text, under the key, and the mod's command says it is there. The pane of the
+ *  changes has another storage, and leaves a file in what every mod of the window shares, by a symbol. */
+export const HANDOFF = { key: "link", command: "open", shared: "ranch.open" };
 
 const place = (number) => number === null || (Number.isSafeInteger(number) && number >= 1);
 
@@ -243,8 +287,9 @@ export const answerOf = (result) => {
   return { ok: false, say: `Neovim: ${told}`.slice(0, SAID) };
 };
 
-/** What is said of a press that ended where no rule foresaw it: a program that could not run, or ended badly. */
-export const failedOf = (error) => `Neovim: ${error?.message ?? error}`.slice(0, SAID);
+/** What is said of a press that ended where no rule foresaw it: a program that could not run, or ended badly. It is
+ *  Neovim's, but for a press of Changes, which are a page of their own mod. */
+export const failedOf = (error, view) => `${view === "changes" ? CHANGES.name : "Neovim"}: ${error?.message ?? error}`.slice(0, SAID);
 
 /** Asks, a step apart, until `ask` gives something, and gives null once `ms` have gone by on the clock, however
  *  long each ask took: an ask of a Neovim that does not answer takes seconds. The clock and the sleep are the
