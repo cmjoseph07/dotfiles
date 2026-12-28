@@ -20,11 +20,11 @@ export const inks = (t) => ({
 const stop = (_e, cx) => cx.stop_propagation();
 
 /** A small button with a picture, a word or both. */
-export const button = (ink, id, { icon, label, tip, on = false, quiet = false, tone = null }, press) =>
+export const button = (ink, id, { icon, label, tip, on = false, quiet = false, tone = null, down = stop }, press) =>
   h_flex().id(id).h(22).px(label ? 7 : 4).gap(5).flex_none().items_center().rounded(5).text_size(11.5).cursor_pointer()
     .text_color(tone ?? (on ? ink.foreground : ink.muted)).bg(on ? ink.selected : quiet ? "#00000000" : ink.raised)
     .hover((s) => s.bg(ink.hover).text_color(tone ?? ink.foreground))
-    .on_mouse_down("left", stop)
+    .on_mouse_down("left", down)
     .on_click((e, cx) => { cx.stop_propagation(); press(cx, e); })
     .when(Boolean(tip), (el) => el.tooltip(tip))
     .when(Boolean(icon), (el) => el.child(svg(icon.includes("/") ? icon : `${OWN}/${icon}.svg`).size(13).flex_none()))
@@ -163,10 +163,10 @@ export const strip = (ink, { files, viewed, here, acts }) => h_flex().id("strip"
 }));
 
 const popup = (ink, id, close) => v_flex().id(id).absolute().rounded(9).border_1().border_color(ink.border).bg(ink.popover).shadow_lg().on_mouse_down("left", stop)
-  .on_mouse_down_out((_e, cx) => close(cx));
+  .on_mouse_down_out(close);
 
 /** The list of files, to go to one by a click or by some letters of its name. */
-export const fileList = (ink, { files, viewed, here, filter, acts, width, height }) => popup(ink, "files-popup", acts.closeFiles).top(4).left(10).w(Math.min(560, width - 20)).max_h(height - 20)
+export const fileList = (ink, { files, viewed, here, filter, acts, width, height }) => popup(ink, "files-popup", acts.pressOut).top(4).left(10).w(Math.min(560, width - 20)).max_h(height - 20)
   .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(ink.border).child(svg(`${ICONS}/search.svg`).size(13).flex_none().text_color(ink.dim)).child(filter))
   .child(v_flex().id("files-list").flex_1().min_h(0).p(5).overflow_y_scroll()
     .when(files.length === 0, (el) => el.child(div().p(8).text_size(12).text_color(ink.dim).child("No file by that name")))
@@ -174,17 +174,17 @@ export const fileList = (ink, { files, viewed, here, filter, acts, width, height
       .when(here?.path === file.path, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => acts.go(file, cx))
       .child(tick(ink, viewed(file) === "viewed")).child(letter(ink, file)).child(path(ink, file)).child(count(ink, file.add, file.del)))));
 
-/** What there is to look at: what is not committed, the branch, or one of the last commits. */
-export const menu = (ink, { scope, base, commits, now, width, height, pick, close }) => {
+/** What there is to look at: what is not committed, the branch, or one of the last commits, the one that Enter takes lit. */
+export const menu = (ink, { lit, list, base, commits, now, width, height, pick, close }) => {
   const item = (id, on, title, side, press) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
     .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))
     .child(div().flex_1().min_w(0).truncate().text_color(ink.foreground).child(title)).child(div().flex_none().text_size(11).text_color(ink.dim).child(side));
   return popup(ink, "scopes", close).top(34).left(10).w(Math.min(480, width - 20)).max_h(Math.min(460, height - 20)).p(5)
-    .child(item("scope-work", scope.kind === "work", "Uncommitted", "what is not in a commit yet", (cx) => pick({ kind: "work" }, cx)))
-    .when(base !== null, (el) => el.child(item("scope-branch", scope.kind === "branch", `Since ${nameOf(base.name)}`, `${base.commits} commit${base.commits === 1 ? "" : "s"} and what is not committed`, (cx) => pick({ kind: "branch" }, cx))))
-    .child(div().h(1).my(5).flex_none().bg(ink.border))
-    .child(v_flex().id("scope-commits").flex_1().min_h(0).overflow_y_scroll()
-      .children(commits.map((one) => item(`scope-${one.id}`, scope.id === one.id, one.subject, `${one.short} · ${agoOf(one.at, now)}`, (cx) => pick({ kind: "commit", id: one.id }, cx)))));
+    .child(item("scope-work", lit.kind === "work", "Uncommitted", "what is not in a commit yet", (cx) => pick({ kind: "work" }, cx)))
+    .when(base !== null, (el) => el.child(item("scope-branch", lit.kind === "branch", `Since ${nameOf(base.name)}`, `${base.commits} commit${base.commits === 1 ? "" : "s"} and what is not committed`, (cx) => pick({ kind: "branch" }, cx))))
+    .when(commits.length > 0, (el) => el.child(div().h(1).my(5).flex_none().bg(ink.border))
+      .child(v_flex().id("scope-commits").flex_1().min_h(0).overflow_y_scroll().track_scroll(list)
+        .children(commits.map((one) => item(`scope-${one.id}`, lit.id === one.id, one.subject, `${one.short} · ${agoOf(one.at, now)}`, (cx) => pick({ kind: "commit", id: one.id }, cx))))));
 };
 
 /** What stands over the first file: how large the change is, what it is made of and what stands out in it. */

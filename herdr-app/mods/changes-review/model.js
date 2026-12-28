@@ -179,7 +179,8 @@ export const layoutOf = (files, { folded = {}, viewed = {}, comments = [], writi
   if (top > 0) push({ key: "top", kind: "top", file: null, h: top });
   // The box a comment is written in is on the page wherever its code went, as the words in it are nowhere else: at its
   // line, else at its file's end, and over the first file where its own is no longer there.
-  const box = (file) => push({ key: "w", kind: "write", file, h: HEIGHT.write });
+  let write = null;
+  const box = (file) => { write = rows.length; push({ key: "w", kind: "write", file, h: HEIGHT.write }); };
   if (writing && !files.some((file) => file.path === writing.path)) box(null);
   const heads = [];
   for (const file of files) {
@@ -216,7 +217,7 @@ export const layoutOf = (files, { folded = {}, viewed = {}, comments = [], writi
   const tops = new Array(rows.length + 1);
   tops[0] = 0;
   for (let i = 0; i < rows.length; i++) tops[i + 1] = tops[i] + rows[i].h;
-  return { rows, tops, heads, total: tops[rows.length] };
+  return { rows, tops, heads, write, total: tops[rows.length] };
 };
 
 /** The row at a height from the top: the last one that starts at it or over it. */
@@ -252,10 +253,32 @@ export const keepPlace = (before, after, top) => {
 
 /** What on the page is to take the keyboard, asked before each try: the box that had it last, where that is still
  *  there, else the page itself. Null where it is none of the page's: while another tab than the page's is shown, as the
- *  pane that is found is that tab's, while another pane has it, and once the page or a box of its has it. */
+ *  pane that is found is that tab's, while another pane has it, and once the page or a box of its has it. The commit box
+ *  goes with the last change and is back with the next one, so the keyboard waits for it: what is typed on would work the
+ *  page. */
 export const keyboardFor = ({ tab, shown, focused, has, last, boxes }) => {
   if (tab !== shown || !focused || has) return null;
-  return boxes.includes(last) ? last : "page";
+  if (boxes.includes(last)) return last;
+  return last === "message" ? null : "page";
+};
+
+/** Whether Herdr shows nothing over the page, by a run of `herdr-app status` that has ended, null where there was none.
+ *  A toast is told of too, and takes no keys. */
+export const isUncovered = (status) => {
+  if (status?.code !== 0) return false;
+  try {
+    const { overlays } = JSON.parse(status.stdout);
+    return Array.isArray(overlays) && overlays.every((name) => name === "toast");
+  } catch { return false; }
+};
+
+/** What can be looked at, in the order its list has it. */
+export const scopesOf = (base, commits) => [{ kind: "work" }, ...(base === null ? [] : [{ kind: "branch" }]), ...commits.map(({ id }) => ({ kind: "commit", id }))];
+
+/** The scope so many places on in the list, or the one at its end. The list starts at its top for one that is not in it. */
+export const stepScope = (scopes, from, by) => {
+  const at = scopes.findIndex((one) => one.kind === from.kind && one.id === from.id);
+  return scopes[Math.max(0, Math.min(scopes.length - 1, at + by))];
 };
 
 /** Where the view stands to show a page as it was left: at the row that was at its top, as far into it, or null where

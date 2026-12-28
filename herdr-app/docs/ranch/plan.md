@@ -216,6 +216,10 @@ The plan's amendment approved 2026-12-27, with Open questions 50 to 52 answered 
 Tasks 96 to 103 built 2026-12-27 and live but not committed, for the owner's approval at the stop before Checkpoint M: five things were built otherwise than written, each said under its task, two of them mends that the cost of a frame asked for, and Open questions 53 and 54 are new (spec decisions log).
 Phase M's build approved 2026-12-27 as it stands, with Open questions 53 and 54 answered as proposed and the five folders of the plan step removed at the owner's word (spec decisions log); the ship is next, Checkpoint M, with the test step and the review in it, one commit, not pushed.
 Checkpoint M shipped 2026-12-27 as one commit on `main`, not pushed: three fresh reviewers found one critical thing, a discard that could take the other of two changes alike in a file, and with it eight high ones, one medium and eight required, some of them by two reviewers; all are fixed in this step, each case red first, and every lower one is logged and left; four things more, which the checks found, are mended too, the cost of a frame among them; checks 18 to 30 and 36 to 50, restart check 5 and states 22 to 24 pass on the committed bytes; success criteria 91 to 101 are met, so the spec has one thing open, the Windows proof; and Open question 55 waits for the owner (spec decisions log).
+The ship of Checkpoint M approved 2026-12-27, with Open question 55 answered as proposed (spec decisions log); the fix of Open questions 53 to 55 is next, of `changes-review` alone and with no phase of its own: one build, and one ship with the test step and the review in it.
+That fix built 2026-12-27 and live but not committed, for the owner's approval at the stop before its ship: a page has its keys again once the palette over it is closed, what is half written outlives a quit, and the list of what can be looked at has the keys while it is open; two faults of the page's lists that nobody had logged are mended with it, and no question is new (spec decisions log).
+That fix's build approved 2026-12-28 as it stands (spec decisions log); its ship is next, with the test step and the review in it, one commit, not pushed.
+That fix shipped 2026-12-28 as one commit on `main`, not pushed: three fresh reviewers found nothing critical, one thing high, two pages in one tab that took the keyboard from each other, and six required, among them words typed into a box that worked the page; all are fixed in this step, each case red first, and every lower one is logged and left; the checks by real keys pass on the committed bytes, and no question is new (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4307,13 +4311,17 @@ One step, the ship, with the test step and the review in it, in the order of the
     Proposed: it is left as known in this phase, with a click for the way out, and is mended after the ship by a fix of its own: while the page's pane has the focus and the page has no keys, it asks `herdr-app status` for the overlays, a few times a second, and takes its keys back once there is none.
     The other way: it is left for good.
     Answered 2026-12-27 at the build's approval: as proposed (spec decisions log).
+    Mended 2026-12-27 by the fix after the ship (spec decisions log).
 54. A comment half written, a commit message and the place on the page are lost where Herdr itself is quit, as what a page stores while Herdr quits is not kept; the comments that were added and the viewed marks are there again.
     The spec promises them for a pane that is closed and opened again alone, and that holds.
     Proposed: the same fix after the ship keeps the words of the two boxes as they are typed, and the place stays as it is.
     The other way: it is left for good.
     Answered 2026-12-27 at the build's approval: as proposed (spec decisions log).
+    Mended 2026-12-27 by the fix after the ship: the words come back with the page as it stood at the last letter, and a page with none still loses its place (spec decisions log).
 55. While the list of what can be looked at is open, the page's keys work the page under it: Enter folds a file there, and the arrows scroll it.
     It is so in the trial's code too, and the list was made for a click alone; Escape closes it.
     Found at the ship, on 2026-12-27, by real keys as state 23 was looked at (spec decisions log).
     Proposed: it joins the fix after the ship that Open questions 53 and 54 have, as it is of the same kind: up and down move in the list, Enter takes the one that is lit, and no other key reaches the page while the list is open.
     The other way: it is left for good, and a click picks.
+    Answered 2026-12-27 at the ship's approval: as proposed (spec decisions log).
+    Mended 2026-12-27 by the fix after the ship (spec decisions log).

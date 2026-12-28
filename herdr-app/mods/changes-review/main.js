@@ -3,11 +3,11 @@
 // says is git.js's, what stands where is model.js's, and how it looks is parts.js's.
 
 import { View, div, svg } from "gpui-kit";
-import { h_flex, v_flex, Input, InputState, Textarea, TextareaState } from "gpui-base";
-import { agents, checking, exec, home, nextCommand, notify, panes, props, readTextFile, run, settings, spaces, theme, watchFolder } from "herdr";
+import { h_flex, v_flex, Input, InputState, ScrollHandle, Textarea, TextareaState } from "gpui-base";
+import { agents, checking, exec, home, nextCommand, notify, panes, props, readTextFile, run, settings, spaces, theme, watchFolder, window } from "herdr";
 import { repoAt } from "./git.js";
 import { grown, seen } from "./diff.js";
-import { HEIGHT, codeAt, commitWords, emptyWords, isFolded, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, settle, viewOfFile } from "./model.js";
+import { HEIGHT, codeAt, commitWords, emptyWords, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
 import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
 
 const NAME = "changes-review";
@@ -32,7 +32,10 @@ const told = (error) => String(error?.message ?? error).trim().slice(0, 2000) ||
 
 /** The shown tab, which this pane is in whenever a person looks at it or clicks in it. */
 const shownTab = () => spaces().find((space) => space.active)?.tabs.find((tab) => tab.active)?.id ?? null;
-const shownPane = () => { const tab = shownTab(); return panes().find((pane) => pane.mod === NAME && pane.tab === tab) ?? null; };
+const pagesIn = (tab) => panes().filter((pane) => pane.mod === NAME && pane.tab === tab);
+/** The pane of the page that is shown, null for none. Of two in one tab Herdr tells neither which is its own, so there is
+ *  none then: each would take the keyboard from the other. */
+const shownPane = () => { const pages = pagesIn(shownTab()); return pages.length === 1 ? pages[0] : null; };
 
 /** A file with what git says of it now beside its change: whether it is staged, and whether it is in conflict. */
 const standing = (file, { staged, unstaged, left, conflict }) => ({ ...file, staged, unstaged, left, conflict });
@@ -54,7 +57,12 @@ export default class Changes extends View {
     this.writing = null;
     this.picked = null;
     this.thumb = null;
+    // The list that is open, "scope" or "files", and the press that closed the last one. In the list of scopes: the one
+    // that is lit, and how far its commits are scrolled.
     this.open = null;
+    this.out = null;
+    this.lit = null;
+    this.list = ScrollHandle.new();
     // What was discarded, the last one last.
     this.undos = [];
     // Why git could not be read, until it can, and why a thing was not done, until the person has seen it.
@@ -70,20 +78,25 @@ export default class Changes extends View {
     this.handle = cx.focus_handle();
     this.box = TextareaState.new({ placeholder: "What should change here?", rows: 4 });
     this.box.on("submit", (e, cx) => { if (e.secondary) this.say(cx); });
+    this.box.on("change", (_e, cx) => { this.jot(); this.showBox(cx); });
     this.message = InputState.new({ placeholder: "Commit message" });
-    this.message.on("submit", (_e, cx) => this.commit(cx));
-    this.message.on("change", (_e, cx) => cx.notify());
+    // The second of two quick presses of Enter in the palette comes here once the box has the keyboard again.
+    this.message.on("submit", (_e, cx) => { if (Date.now() - this.given > 500) this.commit(cx); });
+    this.message.on("change", (_e, cx) => { this.jot(); cx.notify(); });
     this.filter = InputState.new({ placeholder: "Go to file" });
     this.filter.on("change", (_e, cx) => cx.notify());
     this.filter.on("submit", (_e, cx) => { const [first] = this.found(); if (first) this.go(first, cx); });
-    // Whether a box has the keyboard, and the one that had it last, null for the page itself.
-    this.typing = false;
+    // The box that has the keyboard, null where none has, and the one that had it last, null for the page itself.
+    this.typing = null;
     this.last = null;
     for (const name of ["box", "message", "filter"]) {
-      this[name].on("focus", () => { this.typing = true; this.last = name; });
-      this[name].on("blur", () => { this.typing = false; });
+      this[name].on("focus", () => { this.typing = this.last = name; });
+      // Herdr may tell the next box that it has the keyboard before it tells this one that it has not.
+      this[name].on("blur", () => { if (this.typing === name) this.typing = null; });
     }
-    this.acts = Object.fromEntries(["fold", "stage", "discard", "view", "grow", "late", "pick", "sayHunk", "say", "unsay", "edit", "cancel", "go", "closeFiles"].map((name) => [name, (...args) => this[name](...args)]));
+    // When the page took the keyboard back after something that was open over it.
+    this.given = 0;
+    this.acts = Object.fromEntries(["fold", "stage", "discard", "view", "grow", "late", "pick", "sayHunk", "say", "unsay", "edit", "cancel", "go", "pressOut", "pressOpener"].map((name) => [name, (...args) => this[name](...args)]));
     this.acts.open = (file, at, cx) => this.openFile(file, at, cx);
     if (checking() || !this.dir) return;
     cx.spawn(async (cx) => {
@@ -100,6 +113,7 @@ export default class Changes extends View {
     });
     // What the watch does not see: another worktree's commit, a fetch, and the hours in the list of commits.
     cx.timer.every(15000, (cx) => { if (this.isShown()) cx.spawn((cx) => this.read(cx)); });
+    cx.timer.every(200, (cx) => { if (window()?.active && this.lacking() !== null) cx.spawn(() => this.reclaim()); });
   }
 
   isShown() { return this.tab !== null && this.tab === shownTab(); }
@@ -163,10 +177,17 @@ export default class Changes extends View {
   // page there, as the one whose place it takes writes it only as it closes; and it writes over none that it has not
   // put back.
   close() { this.keep(); }
-  isOnly() { return panes().filter((pane) => pane.mod === NAME && pane.tab === this.tab).length === 1; }
+  /** Keeps what is half written as it is typed, and no more once it is not: what a page stores as Herdr quits is lost. */
+  jot() {
+    if ((this.writing && this.box.value()) || this.message.value()) return this.keep();
+    const { [this.tab]: mine, ...places } = stored("places", {});
+    if (mine && this.restored) store("places", places);
+  }
+  isOnly() { return pagesIn(this.tab).length === 1; }
   keep() {
     const { [this.tab]: mine, ...places } = stored("places", {});
     if (!this.page || (!this.restored && mine)) return;
+    this.restored = true;
     const i = rowAt(this.page, this.top);
     const place = { scope: this.scope, key: this.page.rows[i]?.key ?? null, into: this.top - this.page.tops[i], folded: this.folded, writing: this.writing, text: this.writing ? this.box.value() : "", message: this.message.value() };
     // A tab that is closed comes back as none.
@@ -180,7 +201,8 @@ export default class Changes extends View {
     if (place && JSON.stringify(place.scope) !== JSON.stringify(this.scope)) return this.turnTo(place.scope, cx);
     this.restored = true;
     if (!place) return;
-    store("places", places);
+    // Words stay kept, as the next quit can come before the next key.
+    if (!place.text && !place.message) store("places", places);
     if (place.message) this.message.set_value(place.message);
     this.folded = place.folded;
     if (place.writing) { [this.writing] = settle([place.writing], this.files()); this.box.set_value(place.text); }
@@ -411,9 +433,12 @@ export default class Changes extends View {
     this.act("Committing", async () => {
       const id = await this.repo.commit(message, all);
       this.message.set_value("");
+      this.jot();
       this.undos = [];
-      // The box goes with the last change, and would take the keyboard with it.
-      this.hold();
+      // The box goes with the last change, and the keyboard with it, so the page has it from here on: at once where the
+      // person is still in the box, else as they come back.
+      if (this.typing === "message") this.hold();
+      else if (this.last === "message") this.last = null;
       notify({ title: `Committed ${id}`, level: "success" });
     }, cx);
   }
@@ -491,12 +516,20 @@ export default class Changes extends View {
   startWriting(place, cx, text = "") {
     this.writing = { ...place, code: codeAt(this.file(place.path), place.side, place.from, place.to) };
     this.box.set_value(text);
+    this.jot();
     this.lay();
-    // The box is under the lines it is about: all of it is brought into the view.
-    const i = this.page.rows.findIndex((row) => row.kind === "write");
     this.left = null;
-    if (i >= 0) this.top = this.clamp(Math.max(this.top, this.page.tops[i + 1] - this.room() + 12));
+    this.showBox(cx);
     this.box.focus();
+    cx.notify();
+  }
+  /** Brings all of the box into the view, under the head that is pinned there: as it opens, and as it is typed in. */
+  showBox(cx) {
+    const { write, tops } = this.page;
+    if (write === null) return;
+    const top = this.clamp(Math.min(Math.max(this.top, tops[write + 1] - this.room() + 12), tops[write] - HEIGHT.file));
+    if (top === this.top) return;
+    Object.assign(this, { top, left: null });
     cx.notify();
   }
   say(cx) {
@@ -507,6 +540,7 @@ export default class Changes extends View {
     const { id = Date.now().toString(36), ...place } = writing;
     this.writing = null;
     this.setComments((all) => [...all.filter((one) => one.id !== id), { lost: false, ...place, id, scope: this.scopeKey(), text, sent: false }]);
+    this.jot();
     this.lay();
     this.hold();
     cx.notify();
@@ -516,6 +550,7 @@ export default class Changes extends View {
   cancel(cx) {
     if (!this.writing) return;
     this.writing = null;
+    this.jot();
     if (this.page) this.lay();
     this.hold();
     cx.notify();
@@ -559,17 +594,35 @@ export default class Changes extends View {
   hold() { this.last = null; this.handle.focus(); }
 
   /** The boxes that are on the page now. */
-  boxes() { return [this.writing && "box", this.scope.kind === "work" && this.files().length && "message", this.open === "files" && "filter"].filter(Boolean); }
+  boxes() { return [this.page && this.page.write !== null && "box", this.scope.kind === "work" && this.files().length && "message", this.open === "files" && "filter"].filter(Boolean); }
+
+  /** What on the page is to have the keyboard and does not, null where none is. */
+  lacking() { return keyboardFor({ tab: this.tab, shown: shownTab(), focused: shownPane()?.focused === true, has: this.typing !== null || this.handle.is_focused(), last: this.last, boxes: this.boxes() }); }
+  giveKeyboard(to) { if (to === "page") this.hold(); else this[to].focus(); }
 
   /** Takes the keyboard as the pane becomes the focused one and as its tab is shown again, to where it was. Herdr
    *  gives it to the pane a moment after it says so, so it is asked for until it is here. */
   async takeKeyboard(cx) {
     for (let i = 0; i < 150; i++) {
       await cx.sleep(20);
-      const to = keyboardFor({ tab: this.tab, shown: shownTab(), focused: shownPane()?.focused === true, has: this.typing || this.handle.is_focused(), last: this.last, boxes: this.boxes() });
+      const to = this.lacking();
       if (to === null) return;
-      if (to === "page") this.hold(); else this[to].focus();
+      this.giveKeyboard(to);
     }
+  }
+
+  /** Takes the keyboard back once nothing is over the page any more. The palette, a menu or a dialog takes it, and as it
+   *  goes Herdr neither gives it back to a page that a press opened nor tells the page. So the page asks Herdr what it
+   *  shows, but only while it is without the keyboard. */
+  async reclaim() {
+    if (this.asking) return;
+    this.asking = true;
+    const status = await exec("herdr-app", ["status"], { timeout: 2000 }).catch(() => null);
+    this.asking = false;
+    const to = this.lacking();
+    if (to === null || !isUncovered(status)) return;
+    this.given = Date.now();
+    this.giveKeyboard(to);
   }
 
   key(e, cx) {
@@ -580,6 +633,7 @@ export default class Changes extends View {
       if (key === "escape") this.leaveBox(cx);
       return;
     }
+    if (this.open === "scope") return this.keyInList(key, cx);
     const half = this.room() / 2;
     const file = this.current();
     const hunk = () => this.hunkRow();
@@ -598,12 +652,21 @@ export default class Changes extends View {
         s: () => file && this.scope.kind === "work" && this.stage(file, cx),
         c: () => { const row = hunk(); if (row) this.sayHunk(row, cx); },
         f: () => this.showFiles(cx), "/": () => this.showFiles(cx),
-        escape: () => { if (this.open) { this.open = null; cx.notify(); } },
+        escape: () => this.shut(cx),
       };
     const press = Object.hasOwn(keys, key) ? keys[key] : null;
     if (!press || !this.page) return;
     cx.stop_propagation();
     press();
+  }
+
+  /** A key while the list of scopes is open: all are the list's, so none works the page under it. */
+  keyInList(key, cx) {
+    const step = (by) => this.light(stepScope(scopesOf(this.base, this.commits), this.lit, by), cx);
+    const keys = { up: () => step(-1), down: () => step(1), enter: () => this.setScope(this.lit, cx), escape: () => this.shut(cx) };
+    if (!Object.hasOwn(keys, key)) return;
+    cx.stop_propagation();
+    keys[key]();
   }
 
   /** Escape in a box: the list of files closes, a comment with nothing in it goes, and the page has the keys again. */
@@ -621,7 +684,26 @@ export default class Changes extends View {
     if (this.open) this.filter.focus();
     cx.notify();
   }
-  closeFiles(cx) { if (this.open) { this.open = null; cx.notify(); } }
+  showScopes(cx) {
+    this.open = this.open === "scope" ? null : "scope";
+    this.hold();
+    this.light(this.scope, cx);
+  }
+  /** Lights a scope in the list, the one that Enter takes, and brings it into sight. */
+  light(scope, cx) {
+    this.lit = scope;
+    this.list.scroll_to_item(Math.max(0, this.commits.findIndex((one) => one.id === scope.id)));
+    cx.notify();
+  }
+  shut(cx) { if (this.open) { this.open = null; cx.notify(); } }
+  /** A press outside of an open list closes it, and is told before the button under the pointer is. One on the button of
+   *  a list takes that back, for its click to close the list or to open the other. */
+  pressOut({ position }, cx) { this.out = { list: this.open, ...position }; this.shut(cx); }
+  pressOpener({ position: { x, y } }, cx) {
+    cx.stop_propagation();
+    if (this.out?.x === x && this.out.y === y) this.open = this.out.list;
+    this.out = null;
+  }
   found() {
     const words = this.filter.value().toLowerCase().split(/\s+/).filter(Boolean);
     return this.files().filter((file) => words.every((word) => file.path.toLowerCase().includes(word)));
@@ -670,7 +752,7 @@ export default class Changes extends View {
   }
 
   body(ink) {
-    const { rows, tops, heads } = this.page;
+    const { rows, tops, heads, write } = this.page;
     const out = [];
     const first = rowAt(this.page, this.top);
     let end = first;
@@ -681,6 +763,8 @@ export default class Changes extends View {
       const el = this.row(ink, font, i, tops[i] - this.top);
       if (el) out.push(el);
     }
+    // The box is drawn also where it is out of sight, as one that is not drawn loses the keyboard.
+    if (write !== null && (write < first || write >= end)) out.push(this.row(ink, font, write, tops[write] - this.top));
     // The head of the file the view is in stays at the top, until the next file's pushes it out.
     const at = heads.findLast((head) => tops[head] < this.top);
     if (at !== undefined) {
@@ -710,7 +794,7 @@ export default class Changes extends View {
     const repo = (this.dir ?? "").slice((this.dir ?? "").lastIndexOf("/") + 1);
     const status = this.got?.status;
     const first = h_flex().h(36).flex_none().px(10).gap(8).items_center()
-      .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), on: true, tip: "What to look at: what is not committed, the branch, or one commit" }, (cx) => { this.open = this.open === "scope" ? null : "scope"; cx.notify(); }))
+      .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), on: true, tip: "What to look at: what is not committed, the branch, or one commit", down: this.acts.pressOpener }, (cx) => this.showScopes(cx)))
       .child(h_flex().flex_1().min_w(0).gap(5).items_center().text_size(11.5).text_color(ink.dim)
         .child(svg(`${ICONS}/git-branch.svg`).size(12).flex_none())
         .child(div().min_w(0).truncate().child(status ? `${repo} · ${status.branch === null ? "no branch" : nameOf(status.branch)}` : repo))
@@ -722,7 +806,7 @@ export default class Changes extends View {
         : button(ink, "stage-all", { label: "Stage all", quiet: true }, (cx) => this.stageAll(true, cx))))
       .when(files.length > 0, (el) => el.child(button(ink, "fold-all", { icon: "unfold", quiet: true, tip: "Fold or open every file" }, (cx) => this.foldAll(cx))));
     const second = h_flex().h(30).flex_none().px(10).pb(6).gap(9).items_center()
-      .child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /" }, (cx) => this.showFiles(cx)))
+      .child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /", down: this.acts.pressOpener }, (cx) => this.showFiles(cx)))
       .child(strip(ink, { files, viewed: (file) => viewOfFile(file, marks), here: this.current(), acts: this.acts }))
       .child(h_flex().id("seen").flex_none().h(22).px(6).gap(6).items_center().rounded(5).cursor_pointer().text_size(11.5).text_color(seen === files.length ? ink.come : ink.muted)
         .hover((s) => s.bg(ink.hover)).tooltip("Go to the next file that is not viewed. v marks one and goes on.").on_mouse_down("left", stop).on_click((_e, cx) => this.nextLeft(cx))
@@ -794,7 +878,7 @@ export default class Changes extends View {
       .on_key_down((e, cx) => this.key(e, cx))
       .child(this.header(ink))
       .child(div().id("body").flex_1().min_h(0).relative().overflow_hidden()
-        .on_mouse_down("left", (_e, cx) => { this.hold(); if (this.open) { this.open = null; cx.notify(); } })
+        .on_mouse_down("left", (_e, cx) => { this.hold(); this.shut(cx); })
         .on_mouse_up("left", (_e, cx) => { if (this.thumb) { this.thumb = null; cx.notify(); } this.endPick(cx); })
         .on_window_mouse_move((e, cx) => this.drag(e, cx))
         .on_scroll_wheel((e, cx) => { if (this.page && !this.open) { this.atHunk = null; this.move(this.top - e.delta.y, cx); } })
@@ -813,6 +897,6 @@ export default class Changes extends View {
         .children(body))
       .child(this.footer(ink))
       .when(this.open === "files", (el) => el.child(div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: div().flex_1().text_size(12.5).child(Input.new(this.filter)), acts: this.acts, width: this.size.width, height: this.size.height }))))
-      .when(this.open === "scope", (el) => el.child(menu(ink, { scope: this.scope, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.size.width, height: this.size.height, pick: (scope, cx) => this.setScope(scope, cx), close: (cx) => this.closeFiles(cx) })));
+      .when(this.open === "scope", (el) => el.child(menu(ink, { lit: this.lit, list: this.list, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.size.width, height: this.size.height, pick: (scope, cx) => this.setScope(scope, cx), close: this.acts.pressOut })));
   }
 }

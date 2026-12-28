@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { freshFile } from "./git.js";
 import { markHunk, readPatch } from "./diff.js";
 import { printOf } from "./git.js";
-import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, hangOf, isFolded, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, settle, splitPath, squaresOf, viewOfFile, wrapAt } from "./model.js";
+import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, hangOf, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, scopesOf, settle, splitPath, squaresOf, stepScope, viewOfFile, wrapAt } from "./model.js";
 
 const patch = `diff --git a/a.js b/a.js
 --- a/a.js
@@ -274,11 +274,44 @@ test("the box that was typed in has it again, and the page where that box is gon
   assert.equal(keyboardFor({ ...inSight, last: "box" }), "page");
 });
 
+test("the keyboard waits for the commit box while there is no change, and so none, on the page", () => {
+  assert.equal(keyboardFor({ ...inSight, last: "message", boxes: [] }), null);
+  assert.equal(keyboardFor({ ...inSight, boxes: [] }), "page");
+});
+
 test("a page takes no keyboard that is another's: another tab's, a terminal's, or one that is where it is to be", () => {
   assert.equal(keyboardFor({ ...inSight, shown: "t2" }), null);
   assert.equal(keyboardFor({ ...inSight, tab: null }), null);
   assert.equal(keyboardFor({ ...inSight, focused: false }), null);
   assert.equal(keyboardFor({ ...inSight, has: true }), null);
+});
+
+const ran = (stdout, code = 0) => ({ code, stdout, stderr: "" });
+const showing = (...overlays) => ran(JSON.stringify({ layout: "Ranch", overlays, errors: [] }));
+
+test("a page is uncovered where Herdr shows nothing over it, a toast aside, which takes no keys", () => {
+  assert.deepEqual([[], ["toast"], ["toast", "toast"]].map((over) => isUncovered(showing(...over))), [true, true, true]);
+  assert.deepEqual([["frame-palette"], ["menu"], ["toast", "prompt"], ["layout"]].map((over) => isUncovered(showing(...over))), [false, false, false, false]);
+});
+
+test("a status that failed, could not run or cannot be read uncovers no page", () => {
+  assert.deepEqual([null, ran(JSON.stringify({ overlays: [] }), 1), ran("not json"), ran("{}"), ran("null"), ran(JSON.stringify({ overlays: "menu" }))].map(isUncovered), Array(6).fill(false));
+});
+
+test("what can be looked at is what is not committed, the branch where it has a base, and the last commits", () => {
+  const commits = [{ id: "b", subject: "second" }, { id: "a", subject: "first" }];
+  assert.deepEqual(scopesOf(null, []), [{ kind: "work" }]);
+  assert.deepEqual(scopesOf({ name: "main", commits: 2 }, commits), [{ kind: "work" }, { kind: "branch" }, { kind: "commit", id: "b" }, { kind: "commit", id: "a" }]);
+});
+
+test("a step in the list stops at its ends, and starts at its top from what is not in it", () => {
+  const scopes = scopesOf(null, [{ id: "b" }, { id: "a" }]);
+  const [work, second, first] = scopes;
+  assert.deepEqual([stepScope(scopes, work, 1), stepScope(scopes, first, -1)], [second, second]);
+  assert.deepEqual([stepScope(scopes, work, -1), stepScope(scopes, first, 1)], [work, first]);
+  assert.deepEqual([stepScope(scopes, { kind: "commit", id: "gone" }, 1), stepScope(scopes, { kind: "branch" }, -1)], [work, work]);
+  const branched = scopesOf({ name: "main", commits: 1 }, [{ id: "b" }]);
+  assert.deepEqual([stepScope(branched, { kind: "branch" }, 1), stepScope(branched, second, -1)], [second, { kind: "branch" }]);
 });
 
 test("the overview says how many new files are not on the page, right after those that are, and nothing where all are", () => {

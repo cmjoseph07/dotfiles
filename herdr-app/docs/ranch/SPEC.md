@@ -1413,9 +1413,12 @@ The pane takes the keyboard by itself as it opens and as a press gives it back.
 Herdr tells a mod's pane nothing of that, so the pane sees itself become the focused one and asks for the keyboard until it has it.
 From the plan step of 2026-12-26: it has it too when its tab is come back to and it had it as the tab was left, a box that was being typed in before the page's own keys (not so in the trial; plan, Open question 50).
 Built 2026-12-27 at Task 98; the palette opened over a page that a press opened, and closed, still leaves its keys to a click (plan, Open question 53).
+Mended 2026-12-27, after the ship: the page has its keys again within a quarter of a second once what was open over it is closed, the palette, a menu or a dialog (decisions log).
+From the ship of that, 2026-12-28: a commit that ends once the owner has gone elsewhere takes the keyboard from nobody; where the commit box goes with the last change while it is typed in, the keyboard waits for it, so that nothing typed for it works the page; and of two pages in one tab, as where one was opened by hand beside another, neither takes it by itself, and a click gives it to one (decisions log).
 A pane that was closed opens again where it was left: the same scope, folds, place on the page, unfinished comment and commit message.
 From 2026-12-27, Task 97: a page puts them back once, when it is the one page of its tab.
 After a restart of Herdr the marks and the comments that were kept are there, and the place and what was half written are not, as what a page stores while Herdr quits is lost (plan, Open question 54).
+Mended 2026-12-27, after the ship, for what was half written: both boxes are kept as they are typed in, and a page with words in one opens after a restart as it stood at the last letter; the place of any other page is still lost (decisions log).
 
 #### The page
 
@@ -1471,6 +1474,7 @@ An agent that waits for an answer is passed over for another one in the tab, and
 A comment then says "Sent" and stays until it is put away.
 One whose lines moved goes with them, and one whose lines are gone stands at the file's end as "Code changed since" and is not sent.
 From Checkpoint M, 2026-12-27: the box a comment is being written in goes with its code in the same way, and says so where its code or its file is gone; and a comment changed while it was being sent is one not sent yet.
+From 2026-12-28: that box keeps the keyboard where the page is scrolled away from it, and the next letter brings it back into the view; folded away with its file it keeps its words, and the page has the keys (decisions log).
 
 #### Stage, commit and discard
 
@@ -1482,6 +1486,7 @@ These are on "Uncommitted" alone, and each is an act of the owner's: nothing on 
   git's own hooks run, and what git says when it refuses is shown.
   From Checkpoint M, 2026-12-27: it is shown on one line, whole in the line's tooltip, until it is put away or another thing is done.
   With a file in conflict "Commit all" is refused, as it would take the conflict's own marks into the commit.
+  From 2026-12-28: an Enter within half a second of the box's having the keyboard again from what was open over the page commits nothing, as it may be the second press of one that was for the palette (decisions log).
 - A hunk or a file is discarded at once, with no question, and "Undo" puts it back.
   What was thrown away is first written to `~/.cache/herdr-ranch-discarded/`, a folder only its owner can read: a patch for a file git knows, and the file itself for a new one.
   It stays there after the bar is gone and after a restart, and the mod never removes it.
@@ -1513,7 +1518,9 @@ Each key has a button or the pointer beside it, so none has to be known, and non
 
 A key typed into a box is the box's alone.
 After a commit the page has the keys again.
+From 2026-12-28: where the commit box still has them as the commit ends (decisions log).
 From Checkpoint M, 2026-12-27: the list of what can be looked at takes a click alone, and while it is open the keys work the page under it (plan, Open question 55).
+Mended 2026-12-27, after the ship: while it is open, up and down move in it, Enter takes the one that is lit, Escape closes it and no other key does anything; a click still picks (decisions log).
 
 #### Into Neovim from the page
 
@@ -6049,6 +6056,87 @@ With the hardening (2026-12-22 amendment), landing with its ships:
 - 2026-12-27 (the ship of Checkpoint M, what is kept): `~/.cache/herdr-ranch-discarded/` holds what the build and the checks discarded, `20261227-104821`, `20261227-133503` and `20261227-133505`, each of these two with its `.staged`, and `20261227-151425`, all of scratch repos.
   `claude` keeps the session of check 45 as `cd01034a-bdcf-4825-8f97-7744e8d23807.jsonl` under `~/.claude/projects/`.
   The Mac slept with its lid closed for a part of the step, so each check bound to a time was run while it was awake.
+- 2026-12-27 (the owner's answer to the ship of Checkpoint M): approved as it stands, in the words "approved, scope list keys as proposed", so the plan's Open question 55 is answered as proposed.
+  It joins the fix after the ship that Open questions 53 and 54 have: a fix of `changes-review` alone, with no spec step, no plan step and no phase, one build, and one ship with the test step and the review in it.
+- 2026-12-27 (a correction): the entry on restart check 5 and states 22 to 24 says that the page was 420 px wide in state 24, which is the state's own name for it; the notes of the check say 412, and no measured output of it is left.
+- 2026-12-27 (the fix after Checkpoint M, the keys after the palette): seen first on the shipped code in a scratch Herdr, by real keys, on a page opened by the button: after the palette, the picker, a tab's menu, the help, the settings and what is new, each closed by Escape, `G` did nothing, and a comment that was being typed lost what was typed after it.
+  The pane has the focus all the while and nothing on the page has the keyboard, and Herdr tells a mod's pane neither that something is over it nor that it is gone.
+  So the page looks five times a second whether it is to have the keyboard and has it not, which starts no program; only then, and only where Herdr's window is the active one, it runs `herdr-app status`, one at a time, and takes the keyboard back to where it was, a box or the page, once no overlay is named there.
+  A toast is named there too and takes no keys, so it is passed over.
+  `herdr-app` is found by the `exec` of a mod in the owner's Herdr, as `spaces-cards` runs the same there.
+  After: the keys were back after each of the six on a page opened by the button, and after the palette on one opened and one gone to by `cmd-g`; over ten palettes that took 98 to 242 ms from Escape, and a comment was typed on in.
+  The runs were counted, over 2 seconds each: 10 with the palette over the page; none with the keys on the page or in a box, with the terminal focused, or with the palette over the terminal; and one at the most once the window was not the active one.
+  One run takes the mod 13 to 17 ms, and the looks of six open pages cost the app 4 ms of processor time a second, with Low Power Mode on.
+- 2026-12-27 (the fix after Checkpoint M, what is half written): seen first on the shipped code: half a comment and a commit message were on the page before `cmd-q`, and neither after a start of the scratch Herdr.
+  The cause, measured: Herdr closes the page some 140 ms after `cmd-q`, and the page stores both then, but Herdr writes no mod's storage to the disk any more.
+  What is stored while Herdr runs is on the disk within 2 ms, also 57 letters in 3 seconds.
+  So both boxes are stored at each letter, with the scope, the folds and the place of that moment, and are taken out of the storage once they are said, cancelled, erased or committed.
+  They are left in it as the page puts them back, as the next quit can come before the next letter; a place with no words is taken out then, as before.
+  After: words in three tabs, two of one folder and one at a commit, with `cmd-q` right after the last letter, were each back in its own tab, and again after a second quit with nothing typed; then they were said, cancelled, erased and committed by real presses, and after a third quit none was back and the comment that was said was there once.
+  A letter costs 0.2 ms, and with 700 KB of other things in the page's storage 1 ms in the median and 3.6 at the most.
+- 2026-12-27 (the fix after Checkpoint M, the list of what can be looked at): seen first on the shipped code: with the list open, `s` staged a file and Enter folded it, both under the list.
+  Now the list has the keys while it is open: up and down move in it, Enter takes the one that is lit, Escape closes it, no other key does anything, and a click still picks.
+  It opens with what is looked at lit and in sight, stops at its two ends, and scrolls with the one that is lit; a box that had the keyboard gives it up as the list opens.
+  After, by real keys: down twice and Enter showed the second commit, `s` before Enter left git as it was, and sixty times down ended at the last commit, in full sight; the list was worked by keys too with the branch in it, in a repo with no commit, at a commit that had left the branch, and in a pane of 400 px.
+  Two faults of the lists that nobody had logged were seen on the way and are mended with it, each red first.
+  Neither of the two buttons closed its own list: a press outside of a list closes it, and the click of the same press opened it again; now a second press closes the list, and a press of the other button opens the other one.
+  In a repo with no commit the list ended in a dividing line with nothing under it.
+- 2026-12-27 (the fix after Checkpoint M, its cases and its cost): `changes-review` has 131 cases, 16 more; on the shipped code 10 of the 28 cases of `main.test.js` fail and the four new ones of `model.test.js` find nothing to import, and each of 22 mutations of the fix turns a case red, in copies.
+  On the live tree 99, 38, 131, 242, 346, 128 and 205 cases pass in the seven folders, with the one skip in `upstream` as it stands, and the five mods load; no file of `nvim/` was touched, so its three test files were not run.
+  The page of `one/` was scrolled by 270 px a frame with Low Power Mode on, the old code and the new by turns, 1800 frames of each: none of the new one's took more than 8 ms, the highest 5.0, and two of the old one's did, 14.8 and 21.9.
+  A frame of a small page with the list open takes 1.3 ms, as before.
+  Seen on the way and left: a page of 399 files takes 10 to 12 ms a frame in the median in that mode, and some 21 with the list of files open, by the old code and the new alike.
+  The fix went live after the checks, `main.js` last, and `herdr-app status` named no error right after it.
+- 2026-12-28 (the owner's answer to the build of the fix after Checkpoint M): approved as it stands, and no question was open with it; the ship is next, with the test step and the review in it, one commit, not pushed.
+- 2026-12-28 (the ship of the fix after Checkpoint M, the test step): on a frozen copy of the build's bytes 99, 38, 131, 242, 346, 128 and 206 cases pass in the seven folders, and the five mods load; the link check prints nothing in bash and in zsh, and the lint counts are as before.
+  `upstream` skips none on a copy, as the mods that come with the app are not beside it there.
+- 2026-12-28 (the ship of the fix after Checkpoint M, the review): three fresh reviewers, of the code, of the security and of the tests, each in a clone of its own, found nothing critical and one thing high.
+  Six things more were required, three of them only once a look in the scratch Herdr had shown at work what a reviewer had for lower or for older than the change; all are fixed in this step, each case red first, and every lower one is logged and left.
+  None found a hole in the security of the page.
+- 2026-12-28 (the ship of the fix after Checkpoint M, high, two pages in one tab): Herdr tells a page not which pane is its own, and each of two took the first one's for its own, so each took the keyboard from the other, up to five times a second.
+  Seen by real keys on a page opened by hand beside another: of "is this so", typed into a comment, the box had "isis ", and the other page staged the file by its `s`.
+  Now a page takes the keyboard by itself only where it is the tab's one page, and a click gives it to one of two; "is this so" was in the box whole, and git was as it had been.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, a comment's box out of sight): seen first by real keys as the test step ran, and then named by each of the three.
+  A box that is not drawn loses the keyboard and does not have it again as it is drawn again, and the page drew only what is in the view.
+  So with the box scrolled away what was typed was lost, by the code before the build too; and the build's asked Herdr 9 to 10 times in 2 seconds for as long as it was away, and `cmd-shift-p` opened no palette.
+  With the file folded by "Fold all" or by "Viewed" the page's keys did nothing, and Herdr was asked as often.
+  Now the box is drawn wherever it is, the next letter brings all of it into the view, under the head that is pinned there, and one that is folded away is not waited for.
+  After: no run in 2 seconds in any of these, the palette opened and gave the keyboard back, and the page had its keys once the box was folded away.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, a commit message as the last change goes): with "fix " typed, `git stash` took the box off the page, the page took the keys, and after `git stash pop` the `s` that was typed on staged the file; the code before the build lost the letters and did no more.
+  Now the keyboard waits for the box: the message was "fix s it", and nothing was staged.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, from one box to the other): Herdr tells the box that gets the keyboard of it before the one that loses it, and the page took the second word for its own, so with a line's number pressed from the commit box it held that no box was typed in.
+  So "whys is", typed into the comment, was "why" there and staged a file, by the code before the build too, and the build's asked Herdr 10 times in 2 seconds.
+  The page keeps now which box it is.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, Enter pressed twice in the palette): with half a commit message typed, the second press, 120 to 450 ms after the first, came to the commit box once the page had given it the keyboard back, and committed; held down for up to 1.2 seconds it did not.
+  An Enter within half a second of that does nothing now, and the next one commits.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, a commit that ends late): with a hook of 1.6 seconds in the repo and the terminal clicked meanwhile, the page took the keyboard from the terminal as the commit ended, by the code before the build too, and an `s` typed there staged a file.
+  It takes the keys now only where the commit box still has them.
+- 2026-12-28 (the ship of the fix after Checkpoint M, required, promises that no case held): the reviewers broke the change 2, 6 and 23 ways that left every case green, most of them the same, as a look every 20 seconds, no second look once Herdr has answered, a commit message by itself lost at a quit, and a list with nothing lit in it; the code was right in all.
+  `changes-review` has 146 cases now, 15 more than the build's, and on the build's code 9 of the 78 of `main.test.js` and `model.test.js` fail.
+  Of 106 ways to break the change, the reviewers' and this step's own, one at a time in copies, 97 turn a case red.
+  The other 9 are lower and left: a key of a list and the press on its button, which go on to Herdr then, the time limit of a run, the press on the page that gives it its keys, which is older than this change, and five that change nothing a person would see.
+- 2026-12-28 (the ship of the fix after Checkpoint M, logged and left, with no task made of it).
+  By the security reviewer: a dialog that opens in the 13 to 17 ms of one run could lose the keyboard to the page, which 46 dialogs opened from the palette at shifting moments did not; a panel docked beside the panes that has fields of its own, as the layout `main` has and `Ranch` has not, would lose it too; and the text of a line is on the disk from the first letter of a comment on it, and a closed tab's words until the next page stores its own.
+  By the code's reviewer: a right press on the button of an open list closes the list, and the next press there opens nothing; and what `herdr-app status` calls an overlay is written down nowhere.
+  By the tests' reviewer: a list of files that its own button closes leaves the page without its keys until the next look, a quarter of a second at the most; and a page left at a commit that git has no more goes back to it at each start until something is typed.
+  Seen in this step: a box that comes back into the view from above stands right under the pinned head, so the line it is on is not in sight, and the box names it.
+- 2026-12-28 (the ship of the fix after Checkpoint M, the checks): by real clicks and keys in the scratch Herdr off the screen, on the bytes that are committed.
+  On the live tree 99, 38, 146, 242, 346, 128 and 205 cases pass in the seven folders, with the one skip in `upstream` as it stands, and the five mods load; no file of `nvim/` was touched, so its three test files were not run.
+  The palette, the picker, a tab's menu, the help, the settings and what is new were each opened over the page and closed by Escape: `G` went to its end after each, and a comment was typed on in after the palette.
+  A tab was come back to by a click, by `ctrl-tab`, by a space's key and to and fro five times, with a page in each of two tabs, and the keys were there without a click each time.
+  The page of a tab was replaced by one for another repo four times, twice by the button and twice by `cmd-g`, and the new one had its keys without a click.
+  Letters typed in the palette, under a menu and in the terminal came to no page, a comment was typed on in after another tab and after the palette, and git was as it had been.
+  Over 2 seconds each Herdr was asked 9 times with the palette over the page, and not at all with the window not active, with the keys on the page or in a box, also one scrolled away, with the terminal focused, or with the palette over the terminal.
+  In the list down twice and Enter took the commit that was lit, and `s` before it staged nothing.
+  Words in three tabs, two of one folder and one at a commit, were back after two quits, the second with nothing typed; then one was cancelled, one said, one committed and one erased, and none was back after a third.
+  What the reviews found was tried once more as it had been seen, and nothing of it happened.
+  Last, with no hook in the bytes and judged by git and by the storage on the disk alone: the keys after the palette, words from one box to the other, `git stash` under a message, Enter twice, and a commit.
+  The tabs were tried twice, as a window off the screen draws no frame between two clicks and the first try opened its page in the wrong tab; the second drew frames all the while.
+  The scratch window stood beside the owner's browser once, for about half a minute, as AeroSpace saw it late; the start waits for it now, and it did not happen in the three starts after.
+- 2026-12-28 (the ship of the fix after Checkpoint M, the cost of a frame): the page of `one/` was scrolled by 270 px a frame with Low Power Mode off, on battery, the build's code and this one by turns, 3600 frames of each, half of them with a comment's box open.
+  The median is 2.2 ms for both, and one frame of the build's took more than 8 ms, 9.9, and two of this one, 9.6 and 10.2.
+- 2026-12-28 (a correction): the entry on the keys after the palette says that no run was counted with the keys in a box.
+  That held for a box in sight that was opened by the page's own keys, and not for one that was scrolled away, folded away or gone to from the commit box.
 
 ## Open questions
 
