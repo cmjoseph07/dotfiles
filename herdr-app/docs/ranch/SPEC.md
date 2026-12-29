@@ -6897,6 +6897,12 @@ With one look (2026-12-28 amendment), landing with its ship:
   102 and 107 by the 225 lines and digits of Task 114, each changed alone, and by `palette.test.js` and `theme.test.lua` on the committed bytes; 103, 105 and 106 by their cases and check 52; 104 by its `diff` and check 51; 108 by the three cases of Task 104 and its 82 starts.
   109 and 110 by the look on the live files, the two `diff` of `~/.claude`, the check of the status line and, in the home of the look, `man fish_config`; 112 by the two greps, which print nothing; 113 by the entry on the states and check 53, and by the owner's word at the end of the build, when they had the list of where to see each part and approved with no fault named.
   114 by the test step, run again where a file was written after it; 115 by the 35 names of `git diff --stat f58e282` and the one line of the lock; 116 by the entry on the documents and the link check in bash and in zsh; and 117 by the looks before the commits.
+- 2026-12-28 (the owner's answer to the ship of Checkpoint N): approved as it stands, in the word "yes", to the ship and to the question on the tools of the phase, which are kept outside this repo.
+  How Herdr, Neovim, Claude Code and the shell look was asked twice and has no word in answer; the owner can still name what looks off.
+  The clause taken out of "Claude Code" stays out.
+  On 2026-12-29 `main` was pushed at the owner's word, `f58e282` to `cf235ab`, three commits.
+  The dated lines that say "not pushed" tell how each ship stood on its day, and stay.
+  The approval came after the commits, so this entry was written on 2026-12-29, at the owner's word.
 
 ## Open questions
 
