@@ -16,13 +16,19 @@ if not functions -q fisher
         exit 1
     end
 end
-echo "Syncing fish plugins..."
-fisher update
+# A fresh clone brings the plugins' files with it, and no record that fisher put them there: an update would take them for
+# somebody else's, install nothing, and delete fish_plugins.
+if set -q _fisher_plugins[1]
+    echo "Syncing fish plugins..."
+    fisher update
+end
 
 # ── mise-managed tools (node, ...) ────────────────────────────────────────────
 if command -q mise
     echo "Installing mise tools..."
     mise install --yes
+    # This shell began before they were there.
+    fish_add_path -g $HOME/.local/share/mise/shims
 end
 
 # ── tool report ───────────────────────────────────────────────────────────────

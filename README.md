@@ -58,6 +58,6 @@ Windows is covered via WSL2.
     - The Changes button and its key need `git` and `/bin/sh` where the terminals run, and no Neovim; the page has not been tried on Windows, and Herdr's `AGENTS.md` does not say where a mod's programs run there
     - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout, as the copy of 2026-12-08 or a later one: it writes the limits only when a session's `cost.total_api_duration_ms` has risen, and with an older copy an idle session's old reading wins in the readout
 - `lazygit/` - lazygit's colors in a shell, and its graph of commits in signs that Herdr's terminals have; the lazygit in Neovim gets its colors from `nvim/`
-- `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
+- `mise/` - global tool versions (node lts, neovim stable, and on Linux the shell's tools, which Homebrew holds on the Mac); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `nvim/` - LazyVim config, with the `herdr` module, which Herdr's `Ranch` layout asks for Files, for IDE and for a file at a line, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup
 - `bootstrap.fish` - new machine setup
