@@ -100,18 +100,44 @@ From the repo's top:
 nvim --clean --headless -l nvim/tests/view.test.lua
 nvim --clean --headless -l nvim/tests/herdr.test.lua
 nvim --clean --headless -l nvim/tests/harden.test.lua
+nvim --clean --headless -l nvim/tests/theme.test.lua
 ```
 
 Each prints its cases by name, and ends with 1 when one fails.
 The first holds the pure rules of the title, `lua/herdr/view.lua`, with no config and no plugin.
 The second starts this config's Neovim with no screen, in a scratch repo under `/tmp` that it makes and removes, and asks it through a socket.
 The third holds the hardening: it starts this config's Neovim in a scratch tree as somebody else might have written it, and fails when code of that tree runs.
-The second and the third share their harness, `tests/scratch.lua`, which is no test and is loaded by its path.
+The fourth holds [the colors](#the-colors): it reads the cells this config's Neovim draws against Herdr's theme file, what lazygit is handed, and what a start does that lacks the plugin.
+The last three share their harness, `tests/scratch.lua`, which is no test and is loaded by its path.
 The harness hands each Neovim it starts the `git/config` beside this folder as git's global config, so this config's notice on a git without its key comes in the one case that takes the key away.
 That Neovim reads the plugins of whoever runs the test, so the plugins must be installed, and keeps its state and its cache in the scratch folder.
+Beside those plugins it writes what a start writes there anyway: a language server its log, Snacks the last words typed in a picker, and lazy.nvim, where a plugin is missing, its own help tags, the same to the byte.
 It asks no remote about those plugins: the harness writes into that state that lazy.nvim has just looked for updates.
 It fetches no registry for mason either: the harness writes into that cache that mason has just looked at the registry of whoever runs the test, and a case fails where that one's cache notes no such look.
-The repo's own checks run all three on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).
+The repo's own checks run all four on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).
+
+## The colors
+
+Neovim is drawn in Rosé Pine, in its dark main variant, by the plugin `rose-pine/neovim`, and `lua/plugins/theme.lua` has all that is set of it.
+The palette is that of Herdr's theme file, `../herdr-app/themes/rose-pine.json`, so a pane with Neovim in it belongs to the window it is in; the [Ranch spec](../herdr-app/docs/ranch/SPEC.md#one-look-rosé-pine) has the look as a whole.
+
+Two tones are lifted, as the plugin's own are too dark to be read on its background: `muted` is `#817e99`, and `pine` is `#3e8fb0`, that of the plugin's moon variant.
+These have another color than the plugin gives them:
+
+- A picker, with its border and its titles, has the background of the pane, as Files lies over the whole of it; what pops up keeps the plugin's.
+- A diff has tints about half as strong as the plugin's, so the code on them is still read, and the numbers of its lines are in the full color of what came or went.
+- The unchanged lines of a diff have no tint, as Snacks draws them like changed ones.
+- Where two files stand side by side, the rows that one of them lacks are empty in their tint, where LazyVim fills them with slashes as bright as code.
+- lazygit has the title of a panel in its border's color, so the border is one that can be read; it has one color for every author, where it makes one from each name, and the row one stands at is the same in a panel without the keyboard.
+  A commit that is copied stands on the border's color, where Snacks has it in rose on the color of text.
+  `../lazygit/config.yml` says the same for a shell, as the lazygit of a Neovim that Herdr opened does not read that file.
+  What stands behind the row one is at, and behind a commit that is copied, is Neovim's here and the terminal's there.
+
+A start that lacks the plugin, as the first one after a pull does, installs it in lazy.nvim's window.
+With no network it is drawn in `habamax`, a scheme of Neovim's own, and nothing is said but what that window says.
+lazy.nvim writes `lazy-lock.json` anew at such a start, without the line of what it could not install, and `git checkout nvim/lazy-lock.json` brings the line back.
+Do that before the next start with a network: without the line lazy.nvim installs the plugin's newest commit, and writes that one into the lock.
+Where it has, the line brought back does not change what is installed; `:Lazy restore rose-pine` after it does.
 
 ## A tree somebody else wrote
 
@@ -224,7 +250,7 @@ And a root whose name holds a `%#`, a `#` after it and a `%*` at its end leaves 
 A commit that changes `lazy-lock.json` is made only after the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md) pass on the new lock, whoever moved the lock and for whatever reason.
 It is a rule, and no hook holds it.
 
-Those lines run `harden.test.lua` with the two other test files; alone it is run from the repo's top, on the terms [Tests](#tests) has:
+Those lines run `harden.test.lua` with the three other test files; alone it is run from the repo's top, on the terms [Tests](#tests) has:
 
 ```sh
 nvim --clean --headless -l nvim/tests/harden.test.lua

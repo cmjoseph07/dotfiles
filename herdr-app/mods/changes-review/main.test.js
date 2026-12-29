@@ -22,14 +22,14 @@ registerHooks({ resolve: (specifier, context, next) => (Object.hasOwn(standIns, 
 /** Something drawn: it keeps what it was given that a person reads or presses, where it stands, what lies under it and the
  *  handle that scrolls it, and takes every other word of style. */
 const element = (box = null) => {
-  const own = { id: null, tip: null, box, inside: [], on: {}, top: null, h: null, bg: null, follows: null };
+  const own = { id: null, tip: null, box, inside: [], on: {}, top: null, h: null, bg: null, text_color: null, border_color: null, follows: null };
   const el = new Proxy({}, {
     get: (_, name) => {
       if (name === "own") return own;
       return (...given) => {
         if (name === "id") own.id = given[0];
         else if (name === "tooltip") own.tip = given[0];
-        else if (["top", "h", "bg"].includes(name)) own[name] = given[0];
+        else if (["top", "h", "bg", "text_color", "border_color"].includes(name)) own[name] = given[0];
         else if (name === "track_scroll") own.follows = given[0];
         else if (name === "child") own.inside.push(given[0]);
         else if (name === "children") own.inside.push(...given[0]);
@@ -52,7 +52,7 @@ class Box {
 const drawnBox = { new: (box) => element(box) };
 
 // The one window all pages of a case are in.
-const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null };
+const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null, theme: null };
 /** Gives the keyboard to a box or to a page's own keys, or takes it from both, and tells the boxes, as Herdr does: the one
  *  that has it now may hear of it before the one that had it. */
 const give = (to) => {
@@ -72,12 +72,13 @@ globalThis.standIn = {
   View: class {}, div: element, svg: element, h_flex: element, v_flex: element, Input: drawnBox, Textarea: drawnBox, InputState: Box, TextareaState: Box,
   agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: () => {},
   panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: () => never,
-  settings: () => ({ zoom: 1, font_size: 13 }), theme: () => ({ selected: "lit" }), window: () => ({ active: host.active, visible: true }),
+  settings: () => ({ zoom: 1, font_size: 13 }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
   ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
   readTextFile: async (path) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); } catch (error) { if (error.code === "ENOENT") return null; throw error; } },
   exec: async (command, args, options) => { host.calls.push([command, ...args].join(" ")); await host.hold?.(command, args); return command === "hc" ? { code: 0, stdout: "", stderr: "" } : command === "herdr-app" ? { code: 0, stdout: JSON.stringify({ layout: "Ranch", overlays: host.over, errors: [] }), stderr: "" } : runs(command, args, options); },
 };
 const { default: Changes } = await import("./main.js");
+const { fileHead, inks } = await import("./parts.js");
 
 const made = [];
 after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true }); });
@@ -92,7 +93,7 @@ const cx = {
 /** A repo of these files in its first commit, and a window with no page in it. */
 const setup = (files) => {
   const root = folder("review-page-");
-  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, home: folder("review-home-"), props: { dir: root } });
+  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, home: folder("review-home-"), props: { dir: root } });
   const git = (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
   git("init", "-q", "-b", "main");
@@ -918,4 +919,136 @@ test("a comment changed while it is being sent is one that was not sent yet", as
   go();
   await p.rest();
   assert.equal(p.says("1 comment not sent yet"), true);
+});
+
+// The colors. A mod has none of its own, so the page is drawn in two made-up themes that give each name a color no other
+// name has, in either of them, and is read by the names.
+
+const NAMES = ["background", "surface", "popover", "raised", "hover", "selected", "border", "foreground", "muted", "dim", "accent", "accent_foreground", "solid", "solid_foreground", ...Array.from({ length: 16 }, (_, i) => `ansi${i}`)];
+const THEMES = [0x102030, 0xa0b0c0].map((first) => Object.fromEntries(NAMES.map((name, i) => [name, `#${(first + i).toString(16)}`])));
+/** A drawn color by the name the theme has it under, with what stands behind its six digits. */
+const named = (color) => {
+  if (color === null) return null;
+  if (color === "#00000000") return "clear";
+  const name = NAMES.find((one) => host.theme[one] === color?.slice(0, 7));
+  return name ? `${name} ${color.slice(7)}`.trim() : "no color of the theme";
+};
+/** What a look at the page finds, which is the same in both themes. */
+const inBoth = (look) => {
+  const [one, two] = THEMES.map((theme) => { host.theme = theme; return look(); });
+  assert.deepEqual(one, two);
+  return one;
+};
+const own = (el) => el.own ?? el;
+/** The words drawn in an element, each with its color, its own or that of what it stands in. */
+const words = (el, color = null) => own(el).inside.flatMap((one) => (one === null || one === undefined ? [] : typeof one === "string" ? [[one, named(own(el).text_color ?? color)]] : words(one, own(el).text_color ?? color)));
+/** What is drawn in an element by a color alone, with no word or picture on it. */
+const fills = (el) => [...all(el)].filter((one) => one?.bg && !one.inside.length).map((one) => named(one.bg)).filter((name) => name !== "clear");
+/** What is behind the words that say a thing, with the color they have. */
+const tag = (p, text) => { const el = [...all(p.draw())].find((one) => one?.inside?.[0] === text); return [named(el.text_color), named(el.bg)]; };
+/** A line of code: what is behind it, its number, then its sign and each piece of its text with what is behind that. */
+const code = (p, key) => {
+  const { bg, inside: [number, ...rest] } = [...all(p.draw())].find((el) => el?.inside?.some((one) => own(one ?? {})?.id === `no-${key}`));
+  return [named(bg), named(number.own.text_color), ...rest.map(({ own: { text_color, bg, inside } }) => [inside[0], named(text_color), named(bg)])];
+};
+
+test("a line that came is in ansi4 and one that went in ansi1, by its tint, its number and its sign, and the words that differ stand out in the same", async () => {
+  const r = setup({ "a.js": "const one = 1;\n" });
+  r.write("a.js", "const uno = 1;\n");
+  const p = await open();
+  assert.deepEqual(inBoth(() => code(p, "l:a.js:+1")), ["ansi4 1a", "ansi4", ["+", "ansi4", null], ["const", "ansi2", null], ["uno", "foreground", "ansi4 1c"], [" = ", "foreground", null], ["1", "ansi3", null], [";", "foreground", null]]);
+  assert.deepEqual(inBoth(() => code(p, "l:a.js:-1")), ["ansi1 1f", "ansi1", ["−", "ansi1", null], ["const", "ansi2", null], ["one", "foreground", "ansi1 26"], [" = ", "foreground", null], ["1", "ansi3", null], [";", "foreground", null]]);
+});
+
+test("in the look the tints of a line and of the words that differ in it are those of every diff there", async () => {
+  const r = setup({ "a.js": "const one = 1;\n" });
+  r.write("a.js", "const uno = 1;\n");
+  const p = await open();
+  const { background, ansi, colors } = JSON.parse(readFileSync(new URL("../../themes/rose-pine.json", import.meta.url), "utf8"));
+  host.theme = { background, ...colors, ...Object.fromEntries(ansi.map((color, i) => [`ansi${i}`, color])) };
+  const parts = (color) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+  const over = (under, color, part = Number.parseInt(color.slice(7), 16) / 255) => under.map((value, i) => value + (parts(color)[i] - value) * part);
+  const pane = parts(background);
+  // The spec's "A diff's tints": how much of the color of a line, and of the words in it, is seen on the pane.
+  for (const [key, color, line, word] of [["l:a.js:+1", ansi[4], 0.1, 0.2], ["l:a.js:-1", ansi[1], 0.12, 0.25]]) {
+    const row = [...all(p.draw())].find((el) => el?.inside?.some((one) => own(one ?? {})?.id === `no-${key}`));
+    const under = over(pane, row.bg);
+    const seen = [under, over(under, row.inside.map(own).find((el) => el.bg).bg)];
+    const off = seen.map((value, i) => Math.max(...value.map((one, at) => Math.abs(one - over(pane, color, [line, word][i])[at]))));
+    assert.ok(Math.max(...off) <= 1, `${key} is off by ${off} of 255`);
+  }
+});
+
+test("code has the colors Neovim gives it: a keyword ansi2, a type ansi4, a call ansi6, a text and a number ansi3, and a comment muted", async () => {
+  const r = setup({ "a.js": `const made = Thing.make("text", 12); // why\n${lines(2)}` });
+  r.write("a.js", `const made = Thing.make("text", 12); // why\n${lines(3)}`);
+  const p = await open();
+  assert.deepEqual(inBoth(() => code(p, "l:a.js:+1")), [null, "dim", ["const", "ansi2", null], [" made = ", "foreground", null], ["Thing", "ansi4", null], [".", "foreground", null], ["make", "ansi6", null], ["(", "foreground", null], ['"text"', "ansi3", null], [", ", "foreground", null], ["12", "ansi3", null], ["); ", "foreground", null], ["// why", "muted", null]]);
+});
+
+test("the head of a change has a tint of ansi5, and a stronger one where the keys are at it", async () => {
+  const r = setup({ "a.txt": lines(60) });
+  r.write("a.txt", lines(60, { 5: "five", 45: "x" }));
+  const p = await open();
+  const heads = () => inBoth(() => ["gap-g:a.txt:0", "gap-g:a.txt:1"].map((id) => named(p.find(id).bg)));
+  assert.deepEqual(heads(), ["ansi5 14", "ansi5 14"]);
+  await p.take();
+  await p.keys("n");
+  assert.deepEqual(heads(), ["ansi5 14", "ansi5 40"]);
+});
+
+test("the letter of a file says by its color what happened to it", async () => {
+  const r = setup({ "changed.txt": "a\n", "gone.txt": lines(9), "old.txt": lines(20) });
+  r.write("changed.txt", "b\n");
+  r.write("came.txt", "new\n");
+  r.git("rm", "-q", "gone.txt");
+  r.git("mv", "old.txt", "moved.txt");
+  const p = await open();
+  const letter = (el) => words(el)[0];
+  assert.deepEqual(inBoth(() => ["came", "gone", "changed", "moved"].map((name) => letter(p.find(`head-${name}.txt`)))), [["A", "ansi4"], ["D", "ansi1"], ["M", "ansi3"], ["R", "ansi2"]]);
+  // Git is not asked for copies, so none comes to the page by itself.
+  const copied = { ...p.page.file("moved.txt"), path: "copied.txt", status: "C" };
+  assert.deepEqual(inBoth(() => letter(fileHead(inks(host.theme), { file: copied, folded: false, view: "new", own: true, pinned: false, narrow: false, acts: {} }))), ["C", "ansi2"]);
+});
+
+test("the counts, the squares and the strip have what came in ansi4 and what went in ansi1", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five\nmore\nmore" }));
+  const p = await open();
+  assert.deepEqual(inBoth(() => words(p.draw()).filter(([text]) => /^[+−]\d/.test(text))), [["+3", "ansi4"], ["−1", "ansi1"], ["+3", "ansi4"], ["−1", "ansi1"]]);
+  assert.deepEqual(inBoth(() => fills(p.find("head-a.txt"))), ["ansi4", "ansi4", "ansi4", "ansi1", "border"]);
+  assert.deepEqual(inBoth(() => fills(p.find("strip"))), ["ansi4", "ansi1"]);
+});
+
+test("a comment that is sent is quiet, and neither one that waits nor one whose code changed has its color", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  host.agents = [{ tab: "t1", address: "t9", status: "idle", program: { name: "Claude" } }];
+  p.write("l:a.txt:+5", "why five?");
+  await p.press("write-yes");
+  assert.deepEqual(inBoth(() => tag(p, "Not sent yet")), ["ansi3", "ansi3 22"]);
+  await p.press("send");
+  assert.deepEqual(inBoth(() => tag(p, "Sent")), ["muted", "muted 22"]);
+  r.write("a.txt", lines(9, { 5: "six" }));
+  await p.read();
+  assert.deepEqual(inBoth(() => tag(p, "Code changed since")), ["ansi4", "ansi4 22"]);
+});
+
+test("every text, border and background of the page has a color of the theme, the same one in either theme", async () => {
+  const r = setup({ "a.js": `const one = 1;\n${lines(200)}`, "b.txt": "b\n" });
+  r.write("a.js", `const uno = 1;\n${lines(200, { 150: "x" })}`);
+  r.write("b.txt", "b2\n");
+  const p = await open();
+  p.write("l:a.js:+1", "why");
+  await p.press("write-yes");
+  p.write("l:a.js:-1", "half written");
+  await p.press("head-b.txt-view");
+  const drawn = () => inBoth(() => [...all(p.draw())].flatMap((el) => (el?.on ? [el.text_color, el.border_color, el.bg].filter((color) => color !== null).map(named) : [])));
+  for (const list of ["files", "scope"]) {
+    await p.press(list);
+    const names = drawn();
+    assert.ok(names.length > 100, `${names.length} colors are drawn`);
+    assert.equal(names.includes("no color of the theme"), false);
+  }
 });

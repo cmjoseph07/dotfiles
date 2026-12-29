@@ -128,11 +128,10 @@ export function resetText(resetsMs, nowMs) {
   return left <= 7 * DAY ? `${WEEKDAYS[at.getDay()]} ${two(at.getHours())}:${two(at.getMinutes())}` : `${at.getDate()} ${MONTHS[at.getMonth()]}`;
 }
 
-/** The warning color of a rounded percent, or null in the quiet band, where the caller uses the
- *  theme's dim. The thresholds and colors of the context readout (agents-context's `bandColor`),
- *  and a test holds the two to each other. */
+/** The color a rounded percent is read in, by its name in `theme()`. It is the rule of the context
+ *  readout (agents-context's `band`), and a test holds the two to each other. */
 export function band(percent) {
-  return percent >= 90 ? "#ff5f5f" : percent >= 70 ? "#ffaf00" : null;
+  return percent >= 90 ? "blocked" : percent >= 70 ? "working" : "dim";
 }
 
 /** A row for each limit held that has one (`shown`). A limit whose own reset has passed reads `-`,
@@ -143,9 +142,9 @@ export function limitRows(held, nowMs) {
   return shown(held).map((key) => {
     const { percent, resets_at } = held[key];
     const resetsMs = resets_at * SECOND;
-    if (resetsMs <= nowMs) return { key, label: label(key), passed: true, percent: "-", fill: 0, color: null, reset: null };
+    if (resetsMs <= nowMs) return { key, label: label(key), passed: true, percent: "-", fill: 0, tone: "dim", reset: null };
     const rounded = Math.round(percent);
-    return { key, label: label(key), passed: false, percent: `${rounded}%`, fill: rounded, color: band(rounded), reset: resetText(resetsMs, nowMs) };
+    return { key, label: label(key), passed: false, percent: `${rounded}%`, fill: rounded, tone: band(rounded), reset: resetText(resetsMs, nowMs) };
   });
 }
 
@@ -198,13 +197,13 @@ export function resizeTo(block, height, checking) {
  *  and agents rails go. */
 export const isRail = (layout) => (node(layout, "sidebar")?.size?.px ?? Infinity) < 160;
 
-/** The rail's one cell, of the rows: the fullest of the limits shown as a rounded percent in its
- *  band color. A limit that reads `-` is passed over; with every limit at `-` the cell reads `-`;
- *  with no limit held there is no cell. */
+/** The rail's one cell, of the rows: the fullest of the limits shown as a rounded percent in the
+ *  tone of its band. A limit that reads `-` is passed over; with every limit at `-` the cell reads
+ *  `-`; with no limit held there is no cell. */
 export function railCell(rows) {
   if (!rows.length) return null;
   const fullest = rows.filter((row) => !row.passed).sort((a, b) => b.fill - a.fill)[0];
-  return fullest ? { text: fullest.percent, color: fullest.color } : { text: "-", color: null };
+  return fullest ? { text: fullest.percent, tone: fullest.tone } : { text: "-", tone: "dim" };
 }
 
 // --- the clock ---

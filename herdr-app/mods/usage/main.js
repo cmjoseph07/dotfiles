@@ -11,8 +11,8 @@ const limitRow = (row, width, t) =>
   h_flex().h(ROW).flex_none().px(16).gap(4).items_center()
     .child(div().w(width).flex_shrink(1).min_w(0).truncate().text_color(t.muted).child(row.label))
     .child(div().flex_1().min_w(0).h(4).rounded(2).bg(t.border).overflow_hidden()
-      .child(div().h_full().w(`${row.fill}%`).rounded(2).bg(row.color ?? t.dim)))
-    .child(div().w(28).flex_none().text_right().text_color(row.color ?? t.dim).child(row.percent))
+      .child(div().h_full().w(`${row.fill}%`).rounded(2).bg(t[row.tone])))
+    .child(div().w(28).flex_none().text_right().text_color(t[row.tone]).child(row.percent))
     .child(div().w(56).flex_none().text_right().text_size(10.5).text_color(t.dim).child(row.reset ?? ""));
 
 export default class Usage extends View {
@@ -55,7 +55,7 @@ export default class Usage extends View {
     const frame = (el) => el.id("usage").size_full().bg(t.chrome).border_t(1).border_color(t.border).tooltip(tooltip(this.held, now));
     if (rail) {
       const cell = railCell(limits);
-      return frame(h_flex()).justify_center().items_center().text_size(11.5).text_color(cell.color ?? t.dim).child(cell.text);
+      return frame(h_flex()).justify_center().items_center().text_size(11.5).text_color(t[cell.tone]).child(cell.text);
     }
     const width = labelWidth(limits);
     return frame(v_flex()).pb(FOOT).text_size(11).whitespace_nowrap().overflow_hidden()

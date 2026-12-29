@@ -1,0 +1,21 @@
+# The look, Rosé Pine, for lazygit in a shell: the terminal's own colors by name, and the border of a panel without the
+# keyboard by its digits, as lazygit has no name for a bright one (muted, of herdr-app/themes/rose-pine.json).
+# In Neovim nvim/lua/plugins/theme.lua hands lazygit the same, but for what stands behind the row one is at and behind a
+# commit that was copied: there it is Neovim's.
+gui:
+  # Herdr's terminals answer as Ghostty, so the default would draw the graph in signs that Ghostty has and Herdr has not
+  commitGraphStyle: classic
+  theme:
+    activeBorderColor: [green, bold]
+    searchingActiveBorderColor: [green, bold]
+    inactiveBorderColor: ["#817e99"]
+    optionsTextColor: [cyan]
+    selectedLineBgColor: [black]
+    inactiveViewSelectedLineBgColor: [black]
+    cherryPickedCommitFgColor: [cyan]
+    cherryPickedCommitBgColor: [black]
+    markedBaseCommitFgColor: [yellow]
+    markedBaseCommitBgColor: [black]
+    unstagedChangesColor: [red]
+    defaultFgColor: [default]
+    authorColors: { "*": blue } # of all, else lazygit makes one for each from the name

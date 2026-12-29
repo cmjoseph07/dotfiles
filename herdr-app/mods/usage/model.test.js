@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import input from "./statusline.fixture.js";
-import { bandColor } from "../agents-context/context.js";
+import { band as contextBand } from "../agents-context/context.js";
 import { FOOT, HEADER, ROW, band, blockHeight, feedPath, heldKey, isRail, judge, label, labelWidth, limitRows, moves, ownBlock, parseHeld, railCell, resetText, resizeTo, timeLeft, tooltip } from "./model.js";
 
 const SECOND = 1000;
@@ -390,15 +390,16 @@ test("resetText and the tooltip read the minutes in local time, in a zone that i
 // --- bands ---
 
 test("band is the context readout's, for every rounded percent", () => {
-  for (let percent = 0; percent <= 100; percent++) assert.equal(band(percent), bandColor(percent));
+  for (let percent = 0; percent <= 100; percent++) assert.equal(band(percent), contextBand(percent));
 });
 
-test("band is quiet under 70, amber from 70 and red from 90", () => {
-  assert.equal(band(69), null);
-  assert.equal(band(70), "#ffaf00");
-  assert.equal(band(89), "#ffaf00");
-  assert.equal(band(90), "#ff5f5f");
-  assert.equal(band(100), "#ff5f5f");
+test("band names the theme's dim under 70, its working from 70 and its blocked from 90", () => {
+  assert.equal(band(0), "dim");
+  assert.equal(band(69), "dim");
+  assert.equal(band(70), "working");
+  assert.equal(band(89), "working");
+  assert.equal(band(90), "blocked");
+  assert.equal(band(100), "blocked");
 });
 
 // --- a limit's row ---
@@ -406,8 +407,8 @@ test("band is quiet under 70, amber from 70 and red from 90", () => {
 test("limitRows gives a row for each limit held, 5h before Week, lined up by the same fields", () => {
   const held = { seven_day: reading(63, TUESDAY), five_hour: reading(41.5, NOW + 2 * HOUR + 14 * MINUTE) };
   assert.deepEqual(limitRows(held, NOW), [
-    { key: "five_hour", label: "5h", passed: false, percent: "42%", fill: 42, color: null, reset: "2h 14m" },
-    { key: "seven_day", label: "Week", passed: false, percent: "63%", fill: 63, color: null, reset: "Tue 09:00" },
+    { key: "five_hour", label: "5h", passed: false, percent: "42%", fill: 42, tone: "dim", reset: "2h 14m" },
+    { key: "seven_day", label: "Week", passed: false, percent: "63%", fill: 63, tone: "dim", reset: "Tue 09:00" },
   ]);
 });
 
@@ -433,18 +434,18 @@ test("limitRows gives no row for a limit that is not held", () => {
 });
 
 test("limitRows bands the rounded percent, for the bar and the percent alike", () => {
-  const colors = (percent) => limitRows({ five_hour: reading(percent, NOW + HOUR) }, NOW)[0].color;
-  assert.equal(colors(69.4), null);
-  assert.equal(colors(69.5), "#ffaf00");
-  assert.equal(colors(89.4), "#ffaf00");
-  assert.equal(colors(89.5), "#ff5f5f");
+  const tone = (percent) => limitRows({ five_hour: reading(percent, NOW + HOUR) }, NOW)[0].tone;
+  assert.equal(tone(69.4), "dim");
+  assert.equal(tone(69.5), "working");
+  assert.equal(tone(89.4), "working");
+  assert.equal(tone(89.5), "blocked");
 });
 
 test("limitRows reads - with an empty bar and no reset text once the limit's own reset has passed, never 0%", () => {
   const held = { five_hour: reading(96, NOW - SECOND), seven_day: reading(63, TUESDAY) };
   assert.deepEqual(limitRows(held, NOW), [
-    { key: "five_hour", label: "5h", passed: true, percent: "-", fill: 0, color: null, reset: null },
-    { key: "seven_day", label: "Week", passed: false, percent: "63%", fill: 63, color: null, reset: "Tue 09:00" },
+    { key: "five_hour", label: "5h", passed: true, percent: "-", fill: 0, tone: "dim", reset: null },
+    { key: "seven_day", label: "Week", passed: false, percent: "63%", fill: 63, tone: "dim", reset: "Tue 09:00" },
   ]);
 });
 
@@ -459,7 +460,7 @@ test("limitRows fills the bar to the rounded percent, a whole number of 100", ()
 });
 
 test("limitRows reads a true 0% as 0%", () => {
-  assert.deepEqual(limitRows({ five_hour: reading(0, NOW + HOUR) }, NOW)[0], { key: "five_hour", label: "5h", passed: false, percent: "0%", fill: 0, color: null, reset: "1h 0m" });
+  assert.deepEqual(limitRows({ five_hour: reading(0, NOW + HOUR) }, NOW)[0], { key: "five_hour", label: "5h", passed: false, percent: "0%", fill: 0, tone: "dim", reset: "1h 0m" });
 });
 
 // --- the block's height ---
@@ -544,29 +545,29 @@ test("isRail is a sidebar under 160px, as the spaces and agents rails have it", 
 
 const cell = (held, now = NOW) => railCell(limitRows(held, now));
 
-test("railCell is the fullest of the limits, as a rounded percent in its band color", () => {
-  assert.deepEqual(cell({ five_hour: reading(41.5, NOW + HOUR), seven_day: reading(63, TUESDAY) }), { text: "63%", color: null });
-  assert.deepEqual(cell({ five_hour: reading(71.6, NOW + HOUR), seven_day: reading(63, TUESDAY) }), { text: "72%", color: "#ffaf00" });
-  assert.deepEqual(cell({ five_hour: reading(12, NOW + HOUR), seven_day: reading(63, TUESDAY), seven_day_opus: reading(93, TUESDAY) }), { text: "93%", color: "#ff5f5f" });
+test("railCell is the fullest of the limits, as a rounded percent in the tone of its band", () => {
+  assert.deepEqual(cell({ five_hour: reading(41.5, NOW + HOUR), seven_day: reading(63, TUESDAY) }), { text: "63%", tone: "dim" });
+  assert.deepEqual(cell({ five_hour: reading(71.6, NOW + HOUR), seven_day: reading(63, TUESDAY) }), { text: "72%", tone: "working" });
+  assert.deepEqual(cell({ five_hour: reading(12, NOW + HOUR), seven_day: reading(63, TUESDAY), seven_day_opus: reading(93, TUESDAY) }), { text: "93%", tone: "blocked" });
 });
 
 test("railCell is the one limit held", () => {
-  assert.deepEqual(cell({ five_hour: reading(8, NOW + HOUR) }), { text: "8%", color: null });
+  assert.deepEqual(cell({ five_hour: reading(8, NOW + HOUR) }), { text: "8%", tone: "dim" });
 });
 
 test("railCell passes over a limit that reads -, though it was the fuller", () => {
-  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(12, TUESDAY) }), { text: "12%", color: null });
-  assert.deepEqual(cell({ five_hour: reading(5, NOW + HOUR), seven_day: reading(99, NOW - DAY) }), { text: "5%", color: null });
+  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(12, TUESDAY) }), { text: "12%", tone: "dim" });
+  assert.deepEqual(cell({ five_hour: reading(5, NOW + HOUR), seven_day: reading(99, NOW - DAY) }), { text: "5%", tone: "dim" });
 });
 
 test("railCell reads - with every limit at -, never 0%", () => {
-  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(63, NOW - HOUR) }), { text: "-", color: null });
-  assert.deepEqual(cell({ seven_day: reading(63, NOW) }), { text: "-", color: null });
+  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(63, NOW - HOUR) }), { text: "-", tone: "dim" });
+  assert.deepEqual(cell({ seven_day: reading(63, NOW) }), { text: "-", tone: "dim" });
 });
 
 test("railCell reads a true 0% as 0%, beside a limit at - too", () => {
-  assert.deepEqual(cell({ five_hour: reading(0, NOW + HOUR), seven_day: reading(0.2, TUESDAY) }), { text: "0%", color: null });
-  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(0, TUESDAY) }), { text: "0%", color: null });
+  assert.deepEqual(cell({ five_hour: reading(0, NOW + HOUR), seven_day: reading(0.2, TUESDAY) }), { text: "0%", tone: "dim" });
+  assert.deepEqual(cell({ five_hour: reading(96, NOW - SECOND), seven_day: reading(0, TUESDAY) }), { text: "0%", tone: "dim" });
 });
 
 test("railCell is null with no limit held", () => {

@@ -8,13 +8,14 @@ import { HEIGHT, agoOf, canDiscard, nameOf, piecesAt, splitPath, squaresOf } fro
 const ICONS = "mods/workspace-chrome";
 const OWN = "mods/changes-review";
 
-/** The colors of the pane, from the theme's: a theme names none for a line that came or went. */
+/** The colors of the pane, from the theme's: a theme names none for a line that came or went. The tint of a word lies on
+ *  that of its line, so its part is what is missing there to the tint of such a word ("A diff's tints", docs/ranch/SPEC.md). */
 export const inks = (t) => ({
   ...t,
-  come: t.ansi2, gone: t.ansi1,
-  comeLine: `${t.ansi2}1c`, goneLine: `${t.ansi1}1c`,
-  comeWord: `${t.ansi2}55`, goneWord: `${t.ansi1}55`,
-  code: { word: t.ansi5, text: t.ansi3, note: t.muted, number: t.ansi6, call: t.ansi4, type: t.ansi6 },
+  come: t.ansi4, gone: t.ansi1,
+  comeLine: `${t.ansi4}1a`, goneLine: `${t.ansi1}1f`,
+  comeWord: `${t.ansi4}1c`, goneWord: `${t.ansi1}26`,
+  code: { word: t.ansi2, text: t.ansi3, note: t.muted, number: t.ansi3, call: t.ansi6, type: t.ansi4 },
 });
 
 const stop = (_e, cx) => cx.stop_propagation();
@@ -39,7 +40,7 @@ const squares = (ink, add, del) => {
   return h_flex().flex_none().gap(1).children([0, 1, 2, 3, 4].map((i) => div().size(7).rounded(1).bg(i < green ? ink.come : i < green + red ? ink.gone : ink.border)));
 };
 
-const LETTER = { A: "come", D: "gone", R: "ansi4", C: "ansi4", M: "ansi3" };
+const LETTER = { A: "come", D: "gone", R: "ansi2", C: "ansi2", M: "ansi3" };
 const letter = (ink, file) => div().w(12).flex_none().text_size(11.5).font_semibold().text_color(ink[file.conflict ? "gone" : LETTER[file.status]] ?? ink.muted).child(file.conflict ? "!" : file.status);
 
 const badge = (color, text) => div().px(5).h(16).flex().items_center().flex_none().rounded(4).text_size(10.5).text_color(color).bg(`${color}22`).child(text);
@@ -87,7 +88,7 @@ const side = (ink, el) => el.border_l(1).border_r(1).border_color(ink.border);
 export const gap = (ink, { row, font, here, own, acts }) => {
   const id = `gap-${row.key}`;
   const more = row.hidden > 0;
-  return side(ink, h_flex().id(id).w_full().h(row.h).px(8).gap(8).items_center().bg(here ? `${ink.ansi4}40` : `${ink.ansi4}14`).text_color(ink.muted).text_size(11.5)
+  return side(ink, h_flex().id(id).w_full().h(row.h).px(8).gap(8).items_center().bg(here ? `${ink.ansi5}40` : `${ink.ansi5}14`).text_color(ink.muted).text_size(11.5)
     .child(h_flex().id(`${id}-more`).h(20).px(5).gap(5).flex_none().items_center().rounded(4)
       .when(more, (el) => el.cursor_pointer().hover((s) => s.bg(ink.hover).text_color(ink.foreground)).tooltip("Show more lines").on_click((_e, cx) => acts.grow(row, cx)))
       .when(more, (el) => el.child(svg(`${OWN}/unfold.svg`).size(12).flex_none()))
@@ -129,7 +130,7 @@ const placeWord = ({ side: at, from, to }) => `${at === "-" ? "old " : ""}line${
 
 export const comment = (ink, { row, gutter, font, acts }) => {
   const { comment: one } = row;
-  const state = one.lost ? ["Code changed since", ink.come] : one.sent ? ["Sent", ink.ansi4] : ["Not sent yet", ink.ansi3];
+  const state = one.lost ? ["Code changed since", ink.come] : one.sent ? ["Sent", ink.muted] : ["Not sent yet", ink.ansi3];
   return side(ink, div().w_full().h(row.h).pl(gutter).pr(10).py(4).bg(ink.surface)
     .child(v_flex().id(`say-${one.id}`).size_full().px(10).py(6).rounded(7).border_1().border_color(ink.border).bg(ink.raised).overflow_hidden()
       .child(h_flex().h(18).gap(8).items_center().text_size(11).text_color(ink.dim)

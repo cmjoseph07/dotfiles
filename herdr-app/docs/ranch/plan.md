@@ -220,6 +220,17 @@ The ship of Checkpoint M approved 2026-12-27, with Open question 55 answered as 
 That fix built 2026-12-27 and live but not committed, for the owner's approval at the stop before its ship: a page has its keys again once the palette over it is closed, what is half written outlives a quit, and the list of what can be looked at has the keys while it is open; two faults of the page's lists that nobody had logged are mended with it, and no question is new (spec decisions log).
 That fix's build approved 2026-12-28 as it stands (spec decisions log); its ship is next, with the test step and the review in it, one commit, not pushed.
 That fix shipped 2026-12-28 as one commit on `main`, not pushed: three fresh reviewers found nothing critical, one thing high, two pages in one tab that took the keyboard from each other, and six required, among them words typed into a box that worked the page; all are fixed in this step, each case red first, and every lower one is logged and left; the checks by real keys pass on the committed bytes, and no question is new (spec decisions log).
+The ship of that fix approved 2026-12-28, in the words "yes, approved", and `main` pushed at the owner's word the same day, `bac0462` to `f58e282`, ten commits (spec decisions log).
+Rosé Pine in Herdr and in Neovim went live as a trial on 2026-12-28, and was written into the spec after it and after a grill of four questions; the amendment approved the same day, with its open questions 20 and 21 as proposed (spec decisions log); this plan gains its one phase at the plan step.
+This plan amended 2026-12-28 to match it: Phase N, `one-look`, with Tasks 104 to 115 and Checkpoint N, two commits, not pushed.
+Three stops are left with it, this plan, the build and the ship, as the test step and the review are folded into the ship (Open question 56).
+The plan step tried in scratch folders every line the spec leaves to it (Lines the spec leaves to this plan), and wrote no file of the repo but the spec and this plan.
+It found what the spec does not have: a start that lacks a plugin ends LazyVim's own setup where the install takes more than half a second, and with the look's own plugin missing Neovim still waits for a key (Open question 58); lazygit makes a color for each author by itself, and in a Neovim that Herdr opened it reads no file of `lazygit/`; the tint of a word lies on the tint of its line, so the two add up; `fisher update` with no network takes fisher and the prompt away; and this plan's check of the status line has stopped at its feeds since the script of 2026-12-08, so it is mended here.
+Two fresh readers then held the amendment to the spec and to the code, the same day, and what they found was tried and is mended in it: the module asks Snacks in a second place, what a drawn program leaves in shared folders, and three lines that went on after a copy that failed among it (decisions log).
+The plan's amendment approved 2026-12-28, with Open questions 56 to 58 answered as proposed (spec decisions log); the build is next, Tasks 104 to 115 in order, stopping before Checkpoint N.
+Tasks 104 to 115 built 2026-12-28 and live but not committed, for the owner's approval at the stop before Checkpoint N: what was built otherwise than written is said under its task, five cases that were missing are written, the owner's "Keychain Not Found", which the pictures of the look brought, is mended in this plan's lines, and WezTerm is left out at the owner's word, with Task 111 taken back; Open question 59 is new (spec decisions log).
+Phase N's build approved 2026-12-28 as it stands, with Open question 59 answered as proposed (spec decisions log); the ship is next, Checkpoint N, with the test step and the review in it, three commits, not pushed.
+Checkpoint N shipped 2026-12-28 as three commits on `main`, not pushed: three fresh reviewers found nothing critical, high or required, every lower finding is logged and left, and four things the documents said are put right; checks 51 to 53 and states 25 to 29 pass on the committed bytes, with one fault found there and mended, the boxes in lazygit's graph of commits; success criteria 102 to 117 are met but for 111, which is left out, so the spec has one thing open, the Windows proof (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -245,6 +256,8 @@ One phase more from the 2026-12-25 amendment closes the six ways in that were fo
 `harden-found` works in `nvim/` alone, sweeps the whole config once for more, before its fixes and after them, and ends in one checkpoint whose ship holds the test step and the review.
 One phase more from the 2026-12-26 amendment finishes what a trial built: Files over the whole of Neovim's pane, IDE beside it, and a repo's changes as a page in a pane of a mod of its own.
 `files-ide-changes` closes what the trial left open, takes Neovim's own view of the changes out, and ends in one checkpoint as the phase before it does.
+One phase more from the 2026-12-28 amendment gives everything one look, Rosé Pine: Herdr's window, Neovim, Claude Code and what runs in a terminal.
+`one-look` first mends the start of a Neovim that lacks a plugin, with a commit of its own, then holds every color that is written to one table and puts the four parts live one after the other; it ends in one checkpoint as the two phases before it do.
 
 ## Where Phase D sits
 
@@ -337,6 +350,22 @@ Most of it is built: the owner used it for a day and approved it before it was w
 - Checkpoint M is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
 
 The spec's amendment and this one, not committed, go with the phase's one commit, and so does the trial.
+
+## Where Phase N sits
+
+After Phase M and the fix that followed its ship: the amendment of 2026-12-28 opens the plan for one phase more, `one-look`.
+A part of it is live as a trial and in no commit, Herdr's theme file with its key and Neovim's `theme.lua`, and the phase starts from those bytes.
+
+- The start of a Neovim that lacks a plugin comes first, as each machine that pulls the look meets it.
+- Then the one thing that is not shown yet, that Herdr keeps the key `theme` where it writes `settings.json` itself, as the window's part stands on it.
+- Then the table, so that each file of the look is written against a case that is red for it.
+- Then the four parts in the order of the spec's table: the window, the editor, the agent, the shell.
+- Each line taken out alone comes on the final files, and the documents last.
+- The phase changes what the owner works in from the moment each file is copied live, so a program is drawn in a scratch home, and a mod seen in the scratch Herdr, before that.
+  `layouts/Ranch.json`, `keys.json`, `atuin/config.toml`, `git/config` and `nvim/lazyvim.json` are read and not written.
+- Checkpoint N is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
+
+The spec's amendment and this one, not committed, go with the second of the phase's two commits, and so does the trial.
 
 ## Architecture decisions
 
@@ -539,6 +568,63 @@ The spec's amendment and this one, not committed, go with the phase's one commit
   A Neovim that was started before Task 100 has the old module and answers as it did; the tab bar asks it for `files` and `ide` alone, which both know.
   If its owner opens a git status picker by hand, its title still says "Changes" and lights nothing, until that Neovim is ended.
 
+- **The module asks Snacks nothing until Snacks is there.**
+  What the module looks at by itself, at a change of a window's size and for the title, asks Snacks in two places, `picker` and `file_window`, so the rule is one line in each: with no global `Snacks` no picker can be open, and the window a file is edited in is the current one.
+  Each has a case that is red without it: the first a start that lacks any plugin, the second one that lacks Snacks itself, where the module gave the title up.
+  A Snacks that is there and answers otherwise is told as before, as that is what the module's word is for.
+  The other ways: a `pcall` around the look hides that too; and a look that starts at `User VeryLazy`, or that is skipped until Snacks is there, misses a change of the screen's width before it.
+- **The start that lacks a plugin is a real one.**
+  The harness gains `without(s, plugin, late)`, which gives what starts a Neovim of a case so: a data folder with every plugin but the one, proxies nothing answers at, and a config folder with a lock of its own.
+  lazy.nvim takes no link for a plugin, so each is a folder with links in it; and it writes the lock anew at such a start, without the line of what is missing, so no case may start on the tracked one.
+  With `late` git takes a second to fail: LazyVim holds what is said for half a second as it starts, and after that the module's error is raised in the middle of LazyVim's own setup and ends it.
+  At a question a Neovim answers nothing but what mode it is in, so the one of a case goes past it by itself and counts how often.
+  A case asks by the module's two groups, as the module says a word only as it takes its group away: seen 2026-12-28, the group is gone at every such start, and the question comes by timing.
+  The plugin that is missing is `grug-far.nvim`, as nothing asks for it at a start, and in one case Snacks.
+- **A run of a test file takes its own folder with it.**
+  The harness and `view.test.lua` ended a run by `os.exit`, which leaves the folder of that Neovim's socket behind: `$TMPDIR/nvim.<user>` has 6152 of them, from 2026-12-07 on.
+  They end it by `cquit` with the count from here on, which takes the folder and gives the same status; tried 2026-12-28 on all three files.
+  What lies there is left, as a Neovim that runs may have its own in the same place.
+- **The look's own plugin missing is said once.**
+  LazyVim says that it could not load a colorscheme that is not there, and Neovim can wait for a key for that, while lazy.nvim's window names the plugin already.
+  So `theme.lua` gives LazyVim a function in the place of the name, a form LazyVim has: it draws in `habamax` while the plugin's folder is not there, and in `rose-pine` otherwise.
+  A theme that is there and fails is told by LazyVim as before; both tried 2026-12-28 in a scratch copy (Open question 58).
+- **What other plugins make Neovim wait for is theirs.**
+  In one pass over the 41 plugins but lazy.nvim, 2026-12-28, each missing in its turn with no network, 38 starts waited for a key, 34 of them for the module's error.
+  On the drafts of this phase, in a pass where each was missing twice, at once and late, 16 plugins still brought a question, and none brought a word of the module or took a group of it, but for LazyVim, without which nothing loads the module.
+  The 16 are what LazyVim or lazy.nvim itself asks for as it starts, LazyVim, Snacks, `which-key.nvim` and `lualine.nvim` among them, in their own words and by timing, and nothing here mends them (Open question 58).
+- **A program's colors are read off the cells of a terminal.**
+  A clean Neovim runs the program in its own terminal on Herdr's 16 colors and gives the color of each cell as a number, so a color that is off by one step is seen, which no eye and no picture shows.
+  It is what drew the look at the spec step, now as one block of this plan; it also makes a page of each step, and a picture of that, for the eye.
+  Built 2026-12-28: it keeps the cells of each step in the place of a page, and macOS draws the picture of them, as a browser with a home of its own asks the owner for a keychain.
+  A program there has a home and a temp folder of its own, no network and nothing of the caller's environment, and atuin no daemon: in the first form their sockets came to lie in `/tmp`, beside those of the owner's own sessions.
+- **On the page the tint of a word lies on the tint of its line.**
+  So the parts that give the table's colors are not the table's percents: `1a` and `1f` behind the six digits for a line, and `1c` and `26` for a word on it, which come out at the table's colors, where 20 and 25 percent on top would be 15 and 19 steps of 255 off.
+  A case lays one over the other, from the pane up, and holds what comes out to the table.
+- **On the page a comment that is sent is quiet.**
+  With what came in `ansi4`, "Sent" and "Code changed since" would have one color, so "Sent" has the theme's `muted`, as nothing is to be done there; "Not sent yet" stays `ansi3`, and "Code changed since" is what came.
+- **The authors in lazygit are named in both places.**
+  lazygit makes a color for each author from the name, `#62a73b` for one of 2026-12-28, which no theme reaches; `authorColors` with `blue` for all ends that.
+  It stands in `lazygit/config.yml` and in `theme.lua` too, as Herdr hands the Neovim it opens no `XDG_CONFIG_HOME`: the lazygit in that one finds no file of `lazygit/`, and has the one Snacks writes alone, where the one in a Neovim from a shell reads both.
+  Built 2026-12-28 at Task 113: below `gui.theme` in both, where lazygit 0.66.3 has it.
+  For the same reason `theme.lua` names the row one stands at in a panel without the keyboard, which Snacks leaves out and lazygit draws in `#4d4d4d`; with both lines the two draw the same.
+- **fisher takes its plugin out itself.**
+  `fisher remove patrickf1/colored_man_pages.fish` takes its line out of `fish_plugins`, its two functions, and its record out of `fish_variables`, and needs no network; tried 2026-12-28 in scratch homes (Open question 57).
+  With the files changed by hand and the record left, the next `fisher install` of anything writes the line back.
+  That is what a pull leaves on another machine, so the same command runs there once, and `fish/README.md` says so; tried the same day on a scratch home with the files gone and the record there.
+  `fisher update` is not run in the phase: with no network it took fisher's and pure's own files away, 52 functions to 2.
+- **Two commits, and what each carries.**
+  The first has the fix, what the harness gains and the three cases, four files of `nvim/`; it holds on the tree of `f58e282` by itself, where all three test files passed with it on 2026-12-28, and each case was red without its line of the fix.
+  The second has all else, the documents with it, as they speak of both.
+  Since the build's approval there is a third, which takes `wezterm/` out (Open question 59).
+- **What is live when**, and what the owner opens to see it, which the stop of the build gives them as a list (spec success criterion 113):
+
+  | Part | Goes live at | Is seen in |
+  | --- | --- | --- |
+  | `window` | the trial, and Tasks 107 and 108 | Herdr at once: the sidebar, the readout, the Changes page |
+  | `editor` | the trial, and Tasks 104 and 109 | each Neovim that is started after it |
+  | `agent` | Task 110 | the status line of every session at once; the theme in each session that is started after it |
+  | `shell` | Tasks 112 and 113 | each new shell, with fzf, bat and a man page in it; lazygit at its next start |
+
 ## Dependency graph
 
 ```text
@@ -629,6 +715,13 @@ T99 ──> T100 Neovim's view goes ──> T101 the tab bar's words
 T101 ──> T102 each line taken out, a frame's cost ──> T103 the amendment's documents
 
                      ── Checkpoint M: files-ide-changes, complete ──
+
+T104 a start that lacks a plugin ──> T105 Herdr keeps the key ──> T106 the one table
+T106 ──> T107 the warnings ──> T108 the page ──> T109 Neovim ──> T110 Claude Code
+T110 ──> T111 WezTerm ──> T112 fish and what it hands on ──> T113 lazygit
+T113 ──> T114 each line taken out ──> T115 the amendment's documents
+
+                     ── Checkpoint N: one-look, complete ──
 ```
 
 Highest risk first: T1 and T2 decide whether any pointer check can run.
@@ -644,6 +737,7 @@ In Phase J, T60 decides whether the amendment can be built as the spec has it, T
 In Phase K, T74 leans on a language server's own timing, and T76 turns one of the 82 cases of `herdr.test.lua` red before it gives that case its own error.
 In Phase L, T82 decides whether the amendment can be built as the spec has it, T84 changes the harness that all three test files stand on, and T87 is the fix whose first form broke `open` at Checkpoint K's ship.
 In Phase M, T96 mends what is live and can lose a line of work, T97 is the one task that closes a pane where nothing closed one before, and T98 leans on what Herdr tells a mod's pane, which its docs do not say.
+In Phase N, T105 decides whether the window's part can stay as it is, and T110 and T112 are the two that write outside the repo, in `~/.claude` and in fish's own record.
 
 ## What every checkpoint runs
 
@@ -676,13 +770,20 @@ In Phase M, T96 mends what is live and can lose a line of work, T97 is the one t
    Its lines of the spec's Commands are those of the 2026-12-26 amendment and the tracked git config read as the global one; the `git diff --stat bac0462` no longer holds the tab bar's clone, which this amendment changes, and `git diff --stat 74affda` holds the rules of markdownlint, the lock and the extras in its place.
    It runs checks 36 to 50 and restart check 5 in the scratch Herdr, so none of them asks for the owner's window, pointer or restart, and checks 18 to 30 there too, with the words the spec changed in them, as the phase rewrites the press they ask; none of checks 1 to 17 and 31 to 35, as no card, no route of a hostile tree and no `drive.sh` is touched.
    After it neither the scratch Herdr, its helpers nor the page's repos are left: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase.
+   Checkpoint N is one step, the ship, as Checkpoints L and M are (Open question 56).
+   From Task 106 on `e2e/` has `palette.test.js` beside `drive.test.js` in the unit test loop, and from Task 109 on the lines of "A scratch Neovim" run four test files, `theme.test.lua` the fourth.
+   Its lines of the spec's Commands are those of the 2026-12-28 amendment, with `git diff --stat f58e282` in the place of the one to `74affda`.
+   It draws the programs of the look and runs the check of the status line once more, on the live files, and checks 51 to 53 in the scratch Herdr; none of checks 1 to 50, as the phase changes what is drawn and no press, key or route.
+   After it neither the scratch Herdr nor a home of the look is left: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase, and neither does `find /tmp/ -maxdepth 2 \( -path '/tmp/nvim.*/*' -o -name 'atuin.sock' -o -name 'lazygit-*' -o -name '*ranch-look*' \)`, as `/tmp` is where a program puts its sockets that has no temp folder.
 2. **Review:** five-axis review of the checkpoint's diff by a fresh `agent-skills:code-reviewer`, findings fixed or answered, then a simplification pass.
 3. **Ship:** one commit on `main` with the message listed at the checkpoint, no push, no co-author line.
    The commit carries its own ticks and the status line of this file.
+   At Checkpoint N it is two, the fix of Neovim's start and then the look, and the second carries the ticks.
 4. **Report:** what was done and proven, then stop and ask for approval.
    Build, test, review and ship are each their own step with their own stop.
    From the 2026-12-25 amendment: at Checkpoint L the test step and the review are in the ship, with its one stop.
    From the 2026-12-26 amendment: the same at Checkpoint M.
+   From the 2026-12-28 amendment: the same at Checkpoint N (Open question 56).
 
 ## Lines the spec leaves to this plan
 
@@ -724,11 +825,17 @@ No comment in a block holds a `'`.
  aged() { touch -t "$(date -r $((now - $1)) +%Y%m%d%H%M)" "$2"; }
  # run <input> <HC_TERMINAL_ID, empty as outside Herdr>: everything the command prints, on either stream
  run() { printf '%s' "$1" | HOME=$home HC_TERMINAL_ID=$2 bash "$script" 2>&1; }
+ # waited <input> <session> <ms>: the input as that session gives it once it has waited so long on the API
+ waited() { jq -c --arg s "$2" --argjson ms "$3" '. + {session_id: $s, cost: {total_api_duration_ms: $ms}}' <<<"$1"; }
+ # answers <input> <HC_TERMINAL_ID> <session>: that session before an answer and right after it, when alone it writes the limits
+ answers() { run "$(waited "$1" "$3" 1)" "$2"; run "$(waited "$1" "$3" 2)" "$2"; }
+ # holds <the names a folder has, each with a space after it> <the folder>
+ holds() { [ "$(ls -A "$2" | tr '\n' ' ')" = "$1" ]; }
  fail() { printf 'FAIL %s\n' "$1"; rm -rf -- "$home"; exit 1; }
  # shows <input> <the text of the line, empty for no line> [<HC_TERMINAL_ID>, t1 when not given]: the line is that text
  # in its one color and nothing else. The dot goes on after the command: $(...) drops the newlines a text ends in, and
  # one after the line is not the line.
- shows() { local out; out=$(run "$1" "${3-t1}" && printf .) || fail "the command did not end with 0 for: $1"; [ "$out" = "${2:+$(printf '\033[38;5;111m%s\033[0m' "$2")}." ] || fail "not the line \"$2\" for: $1"; }
+ shows() { local out; out=$(run "$1" "${3-t1}" && printf .) || fail "the command did not end with 0 for: $1"; [ "$out" = "${2:+$(printf '\033[35m%s\033[0m' "$2")}." ] || fail "not the line \"$2\" for: $1"; }
  # first from outside Herdr, before either feed has a folder: the prune finds none, and says nothing of it
  shows "$without" 'Test' ''; shows "$with" 'Test'; shows "$named" 'Test (scout) | high'; shows '{"model": {"id": "test-1"}, "effort": {"level": "low"}}' 'test-1 | low'
  shows '{}' '?'; shows 'not json' ''; shows '[1]' ''
@@ -747,9 +854,11 @@ No comment in a block holds a `'`.
  shows 'null' ''; shows "$with $with" ''
  printf '%s' "$with" | HOME=$home HC_TERMINAL_ID='' bash "$script" >&- 2>&- || fail "a closed output ended the command badly"
  echo "line: the model, the agent when one is named and the effort, each a string with its control characters out, in one color with no newline, and nothing for input that is not one JSON object; status 0 for all 20, and with the output closed"
- rm -f "$feed"; run "$with" t1 > /dev/null
+ # a session seen for the first time writes no limits, as when it last heard is not known
+ rm -f "$feed"; run "$(waited "$with" s0 1)" t1 > /dev/null; [ ! -e "$feed" ] || fail "a session seen for the first time wrote its limits"
+ rm -f "$feed"; answers "$with" t1 s1 > /dev/null
  jq -e --argjson in "$with" --argjson now "$now" '(keys == ["rate_limits", "written_at"]) and .rate_limits == $in.rate_limits and (.written_at | . == floor and . >= $now * 1000 and . < ($now + 600) * 1000)' "$feed" > /dev/null 2>&1 || fail "no feed from a Herdr terminal, or not the limits alone with a write time in milliseconds"
- [ "$(stat -f %Lp "$feed")" = 600 ] && [ "$(stat -f %Lp "$usage")" = 700 ] && [ "$(ls -A "$usage")" = limits.json ] || fail "the feed or its folder is not private, or a temp file is left"
+ [ "$(stat -f %Lp "$feed")" = 600 ] && [ "$(stat -f %Lp "$usage")" = 700 ] && holds 'limits.json seen ' "$usage" || fail "the feed or its folder is not private, or a temp file is left"
  jq -e '.used_percentage == 12 and .model == "Test" and (.written_at | type == "number")' "$ctx/t1.json" > /dev/null 2>&1 || fail "no context feed from a Herdr terminal"
  # the context feed is private and written in whole milliseconds, as the limits feed is, and holds the tokens added up and the window
  [ "$(stat -f %Lp "$ctx/t1.json")" = 600 ] && [ "$(stat -f %Lp "$ctx")" = 700 ] || fail "the context feed or its folder is not private"
@@ -769,33 +878,37 @@ No comment in a block holds a `'`.
  for id in '../x' 'a/b' '.' 'a b' "$(printf 'a%.0s' $(seq 65))"; do run 'not json' "$id" > /dev/null; done
  [ "$(ls -A "$ctx")" = t1.json ] && [ "$(cat "$home/.cache/x.json" 2>/dev/null)" = kept ] || fail "an id that is no plain name removed a file"
  rm -f "$home/.cache/x.json"
- rm -f "$feed"; run "$with" '' > /dev/null
+ rm -f "$feed"; answers "$with" '' s1 > /dev/null
  jq -e --argjson in "$with" '.rate_limits == $in.rate_limits' "$feed" > /dev/null 2>&1 || fail "no feed from outside Herdr"
  [ "$(ls -A "$ctx")" = t1.json ] || fail "a context feed from outside Herdr, or a temp file left beside one"
  cp "$feed" "$home/kept.json"
- for input in "$without" 'not json' "$with $with" '{"rate_limits":{}}' '{"rate_limits":"none"}' '{"rate_limits":[1]}' 'null' '[1]' '"none"'; do run "$input" t1 > /dev/null; done
+ for input in "$without" "$with $with" '{"rate_limits":{}}' '{"rate_limits":"none"}' '{"rate_limits":[1]}'; do answers "$input" t1 s1 > /dev/null; done
+ for input in 'not json' 'null' '[1]' '"none"'; do run "$input" t1 > /dev/null; done
  cmp -s "$feed" "$home/kept.json" || fail "an input with no limits, or of two values, changed the feed"
  mkdir "$home/bin" && printf '#!/bin/sh\nexit 1\n' > "$home/bin/mv" && chmod +x "$home/bin/mv" || fail "the scratch home"
- printf '%s' "$longer" | PATH=$home/bin:$PATH HOME=$home HC_TERMINAL_ID='' bash "$script" > /dev/null 2>&1 || fail "a rename that fails ended the command badly"
- cmp -s "$feed" "$home/kept.json" && [ "$(ls -A "$usage")" = limits.json ] || fail "a rename that fails changed the feed or left its temp file"
- for _ in $(seq 40); do
-   run "$with" '' > /dev/null & run "$longer" '' > /dev/null & wait
+ run "$(waited "$longer" s1 1)" '' > /dev/null
+ waited "$longer" s1 2 | PATH=$home/bin:$PATH HOME=$home HC_TERMINAL_ID='' bash "$script" > /dev/null 2>&1 || fail "a rename that fails ended the command badly"
+ cmp -s "$feed" "$home/kept.json" && holds 'limits.json seen ' "$usage" || fail "a rename that fails changed the feed or left its temp file"
+ # two sessions that hear at the same time, one answer more for each at every round
+ for n in $(seq 3 42); do
+   one=$(waited "$with" s1 "$n"); two=$(waited "$longer" s2 "$n")
+   run "$one" '' > /dev/null & run "$two" '' > /dev/null & wait
    jq -es 'length == 1' "$feed" > /dev/null 2>&1 || fail "two writers at once left a feed that is no one value"
  done
- [ "$(ls -A "$usage")" = limits.json ] || fail "a temp file is left after two writers"
+ holds 'limits.json seen ' "$usage" || fail "a temp file is left after two writers"
  mkdir -p "$ctx/sub" "$ctx/olddir" "$home/.cache/other" "$usage/sub" "$usage/.limits.dir" || fail "the scratch home"
  # Twice, as find counts days one way for each COMMAND_MODE, and the edges are to hold whichever a session has.
  for mode in unix2003 legacy; do
    for old in "$ctx/old.json" "$ctx/sub/old.json" "$ctx/olddir" "$usage/old.json" "$home/.cache/other/old.json"; do aged $((8 * 86400 + 7200)) "$old" || fail "the scratch home"; done
    for old in "$usage/.limits.old" "$usage/sub/.limits.old" "$usage/.limits.dir"; do aged $((86400 + 7200)) "$old" || fail "the scratch home"; done
    aged $((8 * 86400 - 7200)) "$ctx/new.json" && aged $((86400 - 7200)) "$usage/.limits.new" || fail "the scratch home"
-   COMMAND_MODE=$mode run "$with" t1 > /dev/null
+   COMMAND_MODE=$mode answers "$with" t1 s1 > /dev/null
    [ ! -e "$ctx/old.json" ] && [ -e "$ctx/new.json" ] || fail "the prune of the context feed, with find as $mode"
    [ -e "$ctx/sub/old.json" ] && [ -d "$ctx/olddir" ] && [ -e "$home/.cache/other/old.json" ] || fail "the prune took more than the old files of the context feed folder, with find as $mode"
    [ ! -e "$usage/.limits.old" ] && [ -e "$usage/.limits.new" ] || fail "the sweep of the temp files a run left, with find as $mode"
    [ -e "$usage/old.json" ] && [ -e "$usage/sub/.limits.old" ] && [ -d "$usage/.limits.dir" ] || fail "the sweep took more than the old temp files of the limits feed folder, with find as $mode"
  done
- echo "feeds: the limits from both, alone, private and in milliseconds, left by nine inputs with no limits and by a rename that fails, one value after 40 rounds of two writers; the context feed from a Herdr terminal alone, private and in milliseconds, with the tokens added up and the window, gone after an input of two values and after an empty one, written again after each, and none written or removed for five ids that are no plain name"
+ echo "feeds: the limits from both, once a session has had an answer, alone, private and in milliseconds, left by nine inputs with no limits and by a rename that fails, one value after 40 rounds of two writers; the context feed from a Herdr terminal alone, private and in milliseconds, with the tokens added up and the window, gone after an input of two values and after an empty one, written again after each, and none written or removed for five ids that are no plain name"
  echo "dropped: a context feed file of 8 days and 2 hours, a temp file of a day and 2 hours; kept: each 2 hours under, and all else that is old, a folder and a file one folder down among it; the same with find as unix2003 and as legacy"
  rm -rf -- "$home")
 ```
@@ -829,6 +942,11 @@ The line's text is held for 20 inputs: the twentieth has control characters of c
 The context feed is held to be private, written in whole milliseconds, and to hold the tokens added up and the window.
 Five ids that are no plain name, a path through `..` and one of 65 characters among them, write no context feed and remove no file, for a good input and for one that cannot be read.
 It stopped at the twentieth input on the script as it was, and passes on the script as it is; 65 of 68 breaks of a scratch copy each stop it, in bash and in zsh, and the three that pass change nothing it can see.
+Amended 2026-12-28 at the plan step for one look, and tried again in bash and in zsh.
+The line's color is the terminal's own magenta, `\033[35m`, where it was a fixed one.
+The half on the feeds had stopped at "no feed from a Herdr terminal" since the script of 2026-12-08, which writes the limits only once a session has waited on the API since its line last ran, and keeps how long in a folder `seen` beside the feed.
+So each input that is to write, or could, comes from a session that has, by `answers`, two sessions write at once in the 40 rounds, and one that is seen for the first time writes none.
+On the script as it is the run stops at the line, by its color; on a copy with the new color it passes, and six breaks of that copy each stop it, at six things: a rename that fails, an input with no limits, the sweep, the feed from a Herdr terminal, two writers at once and a session seen for the first time.
 The stage line was cut to the feed alone on 2026-11-29, with the owner's ruling, and is tried again at Task 20.
 "Settle a readout capture" joined them on 2026-11-29 at the build's stop, at the owner's answer to open question 6.
 It was tried in bash and in zsh on a made-up tree: with no state file it writes nothing, with one that nothing drops it saves the layout at the held height and fails naming the file, with one dropped a second later it passes, with one that holds no height for the block it writes nothing and fails naming the file, and it stops at the removal's six wrong ones with nothing written.
@@ -1052,8 +1170,11 @@ From the 2026-12-02 amendment:
 
 # Every relative link of the tracked Markdown files resolves, its file and its heading, and none points to the old
 # docs folder (must print nothing). A heading is matched as GitHub makes its anchor: lower case, the marks out, a
-# dash for each space.
-slugs() { grep -E '^#{1,6} ' "$1" | sed -E 's/^#{1,6} +//; s/ +$//' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'; }
+# dash for each space, and a letter like the one at the end of Rosé kept.
+slugs() (
+  export LC_ALL=en_US.UTF-8
+  grep -E '^#{1,6} ' "$1" | sed -E 's/^#{1,6} +//; s/ +$//' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^[:alnum:] _-]//g; s/ /-/g'
+)
 git ls-files -- '*.md' | while IFS= read -r f; do
   grep -o -E '\]\([^)[:space:]]+\)' "$f" | sed -E 's/^\]\(//; s/\)$//' | grep -v -E '^[a-z][a-z0-9+.-]*:' | while IFS= read -r link; do
     rel=${link%%#*}; target=${rel:+$(dirname "$f")/$rel}; target=${target:-$f}
@@ -1114,6 +1235,7 @@ No block uses `path` or `status` as a name, as zsh keeps both for itself.
 Amended at the plan step for the capital, 2026-12-02 and 2026-12-03 (spec decisions log): with `WAY=1` or `WAY=2` the block runs the scratch proof of case before the lines of the vanished file, which it leaves as they were, and the line for the untracked files looks for `ranch` too.
 A scratch folder in `$TMPDIR` showed this disk first: a `mv` of a file onto `Ranch.json` beside `ranch.json` left `ranch.json` listed with the new bytes, a `cp` of `ranch.json` to `Ranch.json` was refused as the same file, and a `cat` of it into `Ranch.json` left it empty.
 The link check and the line for the untracked files were run again on 2026-12-03 in both shells: the link check found 31 relative links in the 9 tracked Markdown files, each with its file and its heading, and named none, and the line named `herdr-app/shared.json` alone, which records `ranch`.
+Since 2026-12-28 the link check keeps a letter with an accent in a heading, as GitHub's anchor does; on a copy with two wrong headings and a wrong file it named the three, in both shells.
 `shellcheck` has the same four kinds of finding on "The scratch Herdr", the word `do` now fourteen times.
 The fresh review of the amended plan found two faults of the block, each fixed: a gate met by a Herdr that died once Settings opened, as nothing held it to keep running after a look, and a gate that a lost click failed, where the spec has a lost click set again by its command.
 It found a third thing the block could not tell, which it now tells: with `WAY=2` the file of clicks that `ranch` leaves answers for `Ranch.json`, so the click on `ranch-move` is set to 320 px before its clone.
@@ -1129,6 +1251,12 @@ The Mac slept through part of the run of the breaks, its lid closed, so the five
 The trial found three faults of its own and none of the block: a check that read `ranch.json` in the list of `layouts/.state/` as well as that of `layouts/`, one that wanted the kept file of clicks whole where its case had emptied it, and a cleanup that missed four of the reads folders the five runs of a `WAY` taken unchecked make, as each run wrote over the last one's output; that break, run again, leaves nothing.
 What the stubs cannot show is what the real app does with such a clone, and which overlay Settings is and how it closes: Task 35 shows them.
 The stubs and the trial's scripts stay in `$TMPDIR/ranch-case-trial` until Checkpoint E.
+
+From the ship of Checkpoint N, 2026-12-28: this block starts no Neovim, and a scratch Herdr that is to, as for a press of Files, needs more in its environment.
+`nvim` is a shim of mise there, which takes the scratch XDG folders for its own, begins an install and answers no press in time, so the toast says that Neovim's pane did not open.
+So `MISE_CONFIG_DIR`, `MISE_DATA_DIR`, `MISE_STATE_DIR` and `MISE_CACHE_DIR` name mise's own folders, as in the lines of a scratch Neovim below, and `MISE_OFFLINE=1`, `MISE_AUTO_INSTALL=0`, `MISE_EXEC_AUTO_INSTALL=0` and `MISE_NOT_FOUND_AUTO_INSTALL=0` keep it from installing.
+mise's own data is never linked into a scratch folder: with the mark of the install begun there, mise took the Neovim behind the link for half done and installed it anew (spec decisions log).
+Nor is its config folder that of a scratch Neovim the tests run on afterwards: a fish in one of its terminals leaves a `fish/` there, by which LazyVim asks for the parser of fish, and every case that reads that folder then fails as one that fetched.
 
 From the 2026-12-07 amendment, the lines of a scratch Neovim and of a capture for the two views:
 
@@ -1185,6 +1313,9 @@ scratch_nvim --clean --headless -l nvim/tests/herdr.test.lua
 # The hardening on the tracked config, in a hostile scratch tree under /tmp that the test makes and removes. Its git
 # case reads the tracked git/config, which it finds beside nvim/ by the path of the test file itself.
 scratch_nvim --clean --headless -l nvim/tests/harden.test.lua
+# The colors of a running Neovim on the tracked config, held to the theme file of Herdr, which the test finds beside
+# nvim/ by its own path
+scratch_nvim --clean --headless -l nvim/tests/theme.test.lua
 # The format of the Lua of the config, whole, this work and the starter alike, by the stylua of the scratch data (must
 # print nothing)
 "${nv:?}/data/nvim/mason/bin/stylua" --check --config-path nvim/stylua.toml nvim/init.lua nvim/lua nvim/tests
@@ -1239,6 +1370,8 @@ The third test line is first run at Task 63, which makes the file; until then th
 The format check as it now stands was run that day with the owner's `stylua`, 2.6.0, the scratch data's version, on the config as it is, the starter's `init.lua`, `lua/config/lazy.lua` and `lua/plugins/example.lua` and the owner's `lua/plugins/markdown.lua` among it, and printed nothing.
 `nvim/` holds eleven things now, `.markdownlint-cli2.yaml` among them, so the stage line makes nine links and two copies.
 The lockfile rule leans on this block: a commit that changes `nvim/lazy-lock.json` is made only after its lines pass on the new lock, with no hook (Architecture decisions).
+Changed 2026-12-28 at the plan step, for one look: the block takes `nvim/tests/theme.test.lua` as a fourth test file, which is first run at Task 109, which makes it; until then the block runs three.
+That day the install took 21 seconds with the look's plugin in the config, with every plugin as pinned, and wrote one line more into the scratch lock, `rose-pine` at `ff483051a47e27d84bdef47703538df1ed9f4a47`, and nothing into `lazyvim.json`.
 
 From the 2026-12-22 amendment, the lines of a hostile tree for a live check, of a save in one, and of a scratch copy:
 
@@ -1328,13 +1461,14 @@ case ${tab:?} in *[!A-Za-z0-9._-]* | [!A-Za-z0-9_]*) echo "not the id of a tab: 
 
 # A scratch copy: in one shell, the line "Stage a scratch Neovim" printed, then this. Each link of the scratch config
 # folder becomes a copy of what it led to, and git/config is copied beside the folder, where the git of a scratch
-# Neovim looks for its global config. So a setting tried, or a fix taken out, is changed in the copy and in no tracked
-# file. The test of the hardening is then run from the copy, and reads the copy of git/config, as it finds that file
-# by its own path: scratch_nvim --clean --headless -l "$nv/config/nvim/tests/harden.test.lua". A copy that is there
+# Neovim looks for its global config, and so is the theme file of Herdr. So a setting tried, or a fix taken out, is
+# changed in the copy and in no tracked file. The test of the hardening is then run from the copy, and reads the copy
+# of git/config, as it finds that file by its own path, and the test of the colors finds the theme file so:
+# scratch_nvim --clean --headless -l "$nv/config/nvim/tests/harden.test.lua". A copy that is there
 # is left as it is, so the line can be run again. "Remove a scratch Neovim" removes it. A scratch copy is made of a
 # scratch Neovim staged for it alone and goes with it at the end of the task that made it: the scratch Neovim a phase
-# runs its three test files on keeps its links, so those runs read the tracked config.
-: "${TMPDIR:?}" && [ -f nvim/lazy-lock.json ] && [ -f git/config ] && case ${nv:?} in "${TMPDIR%/}"/ranch-nvim.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) ls -A "$nv/config/nvim" | ( while IFS= read -r f; do [ ! -L "$nv/config/nvim/$f" ] || { rm "$nv/config/nvim/$f" && cp -Rp "nvim/$f" "$nv/config/nvim/$f"; } || exit 1; done ) && mkdir -p "$nv/config/git" && { [ -e "$nv/config/git/config" ] || cp -p git/config "$nv/config/git/config"; } ;; *) echo "not a scratch Neovim: $nv" >&2; false ;; esac
+# runs its test files on keeps its links, so those runs read the tracked config.
+: "${TMPDIR:?}" && [ -f nvim/lazy-lock.json ] && [ -f git/config ] && [ -f herdr-app/themes/rose-pine.json ] && case ${nv:?} in "${TMPDIR%/}"/ranch-nvim.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) ls -A "$nv/config/nvim" | ( while IFS= read -r f; do [ ! -L "$nv/config/nvim/$f" ] || { rm "$nv/config/nvim/$f" && cp -Rp "nvim/$f" "$nv/config/nvim/$f"; } || exit 1; done ) && mkdir -p "$nv/config/git" "$nv/config/herdr-app/themes" && ( for f in git/config herdr-app/themes/rose-pine.json; do [ -e "$nv/config/$f" ] || cp -p "$f" "$nv/config/$f" || exit 1; done ) ;; *) echo "not a scratch Neovim: $nv" >&2; false ;; esac
 ```
 
 Written 2026-12-22 at the plan step.
@@ -1359,6 +1493,8 @@ The stand-in `prettier` writes its canary and passes its text on.
 The canaries `require` and `statusline` need a Neovim, so they are first seen at Task 62, and the module's name is found there.
 The last line of `links` is an OSC 8 link to the `file:` address of `under.txt`, each part of its path encoded: the path of check 35 holds `%`, braces, brackets, commas and quotes, and whether the app takes it for a link as text is seen at Task 62, which clicks the line the app takes.
 The line "A scratch copy" was tried the same day in both shells on a staged scratch config folder, with no Neovim started: nine links before and none after, `diff -r` of `nvim/` and the copy silent, `git/config` the same bytes, a copy edited and the line run again left as edited, three names that are no scratch Neovim and a run from another folder refused, the folder removed by "Remove a scratch Neovim", and `nvim/` and `git/` as they were by `cksum`.
+From 2026-12-28 "A scratch copy" copies Herdr's theme file too, to `herdr-app/themes/` beside the copy of `nvim/`, where `theme.test.lua` finds it by its own path, as `harden.test.lua` finds `git/config`; run that day in both shells with no Neovim started: ten links became copies of the same bytes, a second run left a changed copy as it was, and a folder that is no scratch Neovim was refused.
+A copy that fails ends the line with 1, where a `break` in its loop had ended it with 0; tried in both shells on a folder that takes no file.
 Its trial is `copy-trial.sh`, thirteen cases in each shell.
 The review of the plan's amendment, the same day, found three faults of the blocks, each fixed and given its cases: the removal ended the Neovim of whatever tab it was handed, so a wrong tab id beside the right space would have ended a Neovim of the owner's, and it now holds the tab to the space by the app's own list; a module name that begins with a dash stopped the stage after its folder was made, so it is refused first; and the removal could not close a space whose tab the show line never learned, so a space named with no tab is closed with no Neovim asked.
 The bare repo's two empty folders each got a `.keep`, as a clone carries no empty folder, and git takes the repo the same with them: on a staged tree `git status` in `vendor/` wrote the canary `fsmonitor`, and under the key it was refused with no canary written.
@@ -1552,6 +1688,301 @@ It is ended by "The scratch Herdr" with `SCRATCH=/tmp/ranch-scratch.x6ROjo`, aft
 The `claude` of check 45 is started in a terminal of the scratch Herdr, in `one/`, with its status line set to `true` for that session, by `--settings`.
 `~/.claude/statusline.sh` names a context feed by the terminal's id alone, and a scratch core gives ids a live terminal may have, so it would write over the feed of one of the owner's agents.
 The names and the `cksum` of `~/.cache/herdr-context/` are read before and after for that: a feed that changed is one whose own session ran on.
+
+From the 2026-12-28 amendment, the lines of the look and of a start that lacks a plugin:
+
+```sh
+# Stage the look: in $TMPDIR, one scratch folder in which a program is drawn on the 16 colors of Herdr and each color it
+# draws is read. It prints "look=<path>", which the lines below take back. It holds:
+#   home/   a home of its own, with copies of the folders a shell and its programs read, and what Claude Code needs to
+#           start with no account; fish/ goes with the record fisher keeps in it, as this one is a copy
+#   demo/   a repo with a changed file and a new one
+#   out/    what was drawn: the text of each step, its cells, and a picture of them for the eye
+#   tmp/    where its programs put their sockets and temp files, which would else be in /tmp beside those of others
+#   bin/    a "security" that finds nothing: Claude Code asks it for an account, and no keychain is to be asked from here
+#   nvim    a link to the Neovim itself, past the shim of mise, which would need a home of its own
+# It stops before anything is made when it is not run from the folder herdr-app is in.
+: "${TMPDIR:?}" && [ -f herdr-app/themes/rose-pine.json ] && look=$(mktemp -d "${TMPDIR%/}/ranch-look.XXXXXX") && mkdir -p "$look/out" "$look/demo" "$look/bin" "$look/home/.config" "$look/home/.local/state/nvim" "$look/home/.claude/themes" && mkdir -m 700 "$look/tmp" && printf '#!/bin/sh\nexit 44\n' > "$look/bin/security" && chmod +x "$look/bin/security" && ( for d in fish atuin git lazygit; do [ ! -d "$d" ] || cp -Rp "$d" "$look/home/.config/$d" || exit 1; done ) && cp -p herdr-app/themes/rose-pine.json "$look/theme.json" && ln -s "$(MISE_STATE_DIR="${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}" XDG_STATE_HOME="$look/home/.local/state" nvim --clean --headless +'lua io.stdout:write(vim.v.progpath)' +qa)" "$look/nvim" && printf '{"hasCompletedOnboarding":true,"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$(cd "$look/demo" && pwd -P)" > "$look/home/.claude.json" && ( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; cd "$look/demo" && git init -q -b main && printf 'export function total(list) {\n  // the sum of the prices\n  let sum = 0;\n  for (const item of list) sum += item.price;\n  return sum;\n}\n' > price.js && printf '# Demo\n\nA list of `prices` and [a link](https://example.invalid).\n' > README.md && git add . && git -c user.name=scratch -c user.email=scratch@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "feat: add the total" && printf 'export function total(list, rate = 1) {\n  // the sum of the prices\n  let sum = 0;\n  for (const item of list) sum += item.price * rate;\n  return Math.round(sum);\n}\n\nexport const NONE = null;\n' > price.js && printf 'new\n' > new.txt ) && cat > "$look/look.lua" <<'END' && printf 'look=%q\n' "$look"
+-- Draws a program in a terminal on the colors of Herdr, once as it starts and once after each step of the keys, and
+-- names each color it draws that the look has not. Its arguments are in <out>.args: columns, rows, keys, the program.
+local e = vim.env
+local out = e.LOOK .. "/out/" .. e.LOOK_NAME
+local args = vim.split(vim.fn.readblob(out .. ".args"), "\0", { plain = true })
+local columns, rows, keys = tonumber(args[1]), tonumber(args[2]), args[3]
+local function say(...) io.stdout:write(string.format(...), "\n") end
+-- the look: every value of the theme file, and the six tints of a diff
+local text, known = vim.fn.readblob(e.LOOK .. "/theme.json"), {}
+for hex in (text .. " #262936 #322231 #333c48 #4e2d40 #2e2833 #433842"):gmatch("#(%x%x%x%x%x%x)") do known[tonumber(hex, 16)] = true end
+local theme = vim.json.decode(text)
+local ink, pane = tonumber(theme.foreground:sub(2), 16), tonumber(theme.background:sub(2), 16)
+vim.o.termguicolors, vim.o.laststatus, vim.o.ruler, vim.o.showmode = true, 0, false, false
+vim.o.columns, vim.o.lines = columns, rows + 1
+-- no group of this Neovim has a color, as a link a program writes would be drawn in one
+for name in pairs(vim.api.nvim_get_hl(0, {})) do vim.api.nvim_set_hl(0, name, {}) end
+vim.api.nvim_set_hl(0, "Normal", { fg = ink, bg = pane })
+for i, color in ipairs(theme.ansi) do vim.g["terminal_color_" .. i - 1] = color end
+vim.cmd.enew()
+local job = vim.fn.jobstart(vim.list_slice(args, 4, #args - 1), { term = true })
+local function read()
+  vim.cmd("redraw!")
+  local cells = {}
+  for i = 0, rows * columns - 1 do
+    local ok, cell = pcall(vim.api.nvim__inspect_cell, 1, math.floor(i / columns), i % columns)
+    if not ok then return nil end
+    local how = cell[2] or {}
+    local fg, bg = how.foreground or ink, how.background or pane
+    if how.reverse then fg, bg = bg, fg end
+    cells[i + 1] = { cell[1] or "", fg, bg, how.bold or false, how.underline or false, how.dim or false }
+  end
+  return cells
+end
+-- once nothing was written for LOOK_WAIT ms, 600 if not named, ten seconds at most. A first read of a new color moves the
+-- numbers Neovim keeps its colors by, and the cells it had drawn are read wrong or not at all: so until two reads are
+-- the same.
+local function settled()
+  local wait, start, since, last = tonumber(e.LOOK_WAIT or 600), vim.uv.now(), vim.uv.now(), nil
+  repeat
+    vim.wait(100)
+    local now = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    if now ~= last then last, since = now, vim.uv.now() end
+  until (vim.uv.now() - since > wait and last:find("%S")) or vim.uv.now() - start > 10000
+  local cells, before
+  repeat before, cells = cells, read() until (cells and vim.deep_equal(before, cells)) or vim.uv.now() - start > 14000
+  return assert(cells, "the cells could not be read")
+end
+local foreign = 0
+local function draw(step)
+  local cells, lines, seen, count = settled(), {}, {}, 0
+  for i, cell in ipairs(cells) do
+    local row, column = math.floor((i - 1) / columns) + 1, (i - 1) % columns + 1
+    lines[row] = (lines[row] or "") .. cell[1]
+    local drawn = cell[1]:find("%S") or cell[5]
+    local pair = ("%s on #%06x"):format(drawn and ("#%06x"):format(cell[2]) or "blank", cell[3])
+    if not seen[pair] then
+      count = count + 1
+      seen[pair] = { row = row, column = column, text = "", new = not known[cell[3]] or (drawn and not known[cell[2]]) }
+    end
+    if #seen[pair].text < 40 then seen[pair].text = seen[pair].text .. cell[1] end
+  end
+  for pair, at in vim.spairs(seen) do
+    if at.new or e.ALL then say("%s %s.%d %s, from row %d column %d: %s", at.new and "FOREIGN" or "       ", e.LOOK_NAME, step, pair, at.row, at.column, vim.trim(at.text)) end
+    foreign = foreign + (at.new and 1 or 0)
+  end
+  say("%s.%d: %d pairs of colors", e.LOOK_NAME, step, count)
+  vim.fn.writefile(lines, ("%s.%d.txt"):format(out, step))
+  vim.fn.writefile({ vim.json.encode({ columns = columns, cells = cells }) }, ("%s.%d.json"):format(out, step))
+end
+draw(0)
+for step, part in ipairs(keys == "" and {} or vim.split(keys, "@@", { plain = true })) do
+  -- a key Neovim has a code of its own for goes as a terminal sends it
+  part = part:gsub("<(%a+)>", { BS = "\127", Up = "\27[A", Down = "\27[B", Right = "\27[C", Left = "\27[D" })
+  vim.api.nvim_chan_send(job, vim.api.nvim_replace_termcodes(part, true, true, true))
+  draw(step)
+end
+-- what the program started goes with it, each by its id: a Neovim that waits at a question outlives its terminal
+local function below(pid, all)
+  for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do all[#all + 1] = child; below(child, all) end
+  return all
+end
+local pid = vim.fn.jobpid(job)
+local children = below(pid, { pid })
+vim.fn.jobstop(job)
+vim.wait(300)
+for _, child in ipairs(children) do vim.uv.kill(child, "sigkill") end
+vim.cmd.cquit({ count = foreign == 0 and 0 or 1 })
+END
+
+# In the home of the look, with no network, a temp folder of its own and nothing of the environment of the shell it is
+# called from. atuin asks no daemon there and starts none: one would outlive the look, and launchd knows but one a login.
+look_env() {
+  env -i HOME="${look:?}/home" XDG_CONFIG_HOME="$look/home/.config" TMPDIR="$look/tmp" XDG_RUNTIME_DIR="$look/tmp" CLAUDE_CODE_TMPDIR="$look/tmp" ATUIN_DAEMON__ENABLED=false ATUIN_DAEMON__AUTOSTART=false ATUIN_SEARCH_MODE=fuzzy USER=scratch SHELL=/opt/homebrew/bin/fish LANG=en_US.UTF-8 TERM=xterm-256color COLORTERM=truecolor PATH="$look/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 all_proxy=http://127.0.0.1:9 "$@"
+}
+
+# Draw a program: look_draw <name> <columns> <rows> <keys> <program> [argument...]. The steps of the keys have @@ between
+# them and keys by the names of Neovim, as <CR>. It says how many pairs of colors each step has and names each foreign one,
+# all of them with ALL=1, and ends with 1 where one is foreign. LOOK_WAIT is how long nothing may be written, in ms, before
+# a step is read. Each call is bounded, and several run side by side where each has a name of its own.
+look_draw() {
+  ( name=${1:?}; shift; printf '%s\0' "$@" > "${look:?}/out/$name.args"
+    cd "$look/demo" && look_env LOOK="$look" LOOK_NAME="$name" LOOK_WAIT="${LOOK_WAIT:-600}" ${ALL:+ALL=1} timeout 100 "$look/nvim" --clean --headless -c "luafile $look/look.lua" -c 'cquit 2' )
+}
+
+# Neovim itself, on the plugins and the config of a scratch Neovim, $nv: look_nvim <name> <keys> [<config folder>]. The
+# plugin mixes many of its colors, so what this names foreign is read and not held.
+look_nvim() { LOOK_WAIT=1500 look_draw "$1" 150 44 "$2" env MISE_DATA_DIR="$HOME/.local/share/mise" MISE_CONFIG_DIR="$HOME/.config/mise" XDG_CONFIG_HOME="${3:-${nv:?}/config}" XDG_DATA_HOME="$nv/data" XDG_STATE_HOME="$look/state" XDG_CACHE_HOME="$look/cache" GIT_CONFIG_GLOBAL="$PWD/git/config" NVIM_APPNAME=nvim "$look/nvim" price.js; }
+
+# A picture of each step of one name, for the eye: look_png <name>. macOS draws it itself and no browser does: one with a
+# home of its own finds no keychain there, and asks the owner for it on their screen, once for each picture.
+look_png() {
+  osascript -l JavaScript - "${look:?}/out/${1:?}".*.json <<'END' && ls "$look/out/$1".*.png
+ObjC.import("AppKit");
+const SIZE = 20, HIGH = 26; // a cell is 12 pixels wide then, and no seam shows between two grounds
+const color = (n, part) => $.NSColor.colorWithDeviceRedGreenBlueAlpha((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, part);
+function font(bold) {
+  const own = $.NSFontManager.sharedFontManager.fontWithFamilyTraitsWeightSize("IoskeleyMonoTerm Nerd Font", bold ? 2 : 0, bold ? 9 : 5, SIZE);
+  return own.isNil() ? $.NSFont.fontWithNameSize(bold ? "Menlo-Bold" : "Menlo-Regular", SIZE) : own;
+}
+function run(pages) {
+  const fonts = { true: font(true), false: font(false) };
+  const wide = $("0").sizeWithAttributes($({ NSFont: fonts.false })).width;
+  for (const page of pages) {
+    const { columns, cells } = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(page, $.NSUTF8StringEncoding, null).js);
+    const rows = cells.length / columns, width = columns * wide, height = rows * HIGH;
+    const picture = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(null, Math.round(width), height, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
+    $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(picture));
+    // cells beside each other that are drawn alike go in one, but a sign beyond ASCII keeps to its own cell
+    const runs = (same) => {
+      const all = [];
+      cells.forEach((cell, i) => {
+        const last = all[all.length - 1];
+        if (last && i % columns && same(last.cell, cell)) { last.text += cell[0]; last.count += 1; } else all.push({ cell, text: cell[0], count: 1, x: (i % columns) * wide, y: height - (Math.floor(i / columns) + 1) * HIGH });
+      });
+      return all;
+    };
+    for (const { cell, count, x, y } of runs((a, b) => a[2] === b[2])) {
+      color(cell[2], 1).setFill;
+      $.NSBezierPath.fillRect($.NSMakeRect(x, y, count * wide, HIGH));
+    }
+    const plain = (cell) => /^[ -~]$/.test(cell[0]);
+    for (const { cell, text, x, y } of runs((a, b) => plain(a) && plain(b) && a.slice(1).join() === b.slice(1).join())) {
+      if (text.trim() || cell[4]) $(text).drawAtPointWithAttributes($.NSMakePoint(x, y), $({ NSFont: fonts[cell[3]], NSColor: color(cell[1], cell[5] ? 0.6 : 1), NSUnderline: cell[4] ? 1 : 0, NSLigature: 0 }));
+    }
+    picture.representationUsingTypeProperties(4, $({})).writeToFileAtomically(page.replace(/json$/, "png"), true);
+  }
+}
+END
+}
+
+# Each program of the look, drawn side by side: in one shell, the stage and the functions above, then this. No call names a
+# foreign color but the one of Claude Code, where the code of a diff and its sign and number keep what it gives them (spec,
+# "Known and left"). The stage copied what is live, so a draft is put into the home of the look before its program is drawn.
+# The greeting of fish is left out, as fastfetch draws a picture there; what it says is the last step of the shell. atuin
+# gets a history of four lines. Claude Code has no account there: its theme and its status line are the live ones, or those
+# of the folder CLAUDE_FROM names, laid out as ~/.claude is, and its settings name the two and nothing else.
+q='function fish_greeting; end'
+printf 'git status\ngit diff\nls -la\ngit log --oneline\n' > "$look/home/.bash_history"
+claude=${CLAUDE_FROM:-$HOME/.claude}; cp -p "$claude/themes/rose-pine.json" "$look/home/.claude/themes/" && cp -p "$claude/statusline.sh" "$look/home/.claude/statusline.sh" && printf '{"theme":"custom:rose-pine","statusLine":{"type":"command","command":"bash ~/.claude/statusline.sh"}}\n' > "$look/home/.claude/settings.json"
+look_draw shell 100 24 'ls --color "a text" $HOME; nope | cat > x # words@@<C-u>nope<CR>@@no@@<C-u>git ch<Tab><Tab>@@<Esc>@@<C-u>cd /; false<CR>@@fastfetch --logo none | head -8<CR>' fish -i -C "$q" &
+look_draw files 100 48 '' fish -C "$q; git -c color.ui=always diff | cat; git -c color.ui=always status | cat; eza -la --color=always; bat --paging=never --decorations=always --color=always price.js README.md; sleep 3" &
+look_draw fzf 100 24 'r@@<Down>@@<BS>' fish -i -C "$q; command ls | fzf --preview 'bat --color=always {}'" &
+look_draw man 100 30 '/OPTIONS<CR>' fish -i -C "$q; man ls" &
+LOOK_WAIT=1500 look_draw atuin 100 20 'git@@<Up>' fish -i -C "$q; env HISTFILE=$look/home/.bash_history atuin import bash > /dev/null 2>&1; clear; atuin search -i" &
+look_draw lazygit 120 36 '2@@<CR>@@<Esc>4@@<CR>@@<Esc><Esc>3@@?@@<Esc>c' lazygit &
+LOOK_WAIT=1200 look_draw claude 110 40 '/@@<BS>/diff<CR>@@<Down>@@<CR>@@<Esc><Esc>@@/theme<CR>' ~/.local/bin/claude &
+wait
+
+# Remove the look: in one shell, the line "Stage the look" printed, then this. What still runs from it is ended by its id: a
+# process that names the folder, and one that stands in it, as a daemon may name none. Nothing is removed unless the folder
+# is one that line makes, by its six letters or digits.
+: "${TMPDIR:?}" && case ${look:?} in "${TMPDIR%/}"/ranch-look.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) { pgrep -f -- "$look/"; lsof -a -u "$(id -un)" -d cwd -Fpn 2> /dev/null | awk -v at="$look/" '/^p/ { p = substr($0, 2) } /^n/ && index($0, at) { print p }'; } | sort -u | while read -r p; do kill -9 "$p" 2> /dev/null; done; rm -rf -- "${look:?}" ;; *) echo "not the look: $look" >&2; false ;; esac
+
+# A start with a plugin missing and no network, as a person has it who pulled a lock with one line more: in one shell, the
+# lines "A scratch Neovim" above, on one with its plugins installed, then this. missing_start <config folder> <plugin> [late]
+# starts "nvim one.lua" in a terminal with every plugin but that one, on a copy of the config folder made of links. "nvim"
+# is the tracked config. With "late" git takes a second to fail, as over a network, so the plugin window is still open
+# once LazyVim no longer holds what is said. It goes past each question with Enter, and says how many there were, what the
+# herdr module said and which of its two groups is gone. It ends with 1 where there was a question, a word of the module
+# or a group gone. Several run side by side; each takes about ten seconds.
+cat > "${nv:?}/missing.lua" <<'END'
+local config, plugin, late = vim.uv.fs_realpath(arg[1]), arg[2], arg[3] == "late"
+local data = vim.fn.stdpath("data")
+assert(config and vim.uv.fs_stat(data .. "/lazy/" .. plugin), "no such config or plugin")
+local root = vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp("/tmp/ranch-missing.XXXXXX")))
+local function links(from, to, but)
+  vim.fn.mkdir(to, "p")
+  for name in vim.fs.dir(from) do
+    if not but[name] then assert(vim.uv.fs_symlink(from .. "/" .. name, to .. "/" .. name)) end
+  end
+end
+-- lazy.nvim takes no link for a plugin, so each is a folder with links in it, and it writes the lock anew at such a
+-- start, without the line of what is missing, so the lock is a copy
+links(data, root .. "/data/nvim", { lazy = true })
+for name in vim.fs.dir(data .. "/lazy") do
+  if name ~= plugin then links(data .. "/lazy/" .. name, root .. "/data/nvim/lazy/" .. name, {}) end
+end
+links(config, root .. "/config/nvim", { ["lazy-lock.json"] = true, ["lazyvim.json"] = true })
+for _, name in ipairs({ "lazy-lock.json", "lazyvim.json" }) do vim.uv.fs_copyfile(config .. "/" .. name, root .. "/config/nvim/" .. name) end
+vim.fn.writefile({ "local x = 1", "return x" }, root .. "/one.lua")
+local env = { TERM = "xterm-256color", NVIM_APPNAME = "nvim", GIT_CONFIG_GLOBAL = vim.uv.cwd() .. "/git/config" }
+for name, folder in pairs({ DATA = "data", CONFIG = "config", STATE = "state", CACHE = "cache" }) do env["XDG_" .. name .. "_HOME"] = root .. "/" .. folder end
+for _, name in ipairs({ "http_proxy", "https_proxy", "all_proxy" }) do env[name], env[name:upper()] = "http://127.0.0.1:9", "http://127.0.0.1:9" end
+if late then
+  vim.fn.mkdir(root .. "/late")
+  vim.fn.writefile({ "#!/bin/sh", 'case "$*" in *clone*) sleep 1 ;; esac', ('exec "%s" "$@"'):format(vim.fn.exepath("git")) }, root .. "/late/git")
+  vim.uv.fs_chmod(root .. "/late/git", 493)
+  env.PATH = root .. "/late:" .. vim.env.PATH
+end
+vim.cmd.enew()
+local job = vim.fn.jobstart({ vim.v.progpath, "--listen", root .. "/s", "one.lua" }, { term = true, env = env, cwd = root })
+local function screen() return table.concat(vim.tbl_filter(function(line) return line:find("%S") end, vim.api.nvim_buf_get_lines(0, 0, -1, false)), "\n") end
+-- Watched all along, as a word may come as a toast that goes again. A Neovim that waits at a question answers nothing but
+-- what mode it is in, and takes a key.
+local start, chan, first, count, says = vim.uv.now(), nil, nil, 0, nil
+local function asks()
+  chan = chan or vim.F.npcall(vim.fn.sockconnect, "pipe", root .. "/s", { rpc = true })
+  local ok, mode = pcall(vim.rpcrequest, chan or -1, "nvim_get_mode")
+  return ok and mode.mode:sub(1, 1) == "r"
+end
+local function look()
+  local shown = screen()
+  says = says or (shown:find("herdr:", 1, true) or shown:find("lua/herdr", 1, true)) and shown or nil
+end
+while vim.uv.now() - start < 8000 or asks() do
+  vim.wait(20)
+  look()
+  if asks() then
+    first, count = first or vim.uv.now() - start, count + 1
+    vim.wait(300)
+    look()
+    vim.rpcrequest(chan, "nvim_input", "<CR>")
+  end
+end
+local gone = vim.rpcrequest(chan, "nvim_exec_lua", [[
+  return vim.tbl_filter(function(group) return not pcall(vim.api.nvim_get_autocmds, { group = group }) end, { "herdr_title", "herdr_column" })
+]], {})
+io.stdout:write(("== %s%s: %s, the herdr module says %s, and %s\n%s\n"):format(plugin, late and ", git slow to fail" or "",
+  first and ("waits for a key, %d in all, the first after %d ms"):format(count, first) or "waits for no key", says and "something" or "nothing",
+  #gone > 0 and table.concat(gone, " and ") .. " gone" or "has its two groups", says or screen()))
+-- the Neovim behind the screen outlives its terminal at a question, so it and what it started are ended by their ids
+local function below(pid, all)
+  for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do all[#all + 1] = child; below(child, all) end
+  return all
+end
+local pid = vim.fn.jobpid(job)
+local all = below(pid, { pid })
+vim.fn.jobstop(job)
+vim.wait(300)
+for _, one in ipairs(all) do vim.uv.kill(one, "sigkill") end
+vim.wait(100)
+vim.fn.delete(root, "rf")
+if first or says or #gone > 0 then vim.cmd.cquit() end
+END
+missing_start() { scratch_nvim --clean --headless -l "${nv:?}/missing.lua" "$@"; }
+```
+
+Written 2026-12-28 at the plan step, and run that day from the bytes that stand here, in `/bin/bash` and in `zsh -f`, on scratch homes and a scratch Neovim alone.
+On the drafts of the look, with `colored_man_pages.fish` taken out there, the seven programs drew 33 steps in half a minute, and no color was foreign but eleven in the two diffs of Claude Code: `#51a0c8` and `#e17373` for the number and the sign, and for code `#66d9ef`, `#a6e22e`, `#e6db74`, `#f8f8f2`, `#999580`, `#be84ff`, `#c896ff`, `#fd971f` and `#ff7daa`.
+On the files as they are fish, fzf, bat, a man page and lazygit each named some, so a color that is not of the look is seen.
+What a first form had wrong is mended in it, each seen that day:
+
+- A program that brings many colors at once made the drawer stop, as a cell cannot be read while Neovim moves its numbers.
+- Two draws side by side made one link, and a Neovim that waits at a question outlived its terminal.
+- With no temp folder of their own the programs put their sockets and folders into `/tmp`, beside those of the owner's sessions, and atuin's daemon outlived the look; the browser that made the pictures fetched parts of its own from the network.
+  A count of what `/tmp` and `$TMPDIR` hold of these is the same before and after a run of the whole now, in both shells.
+- That browser had a home with no keychain in it, and macOS put "Keychain Not Found" on the owner's screen, once for each picture.
+  Seen by the owner during the build and mended there: macOS draws the pictures itself, and no browser is started.
+- A folder that could not be copied did not stop the stage, and the commit of the demo would have gone to a repo the caller's `GIT_DIR` names; both tried on made-up folders.
+
+The two lines of a Neovim are for the states: what `look_nvim` names foreign is the plugin's own mixes, which are in no table, and the pictures of files in lazygit.
+The block had a line for WezTerm until 2026-12-28, when WezTerm was left out at the owner's word.
+`missing_start` was run on the config as it is and on a copy with the drafts of Tasks 104 and 109.
+As it is, with `grug-far.nvim` missing, the module's word came as a toast in one run and as a question in another, and the column's group was gone each time; with the look's plugin missing and `late` it came as a question after a second and a half, with LazyVim's setup ended; on the copy neither came, both ways.
+Its first form read the screen once, at the end, and missed the toast; its second stopped at the first question, and missed what the module said after it with Snacks itself missing.
+
+The scratch Herdr of Phase N is made again as the lines on that of Phase M say, with `themes/` copied into its home beside `mods/`, `layouts/` and `settings.json`, on a workspace of its own, and by the same rules: it is started while the owner's hands are still and the front is given back at once, clicks and keys go to its process alone, and a shot between two of them has a frame drawn.
+A limit in each band comes from a made-up feed that its own copy of `Ranch` names in the `feed` of the usage block, as "Stage a readout capture" does.
+An agent at each status is a program that says so of itself by OSC 7501 (`herdr-app/AGENTS.md`), as the idle one at the ship of Phase M was, so no real agent is started for it; one that gives `claude-code` as its app can have a context, by what `spaces-cards/main.js` asks for.
+Its reading is a made-up file in `~/.cache/herdr-context/`, as `home()` is the owner's in there too, so it is written only for a terminal of the scratch core whose id no live terminal has and no file there names, and goes with that terminal.
 
 ## Task list
 
@@ -3894,6 +4325,230 @@ One step, the ship, with the test step and the review in it, in the order of the
   `git diff --cached --stat` is read before the commit, and names nothing else.
   It is the amendment's one commit on `main`, not pushed, with no co-author line.
 
+### Phase N: `one-look`
+
+Runs after the fix that followed Checkpoint M's ship, on the trial of 2026-12-28, which is live and not committed.
+The trial's bytes are taken as they stand: Herdr's theme file, its key in `settings.json`, and `theme.lua` but for what Task 109 adds.
+A program is drawn from a draft in a home of the look, a mod is seen in the scratch Herdr and `nvim/` is tried by "A scratch copy" before anything goes live; a file is then copied live whole, a mod's `main.js` last.
+The drafts the spec step drew are kept in `~/.claude/handoff/dotfiles/look/rose-pine/tried/`, with what the plan step made beside them.
+Each case is red before what it is for is written.
+The unit loop of seven folders and the load check of five mods run after every edit under `mods/`, `palette.test.js` after every edit of a file that holds a color, and the test files of `nvim/tests/` with the format check after every edit under `nvim/`, three of them until Task 109 makes the fourth.
+From Task 106 to Task 113 the loop is red in `e2e/`, which is run last for that time as the loop stops at a red folder, by the cases of `palette.test.js` whose files are not written yet and by no other: each task says which of them it turns green, and none that is green goes red again.
+No task starts Claude Code, atuin, lazygit, fish or Neovim on the owner's own account, history or state for a check, sends the owner's window a click, or restarts their Herdr; Task 112 runs one command in the owner's own fish, as the change itself (Open question 57).
+
+- [x] **Task 104: A start that lacks a plugin** (M)
+  - Description: The fix of the spec's "Neovim with a plugin missing", first, and at the ship a commit of its own.
+    The fault is seen before anything is written, as a person has it: `missing_start nvim grug-far.nvim`, at once and with `late`.
+    The harness gains `without(s, plugin, late)`, by "The start that lacks a plugin is a real one" of Architecture decisions, and `herdr.test.lua` three cases on it: a plugin missing whose install fails at once, the same where it fails after a second, and Snacks itself missing.
+    Each waits for lazy.nvim's window and a little over a second more.
+    The first two ask that no question was met, that the module's two groups are there, `herdr_title` and `herdr_column`, and that LazyVim's keys are set; the third asks for the two groups alone, as Snacks missing brings questions of others.
+    Then, in `init.lua`, `picker` gives none and `file_window` the current window while the global `Snacks` is not there, one line each and the comment on it.
+    With it goes "A run of a test file takes its own folder with it": the harness and `view.test.lua` end by `cquit`.
+  - Acceptance:
+    - The three cases are red on `init.lua` as it is, the third on one that has the line of `picker` alone too, and green with the fix; the 89 names before them are all there and pass as they were (spec success criterion 108).
+    - `missing_start` shows no word of the module for any of the 41 plugins but lazy.nvim, at once and with `late`, and its two groups for each but LazyVim, which is what loads it; it ends with 0 for `grug-far.nvim` both ways; and the plugins that still make Neovim wait, and whose words those are, are in the decisions log.
+    - `nvim/lazy-lock.json` and `nvim/lazyvim.json` have the `cksum` they had, no Neovim and no folder of a case or of a start is left, and a run of the three test files leaves as many folders in `$TMPDIR/nvim.<user>` as it found.
+  - Verify: the lines of "A scratch Neovim"; `missing_start`, a dozen side by side.
+  - Dependencies: the plan's approval.
+  - Files: `nvim/lua/herdr/init.lua`, `nvim/tests/scratch.lua`, `nvim/tests/herdr.test.lua`, `nvim/tests/view.test.lua`.
+  - Built otherwise 2026-12-28: the first two cases ask for LazyVim's `<leader>l`, as `<leader>ff` of the draft is set by lazy.nvim itself and was there with LazyVim's setup ended; and from Task 109 on the start stands in the harness, as `start_without`, for the two files that make one.
+
+- [x] **Task 105: Herdr keeps the key** (S)
+  - Description: Assumption 31 of the spec, the one thing the look stands on that nobody has seen, before anything is built on it.
+    The scratch Herdr is made as "Lines the spec leaves to this plan" has it, and stays up for Tasks 107 and 108 and for the ship.
+    There, on its own `settings.json`: the look at a first start; `herdr-app do app.zoom_in` and `herdr-app do app.zoom_reset`, with `jq -c '{zoom, theme}'` of that file read before, between and after; then its app started again.
+  - Acceptance:
+    - `zoom` changes at each of the two, so Herdr wrote the file, and `theme` reads `rose-pine` each time and after the restart; the status names no error, and the shots show the look (spec check 51).
+    - Where it does not hold the build stops here for the owner (spec, Boundaries, Ask first).
+    - The spec's assumption 31 has its dated line, and the owner's own `settings.json` the `cksum` it had.
+  - Verify: the reads; the shots at full size; `cksum`.
+  - Dependencies: Task 104.
+  - Files: `docs/ranch/SPEC.md`; scratch only besides.
+
+- [x] **Task 106: The one table** (S)
+  - Description: `e2e/palette.test.js`, by "One table, held by tests" of the spec, and the lines of `.gitignore` that let it and Herdr's theme file through, with the comment there that says there are two files.
+    The table is in the test and nowhere else: the 15 tones by name, the 16 colors of a terminal by tone, the six tints each as a color and its part, and the parts of a tone that Herdr's own file writes behind six digits, 35, 50 and 60 percent.
+    It has the four that Claude Code's file has besides, each by what it is mixed of and rounded to the nearest: `diffAddedDimmed` and `diffRemovedDimmed`, at half the part of a line's tint, and `orange` and `blue` of a subagent, half of two tones each.
+    A case for each of the five files, found from the test's own path and from the home folder: every color written there is in the table, and no official value of a lifted tone is.
+    One that WezTerm's 16 are Herdr's, one that no mod git tracks writes a color but `#00000000`, one that no file git tracks under `fish/` writes six digits as a color, and one for the contrasts of spec success criterion 103.
+    Where `~/.claude/themes/rose-pine.json` is not there its case is passed over and says so, as `statusline.test.js` does for the script.
+  - Acceptance:
+    - Green from the start are Herdr's theme file, `theme.lua` and the contrasts.
+      Red, each for its own reason, are WezTerm, lazygit, fish by `04-theme.fish` and `cless.fish`, and the mods by `#ffaf00` and `#ff5f5f`; Claude Code's is passed over with its word.
+    - One digit changed in one color of `rose-pine.json`, and in one of `theme.lua`, in a copy of the tree, turns that file's case red.
+    - `git status --short -uall` names the two new files, and `git diff .gitignore` lets nothing else through.
+  - Verify: `node --test herdr-app/e2e/palette.test.js`; the unit loop; `git check-ignore -v` on a third file made up in `e2e/` and one in `themes/`.
+  - Dependencies: Task 105.
+  - Files: `herdr-app/e2e/palette.test.js`, `.gitignore`, `herdr-app/themes/rose-pine.json`, as it is.
+
+- [x] **Task 107: The warnings by the theme's names** (M)
+  - Description: The rule gives the name of a theme color and no color: `dim` under 70, `working` from 70, `blocked` from 90.
+    It is `band` in all three places, in `context.js` too, where it was `bandColor`, and its comment says whose names they are.
+    A row and the rail's cell of `usage` carry `tone` in the place of `color`, a limit past its reset as `dim`, and the views ask the theme: `t[row.tone]` for the bar and the percent, `t[band(reading.percent)]` on a card.
+    The cases come first, at 0, 69, 70, 89, 90 and 100, and the one that holds the three rules to each other stays.
+  - Acceptance:
+    - The cases are red on the two fixed colors and green after; `cmp` of the two `context.js` prints nothing; and the case of the mods in `palette.test.js` is green (spec success criterion 105).
+    - In the scratch Herdr, with a made-up limit and a made-up context in each band: a card, the readout and its rail cell are dim, gold and love in the look, and `dim`, `working` and `blocked` of `paper` with that theme picked.
+    - Live, `herdr-app status` names no error, and the owner's readout and cards say what they said, by a shot before and one after.
+  - Verify: the unit loop; the load check; shots of the scratch Herdr with the sidebar at 268 px and as a rail; `herdr-app shot`.
+  - Dependencies: Task 106.
+  - Files: `mods/agents-context/context.js` and `context.test.js`, `mods/spaces-cards/context.js` and `main.js`, `mods/usage/model.js`, `main.js` and `model.test.js`.
+
+- [x] **Task 108: The colors of the page** (M)
+  - Description: `inks` and what uses it in `parts.js`, by "The colors of the page of the changes" of the spec, and nothing else of the page.
+    What came is `ansi4` and what went `ansi1`; behind the six digits of each stand `1a` and `1f` for a line and `1c` and `26` for its words, by "On the page the tint of a word lies on the tint of its line" of Architecture decisions.
+    Code is `ansi2` for a keyword, `ansi6` for a function, `ansi4` for a type, `ansi3` for a text and a number, and `muted` for a comment; the head of a hunk is `ansi5`; the letters of a renamed and of a copied file are `ansi2`.
+    A comment that is sent is `muted`, by "On the page a comment that is sent is quiet" of Architecture decisions.
+    The stand-ins of `main.test.js` learn to keep the color of a text and of a border, and take the theme they are handed, so that the page is drawn in two made-up themes in which no two names have one color.
+  - Acceptance:
+    - The cases hold in both themes, red on the page as it is and green after: a line that came and one that went, each with its number, its sign and the words that differ; a line of code with each kind of word; the head of a hunk, as it is and as the one the keys are at; the five letters, that of a copied file asked of `fileHead` on a made-up one, as git is not asked for copies; the counts, the strip and the five squares; and the three states of a comment (spec success criterion 106).
+    - One case lays the tint of a word over that of its line and over the pane, in the look, and gets the table's four colors to one step of 255.
+    - `palette.test.js` is green on the mods.
+    - In the scratch Herdr, on the repos of "Stage the repos of the page", state 27 in the look and in `paper`, where what came is blue and what went red, is read at full size (spec check 52).
+  - Verify: the unit loop; the load check; the shots; `herdr-app status` after the copy went live.
+  - Dependencies: Task 107.
+  - Files: `mods/changes-review/parts.js`, `mods/changes-review/main.test.js`.
+
+- [x] **Task 109: Neovim in the look** (M)
+  - Description: `theme.test.lua` first, on the shared harness and by "One table, held by tests" of the spec, with the colors read from Herdr's theme file, which it finds by its own path.
+    In a Neovim on the tracked config with a file of code open it reads the cells for the background, the text, a line's number, a comment, a keyword, a text in quotes, a function and a type, as a group may be right and not be used.
+    It reads the groups for the rest, so that everything `theme.lua` sets is held once: the two lifted tones, the borders, the picker's three groups, the tints of a diff and its numbers, the unchanged lines and GitHub's four links, the rows one side of a diff lacks, and what lazygit is handed.
+    Two cases more, by `without`, are of the look's own plugin missing, at once and late: Neovim draws in `habamax`, nothing says that a theme could not be loaded, and no question is met.
+    `theme.lua` gains the function of "The look's own plugin missing is said once" and the two lines of "The authors in lazygit are named in both places", the authors and the row in a panel without the keyboard; `lazy.lua` names `rose-pine` and then `habamax`.
+    The lock's line is written by lazy.nvim in a scratch Neovim staged for it: the install line, then `git checkout ff48305` in the plugin's folder there, as the look was drawn on that commit and a plugin with no line is taken at its newest, then `scratch_nvim --headless "+lua require('lazy.manage.lock').update()" +qa`, which writes what is there.
+    That copy of the lock is then copied over the tracked one.
+  - Acceptance:
+    - `theme.test.lua` passes on the tracked config with the pinned plugin (spec success criterion 107), and is red without `theme.lua`; its two cases of the missing plugin are red on the trial's bytes.
+    - `missing_start nvim rose-pine` ends with 0 at once and with `late`, with the plugin named in lazy.nvim's window; and with a plugin that is there and fails, in a copy, LazyVim's words are there as before.
+    - `git diff nvim/lazy-lock.json` is one line more, which names `ff483051a47e27d84bdef47703538df1ed9f4a47`, and nothing else, and `nvim/lazyvim.json` has the `cksum` it had.
+    - State 26 is drawn by `look_nvim` and read; lazygit in it, by `'<Space>gg@@<Esc>@@4@@2'`, has its authors in foam and no `#4d4d4d`, and what else is foreign there is the plugin's own mixes and the pictures of files ("Known and left" of the spec).
+  - Verify: the lines of "A scratch Neovim", four test files now, on one staged on the new lock; "A scratch copy"; `missing_start`; `palette.test.js`.
+  - Dependencies: Task 108.
+  - Files: `nvim/lua/plugins/theme.lua`, `nvim/lua/config/lazy.lua`, `nvim/lazy-lock.json`, `nvim/tests/theme.test.lua`.
+  - Built otherwise 2026-12-28: the tints of a diff and the rows one side lacks are read as they are drawn, in two files side by side, and the first case holds a light terminal too.
+    `theme.lua` names one group more, `SnacksPickerTitle`, as the name of the file over the preview of Files stood on the background of a pop-up; a case holds the background of each window of Files.
+    From Task 114 on the starts that lack a plugin hold the scheme of lazy.nvim's window too, and there is one more, without another plugin.
+
+- [x] **Task 110: Claude Code** (S)
+  - Description: The part `agent`, its three files each made in one folder in `$TMPDIR`, laid out as `~/.claude` is, from the live one, drawn by the lines of the look with `CLAUDE_FROM` naming that folder, and only then copied live whole; the two that are there already have their copies from before by the spec's Commands.
+    Right before its copy each live file is held by `cmp` to the one its draft was made from, and the draft is made again where they differ, as Claude Code writes its settings itself.
+    `~/.claude/themes/rose-pine.json` is the kept draft.
+    In `~/.claude/settings.json` the one line of `theme` changes, by `sed` and not by `jq`, which would write the file anew.
+    In `~/.claude/statusline.sh` the color becomes `\033[35m`, and the end of the comment above it, which gives the reason for a fixed one, says that the terminal's own magenta is named, so that the line has the look's iris wherever the terminal has it.
+    Nothing else of the script is touched, and `~/.claude.json`, `~/.claude/projects` and the hooks are not opened.
+  - Acceptance:
+    - The plan's check of the status line stops at the line on the script as it is, and passes on the new one, in bash and in zsh; `statusline.test.js` of `usage` passes on it; `grep -n '38;5;' ~/.claude/statusline.sh` prints nothing.
+    - `look_draw claude` names no foreign color but the eleven that "Lines the spec leaves to this plan" lists, all of them in its two diffs, and its start, its list of commands, a diff and the status line are read in the pictures (spec state 28).
+    - The two `diff` of the spec's Commands are one line, and one color with its comment; `palette.test.js` runs its case of the theme's file and is green (spec success criterion 109).
+  - Verify: the check of the status line with `STATUSLINE` naming the copy, then on the live one; the unit loop; the lines of the look.
+  - Dependencies: Task 109.
+  - Files: `~/.claude/themes/rose-pine.json`, `~/.claude/settings.json`, `~/.claude/statusline.sh`, none of them in the repo.
+  - Built otherwise 2026-12-28: the home of the look has a `security` of its own, which finds nothing, as Claude Code asks for its account there at a start.
+
+- [x] **Task 111: WezTerm** (S)
+  - Description: The one line of `color_scheme` in `wezterm/wezterm.lua` gives way to `config.colors` and `config.window_frame` of the kept draft, each value with the name of its tone beside it.
+    Every other setting stays, the window's opacity among them.
+  - Acceptance:
+    - The two cases of WezTerm in `palette.test.js` are green, and both are red on a copy with one digit changed in one of the 16.
+    - The line of WezTerm with no window prints nothing on the file, and prints on a copy with a digit taken out (spec success criterion 111).
+    - `git diff wezterm/` touches nothing but colors.
+  - Verify: `palette.test.js`; that line; `git diff`.
+  - Dependencies: Task 110.
+  - Files: `wezterm/wezterm.lua`.
+  - Built, and left out 2026-12-28 at the owner's word, who uses Herdr alone: `wezterm/wezterm.lua` is as it was at `f58e282`, and the two cases of it are gone from `palette.test.js`.
+    No window of it was started in this phase, and nothing of WezTerm is built, drawn or checked from here on.
+
+- [x] **Task 112: fish, and what it hands on** (M)
+  - Description: `fish/conf.d/04-theme.fish` from the kept draft, by the table of "The shell": every color of fish by the terminal's name, then `FZF_DEFAULT_OPTS`, `BAT_THEME` and the six of `less`, with a comment that says where the colors come from.
+    The plugin leaves first in a home of the look, by `fisher remove` in the fish there, and what that changed under `fish/` is read: one line of `fish_plugins`, the two functions, and its record.
+    Once the theme's file is live, the same command runs once in the owner's own fish, `fish -c 'fisher remove patrickf1/colored_man_pages.fish' < /dev/null`, by Open question 57, with a copy of `fish/fish_variables` kept until the ship.
+    `config.fish` says what the file is now, and no longer names a `fzf.fish` that is not there; `fish/README.md` says the same of the file, lists two plugins, and says that a machine which had the third runs the same command once after its pull.
+  - Acceptance:
+    - `look_draw` of the shell, of the files, of fzf, of a man page and of atuin names no foreign color, and state 29 but for lazygit is read in the pictures.
+    - `man fish_config` finds its page in the fish of the look, with the plugin gone.
+    - `git status --short fish/` names `fish_plugins`, the two functions, `04-theme.fish`, `config.fish` and `README.md`, and nothing else; `git diff fish/fish_plugins` is one line less.
+    - The case of `fish/` in `palette.test.js` is green: no file git tracks there writes six digits as a color.
+  - Verify: the lines of the look; `palette.test.js`; `git status`; the first grep of the spec's Commands on `fish/`.
+  - Dependencies: Task 111.
+  - Files: `fish/conf.d/04-theme.fish`, `fish/config.fish`, `fish/README.md`, `fish/fish_plugins`, `fish/functions/man.fish`, `fish/functions/cless.fish`; `fish/fish_variables`, which git does not track, by fisher alone.
+  - Built otherwise 2026-12-28: `fish/README.md` also says that no color is written out by its digits there, as `palette.test.js` holds it.
+
+- [x] **Task 113: lazygit** (S)
+  - Description: `lazygit/config.yml`, new, from the kept draft and by the lines of the spec on it, with `authorColors` as "The authors in lazygit are named in both places" of Architecture decisions has it.
+    A shell of the owner's has `XDG_CONFIG_HOME` set by fish, so lazygit finds the file there and not in `~/Library/Application Support/lazygit`, whose own is empty.
+  - Acceptance:
+    - `look_draw lazygit` names no foreign color in any of its eight steps, and state 29 is read whole (spec success criterion 110).
+    - In Neovim lazygit draws the same with that file and without it, by `look_nvim` on a config folder that has `lazygit/` and on one that has none.
+    - `palette.test.js` is green, whole, for the first time in the phase.
+    - In the home of the look `lazygit -cd` prints the folder of the file.
+  - Verify: the lines of the look; `palette.test.js`.
+  - Dependencies: Task 112.
+  - Files: `lazygit/config.yml`.
+  - Built otherwise 2026-12-28: `authorColors` is below `gui.theme` and not below `gui`, in this file and in `theme.lua`, as lazygit moves it there at its first start and writes the file anew, which would have left the repo changed.
+
+- [x] **Task 114: Each line taken out alone** (S)
+  - Description: On the final files, each in a copy in `$TMPDIR` and none in a tracked file: a clone of the repo with the phase's files laid over it, as `palette.test.js` asks git what it tracks, and for Claude Code's theme a `HOME` of its own.
+    Taken out or changed alone: one digit of one color in each of the five files; each line of the rule of the warnings, in each of its three places; each name in `inks`, the four parts of a tint and each state of a comment; each group and each other thing `theme.lua` sets, the fallback and the two lines for lazygit among them; and the two lines of Task 104.
+  - Acceptance:
+    - Each turns a case red, and the decisions log has how many there were and what each turned red (spec success criteria 102 and 107); one that turns none is a case that is missing, which is written.
+    - `cksum` of every file of the phase is the same before and after, but for a case that is written.
+  - Verify: the runs, in parts side by side; the two lists of `cksum`.
+  - Dependencies: Task 113.
+  - Files: a test file of the phase, if a case is missing; `docs/ranch/SPEC.md`; scratch only besides.
+  - Built 2026-12-28: 225 changes, and five of them turned nothing red at first; so `mods/usage/main.test.js` and `mods/spaces-cards/main.test.js` are new, and `theme.test.lua` holds the line of `lazy.lua` (spec decisions log).
+
+- [x] **Task 115: The amendment's documents** (S)
+  - Description: `README.md`: the theme in its `herdr-app/` line, with `palette.test.js` where it says what `e2e/` holds; a line for `lazygit/`; and that Claude Code's theme is not in this repo, as it says of `statusline.sh`.
+    `nvim/README.md`: a part on the colors, with where they come from, the two lifted tones, what is given a color of its own and why, what a start does that lacks the plugin, and that a start with no network takes the line of a missing plugin out of the lock, which `git checkout nvim/lazy-lock.json` brings back; and the fourth test file.
+    `fish/README.md` is Task 112's.
+    `docs/card-sidebar/SPEC.md`: one line under its lines on the two fixed colors, and one dated entry in its log.
+    The spec's lines get their dated ones where the build made one otherwise than written, and this plan's too.
+  - Acceptance:
+    - The documents say what is there now (spec success criterion 116), each sentence held to the code or to a look.
+    - `git diff` of the documents since `f58e282` takes no dated line of evidence out.
+    - The link check prints nothing, in bash and in zsh, and the lint counts what it counted: 107 of MD029 and 4 of MD038 in the spec, one of MD038 in this plan, and none in the READMEs that has not been there before.
+  - Verify: `git diff`; the link check; the lint; the two greps of the spec's Commands, which print nothing (spec success criterion 112).
+  - Dependencies: Task 114.
+  - Files: `README.md`, `nvim/README.md`, `docs/card-sidebar/SPEC.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+  - Built otherwise 2026-12-28: the link check itself is mended, as it took the last letter of Rosé out of a heading, where GitHub's anchor keeps it; and older findings of the lint in `fish/README.md` and in the card sidebar's spec went with it.
+
+### Checkpoint N: `one-look`, complete
+
+One step, the ship, with the test step and the review in it, in the order of these boxes.
+
+- [x] The unit test loop passes for seven folders, the five mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, and no `*.error` file exists (spec success criterion 114).
+  Run 2026-12-28, and once more on the committed bytes: 243, 38, 130, 346, 154, 205 and 106 cases, with the one skip in `upstream` as it stands.
+- [x] The lines of "A scratch Neovim", whole, on a fresh one staged on the new lock: every plugin as pinned, both `cmp` silent, the health check with no error, `view.test.lua` with 8 names, `herdr.test.lua` with 92, `harden.test.lua` with 61 and `theme.test.lua` with those the tasks left, each compared as a set, and the format check, which prints nothing; then `missing_start` with `grug-far.nvim` and with `rose-pine`, at once and with `late`.
+  Run 2026-12-28: `theme.test.lua` has 9 names, counted as the others are with the one it has at its end; the four files ran whole once more on the committed bytes.
+- [x] The lines of the look on the live files, all seven programs, with no foreign color but the eleven of Claude Code's diffs; and the check of the status line on the live script, in bash and in zsh (spec success criteria 109 and 110).
+  Run 2026-12-28, 33 steps; those of lazygit once more after its config was written in this step.
+- [x] The lines of the spec's Commands: `palette.test.js` whole and none passed over; the two greps, which print nothing; the two `diff` of `~/.claude`; `git diff f58e282 -- nvim/lazy-lock.json`, one line more, and `git diff f58e282 -- herdr-app/settings.json`, the key `theme` alone (spec success criterion 104).
+  With the new files made known by `git add -N`, `git diff --stat f58e282` names these and no other (spec success criterion 115): `.gitignore`, `README.md`, the spec of the card sidebar and the two documents of `docs/ranch/`; `settings.json`, `themes/rose-pine.json` and `e2e/palette.test.js` of `herdr-app/`; `context.js` and `context.test.js` of `agents-context`, `context.js`, `main.js` and `main.test.js` of `spaces-cards`, `model.js`, `main.js`, `model.test.js` and `main.test.js` of `usage`, `parts.js` and `main.test.js` of `changes-review`; `README.md`, `lazy-lock.json`, `lua/config/lazy.lua`, `lua/herdr/init.lua`, `lua/plugins/theme.lua` and four test files of `nvim/`, all but `harden.test.lua` with the harness among them; `README.md`, `config.fish`, `conf.d/04-theme.fish`, `fish_plugins`, `functions/man.fish` and `functions/cless.fish` of `fish/`; and `lazygit/config.yml`.
+- [x] Review: three fresh reviewers at once, for code on the five axes, for security and for tests, over the whole diff since `f58e282`, the trial's code with it, and the three files of `~/.claude` by their copies; each works on a copy of its own and writes nowhere else, and none starts a Herdr.
+  The security one is given what comes from others and what runs everywhere: the one plugin and its pin, what fish hands to every program from here on, and the script that every session of Claude Code runs.
+  A finding that is critical, high or required is fixed in this step, tests first; every other one is logged and left, with no task made of it.
+  Then the simplification pass, and the boxes above once more where a file they hold was written.
+  Run 2026-12-28: they found nothing critical, high or required, so no line of code was changed for them, and four things the documents said are put right (spec decisions log).
+- [x] Checks 51 to 53 in the scratch Herdr, its mods, its theme and its settings the bytes that are committed by `diff -r`, and its Neovim on the tracked config.
+  For check 53 one diff is seen three times: on the page, in Neovim by `<leader>gs`, and in a Claude Code with no account by `/diff`; what is held side by side are the tints of its lines and words, as Claude Code's sign and number keep a blue and a red of its own.
+- [x] States 25 to 29 captured and read at full size, with nothing cut off, laid over another thing or out of line: 25 and 27 in the scratch Herdr, and 26, 28 and 29 as `look_png` draws them and once in a terminal of that Herdr.
+  Run 2026-12-28: every sign of lazygit's graph of commits was a box in a terminal of Herdr, which its config mends since this step, by one line (spec decisions log).
+- [x] The owner has seen each of the four parts live, by the list of "What is live when" that the stop of the build gave them with the question how each looks, and what they said of each is in the log (spec success criterion 113).
+  Answered 2026-12-28 at the stop of the build with the word "approved", and no word on how one of the four looks.
+- [x] Spec success criteria 102 to 117 checked off with evidence; the spec's status set to done again with one thing open, the Windows proof, success criterion 35; and this plan checked but for that proof's box.
+- [x] The documents, once their ticks, status lines and log entries are written: the link check prints nothing in bash and in zsh, the lint counts what it counted, and the older greps name no line that is not known.
+- [x] Before the commits, each looked at first: the scratch Herdr with its core and its Neovims, its made-up readings, the homes of the look, the scratch Neovims with their copies, and the copies kept of `fish_variables` and of the two files of `~/.claude` are gone; no process stands in a folder of the phase; what the plan step left in `/tmp` is gone or the owner's to remove, and nothing else of the phase is there, by the `find` of "What every checkpoint runs"; and `herdr-app status`, `herdr-app ls`, `hc ls` and `git status` read as before the phase (spec success criterion 117).
+- [x] Commit: `fix(nvim): start without a word of the herdr module when a plugin is missing`, with `nvim/lua/herdr/init.lua`, `nvim/tests/scratch.lua`, `nvim/tests/herdr.test.lua` and `nvim/tests/view.test.lua`, each staged by name.
+  Its tree is then taken by `git archive` into a folder in `$TMPDIR`, a scratch Neovim is staged from there, and the three test files pass on it by itself.
+  Run 2026-12-28 before the commit and not after it, on the tree `git write-tree` gave for the four files, which is the commit's.
+- [x] Commit: `feat: one look, Rosé Pine, for Herdr, Neovim and the shell`.
+  It carries every other file of the phase, each staged by name, the documents with their ticks among them, and says in its body what of the look is not in the repo.
+  `git diff --cached --stat` is read before each commit, and names nothing else.
+  The two are the amendment's on `main`, not pushed, with no co-author line.
+- [ ] Commit: `chore: remove the WezTerm config`, by Open question 59, not pushed, with no co-author line.
+  Its files are changed only once the two before it are in, so neither of those carries a line of it: `wezterm/wezterm.lua` is deleted, and of `README.md` what it says of WezTerm under "Setup" and under "Layout" goes, and "Terminal" names Herdr.
+  After it `git grep -n -i wezterm -- . ':!herdr-app/docs'` prints nothing, and neither does the link check.
+
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
@@ -3915,6 +4570,10 @@ One step, the ship, with the test step and the review in it, in the order of the
 - The plan runs Phase M's tasks in order: Tasks 96, 97 and 101 write the tab bar's files and Tasks 96 to 99 the page's, each case is seen red on the code as the task before left it, and every look is in the one scratch Herdr.
 - Within a task of Phase M its slow runs go side by side: the seven folders of the unit loop, the two larger files of `nvim/tests/` split over processes, with nothing else heavy beside them, and the mutations of Task 102 in a copy each.
 - The three reviewers of Checkpoint M run at once, and before the checks, so nothing of theirs runs beside a click.
+- The plan runs Phase N's tasks in order: Task 105 can stop the build, each file of the look is written against the table of Task 106, and Tasks 104 and 109 stand on one helper of the harness.
+  Tasks 110 to 113 have no file in common and run in order all the same, as each goes live in what the owner works with, one part at a time.
+- Within a task of Phase N its slow runs go side by side: the seven folders of the unit loop, the two larger files of `nvim/tests/` split over processes with nothing else heavy beside them, the seven programs of the look, eight starts that lack a plugin, and the mutations of Task 114 in a copy each.
+- The three reviewers of Checkpoint N run at once, and before the checks.
 
 ## Risks and mitigations
 
@@ -4009,6 +4668,17 @@ One step, the ship, with the test step and the review in it, in the order of the
 | The page of a folder below its repo's top discards the wrong file, live until Task 96 is | High | Task 96 is first and goes live alone; what was discarded is kept, and Undo has it back; the owner is told with the plan |
 | The new page reads what the old one kept before it is written, and a comment half written is lost | High | A page puts it back only once it is alone in its tab (Task 97), tried ten times on a page with no record |
 | A page whose tab was just left takes the keyboard for another tab's | Med | It asks only while the tab it was drawn in is shown (Task 98), tried to and fro with a page in each |
+| Herdr drops the key `theme` where it writes `settings.json` itself, and the look is gone at the next zoom | High | Task 105 sees it in the scratch Herdr before anything is built on it, and the build stops for the owner where it does |
+| A check reads or writes the owner's own history, account, fish or Neovim state | High | `look_env` starts from an empty environment with a home of its own, filled with copies and no link; a start that lacks a plugin has folders of its own; atuin has no daemon there, and what runs from a look is told by its folder and ended by its id |
+| A drawn program leaves its sockets where the owner's sessions have theirs, or its atuin answers one of the owner's shells | Med | Each has a temp folder of its own in the look, tried 2026-12-28 by a count of the shared folders before and after; the `find` of "What every checkpoint runs" holds it |
+| The script of the status line is live in every session at once, and a broken one takes the limits and the contexts from the sidebar | High | It is made in `$TMPDIR`, held by the plan's check in both shells, and copied over whole; the copy from before is kept until the ship |
+| `fisher` is run with no network and takes its own files and the prompt's away, as an update did in a scratch home | High | `remove` alone is run, which asks for no network, and never `update`; a copy of the record is kept, and git has the files |
+| A start of Neovim writes the tracked lock anew, without the line of a plugin it could not install | Med | No start of a check is on the tracked config folder itself; `nvim/README.md` says how the line comes back; `cksum` of the lock is read after each task |
+| With `come` in `ansi4` two states of the page fall into one color, as "Sent" did at the plan step | Med | The cases of Task 108 draw the page in two themes in which no two names have one color, and hold the states apart |
+| The plugin of Neovim's moves a tone or a group with an update | Med | `theme.test.lua` is one of the files the lockfile rule asks for before a commit that moves the lock |
+| Another terminal, here or on another machine, has other 16 colors, and what names them is not the look there | Low | It follows that terminal, which is what naming them is for |
+| An update of Claude Code renames a token of its themes | Low | It passes over a token it does not know and draws in the theme it is based on; `look_draw claude` names what is foreign |
+| The colors of a made-up reading reach the owner's sidebar, as the scratch Herdr reads the owner's folder of contexts | Low | It is written only for a terminal whose id no live one has, looked up right before, and goes with that terminal |
 
 ## Open questions
 
@@ -4325,3 +4995,24 @@ One step, the ship, with the test step and the review in it, in the order of the
     The other way: it is left for good, and a click picks.
     Answered 2026-12-27 at the ship's approval: as proposed (spec decisions log).
     Mended 2026-12-27 by the fix after the ship (spec decisions log).
+56. The test step and the review inside the ship, as at Checkpoints L and M.
+    Proposed: yes, so two stops are left after this one, the build and the ship.
+    The other way: each is a step of its own with a stop of its own, which makes four.
+    Answered 2026-12-28 at the plan's approval: as proposed (spec decisions log).
+57. `colored_man_pages.fish` has to leave the owner's own fish, by fisher's one command for it: `fisher remove patrickf1/colored_man_pages.fish`.
+    It takes the plugin's line out of `fish_plugins`, its two functions, and its record out of `fish_variables`, which git does not track.
+    Proposed: the build runs it once in the owner's fish, by Task 112, as the change itself and no check, after the same in a scratch home, with a copy of the record kept until the ship.
+    The other way: the build changes the tracked files alone and the owner runs the command; until they do, an install of any other plugin writes the line back.
+    Either way each other machine that has the plugin needs the command once after its pull, which `fish/README.md` says.
+    Answered 2026-12-28 at the plan's approval: as proposed (spec decisions log).
+58. Where the look's own plugin is not installed and there is no network, LazyVim says that it could not load the theme, and by timing Neovim waits for a key for that.
+    lazy.nvim's window names the plugin already.
+    Proposed: Neovim is quiet about it and draws in `habamax`, a dark scheme of its own, until the plugin is there; a theme that is there and fails is told as before.
+    The other way: LazyVim's words stay, and spec success criterion 108 holds for the `herdr` module's word alone.
+    Either way that criterion is less than the spec promised: with one of 16 other plugins missing, Snacks, `which-key.nvim` and `lualine.nvim` among them, Neovim can still wait for a key, in LazyVim's or lazy.nvim's words, as its dated line says.
+    A machine that has run this config before lacks none of them after a pull.
+    Answered 2026-12-28 at the plan's approval: as proposed (spec decisions log).
+59. WezTerm is not used any more, by the owner's word of 2026-12-28, and `wezterm/` is still in the repo, with three lines of `README.md` that name it.
+    Proposed: the ship takes the folder and those lines out by a commit of its own, `chore: remove the WezTerm config`, and `README.md` names Herdr as the terminal; git keeps what the folder held.
+    The other way: it stays as it is, in the colors of the old look, for a machine that has no Herdr.
+    Answered 2026-12-28 at the build's approval: as proposed (spec decisions log).

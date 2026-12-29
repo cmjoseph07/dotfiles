@@ -4,19 +4,19 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { bandColor, describe, feedPath, parseFeed, parseModel } from "./context.js";
+import { band, describe, feedPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
 const NOW = 2_000_000;
 const feed = (fields) => JSON.stringify({ used_percentage: 42, tokens: 84_000, window: 200_000, model: "Fable 5.2", written_at: 1_500_000, ...fields });
 
-test("bandColor warns from 70 in amber and from 90 in red, the thresholds and colors the status line had", () => {
-  assert.equal(bandColor(0), null);
-  assert.equal(bandColor(69), null);
-  assert.equal(bandColor(70), "#ffaf00");
-  assert.equal(bandColor(89), "#ffaf00");
-  assert.equal(bandColor(90), "#ff5f5f");
-  assert.equal(bandColor(100), "#ff5f5f");
+test("band names the theme's dim, from 70 its working and from 90 its blocked, the thresholds the status line had", () => {
+  assert.equal(band(0), "dim");
+  assert.equal(band(69), "dim");
+  assert.equal(band(70), "working");
+  assert.equal(band(89), "working");
+  assert.equal(band(90), "blocked");
+  assert.equal(band(100), "blocked");
 });
 
 test("parseFeed reads the percentage, tokens and window of a fresh feed", () => {

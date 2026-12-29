@@ -12,5 +12,6 @@
     "directory": "~/Development/worktrees"
   },
   "font": "IoskeleyMonoTerm Nerd Font",
+  "theme": "rose-pine",
   "wsl": "Ubuntu"
 }

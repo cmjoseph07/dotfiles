@@ -13,7 +13,7 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, readTextFile, knownAgents, checking } from "herdr";
 import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, drawnCards, dropPlace, foldsAfter, gitInfo, givesUpPointer, menuAskDue, overlayShown, plannedMoves, releaseClicks, rolledUp, scrolledUnder, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { Looks } from "./looks.js";
-import { bandColor, describe, feedPath, parseFeed } from "./context.js";
+import { band, describe, feedPath, parseFeed } from "./context.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -621,7 +621,7 @@ export default class Spaces extends View {
           .when(dirty, (el) => el.child(div().flex_none().text_size(8).text_color(t.ansi3).child("\u25cf")))
           .when(ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${ahead}`)))
           .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))))
-      .when(Boolean(reading), (el) => el.child(div().flex_none().text_size(11).text_color(bandColor(reading.percent) ?? t.dim).child(`${reading.percent}%`)));
+      .when(Boolean(reading), (el) => el.child(div().flex_none().text_size(11).text_color(t[band(reading.percent)]).child(`${reading.percent}%`)));
   }
 
   // A control on a card, the chevron, the `+N` chip or the `+`, takes its click from its press

@@ -69,12 +69,11 @@ export function parseModel(text, startedMs, nowMs) {
   return model || effort ? { model, effort } : null;
 }
 
-/** The warning color of a percentage, or null below the first threshold, where the caller uses
- *  the theme's dim. Thresholds and colors are those the status line had while it printed the
- *  context, until 2026-11-30 (its `sev_color`, a colorblind-safe ramp); only its blue for the
- *  quiet band is left out, so a list of readouts stays quiet until one needs attention. */
-export function bandColor(percent) {
-  return percent >= 90 ? "#ff5f5f" : percent >= 70 ? "#ffaf00" : null;
+/** The color a percentage is read in, by its name in `theme()`: `dim`, so a list of readouts stays
+ *  quiet until one needs attention, `working` from 70 and `blocked` from 90. The thresholds are
+ *  those the status line had while it printed the context, until 2026-11-30 (its `sev_color`). */
+export function band(percent) {
+  return percent >= 90 ? "blocked" : percent >= 70 ? "working" : "dim";
 }
 
 function compact(n) {

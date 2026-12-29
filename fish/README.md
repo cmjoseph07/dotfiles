@@ -5,7 +5,7 @@ Every integration is guarded by an existence check, so a machine missing a tool 
 
 ## Structure
 
-```
+```text
 fish/
 ├── config.fish              # Minimal; documents the conf.d layout
 ├── conf.d/                  # Auto-loaded alphabetically
@@ -13,7 +13,7 @@ fish/
 │   ├── 01-aliases.fish      # Command aliases (interactive only)
 │   ├── 02-integrations.fish # mise, zoxide, fzf, atuin (interactive only)
 │   ├── 03-bash-fallback.fish# Pasted bash auto-runs through bash -c
-│   ├── 04-theme.fish        # Gruvbox colors
+│   ├── 04-theme.fish        # Colors of fish, fzf, bat and less, by the terminal's own names
 │   ├── pure.fish            # Plugin-managed (fisher)
 │   └── _pure_init.fish      # Plugin-managed (fisher)
 ├── functions/               # fish_greeting, lh + plugin-managed functions
@@ -32,6 +32,7 @@ Only `fisher.fish` is tracked, because fisher is a plugin and follows the same v
   `fish_variables` holds only fisher bookkeeping and pure's auto-generated defaults, and is gitignored.
 - `00-environment.fish` runs for every shell, including non-interactive ones, so scripts, editors, and `ssh host cmd` get the same PATH as a terminal.
 - Interactive-only concerns (aliases, prompt integrations, key bindings) sit behind `status is-interactive`.
+- Colors are the terminal's own 16, by name, and never written out by their digits: Herdr makes them Rosé Pine, and another terminal has its own.
 - PATH entries use `fish_add_path -g`: recomputed per shell, deduplicated, and never persisted as universal state.
 - Homebrew is detected across all three prefixes: `/opt/homebrew` (Apple Silicon), `/usr/local` (Intel macOS), `/home/linuxbrew/.linuxbrew` (Linux).
 - mise is activated for interactive shells and exposed to non-interactive shells through its shims directory.
@@ -41,8 +42,15 @@ Only `fisher.fish` is tracked, because fisher is a plugin and follows the same v
 Managed by fisher via `fish_plugins`:
 
 - `jorgebucaran/fisher` - the plugin manager itself
-- `patrickf1/colored_man_pages.fish` - colored man pages
 - `pure-fish/pure` - prompt
+
+`patrickf1/colored_man_pages.fish` was a third until 2026-12-28; `04-theme.fish` gives a man page its colors now.
+A pull takes the plugin's files but not fisher's own record of it, and the next `fisher install` would write its line back.
+So a machine that had it runs this once after its pull, with or without a network:
+
+```sh
+fisher remove patrickf1/colored_man_pages.fish
+```
 
 Key bindings come from tools, not plugins: atuin owns Ctrl-R and up-arrow (history), fzf's native integration owns Ctrl-T (files) and Alt-C (cd).
 

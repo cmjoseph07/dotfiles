@@ -97,7 +97,7 @@ rm ~/.cache/herdr-context/spec-test.json
 
 ## Project structure
 
-```
+```text
 herdr-app/
   docs/card-sidebar/SPEC.md        this file
   docs/card-sidebar/plan.md        plan and task list
@@ -147,7 +147,7 @@ A title that takes two lines makes the card taller.
 A card is shorter when its title would only repeat line 1, or when it has nothing for line 3.
 
 | Line | Left | Right |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Avatar letter (shipped colors) + repo name | State slot |
 | 2 | Title, up to 2 lines, the rest cut off | |
 | 3 | Branch, ahead, behind, dirty mark | Agent icons, context % |
@@ -155,7 +155,7 @@ A card is shorter when its title would only repeat line 1, or when it has nothin
 State slot, by the space's most urgent agent status:
 
 | Status | Shows |
-|---|---|
+| --- | --- |
 | blocked | "Needs you" pill |
 | working | spinner + elapsed since `working_since` (`3m`) |
 | done | "Done" with a dot |
@@ -215,6 +215,7 @@ Display:
 - Bands use the thresholds and warning colors of `~/.claude/statusline.sh` (`sev_color`): 70 to 89 orange `#ffaf00`, 90 and above red `#ff5f5f`.
   Under 70 the readout is the theme's dim where the status line is blue, so a list of readouts stays quiet until one needs attention.
   These two fixed colors are the status line's colorblind-safe ramp and are the only non-theme colors this work adds to the mods.
+  From 2026-12-28 neither is fixed: the rule names the theme's `working` from 70, its `blocked` from 90 and its `dim` under 70, by the [Ranch spec](../ranch/SPEC.md#one-look-rosé-pine).
 - Tooltip on the readout shows tokens used and window size when known.
   On a card the same text is the last line of the card's own tooltip.
 - An agent with no feed file, or a file older than its terminal (`created_ms` in `terminals()`), shows no readout rather than a stale number.
@@ -257,7 +258,7 @@ Conventions:
 ## Testing strategy
 
 | Level | What | How |
-|---|---|---|
+| --- | --- | --- |
 | Unit | Title priority, readable branch, age and elapsed formatting, unopened checkout count from porcelain output, visual order with non-repo spaces last, context feed parsing and color band | `node --test`, files next to the code |
 | Load | Each mod loads and renders once | `herdr-app check <mod>` after every edit |
 | Feed | Status line writes the file and prints the same line as before | pipe sample JSON through the script, compare stdout before and after, read the file |
@@ -633,6 +634,10 @@ All 12 were checked off on 2026-11-24; the evidence for each is under Checkpoint
   This spec keeps `Status: done`.
 - 2026-12-08 (Ranch, Neovim in place of the panels): by the 2026-12-07 amendment of the [Ranch spec](../ranch/SPEC.md), the layout's right panels are gone and its tab bar is `tabs-nvim`, a clone of the shipped `tabs`: the Files and Changes buttons, two keys and a Cmd-click on a file's path lead to a Neovim of the tab, at the right of its panes.
   The Layout section's line that has the tab bar and the right panels unchanged gets one line under it saying so, and no dated line of this spec is changed.
+  This spec keeps `Status: done`.
+- 2026-12-28 (Ranch, one look): by the 2026-12-28 amendment of the [Ranch spec](../ranch/SPEC.md) the two warning colors of the context readout are the theme's own, and the function that gives them is `band`, which names a theme color, in the place of `bandColor`, which gave one.
+  Its thresholds are as they were, and so are its copy in `spaces-cards` and the test that holds the two files to each other.
+  The Context readout section gets one line saying so, and no dated line of this spec is changed.
   This spec keeps `Status: done`.
 
 ## Open questions

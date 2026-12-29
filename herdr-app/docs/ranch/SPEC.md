@@ -35,6 +35,9 @@ No way in is known to be open but the seven under "Known and not closed", and a 
 Amended 2026-12-26 to give Files the whole of Neovim's pane, to add the button IDE, and to show a repo's changes in a pane of a mod of its own, `changes-review` (decisions log), amendment approved the same day.
 The spec is open again until that amendment's one phase ships.
 Done again 2026-12-27, at Checkpoint M's ship: the 2026-12-26 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
+Amended 2026-12-28 to draw Herdr, Neovim, Claude Code and what runs in a terminal in one palette, Rosé Pine (decisions log), amendment approved the same day.
+The spec is open again until that amendment's phase ships.
+Done again 2026-12-28, at Checkpoint N's ship: the 2026-12-28 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -43,6 +46,7 @@ The capital: grill session of 2026-12-02, its shared understanding confirmed by 
 The hardening: grill session of 2026-12-21, Q1 to Q31, its shared understanding confirmed by the owner the same day (decisions log).
 The ways in found since: grill session of 2026-12-25, its shared understanding confirmed by the owner the same day (decisions log).
 Files, IDE and Changes: no grill, but a trial of each, put live and used by the owner on 2026-12-25 and 2026-12-26 before a line of this was written (decisions log).
+One look, Rosé Pine: a trial of two frames put live on 2026-12-28 and a grill session on it the same day, whose four questions the owner answered in the words "yes to all recs" (decisions log).
 Builds on: [card sidebar spec](../card-sidebar/SPEC.md), status done, and the [clone upkeep spec](../clone-upkeep/SPEC.md), status done.
 Supersedes the card sidebar spec's "Space card" section; that spec stays done.
 Plan and task list: [plan.md](plan.md), approved 2026-11-24 and amended with this spec.
@@ -53,6 +57,8 @@ They are Phases G, H and I of the plan, Tasks 40 to 57, added at the plan step a
 The phases of the 2026-12-22 amendment are Phases J and K of the plan, added at the plan step; the amendment was approved 2026-12-22.
 The phase of the 2026-12-26 amendment is added at the plan step; the amendment was approved 2026-12-26.
 It is Phase M of the plan, Tasks 96 to 103, added at the plan step the same day, with the lines of this spec corrected there that the decisions log names.
+The phase of the 2026-12-28 amendment is added at the plan step; the amendment was approved 2026-12-28.
+It is Phase N of the plan, Tasks 104 to 115, added at the plan step the same day, with the lines of this spec corrected there that the decisions log names.
 
 ## Objective
 
@@ -103,6 +109,14 @@ From the 2026-12-26 amendment, Files, IDE and Changes:
 - IDE is a third button, Neovim in the terminal's own folder with no view open.
 - Changes is no longer Neovim's git status picker but a page of its own that fills the same half, made as a pull request's "Files changed" page is: every file on one page, a quick way from one to the next, and more said of each change.
 - From that page the owner marks files viewed, comments to the tab's agent, stages, commits and discards, and opens a file in Neovim.
+
+From the 2026-12-28 amendment, one look:
+
+- Herdr, Neovim, Claude Code and what runs in a terminal are drawn in one palette, Rosé Pine in its dark main variant, so each pane belongs to the window it is in.
+- Herdr's frame, its sidebar, tab bar and status row, is a shade darker than the panes, which are what is read.
+- Every word can be read: the two tones of the palette that are too dark for words on its background are lifted, everywhere to the same two values.
+- A color says the same everywhere: what came and what went in a diff, what works and what waits for the owner, how full a limit is; and each of these pairs holds for a reader who sees red and green alike.
+- A color is named wherever a program can name it and written only where it must be, and a test holds every written one to one table.
 
 ### User stories
 
@@ -158,6 +172,14 @@ From the 2026-12-26 amendment:
 - **34.** As the user, I open the file I am reading in Neovim at that place, and find the page as I left it when I come back.
 - **35.** As the user, I read the changes of a repo somebody else wrote and nothing that repo holds has run or was hidden from me.
 
+From the 2026-12-28 amendment:
+
+- **36.** As the user, I look from the sidebar to an agent, to Neovim, to the page of the changes and to a shell, and it is one look, with the frame a shade darker than what I read.
+- **37.** As the user, I read every word in it, the faint ones too: a line's number, a comment, a suggestion, an age.
+- **38.** As the user, I know a line that came from one that went by the same two colors in Neovim, on the page of the changes and in Claude Code, and by its sign.
+- **39.** As the user, I am warned of a limit or a context that fills up in the colors the sidebar has for an agent that works and one that needs me.
+- **40.** As the user, I open a file in Neovim while a plugin of it is still missing, and see that plugin being installed and no error.
+
 ### Out of scope
 
 - Tabs over the two lists, or any other change to how they share the sidebar: the spaces list stays above the agents list at 3 / 2 (decisions log, 2026-11-25).
@@ -202,6 +224,7 @@ From the 2026-12-26 amendment:
   - The shipped layouts `main`, `terminals` and `win98`: they keep their Files and Changes panels.
   - A width of Neovim's pane kept by this work: the pane has the width Herdr gives it and keeps what Herdr keeps (open question 11).
   - Neovim's colors matched to Herdr's theme (open question 9).
+    From the 2026-12-28 amendment they are matched.
   - A Cmd-click on a directory, a URL, a picture, a PDF or an archive: each goes where it went before.
   - Any key inside Neovim beyond LazyVim's own.
     From the 2026-12-26 amendment there is one, `Ctrl-E` in the Files view alone.
@@ -234,6 +257,15 @@ From the 2026-12-26 amendment:
   - A key of `keys.json` for IDE, or any other.
   - The page on another computer's space, on Windows and in WSL.
   - A change of `layouts/Ranch.json`, or of the shipped `changes` and `files` mods.
+
+- From the 2026-12-28 amendment (decisions log):
+  - A light look, the variants `moon` and `dawn` but for the one tone taken from `moon`, and a look that follows the system's light and dark.
+  - The layouts `terminals` and `win98`, which name themes of their own.
+  - Zed, which is retired, and `hunk`, which has no config here and was last started in July.
+  - The colors of code inside a diff of Claude Code (One look, Rosé Pine, Known and left).
+  - Any size, font, icon, place, opacity, blur, key or word, of the window or of a program in it.
+  - A repo for `~/.claude`: its files stay this Mac's.
+  - Windows and WSL: a pull takes the look there, and nothing of it is proven there.
 
 ## Assumptions
 
@@ -414,6 +446,28 @@ From the 2026-12-26 amendment:
   They were sent to a program that says of itself that it is an idle agent, and it had them whole, in one paste with one Enter after it.
   The ship shows it with a real one, in a scratch space.
 
+From the 2026-12-28 amendment:
+
+- **30.** Read or seen 2026-12-28, in the trial and in scratch homes, on Herdr 0.1.21, Neovim 0.12.6 with `rose-pine/neovim` at `ff48305`, Claude Code 2.1.358, fish 4.9.3, fzf 0.75.0, bat 0.27.0, atuin 18.25.1, lazygit 0.66.3 and WezTerm 20260707 (decisions log):
+  - Herdr draws with a file of `themes/` as soon as `settings.json` names it, in a layout that names no theme and has none picked; `Ranch` and `main` name none, and none is picked on this Mac.
+  - Every theme gives a mod `dim`, `working`, `blocked` and the terminal's 16 colors, and `minimum_contrast` is 1 here, so a terminal draws the colors a program asks for.
+  - Claude Code takes a theme from `~/.claude/themes/<name>.json` by `"theme": "custom:<name>"`, passes over a token it does not know, and takes what the file does not name from the theme it is based on.
+    With the file gone or broken it draws in its own dark colors and says nothing.
+  - It gives a color that the status line names on to the terminal by that name.
+  - A session of it that runs draws an edit of the theme it has at once, and a theme that is named anew from its next start on.
+  - The colors of code in its diffs change with no theme and with no `BAT_THEME`.
+  - atuin, eza, fastfetch, the prompt `pure` and git name the terminal's colors when nothing is set.
+  - fish has a `man` of its own that finds fish's pages, and `less` takes the colors of a man page from `LESS_TERMCAP_*` in the environment.
+  - WezTerm's built-in `rose-pine` has pine and foam at each other's number, and a selection in the color of the background.
+  - Snacks draws the unchanged lines of a diff in the group of changed ones.
+  - lazy.nvim, as it installed the plugin in a scratch Neovim, wrote one line more into the lock of that copy and moved no other.
+  - With one plugin missing and a file named, a start of Neovim ends in the error of the `herdr` module and waits for Enter; with no file named it does not.
+- **31.** One thing this amendment stands on is not yet shown, and the build shows it, in a scratch Herdr, before anything is built on it: Herdr keeps the key `theme` where it writes `settings.json` itself, as at a change of the zoom.
+  It kept `wsl` so (criterion 33).
+  Should it not hold, the build stops for the owner's answer.
+  Shown 2026-12-28 at Task 105: it holds, through two changes of the zoom and a restart (decisions log).
+  What was seen goes in the decisions log.
+
 ## Tech stack
 
 - Herdr mods: JavaScript on gpui-kit, API in `herdr-app/herdr.d.ts` and `herdr-app/gpui-kit.d.ts`.
@@ -440,6 +494,11 @@ From the 2026-12-26 amendment:
   - Snacks' `explorer` and `files` pickers over the whole screen, for Files.
   - gpui-kit and gpui-base for the page, and git as it is installed, for all that is read and done there.
   - `hc send`, for the comments.
+
+- From the 2026-12-28 amendment, one plugin of Neovim added and nothing else installed:
+  - `rose-pine/neovim`, pinned by `nvim/lazy-lock.json` as the others are.
+  - Herdr's theme files, Claude Code's custom themes, WezTerm's `colors` and lazygit's `gui.theme`, each as its own docs have it.
+  - The terminal's 16 colors by their names, for all that runs in one.
 
 ## Commands
 
@@ -654,6 +713,35 @@ git diff --stat 74affda
 
 From the plan step of 2026-12-26: the line of the 2026-12-22 amendment that holds `herdr-app/mods/tabs-nvim` and the rules of markdownlint to `bac0462` prints the clone from here on, as this amendment changes it; the last line above holds the rules in its place.
 
+From the 2026-12-28 amendment the unit test loop keeps its seven folders and the load check its five mods; `e2e` has one test file more, and the lines of "A scratch Neovim" take `nvim/tests/theme.test.lua` as a fourth.
+Its own lines:
+
+```sh
+# One table: every color that is written in a file of the look
+node --test herdr-app/e2e/palette.test.js
+
+# Neovim as it runs, against Herdr's theme file; run by the lines of "A scratch Neovim" alone
+nvim --clean --headless -l nvim/tests/theme.test.lua
+
+# No color of an older look (each must print nothing; example.lua is the starter's, and loads nothing, and wezterm/ is
+# no part of the look)
+git grep -n -i -E 'gruvbox|tokyonight"|ffaf00|ff5f5f|0280a5' -- . ':!herdr-app/docs' ':!nvim/lua/plugins/example.lua' ':!wezterm'
+grep -n '38;5;' ~/.claude/statusline.sh
+
+# Outside the repo: a copy before the edits, and after them the one key and the one color
+cp ~/.claude/settings.json "${TMPDIR:?}/claude-settings.json" && cp ~/.claude/statusline.sh "${TMPDIR:?}/statusline.sh"
+diff "${TMPDIR:?}/claude-settings.json" ~/.claude/settings.json
+diff "${TMPDIR:?}/statusline.sh" ~/.claude/statusline.sh
+
+# What this amendment changed, and that the lock has one line more and no other change
+git diff --stat f58e282
+git diff f58e282 -- nvim/lazy-lock.json
+```
+
+From the plan step of 2026-12-28: the line of the two copies is run once, before the first edit, with `cp -n`, as a second run would write over the copies from before.
+
+How each program of the look is drawn in a scratch home and its colors read cell by cell, and how a Neovim is started with a plugin missing and no network, are the plan's lines.
+
 ## Project structure
 
 ```text
@@ -804,6 +892,46 @@ From the plan step of 2026-12-26: `README.md`'s `nvim/` line, which says two vie
 From Checkpoint M, 2026-12-27: `main.test.js` is a fifth test file of `changes-review`, on the page itself with stand-ins for Herdr, so the folder has 17 tracked files.
 `layouts/Ranch.json`, `keys.json`, `nvim/lazy-lock.json`, `nvim/lazyvim.json` and `git/config` stay as they are.
 
+From the 2026-12-28 amendment:
+
+```text
+herdr-app/
+  settings.json                    gains "theme": "rose-pine"
+  themes/rose-pine.json            new: Herdr's theme, for the window and for the terminals' 16 colors
+  e2e/palette.test.js              new: the one table, and every file of the look held to it
+  mods/agents-context/context.js   the rule of the warnings names a theme color, and its test
+  mods/spaces-cards/context.js     the same bytes; main.js asks theme() for what the rule names
+  mods/usage/model.js, main.js     the same rule, and its tests
+  mods/changes-review/parts.js     the colors of the page, and its tests
+nvim/
+  lua/plugins/theme.lua            new: Rosé Pine, its two lifted tones and the groups that get another color
+  lua/config/lazy.lua              the theme of the window in which plugins are installed
+  lua/herdr/init.lua               asks nothing of Snacks until it is loaded
+  lazy-lock.json                   one line more, written by lazy.nvim
+  tests/theme.test.lua             new: the colors of a running Neovim, on the shared harness
+  tests/herdr.test.lua             a start with a plugin missing
+  tests/scratch.lua                what starts a Neovim that lacks a plugin, for the two files above; its runs, and
+  tests/view.test.lua              those of this file, end by Neovim's own way out
+  README.md                        a part on the colors, and the fourth test file
+wezterm/wezterm.lua                its colors
+fish/
+  conf.d/04-theme.fish             the terminal's colors by name, for fish, fzf, bat and less
+  config.fish, README.md           the lines that say Gruvbox, and the plugins there are
+  fish_plugins                     one plugin less, with functions/man.fish and functions/cless.fish (open question 20)
+lazygit/config.yml                 new: lazygit outside Neovim
+
+~/.claude/themes/rose-pine.json    not tracked, new: Claude Code's theme
+~/.claude/settings.json            not tracked: the key "theme"
+~/.claude/statusline.sh            not tracked: the line's one color, and the comment on it
+```
+
+`.gitignore` lets `herdr-app/themes/rose-pine.json` and `herdr-app/e2e/palette.test.js` through.
+`README.md` names the theme in its `herdr-app/` line, gains a line for `lazygit/`, and says that Claude Code's theme is not in this repo, as it says of `statusline.sh`.
+`layouts/Ranch.json`, `keys.json`, `atuin/config.toml`, `git/config`, `nvim/lazyvim.json` and `nvim/lua/config/options.lua` stay as they are.
+From the plan step of 2026-12-28: `nvim/tests/scratch.lua` and `nvim/tests/view.test.lua` are on the list, which the spec step had left out.
+Built 2026-12-28 at Task 114: two test files more, `herdr-app/mods/usage/main.test.js` and `herdr-app/mods/spaces-cards/main.test.js`, which read the color a warning is drawn in.
+Left out 2026-12-28 at the owner's word: `wezterm/wezterm.lua` stays as it is, until the ship's last commit takes it out (the plan's Open question 59).
+
 ## Behavior
 
 ### Space card (`spaces-cards`)
@@ -924,12 +1052,14 @@ The full view, at 160px and wider, top to bottom:
 - The bar is thin and drawn: a track with a fill as wide as the percent, and no block glyphs.
 - The percent is the reading rounded to a whole number.
 - Bands are `agents-context`'s `bandColor`, on the rounded percent, for the fill and the percent alike: the theme's dim, `#ffaf00` from 70, `#ff5f5f` from 90.
+  From the 2026-12-28 amendment the two are the theme's `working` and `blocked` (One look, Rosé Pine).
 - The reset text goes by the time left alone, which gives the two known limits what they had.
   Under 24 hours it is the time left: `2h 14m`, under an hour `14m`, under a minute `<1m`.
   From 24 hours up to 7 days it is the weekday and 24 hour local time (`Tue 09:00`).
   Beyond 7 days it is the day and month (`12 Dec`).
 - No tokens and no dollars.
 - Nothing in the readout wraps, and its colors are `theme()`'s but for the two band colors.
+  From the 2026-12-28 amendment the two are `theme()`'s as well.
 - While a reading is held it redraws every 30 s, so the time left, the `-` of a limit whose reset has passed and the age in the tooltip move with no new reading.
   With nothing held there is nothing to move, and it asks for no redraw.
 
@@ -1340,6 +1470,7 @@ From the 2026-12-26 amendment the module holds one key, `Ctrl-E`, in the Files v
 No AI plugin and no AI extra is in it, as the owner turns such helpers off.
 Its plugins are pinned by `lazy-lock.json`, which is tracked.
 Its keys are LazyVim's own, and its colors LazyVim's default (open question 9).
+From the 2026-12-28 amendment its colors are Rosé Pine's, by one plugin that this work adds.
 `nvim/README.md` keeps the starter's lines and gains a part on the `herdr` module, the two views and the two keys.
 From the 2026-12-22 amendment "four things" no longer holds: the hardening changes `init.lua`, with Phase K `lua/config/lazy.lua`, and the owner's `lua/plugins/markdown.lua`, adds `lua/harden.lua`, `lua/plugins/harden.lua`, `tests/scratch.lua` and `tests/harden.test.lua`, and with Phase K gives `README.md` one more part (A tree somebody else wrote).
 It still adds no plugin and no extra, and holds no key.
@@ -1439,6 +1570,7 @@ The pane is one page, as the "Files changed" page of a pull request on GitHub, a
 
 A pane narrower than 520 px leaves out the squares and the word "Viewed", and a path gives up its folder before its name.
 Its colors are the theme's alone, so it follows a light and a dark theme, and it follows the zoom.
+From the 2026-12-28 amendment, where this section says green and red for what came and what went, it is foam and love in the look, and in another theme that theme's blue and red (One look, Rosé Pine).
 A folder outside a repo says "Not a git repository" with the folder, and a repo with nothing to show says "Everything is committed", with a way to the branch and to the last commit.
 
 What can be looked at, picked in the first bar:
@@ -1850,6 +1982,298 @@ Should the sweep leave a way in open, the heading stays and holds that one alone
 The hardening is proven on this Mac alone.
 A pull takes `nvim/` and `git/config` to another machine, where the sqlite path is not set and nothing of this amendment is shown to hold (open question 8).
 
+### One look, Rosé Pine
+
+From the 2026-12-28 amendment.
+Herdr, Neovim, Claude Code and what runs in a terminal are drawn in one palette.
+Herdr's part and Neovim's went live as a trial on 2026-12-28, before a line of this was written (decisions log).
+It has four parts:
+
+| Part | What it is | Lives in |
+| --- | --- | --- |
+| `window` | Herdr's theme, the warnings of a limit and of a context, and the colors of the page of the changes | `herdr-app/themes/`, `herdr-app/settings.json`, four of the mods |
+| `editor` | Neovim's colors, and its start with a plugin missing | `nvim/` |
+| `agent` | Claude Code's theme and its status line | `~/.claude/` |
+| `shell` | WezTerm, fish, fzf, bat, man pages and lazygit | `wezterm/`, `fish/`, `lazygit/` |
+
+Left out 2026-12-28 at the owner's word, who uses Herdr alone: WezTerm.
+`wezterm/` stays as it was until the ship's last commit takes it out, a value is written in four files and not in five, and what this section says of WezTerm holds no longer, its state 30 and its success criterion 111 with it (decisions log).
+
+#### The palette
+
+It is Rosé Pine in its main variant, as its authors have it, with two tones lifted and one added.
+
+| Tone | Value | On the pane | On the frame | What it is for |
+| --- | --- | --- | --- | --- |
+| frame | `#12101a` | | | Added: Herdr's sidebar, its tab bar, its status row and what shows between the panes |
+| base | `#191724` | | | The panes, and so what is read |
+| surface | `#1f1d2e` | | | Menus, dialogs and pop-ups |
+| overlay | `#26233a` | | | A button, and the row one stands at |
+| highlight med | `#403d52` | | | A selection |
+| highlight high | `#524f67` | 2.25 | 2.40 | Borders and dividers, and no word |
+| muted | `#817e99` | 4.52 | 4.82 | Lifted from `#6e6a86`: the faintest words, as a line's number, a suggestion, an idle agent |
+| subtle | `#908caa` | 5.48 | 5.85 | Second words, and comments in code |
+| text | `#e0def4` | 13.39 | 14.29 | Words |
+| love | `#eb6f92` | 6.07 | 6.48 | What went, what needs the owner, an error |
+| gold | `#f6c177` | 10.77 | 11.49 | What works, what changed; a text and a number in code |
+| rose | `#ebbcba` | 10.45 | 11.15 | A function in code; Claude's own mark |
+| pine | `#3e8fb0` | 4.84 | 5.17 | Lifted from `#31748f`: a keyword in code |
+| foam | `#9ccfd8` | 10.37 | 11.06 | What came, what is done; a type in code |
+| iris | `#c4a7e7` | 8.43 | 9.00 | The accent: what is picked, and what has the keyboard |
+
+The two numbers are the contrast of a tone with the pane's background and with the frame's, as WCAG counts it.
+The two lifted tones had 3.42 and 3.38 to 1 on the pane, too little for words.
+`pine` has the value it has in the palette's `moon` variant, and `muted` lies between its old value and `subtle`.
+So each tone that words are written in has 4.5 to 1 or more on the pane and on the frame, and 3.8 or more on a menu and on a button.
+Neither of the two old values is anywhere in the look.
+
+The frame is a shade darker than the panes, so what is read stands out from what stands around it.
+The owner took it over a grey one, `#151419`, which was made beside it.
+
+#### Named where it can be, written where it must be
+
+What runs in a terminal names the terminal's colors, so its look is the terminal's and there is no second copy to keep in step.
+The 16 colors are the same in Herdr's theme and in `wezterm/wezterm.lua`, in the order Rosé Pine gives a terminal:
+
+| Number | Name | Tone |
+| --- | --- | --- |
+| 0 | `black` | overlay |
+| 1 | `red` | love |
+| 2 | `green` | pine |
+| 3 | `yellow` | gold |
+| 4 | `blue` | foam |
+| 5 | `magenta` | iris |
+| 6 | `cyan` | rose |
+| 7 | `white` | text |
+| 8 | `brblack` | muted |
+| 9 to 15 | | as 1 to 7 |
+
+A value is written in five files and in no other:
+
+- `herdr-app/themes/rose-pine.json`, all of them.
+- `wezterm/wezterm.lua`, the 16 and what its window has beside them.
+- `nvim/lua/plugins/theme.lua`, the two lifted tones; the rest is the plugin's own, by its names.
+- `~/.claude/themes/rose-pine.json`, all that Claude Code draws with.
+- `lazygit/config.yml`, one, as lazygit has no name for color 8.
+
+A mod writes none and asks `theme()`.
+The page of the changes and the readout so follow whatever theme the window has, as they did.
+
+#### What a color says
+
+| What it says | Color | Where |
+| --- | --- | --- |
+| An agent works; a limit or a context from 70 | gold | Sidebar, readout |
+| An agent needs the owner; a limit or a context from 90; an error | love | Sidebar, readout, Neovim, Claude Code, the shell |
+| An agent is done and not looked at | foam | Sidebar |
+| A line that came | foam | Neovim, the page of the changes, Claude Code |
+| A line that went | love | Neovim, the page of the changes, Claude Code |
+| What is picked, what has the keyboard | iris | Herdr, Claude Code, fzf |
+
+Each pair holds for a reader who sees red and green alike.
+By their distance in CIELAB, as seen with normal sight, with protanopia and with deuteranopia:
+
+| Pair | Distance | What it was |
+| --- | --- | --- |
+| Works and needs the owner, or 70 and 90: gold and love | 60, 54, 40 | 65, 59, 42 for the two fixed warnings |
+| Came and went: foam and love | 69, 25, 25 | 49, 23, 9 for `graphite`'s green and red |
+
+None of them stands on its color alone: the sign, the number or the word beside it stays.
+In a terminal git and lazygit say `green` and `red` for a line that came and one that went, so there it is pine and love, 72, 16 and 39 apart, each with its sign.
+
+#### A diff's tints
+
+The background of a changed line is its color at a small part on the pane's own, the same in the three places that draw one:
+
+| | Color and part | Value | A keyword on it | A comment on it |
+| --- | --- | --- | --- | --- |
+| A line that came | foam, 10% | `#262936` | 3.97 | 4.49 |
+| A line that went | love, 12% | `#322231` | 4.09 | 4.63 |
+| The words that came | foam, 20% | `#333c48` | 3.06 | 3.47 |
+| The words that went | love, 25% | `#4e2d40` | 3.25 | 3.68 |
+| A changed line, two files side by side | rose, 10% | `#2e2833` | 3.93 | 4.44 |
+| The words that changed in it | rose, 20% | `#433842` | 3.06 | 3.46 |
+
+So every color of code has 3 to 1 or more on every tint, and each one but the keyword's and the comment's 6 or more.
+The Neovim plugin's own tints are about twice as strong, and took a keyword down to 1.8.
+A tint this faint does not tell the two colors apart by itself, so the sign and the number of such a line have foam or love in full.
+From the review of Checkpoint N, 2026-12-28: in Neovim the number alone has it, as Snacks writes the sign in the color of text.
+
+#### Herdr
+
+`settings.json` gains `"theme": "rose-pine"`, which names the file, and nothing is written into a layout.
+It holds for a layout that names no theme: `Ranch`, and the shipped `main`.
+A theme picked in Settings > Look comes before it for the layout shown, and is the owner's way to another look and back.
+
+Herdr's names are its own: its `surface` is the pane, and its `muted` is the palette's `subtle`.
+
+| Herdr's name | Tone |
+| --- | --- |
+| `canvas`, `chrome` | frame |
+| `background`, `surface`, `accent_foreground`, `solid_foreground` | base |
+| `popover` | surface |
+| `raised` | overlay |
+| `hover`, `selected` | highlight med, at 35% and at 60% |
+| `selection` | highlight med |
+| `border`, `input` | highlight high, at 50% and whole |
+| `foreground`, `solid`, `cursor` | text |
+| `muted` | subtle |
+| `dim`, `idle`, `unknown` | muted |
+| `accent`, `ring` | iris |
+| `working`, `blocked`, `done` | gold, love, foam |
+
+The warnings of a limit and of a context change their colors and not their places: under 70 dim, from 70 the theme's `working`, from 90 its `blocked`.
+Their rule gives the name of a theme color and no color, and the view asks `theme()` for it; it is one rule in the three mods that have it, as today.
+So the two fixed colors go, which were the only ones in these mods that no theme had (open question 21).
+
+#### The colors of the page of the changes
+
+They are the theme's by name, as before, and other names:
+
+- What is green there today, a line that came, its count, its part of the strip and of the squares, is `ansi4`, foam in the look; what is red stays `ansi1`, love.
+- The tints of the lines and of the words are those of "A diff's tints".
+- Code is colored as Neovim colors it: a keyword `ansi2`, a function `ansi6`, a type `ansi4`, a text and a number `ansi3`, a comment the theme's `muted`.
+- The head of a hunk has a tint of `ansi5`, as one of foam lies 1.9 from that of a line that came, where one of iris lies 5.1.
+- The letter of a renamed and of a copied file is `ansi2`, as in Neovim's explorer.
+- From the plan step of 2026-12-28: a comment that is sent is the theme's `muted`, as in `ansi4` it would have the color of one whose code changed since.
+- From the plan step of 2026-12-28: the tint of a word lies on the tint of its line there, so its part is what is still missing to the table's color, 11 percent of foam and 15 of love, and not the table's 20 and 25.
+
+So a line that came has another color than a keyword in it, where `ansi2` would have given pine to both.
+
+#### Neovim
+
+`nvim/lua/plugins/theme.lua` adds one plugin, `rose-pine/neovim`, pinned by the lock as the others are, and has LazyVim draw with it.
+It hands the plugin the two lifted tones, and gives a color of its own to these:
+
+- A picker with its border and its title has the pane's background, as Files lies over the whole pane and is no pop-up; what pops up keeps the palette's surface.
+  Built 2026-12-28 at Task 109: Snacks gives the titles of the preview, the list and the input a group of their own, which had the background of a pop-up, so `theme.lua` names that one too.
+- A diff has the tints of the table above, and the numbers of its lines foam and love in full.
+  From the review of Checkpoint N, 2026-12-28: this said the signs too, and Snacks writes those in the color of text.
+- The unchanged lines of a diff have no tint: Snacks draws them as changed ones, which made them the loudest of the view, in the git status picker and in those of GitHub.
+- Where two files stand side by side, the rows that one of them lacks are empty in their tint; LazyVim fills them with slashes as bright as code.
+- lazygit inside Neovim takes its colors from Neovim's, and has the title of a panel without the keyboard in its border's color, so that border is muted and not highlight high.
+  From the plan step of 2026-12-28: the authors of commits are foam there, as in lazygit outside, and the row one stands at in a panel without the keyboard has the color it has in the one with it; `theme.lua` names both, as the lazygit of a Neovim that Herdr opened reads no file of `lazygit/`.
+  Built 2026-12-28 at Task 113: `authorColors` stands below `gui.theme`, as below.
+
+`nvim/lua/config/lazy.lua` names the theme for the window in which plugins are installed, with a scheme of Neovim's own after it, for a start that lacks the theme itself.
+The icons, the status line, the tab line and the marks of the language servers follow by the plugin's own groups.
+
+#### Neovim with a plugin missing
+
+A fault of the `herdr` module, seen as the theme came in, and older than it.
+Where a plugin of the lock is not installed and a file is named, as by `nvim <file>`, lazy.nvim opens its window before the rest of the config is loaded.
+That changes the size of a window, on which the module looks after the explorer's column, and it asked Snacks, which was not there yet.
+So it said "herdr: the explorer's column is as wide as Neovim leaves it from here on" with the error "attempt to index global 'Snacks' (a nil value)", gave the column up for the life of that Neovim, and Neovim waited for Enter.
+
+Until Snacks is loaded no explorer and no view can be open, so the module asks nothing then, says nothing and gives nothing up.
+Once it is loaded the column, the title and the views are as they were, and a Snacks that is there and answers otherwise is told as before.
+Each machine that pulls this amendment lacks its plugin at its first start, so this comes before the look, as a fix with a commit of its own.
+
+From the plan step of 2026-12-28, by looks at a start with each of 41 plugins missing in its turn (decisions log):
+
+- Where the install takes more than half a second, as over a network, the same error ends LazyVim's own setup, so the look and what else comes after it there is missing too, plugin or no plugin.
+  The fix is the same.
+- With the look's own plugin missing LazyVim says that it could not load the theme, and by timing Neovim waits for a key for that too.
+  So `theme.lua` has Neovim draw in `habamax`, a scheme of its own, while that plugin is not installed, and nothing is said beside lazy.nvim's window, which names it; a theme that is there and fails is told as before (the plan's Open question 58).
+- With Snacks itself missing the module gave the title up as well, as it asks Snacks which window a file is edited in; until Snacks is loaded that is the current one.
+- With one of 16 others missing, those LazyVim or lazy.nvim itself asks for as it starts, Snacks among them, Neovim can still wait for a key in their words.
+  That is theirs, and left.
+- lazy.nvim writes the lock anew at such a start, without the line of what it could not install; `git checkout nvim/lazy-lock.json` brings it back.
+  From the review of Checkpoint N, 2026-12-28: that is done before the next start with a network, which else installs the plugin's newest commit and writes it into the lock; once it has, `:Lazy restore rose-pine` is needed after the checkout.
+
+#### Claude Code
+
+`~/.claude/themes/rose-pine.json` is a theme of Claude Code's own kind, and `"theme": "custom:rose-pine"` in `~/.claude/settings.json` names it for every session on this Mac.
+It is based on `dark-daltonized`, so what it does not name, now or after an update, is that theme's.
+
+| Tone | What has it |
+| --- | --- |
+| text | `text`, `claudeShimmer`, `permissionShimmer`, `warningShimmer`, `fastModeShimmer`, `inactiveShimmer` |
+| base | `inverseText`, `clawd_background` |
+| surface | `composerSidebarBackground` |
+| overlay | `userMessageBackground`, `bashMessageBackgroundColor`, `memoryBackgroundColor` |
+| highlight med | `userMessageBackgroundHover`, `selectionBg`, `rate_limit_empty` |
+| highlight high | `subtle`, which is Claude Code's for faint borders and dividers |
+| muted | `promptBorder` |
+| subtle | `inactive`, `promptBorderShimmer` |
+| love | `error`, `bashBorder` |
+| gold | `warning`, `fastMode` |
+| rose | `claude`, `clawd_body`, `briefLabelClaude` |
+| pine | `ide` |
+| foam | `success`, `planMode`, `briefLabelYou` |
+| iris | `suggestion`, `permission`, `remember`, `merged`, `autoAccept`, `effortUltra`, `rate_limit_fill` |
+| The tints of a diff | `diffAdded`, `diffRemoved`, `diffAddedWord`, `diffRemovedWord`; `diffAddedDimmed` and `diffRemovedDimmed` at half of a line's |
+| A subagent's, by `<name>_FOR_SUBAGENTS_ONLY` | `red` love, `yellow` gold, `green` pine, `cyan` foam, `purple` iris, `pink` rose, `orange` half gold and half love, `blue` half foam and half iris |
+
+The one color of the status line is the terminal's `magenta`, iris, by its name, in place of a fixed light blue.
+What the line says does not change, and neither feed does.
+
+`~/.claude` is in no repo, so its three files are this Mac's: a pull brings none of them to another machine.
+A session that runs as the theme is named keeps the look it has until its next start.
+With the theme's file gone or broken Claude Code draws in its own dark colors, and says nothing of it.
+
+#### The shell
+
+`wezterm/wezterm.lua` holds the 16 colors, the background, the text, the cursor, a selection, the line between splits and the tab bar.
+WezTerm's built-in `rose-pine` is not used: it has pine and foam at each other's number, so what is green in Herdr would be blue there, and a selection of the background's own color, which nobody sees.
+
+`fish/conf.d/04-theme.fish` names every color:
+
+| Name | What has it in fish |
+| --- | --- |
+| `magenta` | A command, a host one is on by ssh |
+| `blue` | A keyword, the host, what was typed of a completion |
+| `yellow` | A text in quotes, the user |
+| `green` | A redirection, an escape |
+| `cyan` | A parameter, an option, the folder, how far a list goes |
+| `red` | An error, a status that is not 0, the folder as root |
+| `brblack` | A separator, a comment, a suggestion, what a completion says of itself |
+| `black`, as a background | The completion one stands at, what a search found |
+| The terminal's own text | The rest |
+
+A path that is there is underlined, and a selection is reversed.
+The same file hands three programs their colors, by the terminal's too:
+
+- fzf, by `FZF_DEFAULT_OPTS`: `fg:-1,bg:-1,hl:6,fg+:-1,bg+:0,hl+:6,query:-1,preview-fg:-1,border:8,separator:8,scrollbar:8,label:8,header:2,gutter:0,spinner:3,info:4,pointer:5,marker:1,prompt:8`.
+- bat, by `BAT_THEME`: `ansi`, its own theme that names the terminal's colors.
+- `less`, by `LESS_TERMCAP_*`, and so a man page: what is bold in magenta, what is underlined in blue, and what a search found in black on yellow.
+  The plugin `colored_man_pages.fish` goes, as it writes three colors of its own over them and fish has a `man` that finds fish's pages (open question 20).
+  From the plan step of 2026-12-28: it goes by `fisher remove`, which takes its line, its two functions and fisher's own record of it, and never by `fisher update`, which with no network takes fisher and the prompt away.
+
+`lazygit/config.yml` is new, for lazygit outside Neovim: the panel with the keyboard has a bold `green` border, the others `#817e99`, the keys at the foot are `cyan`, the row one stands at has `black` behind it, a commit that was copied is `cyan` on `black` and a marked one `yellow` on `black`, what is not staged is `red`, and the rest is the terminal's text.
+Left to itself lazygit draws every border as bright as its words, and the row one stands at in a grey of its own.
+From the plan step of 2026-12-28: the authors of commits are `blue`, all of them, by `authorColors`, as lazygit makes a color for each from the name, which is of no table.
+Built 2026-12-28 at Task 113: `authorColors` stands below `gui.theme` and not below `gui`, as lazygit 0.66.3 moves it there at its start and writes the file anew.
+Built 2026-12-28 at Checkpoint N: `commitGraphStyle` is `classic`, as Herdr's terminals answer a program that asks as Ghostty, for which lazygit draws its graph of commits in signs that Herdr has not, so each was a box.
+In Neovim, whose terminal answers otherwise, that graph was whole; there the row one stands at and a commit that was copied have a background of Neovim's and not `black`.
+
+atuin, eza, fastfetch, the prompt `pure` and git name the terminal's colors by themselves, so nothing is written for them.
+
+#### One table, held by tests
+
+`herdr-app/e2e/palette.test.js` holds the table of "The palette", the 16 colors and the tints, each tint made from its color and its part.
+It reads the five files, and fails where one has a color that is not in the table, an official value of a lifted tone among them, where WezTerm's 16 are not Herdr's, where a mod of this repo writes a color, or where a tone of words falls below 4.5 to 1 on the pane or the frame, or one of code below 3 to 1 on a tint.
+Built 2026-12-28 at Task 114: where a mod draws a warning in the tone its rule names is held by `main.test.js` of `usage` and of `spaces-cards`.
+On a machine with no `~/.claude/themes/rose-pine.json` that file is passed over, and the run says so.
+
+`nvim/tests/theme.test.lua` asks a running Neovim on the tracked config for the colors it draws with, and holds them to Herdr's theme file.
+So an update of the plugin that moves a tone or a group turns red at the lines a change of the lock has to pass.
+
+#### What the trial has
+
+The trial has Herdr's theme file, its key in `settings.json` and `theme.lua`, each as this section has it and none of them committed, and the plugin in this Mac's Neovim.
+Everything else is the build's, the fault of the `herdr` module first.
+
+#### Known and left
+
+- The code inside a diff of Claude Code keeps the colors Claude Code gives it, and the sign and the number of a line there a blue and a red of its own: no theme reaches them, and the colors of code can only be turned off.
+  They stand on the look's tints there, and what was seen of them has 4.9 to 1 or more.
+- From the plan step of 2026-12-28: lazygit inside Neovim gives the pictures of files and folders colors of its own, which its config can only set one name or one ending at a time; outside Neovim it shows none.
+- From the ship of Checkpoint N, 2026-12-28: Herdr 0.1.21 names its terminals `ghostty 1.3.2-dev` and does not draw what Ghostty draws by itself, as the signs of a git graph from U+F5D0 to U+F60D; a program that goes by that name shows boxes there.
+- With another theme picked for `Ranch` the terminals and the mods follow it, and Neovim and Claude Code stay as they are; under a light one Claude Code's words are light on light.
+- WezTerm's window lets through what is behind it, as before, so the contrast there is less than the table's.
+- A session of Claude Code may draw a passing effect in many colors, as for a word it lights up; that is its own.
+
 ### Unchanged
 
 The `Ranch` layout: the brand, the spaces list above the agents list at 3 / 2, the footer.
@@ -1866,6 +2290,7 @@ The context feed, which `~/.claude/statusline.sh` writes as it did.
 From 2026-12-02 it also names the effort, `effort`, beside the model (decisions log, 2026-12-02, the agents rows).
 One rule of it is new from 2026-11-30: an input that is not one JSON value removes the terminal's feed, as input `jq` or the filter cannot take does (Usage readout).
 The script gains the limits feed, its prune of old context feed files and its sweep of its own temp files, and from 2026-11-30 its line names the model, the agent when one is named, and the effort, and no more (Usage readout).
+From the 2026-12-28 amendment every color of the window is the look's, and its sizes, its places and its words are as they were (One look, Rosé Pine).
 
 ## Code style
 
@@ -1936,6 +2361,19 @@ package.cpath = absolute(package.cpath)
 From the 2026-12-25 amendment the same holds: `lua/harden.lua` still names no plugin and asks for no module, and takes the fixes that must stand before any plugin starts a thread, a git or a file type's script.
 The two language servers are set in `lua/plugins/harden.lua`, in the specs of their plugin.
 
+From the 2026-12-28 amendment a rule names a theme color and holds none, and the view asks for it, so what is pure stays testable with no theme:
+
+```js
+// usage/model.js - pure: the name of a theme color
+export const band = (percent) => (percent >= 90 ? "blocked" : percent >= 70 ? "working" : "dim");
+
+// usage/main.js - view only
+.text_color(t[row.tone])
+```
+
+A file that must hold values has each as the table has it, in lower case, with the tone's name beside it where the file takes a comment.
+A new tint goes into the table of `palette.test.js` first, as a color and its part, and then where it is used.
+
 ## Testing strategy
 
 | Level | What | How |
@@ -2002,8 +2440,17 @@ From the 2026-12-26 amendment:
 | Unit | The page itself, from Checkpoint M: two tabs on one folder, a box whose code moved or went, a file read late, a double click, Undo step by step, a commit refused | `node --test`, `changes-review/main.test.js`, on scratch repos, with stand-ins for Herdr and for what draws |
 | Headless | Files as a tree and as a list, from every mode and from a float; `Ctrl-E` both ways; the preview under the names and beside them; the tree at the current file and at its top; IDE with and without a view open; `open` from Files; and no view of the changes | `nvim/tests/herdr.test.lua` |
 | Mutation | Each line of the press, the place and the hand-over, broken alone, turns a case red | in a scratch copy |
+| Unit | From the 2026-12-28 amendment: the warnings name `dim`, `working` and `blocked` at 0, 69, 70, 89, 90 and 100, one rule in the three mods; the page's lines, words, code, hunk heads and letters each have the theme color this spec names, in two themes | `node --test`, the tests beside each, the page's on its stand-ins for Herdr |
+| Unit | Every color written in the five files is of the one table; WezTerm's 16 are Herdr's; no official value of a lifted tone and no color written in a mod; the contrast of each tone of words on the pane and the frame, and of each color of code on each tint | `node --test`, `e2e/palette.test.js` |
+| Headless | A running Neovim on the tracked config: its background, text, line number, comment, keyword, text in quotes, function and type are those of Herdr's theme file; the tints are the table's; a picker has the pane's background, and the unchanged lines of a diff no tint | `nvim/tests/theme.test.lua`, its line in the plan |
+| Headless | A start with a file named, one plugin missing and no network: lazy.nvim's window is there, the `herdr` module says nothing and Neovim waits for no key; and with Snacks loaded the column, the title and Files are as before | `nvim/tests/herdr.test.lua`, red first |
+| Mutation | One digit of one color in each of the five files, each line of the rule of the warnings, and each group `theme.lua` sets, changed or taken out alone, turns a case red | in a scratch copy |
+| Drawn | Each program that names the terminal's colors, and Claude Code with no account, in a scratch home on Herdr's 16 colors, every cell's color read and held to the table | the plan's lines |
 | Live | Pointer and key checks 36 to 50 | in a scratch Herdr with real clicks and keys, 45 there with a real agent |
 
+From the plan step of 2026-12-28: the start with a plugin missing is held with one that nothing asks for at a start, by two cases in `herdr.test.lua`, where the install fails at once and where it takes a second, by a third there with Snacks itself missing, and with the look's own, by two in `theme.test.lua`.
+Built 2026-12-28 at Task 114: a third start in `theme.test.lua` lacks another plugin, and the three hold the schemes such a start was drawn in from lazy.nvim's window on, so none is drawn in a theme that is not the look's; and the bar, the percent and the rail's cell of the readout and the percent on a card are read as they are drawn, which nothing did.
+Left out 2026-12-28 at the owner's word: the two cases of WezTerm's file, so the files with a color of their own are four.
 On this Mac a path's case changes nothing a file read, git's ignore rules or a test sees, as the disk and `core.ignorecase` ignore it (assumption 15).
 So the third grep holds the lines to `Ranch`, the commit's `--stat` the tracked name, and the Settings shot the name the app lists.
 
@@ -2088,6 +2535,13 @@ From the 2026-12-26 amendment, each in a scratch Herdr, on a home and a core ses
 - **49.** Changes pressed from a terminal in another repo shows that repo.
 - **50.** On the hostile scratch tree, with a program named for the file monitor, for external diffs and for text conversions, the page shows its changes and no canary is written; a line with an escape and one with a mark of direction show both.
 
+From the 2026-12-28 amendment, in a scratch Herdr as above:
+
+- **51.** The look is there at a first start, after a restart, and after a change of the zoom, which leaves `theme` in `settings.json`.
+- **52.** `paper` picked in Settings > Look has the cards, the readout and the page in its own colors, with what came blue and what went red; the pick taken back has the look again.
+- **53.** A diff on the page, the same one in Neovim by `<leader>gs`, and one of Claude Code's stand in the same two colors, side by side.
+  From the plan step of 2026-12-28: what is held side by side are the tints of the lines and the words, as the sign and the number of a line keep a blue and a red of Claude Code's own (Known and left).
+
 The hostile scratch tree is made under the test's scratch folder, or the live check's, and goes with it.
 A canary is harmless: code that writes one empty file, named for its route, in the scratch folder outside the tree, and does nothing else.
 A case first asserts a positive signal that its route was walked, the mark of the shared rules, the text formatted, git's refusal, the name drawn as text, the `require` that found nothing, the request seen, and only then that the canary is not there, so no case passes because nothing ran.
@@ -2139,6 +2593,16 @@ From the 2026-12-26 amendment:
 - **22.** Files as a tree and as a list at half of the window, and at the whole of it, each with its preview.
 - **23.** The page: at its top, in the middle of a file with its head held, at its end, with the box for a comment and a kept one, with the list of files, with what can be looked at, for a branch and for a commit.
 - **24.** The page in a light theme, at a zoom that is not 1, and 420 px wide.
+
+From the 2026-12-28 amendment, in the look:
+
+- **25.** The window with the sidebar at 268 px and as a rail: an agent at each status, a limit and a context in each band, a space's menu, the New worktree dialog, the palette, a toast.
+- **26.** Neovim: a file of code, Files as a tree and as a list, the git status picker at a change, two files side by side, a completion, its lines at the top and at the foot, lazygit in it.
+- **27.** The page: a line of each kind, words that differ, a hunk's head, a comment, the list of files; and the same in `paper`.
+- **28.** Claude Code in a scratch home with no account: its start, its prompt with the list of commands, a diff, the status line.
+- **29.** A shell: the prompt, a line with each kind of word, an error, a suggestion, the list of completions, fzf with a preview by bat, a man page, atuin, lazygit, `eza`, `git diff`.
+- **30.** WezTerm: two tabs, a split, a selection, a shell.
+  Left out 2026-12-28 at the owner's word.
 
 In every shot all cards have the same height.
 In every shot of the readout its block is as tall as its rows: no gap above the footer and no row cut.
@@ -2214,6 +2678,15 @@ Always:
   - Call git for a read with the switches of "A tree somebody else wrote, on the page", and keep each file the owner discards.
   - Draw with the theme's colors alone.
 
+- From the 2026-12-28 amendment:
+  - Work also in `herdr-app/themes/rose-pine.json`, `herdr-app/settings.json` for the key `theme` alone, `herdr-app/e2e/palette.test.js`, `mods/agents-context/`, `nvim/`, `wezterm/wezterm.lua`, `fish/` and `lazygit/config.yml`, for what Project structure names, and in `.gitignore`, `README.md` and `docs/card-sidebar/SPEC.md`.
+  - Outside the repo: `~/.claude/themes/rose-pine.json`, the key `theme` of `~/.claude/settings.json`, and the color of the line of `~/.claude/statusline.sh` with the comment on it, each of the last two with a copy from before.
+  - Fix the start with a plugin missing first, its case red first, with a commit of its own.
+  - Name a color where the program can name it; write one only in the five files, and only one of the table.
+  - Draw each program in a scratch home before its file goes live, and read what it draws by its cells and not by eye alone.
+  - Have lazy.nvim write the lock, in a scratch Neovim on a copy of the config, and read that one line is all that came.
+  - Run `palette.test.js` after an edit of any of the five files, and the four test files and the format check after one under `nvim/`.
+
 Ask first:
 
 - Installing anything, `cliclick` included (expected at the first test checkpoint).
@@ -2248,6 +2721,11 @@ Ask first:
   - Any key of `keys.json`, a palette entry, and a fourth button.
   - Any of what "Not in this amendment" names.
   - Restarting the owner's Herdr, for restart check 5.
+
+- From the 2026-12-28 amendment:
+  - What it names of `settings.json`, of `~/.claude`, of `wezterm/wezterm.lua`, of fish's plugins and of Neovim's plugins is settled by its approval; anything more of them is asked.
+  - A color outside the table, a third lifted tone, or a program beyond those of "The shell".
+  - Going on when the one thing of assumption 31 does not hold.
 
 Never:
 
@@ -2301,6 +2779,13 @@ Never:
   - Hide from the owner what a file holds, or send an agent what the page does not show.
   - Install a review mod of others, or copy code from one.
 
+- From the 2026-12-28 amendment:
+  - Write a color in a mod, or a theme into `layouts/Ranch.json`.
+  - Take away a sign, a number or a word that a color stands beside.
+  - Edit `nvim/lazy-lock.json` by hand.
+  - Start Claude Code with the owner's account, atuin on the owner's history, or lazygit, fish or Neovim on the owner's own state, for a check.
+  - Change a feed, a word or a threshold of the readout or of the status line with its colors.
+
 ## Success criteria
 
 1. Every card is two lines and the same height in every shot, at 268px, at 480px and at the shrink width.
@@ -2315,12 +2800,14 @@ Never:
 10. The pointer and key checks and the three restart checks pass, run by `drive.sh`, but for check 14, which cannot be driven, and check 15, an app limit (decisions log, 2026-11-25).
 11. The unit test run passes for all five folders, the three mods pass `herdr-app check`, `shellcheck` has no finding on `drive.sh`, `herdr-app status` reports no errors, no `*.error` file exists.
 12. All thirteen end to end states are captured and show no clipped text, misaligned rows or theme-foreign colors other than the two context band colors.
+    From the 2026-12-28 amendment the two band colors are the theme's.
 13. The card sidebar documents, the clone upkeep spec, `.gitignore` and `README.md` carry the changes below.
 14. Commits on `main`, not pushed.
 15. The four things of assumption 8 are each shown, with what was seen in the decisions log, before anything is built on them.
 16. The readout's full view shows the header and one row for each limit the feed names, with label, bar, percent and reset text, and nothing else, with the rows lined up and nothing cut at 268px, 480px and 160px.
     A third limit named by a made-up feed gets its row, with its label by rule.
 17. The bar and the percent of a limit are dim under 70, `#ffaf00` from 70 and `#ff5f5f` from 90, and so is the rail's cell.
+    From the 2026-12-28 amendment they are the theme's `working` from 70 and its `blocked` from 90 (criterion 105).
 18. A limit past its own `resets_at` reads `-` and never 0%, a limit the feed never named has no row, and a limit more than 8 days past its reset has none.
 19. An older reading written to the feed after a newer one changes nothing shown, and the held readings are back after a reload and a restart.
 20. ~~The totals are those of a scan with a fresh place over the same window, and those counted by hand over a made-up folder: a repeated message id once, no `<synthetic>`, sub-agents in.~~
@@ -2442,6 +2929,30 @@ criterion 70 held `tabs-nvim` for its own amendment alone.
 - **100.** `nvim/README.md`, `README.md` and the clone upkeep spec say what is there now, the lines of this spec that no longer hold have their dated lines, and every relative link of the repo's Markdown files resolves.
 - **101.** Nothing of the trial or the build is left behind: no scratch Herdr, core session, Neovim, socket, repo or agent; and there is one commit on `main`, not pushed, with no co-author line.
 
+From the 2026-12-28 amendment.
+
+- **102.** `palette.test.js` passes on the five files, and one digit changed in one color of each, in copies, turns it red each time.
+  Four since 2026-12-28, without WezTerm's (criterion 111).
+- **103.** Each tone that words are written in has 4.5 to 1 or more on the pane and on the frame, and each color of code 3 to 1 or more on each tint, by that test.
+- **104.** `herdr-app/settings.json` differs from `f58e282` by the key `theme` alone, no layout changed, `herdr-app status` names no error, and check 51 passes.
+- **105.** A limit and a context are in the theme's `dim` under 70, its `working` from 70 and its `blocked` from 90, on a card, in the readout and in its rail cell, and no file of the repo's mods writes a color but the one that is clear.
+- **106.** The page has the colors that "The colors of the page of the changes" names, and check 52 passes.
+- **107.** `theme.test.lua` passes on the tracked config with the pinned plugin, and each group that `theme.lua` sets, taken out alone in a copy, turns it red.
+- **108.** `nvim <file>` with a plugin missing and no network shows no error of the `herdr` module and waits for no key, by a case that was red first; and with the plugin there the 89 cases before it pass as they were.
+  From the plan step of 2026-12-28: no error of the module with any plugin missing, and no key waited for with one that nothing asks for at a start and with the look's own; what the 16 others of "Neovim with a plugin missing" bring is theirs.
+- **109.** Claude Code draws state 28 with no color foreign to the table but those that "Known and left" names; the diff of `~/.claude/settings.json` against its copy is one line, and that of `statusline.sh` its one color and the comment on it, with the plan's checks of the line passing on the new color.
+- **110.** Every cell of state 29 has a color of the table, no value is written under `fish/` but in what `pure` and fisher bring, and `man fish_config` finds its page with the plugin gone.
+- **111.** WezTerm starts on `wezterm/wezterm.lua` with no error, its 16 colors are Herdr's, and its diff touches nothing but colors.
+  Left out 2026-12-28 at the owner's word, who uses Herdr alone: `git diff f58e282 -- wezterm/` prints nothing before the commit that takes the folder out (criterion 117).
+- **112.** The two greps of Commands for the colors of older looks print nothing.
+- **113.** States 25 to 30 are captured and reviewed, with nothing cut off, laid over another thing or out of line, check 53 passes, and the owner has seen each of the four parts live.
+  States 25 to 29 since 2026-12-28 (criterion 111).
+- **114.** The unit tests pass for seven folders, the five mods pass `herdr-app check`, the four test files of `nvim/tests/` and the format check pass, `herdr-app status` reports no errors and no `*.error` file exists.
+- **115.** `git diff --stat f58e282` names files that Project structure has for this amendment and no other; `nvim/lazy-lock.json` has one line more and no other change; and the extras, the rules of markdownlint, `git/config` and the layouts are not among them.
+- **116.** `README.md`, `fish/README.md`, `nvim/README.md` and the card sidebar spec say what is there now, the lines of this spec that no longer hold have their dated lines, and every relative link of the repo's Markdown files resolves.
+- **117.** Nothing of the trial or the build is left behind: no scratch home, Herdr, core session, Neovim or socket; and there are two commits on `main`, the fix of Neovim's start and then the look, not pushed, with no co-author line.
+  Three since 2026-12-28, the last of them `chore: remove the WezTerm config` (the plan's Open question 59).
+
 ## Changes to the card sidebar documents
 
 - `docs/card-sidebar/SPEC.md` keeps `Status: done`.
@@ -2499,6 +3010,14 @@ With the hardening (2026-12-22 amendment), landing with its ships:
 - `plan.md` gains Phases J and K at the plan step, and its lines of "A scratch Neovim" take `harden.test.lua` as a third test file and this amendment's Lua into the format check.
 - `README.md` at the repo's top is read for what it says of `nvim/` and of `git/`, and gains a line only if one of them is wrong after the change.
 - The card sidebar documents and `docs/clone-upkeep/SPEC.md` do not change: no clone and no layout is touched.
+
+With one look (2026-12-28 amendment), landing with its ship:
+
+- `docs/card-sidebar/SPEC.md` keeps `Status: done`; under its lines on the two fixed warning colors one line says that from this amendment they are the theme's `working` and `blocked`, and its decisions log gets one dated entry.
+- `docs/clone-upkeep/SPEC.md` does not change: no shipped file that a clone was made from is touched, and no layout.
+- `plan.md` gains its phase at the plan step; its check of the status line's text takes the new color, and its lines of "A scratch Neovim" take `theme.test.lua` as a fourth test file.
+  From the plan step of 2026-12-28: that check had stopped at its feeds since the script of 2026-12-08, and is mended with it.
+- `.gitignore`, `README.md`, `fish/README.md` and `nvim/README.md` change as Project structure says.
 
 ## Decisions log
 
@@ -6137,6 +6656,247 @@ With the hardening (2026-12-22 amendment), landing with its ships:
   The median is 2.2 ms for both, and one frame of the build's took more than 8 ms, 9.9, and two of this one, 9.6 and 10.2.
 - 2026-12-28 (a correction): the entry on the keys after the palette says that no run was counted with the keys in a box.
   That held for a box in sight that was opened by the page's own keys, and not for one that was scrolled away, folded away or gone to from the commit box.
+- 2026-12-28 (the owner's answer to the ship of the fix after Checkpoint M): approved, in the words "yes, approved".
+  At the owner's word the same day `main` was pushed, `bac0462` to `f58e282`, ten commits.
+  The Windows proof, success criterion 35, is put off by the owner, who comes back to it; its box stays open.
+- 2026-12-28 (one look, the owner's ask): "One final thing for the ranch build out would be a color scheme that is matched everyone and in nvim as well. Or just a slight variance, lets plan a spec to switch to rose-pine. I am a really big fan of it and think that would look great. Maybe just the ranch/herdr a slightly darker version or grayed version. I want it to look pretty uniform."
+  They leave the rest to judgment, for one end: "to make it very viewable".
+  It joins this spec as an amendment, as the window, its mods and `nvim/` are this spec's already.
+- 2026-12-28 (one look, the trial): put live before the questions, as with Files, IDE and Changes: Herdr's theme in two frames, a darker one and a grey one, and Neovim's.
+  Both are changes of files that read live or at the next start, so nothing was restarted, and nothing of them is committed.
+- 2026-12-28 (one look, the grill): four questions, each with a proposal, and the owner's answer to all, "yes to all recs".
+  Q1, the frame: the darker one, `#12101a`.
+  Q2, Claude Code: it gets the look too, by a theme based on `dark-daltonized`, in every session on this Mac.
+  Q3, what else: fish, WezTerm, fzf, bat, atuin and lazygit, and Zed left out as retired.
+  Q4, the warnings of a limit and a context: gold from 70 and love from 90 in place of the fixed orange and red.
+  With them went five calls told and not objected to: the main variant and dark alone; `pine` and `muted` lifted; what came in foam and what went in love; Neovim's colors of code for the page of the changes; and an amendment of this spec, with the start that lacks a plugin as its first task.
+- 2026-12-28 (one look, two tones lifted): measured on the pane, `muted` has 3.42 to 1 and `pine` 3.38, the one a line's number and the other every keyword.
+  Lifted they have 4.52 and 4.84, and stand 4.82 and 5.17 to 1 on the frame.
+- 2026-12-28 (one look, what came is foam and not green): Rosé Pine has no green, and its `pine`, at a terminal's `green`, is the color of a keyword as well.
+  Foam and love lie 69 apart, and 25 for either kind of red-green blindness, where `graphite`'s green and red had 49, 23 and 9.
+- 2026-12-28 (one look, two faults of the trial): seen in the git status picker once a change was shown in it, by the colors of its cells: the unchanged lines had the strongest tint of the view, as Snacks draws them in the group of changed ones, and the number and the minus sign of a line that went were all but unseen, by a color the trial itself had set too dark.
+  Both are mended in the trial, with the tints halved, as the plugin's own took a keyword on them to 1.8 to 1; the three test files of `nvim/tests/` pass on it, 8, 89 and 61 cases.
+- 2026-12-28 (one look, names and no copies): every program of the shell was first drawn with the palette's values written into its config, and then once more with the terminal's own colors by name.
+  The two look alike, and the second has nothing to keep in step, so it is what is built: fish, fzf, bat, `less` and the status line write no value, and lazygit one.
+  atuin was to have a theme file of fifteen colors; with none at all it draws in the terminal's, and well, so it gets nothing.
+- 2026-12-28 (one look, the warnings by name): with a fixed gold and love the rule would hold two colors of one theme in every theme.
+  With the theme's `working` and `blocked` it holds none, and says with a limit what the sidebar says with an agent; the price is that in another theme the two may lie closer, 47, 27 and 15 in `graphite` (open question 21).
+- 2026-12-28 (one look, Claude Code): tried in scratch homes with no account and no prompt sent.
+  A theme named `custom:rose-pine` was taken, the mascot, the prompt, the list of commands and a diff drew in the table's colors, and the status line's `magenta` came out as iris.
+  Two things kept colors of their own: the code inside a diff, and the sign and number of its lines, at 4.9 to 1 on the tints.
+  A theme that was named and not there, and one whose file was cut off, each gave Claude Code's own dark colors with no word of it.
+  A theme named while a session ran was not taken by it in 14 seconds; an edit of one it had already was drawn at once.
+- 2026-12-28 (one look, WezTerm's own `rose-pine`): printed and read: its color 2 is foam and its color 4 pine, the other way round than Rosé Pine's own terminals and than Herdr's theme here, and its selection has the background's color.
+  So the file holds the 16 itself.
+- 2026-12-28 (one look, the start that lacks a plugin): seen as the theme's plugin was not installed yet, in a scratch Neovim: `nvim a.js` ended in "attempt to index global 'Snacks' (a nil value)" from the module's look after the explorer's column, and waited for Enter; `nvim` alone did not.
+  It is older than the look: any plugin of the lock that is missing brings it, as at the first start after a pull that adds one.
+  The owner did not meet it, as the plugin was put in place before the trial went live.
+- 2026-12-28 (one look, what is live while the amendment waits): Herdr's theme file and its key, `nvim/lua/plugins/theme.lua` with the last tints of this spec, and the plugin; the grey frame's file is removed.
+  Nothing under `~/.claude`, `fish/`, `wezterm/` or `lazygit/` is touched.
+- 2026-12-28 (the owner's answer to the spec): the amendment is approved, in the words "Approve and both recs", so questions 20 and 21 are answered as proposed.
+  So `colored_man_pages.fish` goes and six variables take its place, and the warnings of a limit and of a context have the theme's `working` and `blocked`, whatever theme it is.
+  What the amendment names beyond the repo's own code is settled with it: the one plugin of Neovim's, the colors of `wezterm/wezterm.lua`, `lazygit/config.yml`, and of `~/.claude` the theme's file, the key `theme` and the color of the status line.
+- 2026-12-28 (one look, the plan step): the phase is Phase N of the plan, `one-look`, Tasks 104 to 115 with one checkpoint and two commits.
+  Every line this spec leaves to the plan was tried in scratch folders, and no file but this one and the plan was written.
+- 2026-12-28 (one look, the plan step, a start that lacks a plugin): each of the 41 plugins but lazy.nvim was taken away in its turn, with no network, and `nvim` started with a file named.
+  As the config is, 38 of the 41 starts waited for a key, 34 of them for the error of the `herdr` module.
+  With the module asking nothing before Snacks is loaded, and with `theme.lua` quiet about its own plugin, each was started twice more, once with an install that fails at once and once with one that fails after a second: none brought a word of the module or took a group of it, but for LazyVim, without which nothing loads the module.
+  16 still brought a question, 12 of them in both: LazyVim, `bufferline.nvim`, `flash.nvim`, `lualine.nvim`, `mason.nvim`, `mason-lspconfig.nvim`, `mini.ai`, `mini.pairs`, `noice.nvim`, `nui.nvim`, `nvim-treesitter`, `nvim-treesitter-textobjects`, `snacks.nvim`, `trouble.nvim`, `ts-comments.nvim` and `which-key.nvim`.
+  They are what LazyVim or lazy.nvim itself asks for as it starts, in their own words and in part by timing, so criterion 108 and "Neovim with a plugin missing" say which start is meant, and the owner is asked (the plan's Open question 58).
+  Where the install takes longer than half a second, as over a network, the module's error does more: LazyVim no longer holds what is said by then, so the error is raised inside its setup and ends it, with "Failed to run `config` for LazyVim".
+  lazy.nvim writes the lock anew at such a start and leaves out the line of what it could not install.
+- 2026-12-28 (one look, the plan step, the harness): what starts a Neovim that lacks a plugin goes into `nvim/tests/scratch.lua`, as two test files need it, so that file joins the list of Project structure.
+  A run of a test file ended by `os.exit`, which leaves the folder of its socket in `$TMPDIR/nvim.<user>`, 6152 of them since 2026-12-07; ended by `cquit` it takes it along, tried on all three files, so `view.test.lua` joins the list too.
+- 2026-12-28 (one look, the plan step, lazygit's authors): drawn on the draft it still had one color of no table, `#62a73b`, the initials of an author and their dot in the graph, which lazygit makes from the name.
+  `authorColors` with `blue` for all ends it, and in Neovim's lazygit too once `theme.lua` hands it on.
+  Herdr hands the Neovim it opens no `XDG_CONFIG_HOME`, so the lazygit in that one reads the file Snacks writes and none of `lazygit/`: there the row of a panel without the keyboard was `#4d4d4d`, which one line more in `theme.lua` ends, and the two then draw the same.
+  The pictures of files keep three colors of lazygit's own, `#42a5f5`, `#ffca29` and `#878787` in the demo.
+- 2026-12-28 (one look, the plan step, fisher): tried in scratch homes with no network.
+  `fisher remove patrickf1/colored_man_pages.fish` took one line out of `fish_plugins`, `man.fish` and `cless.fish`, and its record out of `fish_variables`, and `man fish_config` found its page after it.
+  With the tracked files changed by hand and the record left, an install of another plugin wrote the line back.
+  `fisher update` deleted the files of fisher and of `pure`, 52 functions to 2, and brought none back.
+  On a home as a pull leaves it, the line and the two functions gone and the record there, the same command took the record out and left the rest as it was.
+- 2026-12-28 (one look, the plan step, a comment that is sent): on the page "Sent" is `ansi4` and "Code changed since" is what came, so with what came in `ansi4` the two would have one color.
+  "Sent" gets the theme's `muted`, as nothing is to be done there.
+- 2026-12-28 (one look, the plan step, the tints on the page): `parts.js` lays the box of a word over the tint of its line, so 20 percent of foam and 25 of love on top came out at `#3e4b57` and `#61354a`, 15 and 19 steps of 255 off the table, with a keyword at 2.45 and 2.72 to 1.
+  `1c` and `26` behind the six digits come out at the table's `#333c48` and `#4e2d40`; worked out, and first seen at the build.
+- 2026-12-28 (one look, the plan step, what the programs draw): fish with its errors, suggestions and completions, fzf with bat, a man page, git, `eza`, atuin and lazygit drew on the drafts, in 26 steps, no color that is not of the table, and Claude Code none in five of its seven.
+  The other two are diffs, which have eleven of its own on the look's tints, two for the number and the sign and nine for code, as "Known and left" says; the least of what was seen has 4.90 to 1.
+- 2026-12-28 (one look, the plan step, the check of the status line): the plan's own check had stopped at its feeds since the script of 2026-12-08, which writes the limits only once a session has waited on the API.
+  It is mended and takes the new color; the script is not touched.
+- 2026-12-28 (one look, the plan step, the review of the amendment): two fresh readers, each on a copy, held it to the spec and to the code; none of what they found is critical, and each finding was tried before it was taken.
+  Mended by them: the second place where the module asks Snacks; the tint of a word on that of its line; what a drawn program left in `/tmp` and `$TMPDIR`, beside the sockets of the owner's sessions, and what the browser of the pictures fetched; three lines that went on after a copy that failed, and one that would have taken a `GIT_DIR` of the caller; the commit the lock names where the plugin has moved on; a way to draw Claude Code's drafts before they are live; and a case for values under `fish/`.
+  Of the first draws a socket of atuin, 111 folders of Neovim, 23 of lazygit and 12 of Claude Code are left in `/tmp`, all empty or dead, and are the owner's to remove.
+- 2026-12-28 (the owner's answer to the plan): the plan's Phase N and this spec's dated lines of the plan step approved, in the word "approved", with the plan's Open questions 56 to 58 as proposed.
+  The test step and the review are in the ship, so two stops are left, the build and the ship.
+  The build runs `fisher remove patrickf1/colored_man_pages.fish` once in the owner's own fish, by Task 112 and after the same in a scratch home, and nothing else there; each other machine that has the plugin runs it once after its pull.
+  With the look's own plugin missing Neovim draws in `habamax` and says nothing of it beside lazy.nvim's window.
+  That a start which lacks one of 16 others can still wait for a key was said with the question, and stays as criterion 108 has it.
+  The build is next, Tasks 104 to 115 in one step, with the start that lacks a plugin first.
+- 2026-12-28 (Task 104, a start that lacks a plugin): seen first as a person has it, on the config as it was, with `grug-far.nvim` missing and no network: the module's word came as a toast and took the column's group, and with git a second late to fail it came as a question after 1.4 seconds, under "Failed to run `config` for LazyVim".
+  The module asks Snacks nothing now while the global is not there, by one line in `picker` and one in `file_window`.
+  Its three cases were red first, and the third was red with the line of `picker` alone too, as the title's group was still gone.
+  The draft of the first two asked for `<leader>ff` to see that LazyVim's own setup came to its end, and that key is a plugin's, set by lazy.nvim, so it was there with the setup ended as well; they ask for `<leader>l`, which LazyVim sets there itself, and the late one was red by it too.
+  The three test files pass on the tracked config, 8, 92 and 61 names, the 89 before them all among the 92, and the format check prints nothing.
+  A run leaves no folder of a socket in `$TMPDIR/nvim.<user>` any more, where each process left one.
+- 2026-12-28 (Task 104, each plugin missing in its turn): 82 starts, 41 plugins at once and late: no word of the module in any, and both its groups in each but those without LazyVim, which is what loads it.
+  15 plugins still brought a question, all of them among the plan step's 16; `trouble.nvim` brought none this time.
+  LazyVim and `nui.nvim` did so both ways, and the 13 others only with a git that is late to fail.
+  The words are not the module's: lazy.nvim's "Plugin ... is not installed" for 12 of them, LazyVim's own setup of the language servers for `mason.nvim` and `mason-lspconfig.nvim`, and Noice's for `nui.nvim`, each of those a Lua module that was not found.
+- 2026-12-28 (Task 105, Herdr keeps the key): in a scratch Herdr on the live mods, layouts, theme and settings `app.zoom_in` wrote `settings.json` anew, with the zoom at 1.1, its keys in another order and `terminal_rtl` as one more, and `app.zoom_reset` wrote it once more with 1.
+  `theme` read `rose-pine` before, between and after the two, and after a restart of that app, so assumption 31 holds.
+  The window had the look each time: its frame is `#12101a` and its pane `#191724` to the value in the shots, at the first start and after the restart alike, and the status named no error.
+  Each start took the front of the screen once and gave it back, with its window on a workspace of its own, and the owner's `settings.json` has the `cksum` it had.
+- 2026-12-28 (Task 106, the one table): `herdr-app/e2e/palette.test.js` has the 15 tones, the 16 colors by their tones, the six tints as a color and its part, and what the two files have beside them, each made and none written: the three of Herdr's file that let the ground show, and the four of Claude Code's that are mixed.
+  The tints it makes are the six values of "A diff's tints".
+  At its first run, on the files as they were, three cases were green, Herdr's theme, `theme.lua` and the contrasts, and five red: WezTerm and lazygit by having no color at all, WezTerm's 16 by having none, the mods by `#ffaf00` and `#ff5f5f` in three rules and their tests, and fish by `04-theme.fish` and `cless.fish`; Claude Code's was passed over and said why.
+  In a clone of the tree one digit changed in `rose-pine.json`, one changed and one taken out in `theme.lua`, and the palette's own `muted` in the place of the lifted one each turned the case of that file red and no other.
+  A text that a quote with a `#` begins counts as a color whatever its length, as one with a digit too few would be passed over by a rule that asks for six.
+  `.gitignore` lets the two new files through and no other: a third made-up one in each of the two folders is still ignored, and so are the app's own themes.
+- 2026-12-28 (Task 107, the warnings by the theme's names): `band` gives `dim`, `working` from 70 and `blocked` from 90, in both `context.js` and in the readout's `model.js`, and a row and the rail's cell carry it as `tone`; a limit past its reset is `dim`.
+  The cases, at 0, 69, 70, 89, 90 and 100, were red on the rule with the new name and the two old colors, and green after; the case of the mods in `palette.test.js` is green with it, and the two `context.js` are one file still.
+  In the scratch Herdr, with limits of 42, 75.4 and 93 percent and three made-up agents with contexts of 42, 74 and 93: the bars, the percents and the cards read `#817e99`, `#f6c177` and `#eb6f92` in the look, by the pixel, at 268 px, and the rail's cell the same three, one after the other; before, they were amber and red beside the gold and the love of the marks next to them.
+  In `paper` each has the tone of its own status words there.
+  Live, the status names no error, and the sidebar says what it said, by a shot before and one after.
+- 2026-12-28 (Task 107, what `app.theme` does): it sets the half of a layout's theme that has the lightness of the name it is given, so on a Mac in dark mode `app.theme paper` is kept and not shown; the key `appearance` of `settings.json` picks the half.
+  The checks in `paper` had `"appearance": "light"` in the settings of the scratch home alone.
+- 2026-12-28 (Task 108, the colors of the page): `inks`, the letters of a renamed and of a copied file, the head of a hunk and the comment that is sent have their new names in `parts.js`, and nothing else of the page changed.
+  The stand-ins of `main.test.js` keep the color of a text and of a border and take the theme they are handed, and eight cases read the page by the names of two made-up themes, each of which gives every name a color no other name has in either.
+  Seven were red on the page as it was, each on its own colors, and are green with it; the eighth, that every text, border and background drawn has a color of the theme and the same name in both, held before too.
+  In the look the tint of a line and of the words that differ in it, laid one over the other on the pane as the case lays them, are the table's four to one step of 255, where the parts before were 9 and 21 steps off for what came.
+  In the scratch Herdr, on the repo `one`, state 27 in the look and in `paper`: a line of each kind, 500 lines that went over the 500 that came with the word that differs in each, a hunk's head as it is and with the keys at it, a comment as it is written and once it is there, the list of files; read at full size, with nothing cut off or laid over another.
+  The tints were read there by the pixel too, `#332231`, `#4e2d3f`, `#262a36` and `#333c48`, and in `paper` what came is blue and what went red.
+  Live, the status names no error.
+- 2026-12-28 (Task 108, letters typed into a window that is not the active one): of "Why is this a word now", posted into the comment box of the scratch Herdr, the box had "Whyithiawordow", and the page took the `s`, the `n` and the spaces for its own keys.
+  Herdr tells a box that it has the keyboard only in the active window, and the scratch one is not, so a person cannot come to this: whoever types there has made the window active.
+  No line of this phase is on that path, and what is typed into an active window went in whole at the ships of Phase M (2026-12-27 and 2026-12-28 above).
+- 2026-12-28 (Task 109, Neovim in the look): `theme.test.lua` has seven cases, and all seven are red without `theme.lua`.
+  On the trial's bytes three were red: what lazygit is handed, and the two starts without the look's own plugin, where LazyVim's words came as a toast at once and stood in `v:errmsg` late, as LazyVim wipes them from the screen itself when lazy.nvim's window is open.
+  29 lines of `theme.lua`, each taken out alone in a scratch copy, turned a case red each.
+  The lock has one line more, written by lazy.nvim, which names `ff483051a47e27d84bdef47703538df1ed9f4a47`, and `lazyvim.json` is as it was.
+  On a scratch Neovim staged on the new lock the four files pass with 8, 91, 60 and 7 cases, and the format check is clean.
+  `missing_start` without `rose-pine` ends with 0 at once and late, with the plugin named in lazy.nvim's window; a plugin that is there and fails is still told by LazyVim, "Could not load your colorscheme".
+  State 26 was drawn and read, code, two files side by side, Files, the explorer, a search, a list of completions, lazygit and a pop-up: what is foreign there is the plugin's own mixes and lazygit's pictures of files, there is no `#4d4d4d`, and the authors are in foam.
+- 2026-12-28 (Task 109, the title of the preview): seen in the picture of Files and then in its cells: the name of the file over the preview stood on `#1f1d2e`, a menu's background, in a border on the pane's `#191724`.
+  Snacks gives the preview, the list and the input a title of their own, which follows a menu's, and only the box around them has the one `theme.lua` set.
+  `theme.lua` links `SnacksPickerTitle` to `SnacksTitle`, by this spec's own sentence that a picker has the pane's background with its border and its title.
+  A case asks each window of Files for the groups it draws its text, its border and its title in; it was red on three titles, and is green with the line.
+  A first form of it read the screen's cells and was green on the fault, as Neovim gives a test the cells of the main grid alone and a floating window has its own.
+- 2026-12-28 (Phase N, the pictures of the look): the owner had "Keychain Not Found" on their screen over and over, and told the build to stop it.
+  `look_png` started a headless Chrome in the home of the look, once for each picture, and Chrome wants a keychain for its own key and finds none in such a home; the owner's own keychain was not touched, as only that home was ever looked in.
+  `look_draw` keeps the cells of a step now, and `look_png` draws them by AppKit through `osascript`, with no browser and nothing written outside the folder of the look.
+  44 rows of 150 columns take under a second, a cell is 12 by 26 pixels, and what was read in the earlier pictures of Files reads the same in the new ones.
+- 2026-12-28 (Task 110, Claude Code): the plan's check of the status line stopped at "Test" on the script as it was, and passed on the new one in bash and in zsh, on the draft and then on the live one, with `statusline.test.js` at 8 of 8 on both.
+  The two `diff` of Commands are the one line of `theme`, and the one color with the end of the comment above it; `grep '38;5;'` finds nothing.
+  `look_draw claude` drew seven steps, its start, its list of commands, `/diff` with its list and one file, and the page of themes, and the only foreign colors are the eleven the plan lists, all in the diff of that file and in the sample the page of themes shows.
+  State 28 was read in the pictures: the words, the borders, the row one stands at and the tints are the look's, the status line is in iris, and "Rosé Pine" is the theme that is ticked.
+  `palette.test.js` runs its case of the theme's file and is green.
+  Each file went live by a rename from one beside it, as a session may read its status line while it is written.
+- 2026-12-28 (Task 110, the keychain): at a start Claude Code asks `security` for an account under two names, `Claude Code` and `Claude Code-credentials`; it was seen by a stand-in that wrote down what it was asked.
+  The home of the look has a `security` of its own from now on, which finds nothing, so no program drawn there reaches a keychain.
+- 2026-12-28 (Task 111, WezTerm): the one line of `color_scheme` gave way to the colors, each with its tone beside it, and with those lines taken out the file is the one from before.
+  The two cases of WezTerm in `palette.test.js` were red on the file as it was and are green; with one digit of `foam` changed both are red.
+  WezTerm's own line names nothing on the file, and with a digit taken out of the background it says that it "failed to parse #19172 as RgbaColor", and the case of the table is red as well.
+- 2026-12-28 (Task 112, fish and what it hands on): in the home of the look `fisher remove patrickf1/colored_man_pages.fish` took one line out of `fish_plugins`, `man.fish`, `cless.fish`, and two lines of record in `fish_variables`, one gone and one shorter.
+  `man fish_config` finds its page there with the plugin gone, as fish's own `man` takes its place.
+  The same command on a folder as a pull leaves it, the files and the line gone and the record there, ends with 0 and leaves the same record.
+  With `04-theme.fish` as it is now `look_draw` drew 18 steps of the shell, of listings, of fzf, of a man page and of atuin with no foreign color, where the file from before had eight in one line of the shell; state 29 but for lazygit was read in the pictures.
+  Then the theme's file went live, and the command ran once in the owner's own fish, on files that `cmp` held to those of the scratch home right before; `fish/` was the same as the scratch home's after it, byte for byte, and `git status` names what the plan lists.
+  A copy of `fish_variables` from before stands in `$TMPDIR` until the ship.
+  The case of `fish/` in `palette.test.js` is green, and the first grep of Commands finds nothing in the whole repo.
+- 2026-12-28 (Task 113, lazygit): without its file lazygit names an author in `#62a73b` and the row one stands at in `#4d4d4d`; with it the eight steps have no foreign color, `lazygit -cd` prints the folder of the file, and state 29 was read whole.
+  In Neovim five steps of lazygit were held cell by cell, on a config folder that has `lazygit/` and on one that has none, and not one cell differs.
+  `palette.test.js` is green, whole, 9 of 9, for the first time.
+- 2026-12-28 (Task 113, a config lazygit writes anew): with `authorColors` below `gui`, where the kept draft had it, lazygit 0.66.3 moved it below `gui.theme` at its first start and wrote the file anew, which in the repo would be a change nobody made.
+  It stands below `theme` from the start now, in `lazygit/config.yml` and in what `theme.lua` hands on, and a start leaves both files as they were, held by `cmp`.
+  The case of what lazygit is handed asks for that place, and was red on the old one.
+- 2026-12-28 (Task 114, each line taken out alone): 225 changes, each alone in a copy, and each turns a case red now.
+  135 are of colors: one digit of every color in each of the five files, 42 in Herdr's theme, 37 in WezTerm's file, 2 in `theme.lua`, 51 in Claude Code's theme and 1 in lazygit's, and two of the 16 changed for each other in Herdr's file and in WezTerm's; `palette.test.js` was red on every one.
+  56 are of the mods: the two colors, the quiet one and the two thresholds of the rule in each of its three places and in both copies of `context.js` at once, what a row, a passed limit and the rail's cell carry, the four places a tone is drawn in, each name and each part in `inks`, the five letters, the head of a hunk with the keys at it and without, and the three states of a comment.
+  34 are of Neovim: 31 lines or parts of `theme.lua`, the two of Task 104 in `init.lua`, and the scheme `lazy.lua` names.
+- 2026-12-28 (Task 114, the cases that were missing): five of the 225 turned nothing red at first.
+  Four were the places where the readout draws a bar and a percent, where its rail draws the cell, and where a card draws its context: put back to the theme's `dim` nothing noticed.
+  `mods/usage/main.test.js` and `mods/spaces-cards/main.test.js` are new, with two cases and one, which draw by stand-ins, as the page's test does, and read the colors.
+  The fifth was `lazy.lua`: with `tokyonight` there, as before the phase, a start that lacks a plugin is drawn in tokyonight while lazy.nvim's window is open and in the look only after it.
+  The harness keeps the schemes such a start was drawn in, the two cases of the look's own plugin missing hold that it was `habamax` alone, and a case more holds that a start which lacks another plugin is in the look from that window on; all three were red on the old name.
+  `cksum` of every file of the phase is the same before and after but for the two test files of Neovim, and the two new ones.
+- 2026-12-28 (Task 115, the documents): `README.md` names the look, its theme and `palette.test.js`, has a line for `lazygit/`, and says which of the five files of colors is not in this repo.
+  `nvim/README.md` has a part on the colors and the fourth test file; each sentence of it was held to `theme.lua`, to the plugin's own groups or to Snacks' own, or to a look of Tasks 104, 109 and 113.
+  `docs/card-sidebar/SPEC.md` has one line under its two fixed colors and one entry in its log.
+  This spec has a dated line at each place where the build made something otherwise than written, and the plan has it under the task.
+  The first run of the link check named two links to "One look, Rosé Pine", which are right: it took the last letter of Rosé out of a heading, where GitHub's anchor keeps it.
+  Its rule keeps such a letter now, whatever the caller's locale; it prints nothing over the 10 tracked Markdown files, in bash and in zsh, and on a copy with two wrong headings and a wrong file it names all three.
+  The lint counts what it counted here and in the plan.
+  Older findings went with it, as the files were open: a fence with no language in `fish/README.md` and in `docs/card-sidebar/SPEC.md`, and three delimiter rows with no spaces in the latter.
+  Those of the documents this amendment does not touch, `docs/clone-upkeep/` and the card sidebar's plan, are left.
+  The two greps of Commands print nothing.
+  Since `f58e282` no dated line of evidence is gone from a document: what is taken out are lines of the plan's checks that this phase mends, and sentences of the READMEs that no longer hold.
+- 2026-12-28 (WezTerm left out): the owner's word at the build's end: "we dont use wezterm just herdr we dont need to do stuff for wezterm anymore".
+  So Task 111 is taken back: `wezterm/wezterm.lua` is as it was at `f58e282`, and nothing of WezTerm is built, drawn or checked from here on.
+  The two cases of its file are gone from `palette.test.js`, which holds four files now, and the READMEs, `04-theme.fish` and the lines of the look speak of Herdr alone.
+  Four lines of this amendment that said its colors change are gone too, so what stood above them holds again.
+  State 30 and success criterion 111 are left out, and the first grep of Commands passes `wezterm/` over, as the old look's name stands there.
+  The colors that Task 111 wrote are kept outside the repo, with the drafts of the look.
+  No window of WezTerm was started in this phase; its config was read once by its own command, with none.
+  Whether `wezterm/` itself leaves the repo is the owner's to say (the plan's Open question 59).
+- 2026-12-28 (Phase N, the end of the build): on the files as they stand 243, 38, 130, 346, 154, 205 and 106 cases pass in the seven folders, with the one skip in `upstream` as it stands, and the five mods load; the 106 of `e2e` are without WezTerm's two.
+  `view.test.lua` has 8 names, `herdr.test.lua` 92, `harden.test.lua` 61 and `theme.test.lua` 9, the one name each of the last three has at its end counted with them, and the format check prints nothing.
+  The check of the status line passes on the live script in bash and in zsh.
+  The lines of the look, taken from the plan anew and run on a fresh home of the live files, drew the seven programs in 33 steps and 31 seconds; foreign are the eleven colors of Claude Code's two diffs and no other.
+  `git diff` of the lock is one line more, of `settings.json` the key `theme`, and `lazyvim.json`, the layouts, `keys.json`, `atuin/`, `git/config`, `wezterm/` and the rules of the lint have none.
+  States 26 to 29 were read once at their tasks, and 25 but for a space's menu, the New worktree dialog, the palette and a toast; all five are the ship's once more, on the bytes that are committed.
+  The home of the look, the three scratch Neovims, the repos of the page and thirteen folders that the browser of the first pictures had left in `$TMPDIR` are gone.
+  Left on purpose, for the ship: the scratch Herdr with its core and no space in it, and in `$TMPDIR` the copies from before of `settings.json`, `statusline.sh` and `fish_variables`.
+  The owner's `herdr-app ls`, `hc ls`, links of the install and context feeds read as before the phase.
+- 2026-12-28 (the owner's answer to the build of Phase N): Tasks 104 to 115 approved as they stand, in the word "approved", with the plan's Open question 59 as proposed.
+  So the ship takes `wezterm/` out, with what `README.md` says of it, by a commit of its own after the two there were.
+  Asked how each of the four parts looks, with the list of where to see it, the owner named none of them.
+  The ship is next, Checkpoint N, with the test step and the review in it.
+- 2026-12-28 (the ship of Checkpoint N, the test step): on the build's bytes 243, 38, 130, 346, 154, 205 and 106 cases pass in the seven folders, with the one skip in `upstream` as it stands, the five mods load, `shellcheck` has no finding on `drive.sh`, the status names no error and no `*.error` file exists.
+  On a fresh scratch Neovim staged on the new lock every plugin stands at its pin, both `cmp` are silent, the health text names no error, `view.test.lua` has 8 names, `herdr.test.lua` 92, `harden.test.lua` 61 and `theme.test.lua` 9, the sets the build left, and the format check prints nothing; `missing_start` passes with `grug-far.nvim` and with `rose-pine`, at once and late.
+  Run whole once more after the looks, nearly every case failed as one that fetched: a fish in a terminal of the scratch Herdr had left a `fish/` in the config folder of the scratch Neovim, by which LazyVim asks for the parser of fish; with that folder gone the four files pass, with the same names.
+  The first commit's tree by itself, taken by `git archive` before it was committed, with a scratch Neovim staged from it and its 41 plugins installed anew, none of them the look's: `view.test.lua`, `herdr.test.lua` and `harden.test.lua` pass with 8, 92 and 61 names.
+  The lines of the look on a fresh home of the live files drew the seven programs in 33 steps, foreign the eleven colors of Claude Code's two diffs and no other, and the check of the status line passes in bash and in zsh.
+- 2026-12-28 (the ship of Checkpoint N, the review): three fresh reviewers, of the code, of the security and of the tests, each on a copy of its own, read the whole diff since `f58e282` and the three files of `~/.claude` by their copies, and found nothing critical, high or required, so no line of code was changed for them.
+  Every file of the tree had the `cksum` and the time it had before them, after each of the three.
+  The tests' reviewer ran both long files of Neovim nine times, once beside four busy loops, and the others in other zones, in another language and with no home, and none failed now and then.
+  One thing went past its brief: a probe of the code's reviewer opened every picker of Snacks in a scratch Neovim, and the one of zoxide asks `zoxide`, which read the owner's own list and wrote it anew, as it does at the owner's own jumps.
+  The list was read after it and is whole; at the most it has lost folders that are gone from the disk and were not used for 90 days.
+  Whoever opens that picker in a scratch Neovim sets `_ZO_DATA_DIR` first.
+  The simplification pass read every line of code of the diff once more and took nothing out, and none of the three had named a line that is more than it needs to be.
+- 2026-12-28 (the ship of Checkpoint N, what the documents said): four things did not hold, and each has its new words or its dated line.
+  In Neovim the number of a changed line is in foam or love and its sign in the color of text, read from the cells of the git status picker; on the page both are in foam or love.
+  The lazygit of Neovim and that of a shell have not the same behind the row one stands at, `#332d41` and `#26233a`, nor behind a commit that was copied.
+  A start that lacks a plugin writes the help tags of lazy.nvim through the links of the tests, the same to the byte.
+  The lock was tried on copies of the config and of the data, with a mirror of the look's plugin in the place of GitHub, one commit newer than its pin, and every other address dead: after a start with no network the next one with it installed the newest commit and wrote it into the lock, and the line brought back by hand left that commit in use until `:Lazy restore rose-pine`; the line brought back first gave the pin.
+  A clause on the owner's own settings is taken out of "Claude Code", as this repo is public.
+- 2026-12-28 (the ship of Checkpoint N, lazygit's graph of commits): seen as state 29 was read in a terminal of the scratch Herdr: every sign of the graph was a box with a question mark, 14 of them in a repo of seven commits with one merge.
+  lazygit asks the terminal for its name, Herdr's answers `ghostty 1.3.2-dev`, and for kitty and Ghostty lazygit 0.66 draws the graph with the signs from U+F5D0 to U+F60D, which those two draw by themselves and Herdr does not.
+  A look with no window could not show it, as a terminal of Neovim's gives another name, and it was so before this phase as well.
+  `commitGraphStyle: classic` in `lazygit/config.yml` ends it: none of those signs is on the screen, the branch and the merge can be read, lazygit leaves the file as it is, its eight steps have no foreign color, and `palette.test.js` passes on it.
+- 2026-12-28 (the ship of Checkpoint N, checks 51 to 53): all pass in a scratch Herdr off the screen, its mods and its theme the committed bytes by `diff -r` and its settings the same keys and values.
+  51: the first start, one after `app.zoom_in` and `app.zoom_reset`, and one after a restart were each in the look, and `theme` stayed `rose-pine`.
+  A divider reads `#323041`, highlight high at half on the frame, so the colors of the theme file that have eight digits are drawn as they are meant.
+  52: `paper` was picked by its command, and the cards, the readout and the page had that theme's own colors, with what came blue and what went red; Settings on Look lists "Rose Pine" under Dark and "Paper" under Light, and a click on Dark there took the pick back, with the look whole again.
+  53: the diff of one file on the page, in Neovim by `<leader>gs` and in a Claude Code with no account by `/diff`: a line that came stands on `#262936` in the last two and on `#262a36` on the page, one that went on `#322231` and on `#332231`, one step of one channel apart, as Herdr mixes in eight bits; a word that came stands on `#333c48` on the page and in Claude Code.
+- 2026-12-28 (the ship of Checkpoint N, states 25 to 29): read at full size, with nothing cut off, laid over another thing or out of line, but for lazygit's graph, which is mended above.
+  25 at 268 px and in the rail, with agents that work, wait, are done and are idle, contexts of 42, 74 and 93 percent and limits of 42, 75 and 93, the menu of a space, the New worktree dialog, which was closed again, the palette and a toast; 27 in the look and in `paper`.
+  26, 28 and 29 as `look_png` draws them and once more in terminals of that Herdr: Files by its button, as a tree and as a list, two files side by side, a completion and lazygit in Neovim; the start, the list of commands, a diff and the line of Claude Code; and in fish the prompt, a line of each kind of word, an error, a suggestion, completions, fzf with bat, a man page, atuin, lazygit, `eza` and `git diff`.
+  Such a window draws one frame for each shot, so what a mod asks for in one frame is on the shot after it, and a click goes by the frame before.
+  Seen and left, as it is Snacks': the preview of a change in its git status picker keeps the title of the file that was shown before it.
+- 2026-12-28 (the ship of Checkpoint N, the owner's Neovim installed anew by this step, and put back): a press of Files in the scratch Herdr brought no Neovim, as mise took the scratch folders for its own (the plan, after "The scratch Herdr").
+  This step then linked `~/.local/share/mise` into the scratch data, which was wrong: mise had a mark there of the install it had begun, took the owner's for half done, and at 22:24 put Neovim 0.13.0 in the place of the 0.12.6, as `neovim = "stable"` means the newest.
+  At 22:28 the 0.12.6 was back: the archive of that release, by the checksum its page gives, with the build id of the program that had run from that folder until then, and every file as in the archive.
+  Of the 0.13.0 nothing ran but `--version` and the asks of a socket nobody listened on, and no data, state or cache of the owner's Neovim was written.
+  Every check of Neovim in this step ran on the 0.12.6, before 22:24 or after 22:28.
+- 2026-12-28 (the ship of Checkpoint N, logged and left, with no task made of it).
+  By the security reviewer: every fish puts its own `FZF_DEFAULT_OPTS` and `BAT_THEME` over those it was started with; and a `state.yml` of lazygit beside its config would not be ignored by git, where there is none on this Mac.
+  By the test reviewer, what no case holds yet: that the `herdr` module asks for Snacks at each use and not once at its load; which of Herdr's names has which tone; the key `theme` in `settings.json`; a theme of Claude Code that is cut, misspelt or has a color with no `#`; what `04-theme.fish` hands on; a theme of Neovim that is there and fails; a start without a plugin that installs it after all, is not late, or goes past the dead proxy; a file with a color that git does not know yet; a Snacks that answers otherwise about the window of a file; names in the stand-ins that the app has not; the color of the status line, which a check by hand holds; and, as a nit, contrast on a menu and on a button, the color of the readout's track and the bold of a title.
+  By the code's reviewer: where Snacks is there and names no window, the module takes the current one and says nothing of it, which the pinned Snacks never does; and in a terminal inside Neovim bright black is `#908caa`, where Herdr's is `#817e99`.
+- 2026-12-28 (the ship of Checkpoint N, criteria 102 to 117): all are met but 111, which is left out.
+  102 and 107 by the 225 lines and digits of Task 114, each changed alone, and by `palette.test.js` and `theme.test.lua` on the committed bytes; 103, 105 and 106 by their cases and check 52; 104 by its `diff` and check 51; 108 by the three cases of Task 104 and its 82 starts.
+  109 and 110 by the look on the live files, the two `diff` of `~/.claude`, the check of the status line and, in the home of the look, `man fish_config`; 112 by the two greps, which print nothing; 113 by the entry on the states and check 53, and by the owner's word at the end of the build, when they had the list of where to see each part and approved with no fault named.
+  114 by the test step, run again where a file was written after it; 115 by the 35 names of `git diff --stat f58e282` and the one line of the lock; 116 by the entry on the documents and the link check in bash and in zsh; and 117 by the looks before the commits.
 
 ## Open questions
 
@@ -6172,6 +6932,7 @@ Answered 2026-12-07 at the owner's word, each as proposed (decisions log); quest
 9. **Neovim's colors.**
    LazyVim's default colors will sit beside Herdr's theme in one window.
    Proposed: the default for now, and a look at the first shots before anything is matched.
+   Answered 2026-12-28 by the amendment of that day: they are matched, as Rosé Pine (decisions log).
 10. ~~**`tree-sitter` and `stylua`.**~~
     ~~Neither is on `PATH`, and LazyVim's docs may ask for the first.~~
     ~~Proposed: the build reads the docs, then asks before installing either through mise.~~
@@ -6225,3 +6986,16 @@ From the 2026-12-26 amendment, each for the owner's answer at the amendment's ap
   Proposed: it stays so, as emptying it by itself is a way to lose work, and `README.md` names the folder.
   The other way: what is older than 30 days goes as the page opens.
   Answered 2026-12-26 at the amendment's approval: as proposed (decisions log, 2026-12-26, the owner's answer to the spec).
+
+From the 2026-12-28 amendment, each for the owner's answer at the amendment's approval.
+
+- **20.** **The plugin that colors man pages.**
+  `colored_man_pages.fish` writes three fixed colors, a blue of 3.9 to 1 on the pane among them, and takes no others.
+  Proposed: it goes, by fisher, and with it `functions/man.fish` and `functions/cless.fish`; six variables of `04-theme.fish` give a man page the terminal's colors in its place, and fish's own `man` finds fish's pages as the plugin's did.
+  The other way: it stays, and man pages alone keep colors foreign to the look.
+  Answered 2026-12-28 at the amendment's approval: as proposed (decisions log, 2026-12-28, the owner's answer to the spec).
+- **21.** **The warnings in another theme.**
+  Named by the theme they are gold and love in the look, and in another theme that theme's own pair, which may be harder to tell apart: 47, 27 and 15 in `graphite`, where the two fixed colors had 65, 59 and 42.
+  Proposed: the theme's, as the look is the one in use and the number stands beside each bar.
+  The other way: gold and love written into the mods, the same in every theme, and the only two colors a mod would write.
+  Answered 2026-12-28 at the amendment's approval: as proposed (decisions log, 2026-12-28, the owner's answer to the spec).
