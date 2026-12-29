@@ -15,7 +15,7 @@ fish ~/.config/bootstrap.fish
 
 The bootstrap is idempotent: it installs fisher and its plugins, provisions mise tools, and prints an install command for anything still missing.
 Everything in the configs is existence-guarded, so a machine without some tool skips it instead of erroring.
-Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
+Windows is covered via WSL2.
 
 ## 🐚 Shell
 
@@ -25,7 +25,7 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
 
 ## 💻 Terminal
 
-- [WezTerm](https://github.com/wezterm/wezterm) - GPU-accelerated cross-platform terminal emulator and multiplexer written in Rust
+- [Herdr](https://herdr.dev) - Desktop app for terminals and coding agents, which keep running when its window is closed
 
 ## 🛠️ Tools
 
@@ -60,5 +60,4 @@ Windows is covered via WSL2; WezTerm on native Windows falls back to PowerShell.
 - `lazygit/` - lazygit's colors in a shell, and its graph of commits in signs that Herdr's terminals have; the lazygit in Neovim gets its colors from `nvim/`
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `nvim/` - LazyVim config, with the `herdr` module, which Herdr's `Ranch` layout asks for Files, for IDE and for a file at a line, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup
-- `wezterm/` - terminal config, platform-aware
 - `bootstrap.fish` - new machine setup

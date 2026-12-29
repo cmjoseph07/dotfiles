@@ -4545,7 +4545,7 @@ One step, the ship, with the test step and the review in it, in the order of the
   It carries every other file of the phase, each staged by name, the documents with their ticks among them, and says in its body what of the look is not in the repo.
   `git diff --cached --stat` is read before each commit, and names nothing else.
   The two are the amendment's on `main`, not pushed, with no co-author line.
-- [ ] Commit: `chore: remove the WezTerm config`, by Open question 59, not pushed, with no co-author line.
+- [x] Commit: `chore: remove the WezTerm config`, by Open question 59, not pushed, with no co-author line.
   Its files are changed only once the two before it are in, so neither of those carries a line of it: `wezterm/wezterm.lua` is deleted, and of `README.md` what it says of WezTerm under "Setup" and under "Layout" goes, and "Terminal" names Herdr.
   After it `git grep -n -i wezterm -- . ':!herdr-app/docs'` prints nothing, and neither does the link check.
 
