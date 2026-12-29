@@ -60,4 +60,4 @@ if view then
 end
 
 io.stdout:write(failed == 0 and "all pass\n" or (failed .. " failed\n"))
-os.exit(failed == 0 and 0 or 1)
+vim.cmd.cquit({ count = failed == 0 and 0 or 1 })

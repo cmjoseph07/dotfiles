@@ -86,6 +86,70 @@ return function(name)
     return s
   end
 
+  ---What starts a Neovim of a case with one plugin missing and no network, as a machine has it that has just pulled
+  ---a lock with one line more: a data folder with every other plugin, a proxy nothing answers at, and a config folder
+  ---with a lock of its own, as lazy.nvim writes the lock anew at such a start, without the line of what is missing.
+  ---lazy.nvim takes no link for a plugin, so each is a folder with links in it. With `late` git takes a second to
+  ---fail, as over a network it does: LazyVim holds what is said for half a second, and after that it is said at once.
+  ---At a question Neovim answers no ask, so this one goes past it by itself, and _G.asked counts how often.
+  ---_G.schemes has the color schemes it was drawn in, one after the other.
+  local function without(s, plugin, late)
+    local function links(from, to, but)
+      vim.fn.mkdir(to, "p")
+      for name in vim.fs.dir(from) do
+        if not but[name] then
+          assert(vim.uv.fs_symlink(from .. "/" .. name, to .. "/" .. name))
+        end
+      end
+    end
+    local data, config = vim.fn.stdpath("data"), vim.fn.stdpath("config")
+    links(data, s.root .. "/data/nvim", { lazy = true })
+    for name in vim.fs.dir(data .. "/lazy") do
+      if name ~= plugin then
+        links(data .. "/lazy/" .. name, s.root .. "/data/nvim/lazy/" .. name, {})
+      end
+    end
+    local written = { ["lazy-lock.json"] = true, ["lazyvim.json"] = true }
+    links(config, s.root .. "/config/nvim", written)
+    for name in pairs(written) do
+      assert(vim.uv.fs_copyfile(config .. "/" .. name, s.root .. "/config/nvim/" .. name))
+    end
+    M.write(
+      s.root .. "/told/nvim/sysinit.vim",
+      [[
+lua << LUA
+vim.uv.new_timer():start(0, 20, function()
+  if vim.api.nvim_get_mode().mode:sub(1, 1) == "r" then
+    _G.asked = (_G.asked or 0) + 1
+    vim.api.nvim_input("<CR>")
+  end
+end)
+_G.schemes = {}
+vim.api.nvim_create_autocmd("ColorScheme", {
+  callback = function(event)
+    table.insert(_G.schemes, event.match)
+  end,
+})
+LUA
+]]
+    )
+    local env = {
+      XDG_DATA_HOME = s.root .. "/data",
+      XDG_CONFIG_HOME = s.root .. "/config",
+      XDG_CONFIG_DIRS = s.root .. "/told",
+    }
+    for _, name in ipairs({ "http_proxy", "https_proxy", "all_proxy" }) do
+      env[name], env[name:upper()] = "http://127.0.0.1:9", "http://127.0.0.1:9"
+    end
+    if late then
+      local git = s.root .. "/late/git"
+      M.write(git, ('#!/bin/sh\ncase "$*" in *clone*) sleep 1 ;; esac\nexec "%s" "$@"\n'):format(vim.fn.exepath("git")))
+      vim.uv.fs_chmod(git, 493)
+      env.PATH = s.root .. "/late:" .. vim.env.PATH
+    end
+    return env
+  end
+
   ---The config's Neovim, started in cwd with no screen, and how to ask it. It is listed in `started` before anything
   ---is asked of it, so one that fails as it starts is ended with its case too.
   ---With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
@@ -162,6 +226,19 @@ return function(name)
     return nvim
   end
 
+  ---Starts a Neovim of a case on one.txt with that plugin missing, and gives it once lazy.nvim's window has said that it
+  ---cannot be installed, and what LazyVim holds for half a second is said too.
+  function M.start_without(s, start_nvim, plugin, late)
+    local nvim = start_nvim(s.repo, 120, "one.txt", without(s, plugin, late))
+    M.till("lazy.nvim's window", function()
+      return nvim.ask(
+        [[return vim.iter(vim.api.nvim_list_bufs()):any(function(buf) return vim.bo[buf].filetype == "lazy" end)]]
+      )
+    end)
+    vim.wait(1200)
+    return nvim
+  end
+
   ---Runs one case in a scratch folder of its own, and removes the folder and every Neovim of the case after it.
   function M.case(case_name, fn)
     local s = scratch()
@@ -206,7 +283,8 @@ return function(name)
     end
 
     io.stdout:write(failed == 0 and "all pass\n" or (failed .. " failed\n"))
-    os.exit(failed == 0 and 0 or 1)
+    -- by Neovim's own way out, which takes the folder of its socket with it
+    vim.cmd.cquit({ count = failed == 0 and 0 or 1 })
   end
 
   return M

@@ -1615,4 +1615,32 @@ case("a Neovim with no config has no herdr module, and once it is ended its sock
   end
 end)
 
+---Of a start with one plugin missing, once lazy.nvim has said that it cannot install it:
+---how often Neovim asked for a key, which of the module's groups are there, and whether LazyVim's own setup came to
+---its end, by a key it sets there and no plugin does.
+local function lacking(s, start_nvim, plugin, late)
+  return harness.start_without(s, start_nvim, plugin, late).ask([[
+    local function there(group) return (pcall(vim.api.nvim_get_autocmds, { group = group })) end
+    return {
+      asked = _G.asked or 0,
+      title = there("herdr_title"),
+      column = there("herdr_column"),
+      setup = vim.fn.maparg("<leader>l", "n") ~= "",
+    }
+  ]])
+end
+
+-- grug-far, as nothing asks for it at a start
+for _, late in ipairs({ false, true }) do
+  local how = late and "an install that fails after a second" or "an install that fails at once"
+  case("a start with a plugin missing asks for no key and gives nothing up: " .. how, function(s, start_nvim)
+    same(lacking(s, start_nvim, "grug-far.nvim", late), { asked = 0, title = true, column = true, setup = true })
+  end)
+end
+
+case("a start with Snacks itself missing gives nothing up either, whatever else asks for it", function(s, start_nvim)
+  local got = lacking(s, start_nvim, "snacks.nvim")
+  same({ got.title, got.column }, { true, true })
+end)
+
 harness.finish()

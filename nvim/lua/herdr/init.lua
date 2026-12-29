@@ -9,10 +9,11 @@ local view = require("herdr.view")
 
 local M = {}
 
----The open picker of a source in this tab page, if one is.
+---The open picker of a source in this tab page, if one is. Until Snacks is loaded none can be, and the module looks
+---before that: a start that lacks a plugin has lazy.nvim's window open first, which changes the size of a window.
 ---@param source string
 local function picker(source)
-  return Snacks.picker.get({ source = source })[1]
+  return _G.Snacks and Snacks.picker.get({ source = source })[1] or nil
 end
 
 ---@param win integer
@@ -42,10 +43,10 @@ local function shown()
 end
 
 ---The window a file is edited in, which is not the current window while the keyboard is in a view.
----It is the one a file picked in a view opens in, by the rule of Snacks.
+---It is the one a file picked in a view opens in, by the rule of Snacks, and the current one until Snacks is loaded.
 ---@return integer
 local function file_window()
-  return require("snacks.picker.core.main").new():get()
+  return _G.Snacks and require("snacks.picker.core.main").new():get() or vim.api.nvim_get_current_win()
 end
 
 ---The file of that window, empty when it holds none.
