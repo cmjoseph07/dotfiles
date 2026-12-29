@@ -770,9 +770,6 @@ herdr-app/
 
 ~/.claude/statusline.sh            not tracked, stays there: the two feeds and what it drops of them, and a line of the model, the agent when one is named, and the effort
 ~/.cache/herdr-usage/limits.json   not tracked: the limits feed
-
-bootstrap-wsl.sh                   from 2026-12-29: sets up a Windows PC from WSL's Ubuntu, and updates it
-claude-code/                       from 2026-12-29: statusline.sh and rose-pine.json, the two files of ~/.claude this setup needs, for the PC
 ```
 
 The repo's `.gitignore` adds `e2e/` with only `drive.sh` and `drive.test.js`.
@@ -931,7 +928,6 @@ lazygit/config.yml                 new: lazygit outside Neovim
 
 `.gitignore` lets `herdr-app/themes/rose-pine.json` and `herdr-app/e2e/palette.test.js` through.
 `README.md` names the theme in its `herdr-app/` line, gains a line for `lazygit/`, and says that Claude Code's theme is not in this repo, as it says of `statusline.sh`.
-From 2026-12-29 both are in it, under `claude-code/` (decisions log).
 `layouts/Ranch.json`, `keys.json`, `atuin/config.toml`, `git/config`, `nvim/lazyvim.json` and `nvim/lua/config/options.lua` stay as they are.
 From the plan step of 2026-12-28: `nvim/tests/scratch.lua` and `nvim/tests/view.test.lua` are on the list, which the spec step had left out.
 Built 2026-12-28 at Task 114: two test files more, `herdr-app/mods/usage/main.test.js` and `herdr-app/mods/spaces-cards/main.test.js`, which read the color a warning is drawn in.
@@ -1257,9 +1253,6 @@ The Windows note of `README.md` says four things:
 - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`.
 - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
 
-From 2026-12-29 `bootstrap-wsl.sh`, one line pasted in Ubuntu, does all four, the status line among them, and the note says what it sees to (decisions log).
-It clones the repo to `~/.config` in Ubuntu as well, for the shell, Neovim and Claude Code.
-
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
 If Herdr's setup screen asks there for herdr-core in Ubuntu, its "Continue without WSL" takes the `wsl` key out of the tracked `settings.json`, and "Choose herdr-core" adds a `core` path to it (`src/setup.rs` and `src/settings.rs` at v0.1.20), so `git status` is read after the proof.
@@ -1488,7 +1481,6 @@ It still adds no plugin and no extra, and holds no key.
 
 The Windows machine gets the changed layout and the mod by a pull, so its panels go too.
 There a press says "nvim was not found" until Neovim and this config are inside WSL, and nothing of this amendment is proven there (open question 8).
-From 2026-12-29 `bootstrap-wsl.sh` puts both there (decisions log).
 
 ### Files, IDE and Changes
 
@@ -2068,8 +2060,6 @@ A value is written in five files and in no other:
 - `lazygit/config.yml`, one, as lazygit has no name for color 8.
 - From 2026-12-29 `herdr-app/layouts/Ranch.svg`, twelve of them, as a picture in Settings cannot ask for the theme.
 
-From 2026-12-29 the repo holds Claude Code's file too, as `claude-code/rose-pine.json`, and `palette.test.js` fails where the one in `~/.claude` is not the same.
-
 A mod writes none and asks `theme()`.
 The page of the changes and the readout so follow whatever theme the window has, as they did.
 
@@ -2640,7 +2630,6 @@ Always:
   - The context feed held to one JSON value, as the limits feed is: an input of two values, or an empty one, removes the terminal's feed.
   - From 2026-12-08, at the owner's word: the limits write made only when the session has heard from the API, and what the script keeps of each session for it in `~/.cache/herdr-usage/seen/` (Limits data).
 - Keep a copy of `~/.claude/statusline.sh` from before each edit, as no repo holds it, and show after the edit what the status line prints: until 2026-11-30 the line it printed, and since then the model, the agent when one is named, and the effort, and no more.
-  From 2026-12-29 the repo holds one, `claude-code/statusline.sh`: an edit is made in both, and `usage/statusline.test.js` fails where they differ.
 - Prove each slice in the live window with a shot, and each pointer behavior with `drive.sh`.
 - Point every capture of the readout at a made-up feed through its block's `feed` prop.
 - Put the shown space, the shown layout, sidebar width and front app back after a pointer run or a capture.
@@ -6926,31 +6915,6 @@ With one look (2026-12-28 amendment), landing with its ship:
   Seen in Settings on Look in the live window, opened by command while the owner's hands were still: the tile shows the picture with nothing cut off, `herdr-app status` lists no error, and the window was as before once Settings was closed.
   At 88 by 50, the room of a layout that is not shown, Herdr's Linux build of 0.1.21 drew it on a hidden display, sharp and with nothing cut off.
   Its commit and its push were approved the same day, in the words "yes please".
-- 2026-12-29 (the setup of a Windows PC): made at the owner's word of that day, "we need it in a repo we can pull down", for a PC that has Herdr, WSL and a Neovim with no config, as a change of its own with no phase and no task.
-  `bootstrap-wsl.sh` is one line pasted in Ubuntu, in a terminal of Herdr's or in another.
-  It clones this repo for Ubuntu and for Windows, installs what the setup runs, and chooses the `Ranch` layout; the same line again is the update.
-  What was there before is kept: a file that the repo has too in `.config.before-bootstrap`, any other beside itself as `<name>.before-bootstrap`.
-  An update leaves the PC's own edits and commits, but for a file that the repo changed too: there the repo's version counts, and the PC's goes to `.config.before-bootstrap`.
-  Herdr writes `settings.json` again at each zoom, so the two will meet: a plain `git pull` left its marks of a conflict in that file on a stand-in, and Herdr then started with no settings.
-  The versions of the tools stay as they are until `mise upgrade`, as on this Mac.
-  `claude-code/` holds `statusline.sh` and `rose-pine.json`, to the byte those of `~/.claude` on this Mac, as a PC that pulls this repo has no other place to get them from.
-  That takes back the owner's answer of 2026-12-08, by which the script stays outside this repo.
-  On the PC the two in `~/.claude` are links to the repo's, and on this Mac they stay files of their own: one case of `usage/statusline.test.js` and one of `palette.test.js` are red where a pair differs.
-  Two faults of a new Linux machine came up and are mended: on a fresh clone `bootstrap.fish` had fisher delete `fish/fish_plugins`, and it now updates only the plugins that fisher itself put there; and the shell's tools, which Homebrew holds on this Mac, come from `mise/config.toml` there.
-  Three things of Herdr shaped the script.
-  A terminal of its own has no `WSL_DISTRO_NAME`, so a distribution of another name is refused where the variable or Herdr's settings tell of it.
-  Its core runs on when the window is closed, and gives what it starts the shell and the path it was started with, so the script ends with `herdr-core server restart --fresh`, which leaves what runs in it alone.
-  And the core's folder comes first on the path of a mod's programs, so an `nvim` in `~/.local/bin` is moved aside, and a `herdr-app` there hands the mods' questions to Herdr on Windows.
-  Tried on stand-ins for the PC, containers of the Ubuntu 22.04, 24.04 and 26.04 that WSL installs, with a folder or a FAT disk as C:, and Herdr's Linux build of 0.1.21 on a hidden display.
-  Typed into Herdr's own terminal on 26.04, with a blank Neovim, the line took two and a half minutes and one password, and the open window went over to `Ranch` by itself.
-  With Herdr closed and opened again a new terminal was fish, `alt-e` drew Files on Neovim 0.13.0 and `alt-g` the page of the changes, Claude Code began in the look, its status line brought the limits into the sidebar, `herdr-app status` named no error, and `git status` printed nothing in either clone.
-  On 24.04, with an older config wherever this setup puts one, every old file was kept and none was read; the line once more took 20 seconds.
-  Ubuntu 20.04 and a Herdr older than the clones' release are refused, each with what to do.
-  A fresh reviewer read the script and named eleven faults, among them an update that left the marks after all, one that wrote over a file git did not know, and a plugin step that a run cut off in it was never taken up again.
-  Nine are closed, and each that a stand-in can show was tried there: twelve kinds of update on the git of the three releases, and the plugin step after Ctrl+C, after a kill and with two downloads failing.
-  Two are left: the tools' versions, as above, and that a JSON file is written in place, right after its copy was made.
-  One test of that reviewer's wrote a made-up name and address into the real `git/config`, by `XDG_CONFIG_HOME`, 16:34 to 16:54: it is back to the byte, and no repo on this Mac had a commit in between.
-  It has not run on Windows itself, so the plan's box for the Windows proof stays open.
 
 ## Open questions
 
@@ -6984,7 +6948,6 @@ Answered 2026-12-07 at the owner's word, each as proposed (decisions log); quest
    From the 2026-12-22 amendment: the hardening is proven on this Mac alone.
    On Windows and in WSL the sqlite path is not set, what counts as an absolute entry of `package.path` there is not looked at, and whether the tracked `git/config` is the global config there is not shown.
    Proposed: no Windows or WSL proof for the hardening either, and the README's part on it says so.
-   From 2026-12-29 `bootstrap-wsl.sh` puts Neovim, this config and `git/config` inside WSL, where git reads that file as the global one; the hardening is still tried on this Mac alone (decisions log).
 9. **Neovim's colors.**
    LazyVim's default colors will sit beside Herdr's theme in one window.
    Proposed: the default for now, and a look at the first shots before anything is matched.

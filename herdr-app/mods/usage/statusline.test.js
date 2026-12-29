@@ -1,23 +1,17 @@
-// The writer's side of the limits feed: what claude-code/statusline.sh of this repo writes of it, and when.
+// The writer's side of the limits feed: what ~/.claude/statusline.sh writes of it, and when.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import fixture from "./statusline.fixture.js";
 import { judge } from "./model.js";
 
-const STATUS_LINE = fileURLToPath(new URL("../../../claude-code/statusline.sh", import.meta.url));
-const skip = spawnSync("jq", ["--version"]).status !== 0 && "jq is not installed";
-
-// Claude Code runs it from ~/.claude: a link on the Windows PC, and on the Mac a file of its own, so an edit of one alone
-// is caught here.
-const RUN = join(homedir(), ".claude/statusline.sh");
-test("the status line this machine runs is the repo's", { skip: !existsSync(RUN) && "~/.claude/statusline.sh is not on this machine" }, () => {
-  assert.equal(readFileSync(RUN, "utf8"), readFileSync(STATUS_LINE, "utf8"));
-});
+const STATUS_LINE = join(homedir(), ".claude/statusline.sh");
+const hasJq = spawnSync("jq", ["--version"]).status === 0;
+// The script is not this repo's to hold, so a machine without it has no writer to test, and says so.
+const skip = !existsSync(STATUS_LINE) ? "~/.claude/statusline.sh is not on this machine" : !hasJq && "jq is not installed";
 
 // The script stamps a write by the real clock, and the judge holds a reading until 8 days past its reset, so the
 // limits a session hands over here reset after this run, as a session's do, and not on the fixture's day.

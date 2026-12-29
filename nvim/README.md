@@ -30,7 +30,7 @@ The changes of a repo are no view of this Neovim: Herdr shows them as a page of 
 
 ### Herdr's two keys
 
-Herdr's `keys.json` is not in this repo, so another Mac gets the two keys by hand, in `global` of `~/.config/herdr-app/keys.json`, and a Windows PC gets them from `bootstrap-wsl.sh`, as `alt-e` and `alt-g`:
+Herdr's `keys.json` is not in this repo, so another Mac gets the two keys by hand, in `global` of `~/.config/herdr-app/keys.json`:
 
 ```json
 "cmd-e": "tabs-nvim.files",

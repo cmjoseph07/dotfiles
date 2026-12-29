@@ -27,8 +27,6 @@ end
 if command -q mise
     echo "Installing mise tools..."
     mise install --yes
-    # This shell began before they were there.
-    fish_add_path -g $HOME/.local/share/mise/shims
 end
 
 # ── tool report ───────────────────────────────────────────────────────────────

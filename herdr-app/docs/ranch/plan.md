@@ -233,7 +233,6 @@ Phase N's build approved 2026-12-28 as it stands, with Open question 59 answered
 Checkpoint N shipped 2026-12-28 as three commits on `main`, not pushed: three fresh reviewers found nothing critical, high or required, every lower finding is logged and left, and four things the documents said are put right; checks 51 to 53 and states 25 to 29 pass on the committed bytes, with one fault found there and mended, the boxes in lazygit's graph of commits; success criteria 102 to 117 are met but for 111, which is left out, so the spec has one thing open, the Windows proof (spec decisions log).
 Checkpoint N's ship approved 2026-12-28 as it stands, in the word "yes", and `main` pushed 2026-12-29 at the owner's word, `f58e282` to `cf235ab`, three commits (spec decisions log).
 The picture of the `Ranch` tile in Settings made 2026-12-29 at the owner's word, by which the spec's open question 6 is answered: a change of its own, with no phase and no task, its commit and its push approved the same day (spec decisions log).
-The setup of a Windows PC made one line for WSL's Ubuntu 2026-12-29 at the owner's word, `bootstrap-wsl.sh`, a change of its own too: tried on stand-ins for the PC alone, so the Windows proof stays open (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -2979,7 +2978,6 @@ The owner's edit of `settings.json` is `7226eb4` already, so this phase starts f
   Before it `wsl -l -q` lists `Ubuntu`, a line with that name alone: Herdr runs `wsl -d Ubuntu`, and a Store install can name the distro `Ubuntu-24.04`.
   `git status` is read after it, as Herdr's setup screen can write `settings.json` there (spec, Windows).
   So is `git diff -- herdr-app/settings.json`, which prints nothing.
-  From 2026-12-29 `bootstrap-wsl.sh` puts the repo there and refuses a distribution of another name, so what is left for the owner is the look at the new terminal and at `git status`.
 
 ### Checkpoint F's ship findings
 

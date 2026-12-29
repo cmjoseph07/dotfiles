@@ -1,14 +1,3 @@
 [tools]
 node = "lts"
 neovim = "stable"
-
-# What Homebrew holds on the Mac.
-atuin = { version = "latest", os = ["linux"] }
-bat = { version = "latest", os = ["linux"] }
-eza = { version = "latest", os = ["linux"] }
-fastfetch = { version = "latest", os = ["linux"] }
-fd = { version = "latest", os = ["linux"] }
-fzf = { version = "latest", os = ["linux"] }
-lazygit = { version = "latest", os = ["linux"] }
-ripgrep = { version = "latest", os = ["linux"] }
-zoxide = { version = "latest", os = ["linux"] }
