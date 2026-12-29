@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { band, describe, feedPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
@@ -217,11 +218,11 @@ test("describe falls back to the percentage alone", () => {
   assert.equal(describe({ percent: 42, tokens: 84_000, window: null }), "Context 42%");
 });
 
-// The other side of the feed: what ~/.claude/statusline.sh writes must be what parseFeed reads.
-const STATUS_LINE = join(homedir(), ".claude/statusline.sh");
+// The other side of the feed: what claude-code/statusline.sh of this repo writes must be what parseFeed reads.
+const STATUS_LINE = fileURLToPath(new URL("../../../claude-code/statusline.sh", import.meta.url));
 const hasJq = spawnSync("jq", ["--version"]).status === 0;
 
-test("the status line writes a feed parseFeed reads, and removes it when it cannot", { skip: !existsSync(STATUS_LINE) || !hasJq }, () => {
+test("the status line writes a feed parseFeed reads, and removes it when it cannot", { skip: !hasJq }, () => {
   const home = mkdtempSync(join(tmpdir(), "herdr-context-"));
   const run = (input) => spawnSync("bash", [STATUS_LINE], { input, env: { ...process.env, HOME: home, HC_TERMINAL_ID: "t9" } });
   const path = feedPath(home, "t9");

@@ -65,7 +65,6 @@ const MIXED = [
 ];
 
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
-const CLAUDE = join(homedir(), ".claude/themes/rose-pine.json");
 const read = (path) => readFileSync(join(REPO, path), "utf8");
 /** The files git tracks below a folder, but for one that is gone from the disk and not yet from git. */
 const tracked = (folder) =>
@@ -126,10 +125,15 @@ test("the picture of the Ranch tile in Settings has the table's colors alone", (
   onlyOfTheTable(read(join("herdr-app", preview)));
 });
 
-// That file is not this repo's to hold, so a machine without it has none to hold to the table, and says so.
-const skip = !existsSync(CLAUDE) && "~/.claude/themes/rose-pine.json is not on this machine";
-test("Claude Code's theme has the table's colors alone", { skip }, () => {
-  onlyOfTheTable(readFileSync(CLAUDE, "utf8"), ...Object.values(TINT), ...MIXED);
+const CLAUDE = "claude-code/rose-pine.json";
+test("Claude Code's theme has the table's colors alone", () => {
+  onlyOfTheTable(read(CLAUDE), ...Object.values(TINT), ...MIXED);
+});
+
+// Claude Code draws with the one in ~/.claude: a link on the Windows PC, and on the Mac a file of its own.
+const DRAWN = join(homedir(), ".claude/themes/rose-pine.json");
+test("the theme Claude Code has on this machine is the repo's", { skip: !existsSync(DRAWN) && "~/.claude/themes/rose-pine.json is not on this machine" }, () => {
+  assert.equal(readFileSync(DRAWN, "utf8"), read(CLAUDE));
 });
 
 test("no mod of this repo writes a color but the one that is clear", () => {
