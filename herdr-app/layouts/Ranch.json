@@ -163,5 +163,6 @@
   ],
   "link_handlers": [
     "tabs-nvim"
-  ]
+  ],
+  "preview": "layouts/Ranch.svg"
 }

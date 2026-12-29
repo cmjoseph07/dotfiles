@@ -26,6 +26,7 @@ herdr-app/themes/*
 !herdr-app/layouts/
 herdr-app/layouts/*
 !herdr-app/layouts/Ranch.json
+!herdr-app/layouts/Ranch.svg
 !herdr-app/mods/
 herdr-app/mods/*
 !herdr-app/mods/spaces-cards/

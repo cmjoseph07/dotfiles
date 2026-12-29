@@ -1,4 +1,4 @@
-// The look, Rosé Pine (docs/ranch/SPEC.md, "One look, Rosé Pine"): the one table of its colors, and the four files that
+// The look, Rosé Pine (docs/ranch/SPEC.md, "One look, Rosé Pine"): the one table of its colors, and the five files that
 // write one held to it. All else that is drawn names a color of Herdr's theme or of the terminal.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -118,6 +118,12 @@ test("Neovim's theme.lua has the table's colors alone", () => {
 
 test("lazygit's config has the table's colors alone", () => {
   onlyOfTheTable(read("lazygit/config.yml"));
+});
+
+// Found by the name the layout gives it, so a layout that names none, as after a new clone of the shipped one, fails too.
+test("the picture of the Ranch tile in Settings has the table's colors alone", () => {
+  const { preview } = JSON.parse(read("herdr-app/layouts/Ranch.json"));
+  onlyOfTheTable(read(join("herdr-app", preview)));
 });
 
 // That file is not this repo's to hold, so a machine without it has none to hold to the table, and says so.

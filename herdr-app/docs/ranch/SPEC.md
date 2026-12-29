@@ -749,6 +749,7 @@ herdr-app/
   docs/ranch/SPEC.md               this file, moved from docs/card-sidebar-v2/ by git mv
   docs/ranch/plan.md               plan and task list, moved with it
   layouts/Ranch.json               the layout: the bytes layouts/cards.json had, cloned_from main 0.1.18, with one block more than main: usage, between sidebar-lists and sidebar-footer
+  layouts/Ranch.svg                from 2026-12-29: the picture of its tile in Settings > Look, named by the layout's preview
   settings.json                    the owner's settings, tracked, with "wsl": "Ubuntu" for Windows
   mods/spaces-cards/
     main.js                        two-line card, chevron, fold, roll-up, reveal
@@ -1193,6 +1194,7 @@ The decisions log's entry of Task 15 stands as the record of what it was.
 
 From the 2026-12-02 amendment the layout is `Ranch`, `layouts/Ranch.json`, and Settings > Look names its tile "Ranch", as it names the shipped ones "Herdr", "Terminals" and "Herdr 98".
 The tile reads the file's name as it is, as a layout file has no field for a name of its own (assumption 16).
+From 2026-12-29 the tile shows a picture of the layout, `layouts/Ranch.svg`, which the file's root names in `preview` (open question 6).
 Its file has the bytes `layouts/cards.json` had, `cloned_from` main 0.1.18 among them, so its blocks, mods and look are those of `cards`.
 No `cards` is left: no layout file, no alias, no key section, and no line an agent runs or obeys, in this repo or in this Mac's `herdr-app/` beyond the app's own state.
 Nor is `ranch` left, the name from the rename's clone to the capital, but in a dated line or a line that names it as the old name.
@@ -1998,6 +2000,7 @@ It has four parts:
 
 Left out 2026-12-28 at the owner's word, who uses Herdr alone: WezTerm.
 `wezterm/` stays as it was until the ship's last commit takes it out, a value is written in four files and not in five, and what this section says of WezTerm holds no longer, its state 30 and its success criterion 111 with it (decisions log).
+From 2026-12-29 the picture of the layout's tile writes its colors too, so they are five files again (decisions log).
 
 #### The palette
 
@@ -2055,6 +2058,7 @@ A value is written in five files and in no other:
 - `nvim/lua/plugins/theme.lua`, the two lifted tones; the rest is the plugin's own, by its names.
 - `~/.claude/themes/rose-pine.json`, all that Claude Code draws with.
 - `lazygit/config.yml`, one, as lazygit has no name for color 8.
+- From 2026-12-29 `herdr-app/layouts/Ranch.svg`, twelve of them, as a picture in Settings cannot ask for the theme.
 
 A mod writes none and asks `theme()`.
 The page of the changes and the readout so follow whatever theme the window has, as they did.
@@ -6903,6 +6907,14 @@ With one look (2026-12-28 amendment), landing with its ship:
   On 2026-12-29 `main` was pushed at the owner's word, `f58e282` to `cf235ab`, three commits.
   The dated lines that say "not pushed" tell how each ship stood on its day, and stay.
   The approval came after the commits, so this entry was written on 2026-12-29, at the owner's word.
+- 2026-12-29 (the picture of the Ranch tile): made at the owner's word of that day, as a change of its own with no phase and no task, and it answers open question 6.
+  `layouts/Ranch.svg` draws the window as the look has it: the cards of two lines, the agents, the two limits, the tab bar with its three buttons, a pane that has the focus, and the status bar.
+  It is 152 by 86, the room the tile of the shown layout has in Settings, and twelve tones of the table are in it.
+  The root of `layouts/Ranch.json` names it in `preview`, and no other line of the file changed.
+  `palette.test.js` finds the picture by that name and holds its colors to the table; it was red before the line was there.
+  Seen in Settings on Look in the live window, opened by command while the owner's hands were still: the tile shows the picture with nothing cut off, `herdr-app status` lists no error, and the window was as before once Settings was closed.
+  At 88 by 50, the room of a layout that is not shown, Herdr's Linux build of 0.1.21 drew it on a hidden display, sharp and with nothing cut off.
+  Its commit and its push were approved the same day, in the words "yes please".
 
 ## Open questions
 
@@ -6920,6 +6932,7 @@ With one look (2026-12-28 amendment), landing with its ship:
    Settings > Look draws the Ranch tile as a plain frame, as `layouts/Ranch.json` names no `preview` picture, where each shipped tile shows its own layout.
    A `preview` field changes the file's bytes, which criterion 26 holds to those `layouts/cards.json` had, so it stays out of Checkpoint E (decisions log, 2026-12-02, the capital).
    Whether the tile gets a picture, and which, is for an amendment after Phase F.
+   Answered 2026-12-29 at the owner's word: it gets one, `layouts/Ranch.svg`, a drawing of the window in the look's colors (decisions log).
 
 From the 2026-12-07 amendment.
 Answered 2026-12-07 at the owner's word, each as proposed (decisions log); questions 9 and 11 are looked at again once there are shots and a day of use.

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 86">
+  <rect width="152" height="86" fill="#12101a"/>
+  <!-- the lines between the parts -->
+  <path fill="none" stroke="#524f67" stroke-width=".8" opacity=".6" d="M38 0v86M0 47.5h38M0 70.5h38M38 11.5h114M38 78.5h114"/>
+  <!-- spaces: the brand, then three cards of two lines, the first one picked -->
+  <rect x="2.5" y="12.5" width="33" height="10.5" rx="2" fill="#403d52" opacity=".7"/>
+  <g fill="#e0def4">
+    <rect x="5" y="4" width="4" height="4" rx="1"/>
+    <rect x="11" y="5" width="12" height="2" rx="1"/>
+    <rect x="5" y="14.5" width="17" height="2.2" rx="1"/>
+    <rect x="5" y="26" width="20" height="2.2" rx="1"/>
+    <rect x="5" y="37.5" width="14" height="2.2" rx="1"/>
+  </g>
+  <g fill="#817e99">
+    <rect x="5" y="19" width="11" height="1.8" rx=".9"/>
+    <rect x="29" y="19" width="4" height="1.8" rx=".9"/>
+    <rect x="5" y="30.5" width="8" height="1.8" rx=".9"/>
+    <rect x="29" y="30.5" width="4" height="1.8" rx=".9"/>
+    <rect x="5" y="42" width="12" height="1.8" rx=".9"/>
+  </g>
+  <rect x="29" y="42" width="4" height="1.8" rx=".9" fill="#f6c177"/>
+  <circle cx="19" cy="19.9" r="1.2" fill="#f6c177"/>
+  <circle cx="31.6" cy="27.1" r=".95" fill="none" stroke="#f6c177" stroke-width=".9"/>
+  <circle cx="31.6" cy="38.6" r="1.4" fill="#9ccfd8"/>
+  <!-- agents: done, working, idle -->
+  <g fill="#ebbcba">
+    <rect x="5" y="51.5" width="3.4" height="2.6" rx=".6"/>
+    <rect x="5" y="57.7" width="3.4" height="2.6" rx=".6"/>
+    <rect x="5" y="63.9" width="3.4" height="2.6" rx=".6"/>
+  </g>
+  <g fill="#e0def4">
+    <rect x="11" y="51.8" width="15" height="2" rx="1"/>
+    <rect x="11" y="58" width="12" height="2" rx="1"/>
+    <rect x="11" y="64.2" width="14" height="2" rx="1"/>
+  </g>
+  <circle cx="31.6" cy="52.8" r="1.4" fill="#9ccfd8"/>
+  <circle cx="31.6" cy="59" r=".95" fill="none" stroke="#f6c177" stroke-width=".9"/>
+  <circle cx="31.6" cy="65.2" r=".95" fill="none" stroke="#817e99" stroke-width=".9"/>
+  <!-- usage: two limits -->
+  <path stroke="#403d52" stroke-width="1.8" stroke-linecap="round" d="M12 75.4h14M12 80.6h14"/>
+  <path stroke="#908caa" stroke-width="1.8" stroke-linecap="round" d="M12 75.4h3M12 80.6h9"/>
+  <g fill="#817e99">
+    <rect x="5" y="74.5" width="3" height="1.8" rx=".9"/>
+    <rect x="29" y="74.5" width="4" height="1.8" rx=".9"/>
+    <rect x="5" y="79.7" width="4" height="1.8" rx=".9"/>
+    <rect x="29" y="79.7" width="4" height="1.8" rx=".9"/>
+  </g>
+  <!-- the tab bar: one tab, then Files, Changes and IDE -->
+  <rect x="40.5" y="2" width="33" height="7.5" rx="2" fill="#403d52" opacity=".7"/>
+  <rect x="43" y="4.4" width="3.4" height="2.6" rx=".6" fill="#ebbcba"/>
+  <rect x="48.5" y="4.7" width="21" height="2" rx="1" fill="#e0def4"/>
+  <g fill="#908caa">
+    <rect x="118" y="4.7" width="7" height="2" rx="1"/>
+    <rect x="128.5" y="4.7" width="10" height="2" rx="1"/>
+    <rect x="142" y="4.7" width="6" height="2" rx="1"/>
+  </g>
+  <!-- the pane: its header, an agent's words, a diff and the prompt -->
+  <rect x="40.7" y="14.2" width="108.6" height="61.6" rx="3" fill="#191724" stroke="#c4a7e7"/>
+  <rect x="44.5" y="17.2" width="3.4" height="2.6" rx=".6" fill="#ebbcba"/>
+  <rect x="50" y="17.5" width="14" height="2" rx="1" fill="#e0def4"/>
+  <rect x="67" y="17.5" width="31" height="2" rx="1" fill="#817e99"/>
+  <path fill="none" stroke="#524f67" stroke-width=".8" opacity=".6" d="M41.2 22.6h107.6M44.5 65.5h101"/>
+  <rect x="44.5" y="38.2" width="101" height="10.6" rx="1" fill="#9ccfd8" opacity=".12"/>
+  <g fill="#e0def4">
+    <rect x="44.5" y="27" width="62" height="2" rx="1"/>
+    <rect x="44.5" y="32" width="24" height="2" rx="1"/>
+    <rect x="51" y="40.3" width="48" height="2" rx="1"/>
+    <rect x="51" y="44.8" width="66" height="2" rx="1"/>
+    <rect x="44.5" y="53" width="40" height="2" rx="1"/>
+    <rect x="44.5" y="58" width="58" height="2" rx="1"/>
+    <rect x="44.5" y="68.6" width="2" height="4" rx=".4"/>
+  </g>
+  <rect x="71" y="32" width="19" height="2" rx="1" fill="#3e8fb0"/>
+  <path stroke="#9ccfd8" stroke-width=".9" d="M46 41.3h2.6M47.3 40v2.6M46 45.8h2.6M47.3 44.5v2.6"/>
+  <!-- the status bar -->
+  <g fill="#817e99">
+    <rect x="42" y="81.4" width="13" height="1.8" rx=".9"/>
+    <rect x="59" y="81.4" width="8" height="1.8" rx=".9"/>
+    <rect x="133" y="81.4" width="15" height="1.8" rx=".9"/>
+  </g>
+</svg>

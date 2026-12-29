@@ -232,6 +232,7 @@ Tasks 104 to 115 built 2026-12-28 and live but not committed, for the owner's ap
 Phase N's build approved 2026-12-28 as it stands, with Open question 59 answered as proposed (spec decisions log); the ship is next, Checkpoint N, with the test step and the review in it, three commits, not pushed.
 Checkpoint N shipped 2026-12-28 as three commits on `main`, not pushed: three fresh reviewers found nothing critical, high or required, every lower finding is logged and left, and four things the documents said are put right; checks 51 to 53 and states 25 to 29 pass on the committed bytes, with one fault found there and mended, the boxes in lazygit's graph of commits; success criteria 102 to 117 are met but for 111, which is left out, so the spec has one thing open, the Windows proof (spec decisions log).
 Checkpoint N's ship approved 2026-12-28 as it stands, in the word "yes", and `main` pushed 2026-12-29 at the owner's word, `f58e282` to `cf235ab`, three commits (spec decisions log).
+The picture of the `Ranch` tile in Settings made 2026-12-29 at the owner's word, by which the spec's open question 6 is answered: a change of its own, with no phase and no task, its commit and its push approved the same day (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
