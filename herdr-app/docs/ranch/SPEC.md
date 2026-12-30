@@ -39,6 +39,7 @@ Amended 2026-12-28 to draw Herdr, Neovim, Claude Code and what runs in a termina
 The spec is open again until that amendment's phase ships.
 Done again 2026-12-28, at Checkpoint N's ship: the 2026-12-28 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
 Done 2026-12-30, with nothing open: the owner ran the setup on their Windows PC, which is the Windows proof, success criterion 35, and the two things they missed there, the usage readout and quick presses of Files, IDE and Changes, were made the same day (decisions log).
+Mended the same day at the owner's word: Herdr opens right after a restart of Windows, and the sessions of Claude Code are there again after a restart of either computer (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -718,6 +719,7 @@ git diff --stat 74affda
 From the plan step of 2026-12-26: the line of the 2026-12-22 amendment that holds `herdr-app/mods/tabs-nvim` and the rules of markdownlint to `bac0462` prints the clone from here on, as this amendment changes it; the last line above holds the rules in its place.
 
 From the 2026-12-28 amendment the unit test loop keeps its seven folders and the load check its five mods; `e2e` has one test file more, and the lines of "A scratch Neovim" take `nvim/tests/theme.test.lua` as a fourth.
+From 2026-12-30 the unit test loop takes `resume` as an eighth folder, and `node --test bootstrap-wsl.test.js` runs beside it.
 Its own lines:
 
 ```sh
@@ -769,12 +771,16 @@ herdr-app/
     statusline.test.js             from 2026-12-08: when the real status line script writes the limits feed, run on a scratch home; from 2026-12-30 the PC's too, and its line
     statusline.py                  from 2026-12-30: the status line of Claude Code on a Windows PC, which writes both feeds there
     writers.fixture.js             from 2026-12-30: the Mac's status line and the PC's, for the tests that hold both to the same rules
+  resume/
+    claude.py                      from 2026-12-30: the hook of Claude Code by which its sessions are there again after a restart
+    claude.test.js                 what it tells the terminal, read at the terminal's other end
   docs/clone-upkeep/SPEC.md        names the usage block as a local addition of the layout
   e2e/
     drive.sh                       pointer and key driver over cliclick and osascript
     drive.test.js                  node --test; drive.sh against stub cliclick, herdr-app and osascript on PATH
 
 bootstrap-wsl.sh                   from 2026-12-29: puts nvim/ and the layout on a Windows PC by one line in WSL's Ubuntu, and updates both
+bootstrap-wsl.test.js              from 2026-12-30: what it does with the settings of Claude Code and of Herdr's core
 
 ~/.claude/statusline.sh            not tracked, stays there: the two feeds and what it drops of them, and a line of the model, the agent when one is named, and the effort
 ~/.cache/herdr-usage/limits.json   not tracked: the limits feed
@@ -785,6 +791,7 @@ The repo's `.gitignore` adds `e2e/` with only `drive.sh` and `drive.test.js`.
 `.gitignore`'s rule for the tracked mods gains `mods/usage/` beside the two clones.
 Its files are `.js` files and `mod.json`, which the rule for the inside of a tracked mod already takes, the kept input among them as a `.js` module.
 From 2026-12-30 `.gitignore` names `mods/usage/statusline.py` too, as that rule takes no file of its kind.
+It names `resume/` with its two files as well.
 `README.md`'s `herdr-app/` line names the `usage` mod beside the two clones.
 
 From the 2026-12-02 amendment `mods/spaces-cards/` keeps its name, and `layouts/cards.json` and `docs/card-sidebar-v2/` are gone.
@@ -1271,11 +1278,22 @@ From 2026-12-30 it does the fourth as well: where Claude Code is in Ubuntu, and 
 That is `mods/usage/statusline.py` of the clone, as Claude Code tells how much of a limit is used to its status line alone, and the Mac's is not in this repo.
 A status line that is there already goes on as it was, behind that program, which keeps the numbers and hands its input on; should that program not start, as where the clone is gone, the line reads its input all the same.
 Of `~/.claude/settings.json` it writes the one key `statusLine`, with the file from before beside it as `settings.json.before-ranch`; with no as the answer, a file it cannot read, or one that is on Windows by a link, it writes nothing there.
+By a question of its own, and by the same rules, it adds the hook of the next section there, beside the hooks that are there.
 It writes into the PC's own `settings.json`, the first time alone: the theme, the font, and as `wsl` the name of the distribution it runs in, whatever that is, once the owner has said yes to that.
 Where the key names another distribution already, the script stops before it changes anything, as the line belongs in that one.
 
 With the terminals in Ubuntu Herdr runs each program of a mod by a `wsl.exe` of its own (`src/wsl.rs` at v0.1.21), some tenths of a second before it begins, where what goes to Herdr's core, as the opening of a terminal, is there at once.
 So from 2026-12-30 what the owner waits for runs as few programs as it can: a press of Files, IDE or Changes none before its pane is asked for, and one at the most until its view is there (A press), and the page of the changes one for each read (The page).
+
+From 2026-12-30 it also writes `socket` into the settings of Herdr's core in Ubuntu, `~/.config/herdr-core/config.toml`, so that the core listens in its state folder, `~/.local/state/herdr-core/default`, where a Mac has it.
+By itself it takes `/run/user/<id>`, and that is late or never there while Windows is busy after a restart: WSL waits ten seconds for Ubuntu to start and ten more for the user's session, then runs Herdr's programs all the same (`src/linux/init` of WSL 2.6), and the core ends with "cannot start core: Permission denied (os error 13)".
+Herdr shows that as "Herdr can't reach WSL (Ubuntu) or its herdr-core", with "Continue without WSL" beside "Retry".
+A core that runs while the line is pasted goes on at its old place until Ubuntu starts anew, and links in the state folder lead to it and to what holds its terminals, so nothing in them ends.
+Each run of the line looks for them again, as what holds the terminals comes with the first one; a core that has none yet is started anew at once, at the new place, as no link could lead to what is not there.
+Until Ubuntu starts anew `hc` does not know its own terminal in one that was open by then, so the PC is restarted once after the line.
+A `socket` that the owner set stays, in any spelling that the core reads, and nothing is written where Herdr's terminals run on Windows.
+Settings of the core that cannot be changed stay as they are, and the last words name them as missing.
+The disk is written before those last words, as Ubuntu can end with it not written yet where Windows is restarted right after them.
 
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
@@ -1287,6 +1305,30 @@ From 2026-12-29 neither is asked of a PC set up by `bootstrap-wsl.sh`: the name 
 The Windows proof, a new terminal opening in Ubuntu, runs from herdr-app v0.1.19, the first release that reads the key.
 The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
 They ran it 2026-12-30, by `bootstrap-wsl.sh` (decisions log).
+
+### After a restart of the computer
+
+Herdr has its terminals again after a restart of the computer, each in its space, its tab and its folder.
+What ran in one is started again only if it had told its terminal how, by the escape sequence OSC 7577, "program resume" (`src/resume.rs` at herdr-core v0.1.23); in any other there is a shell, a tab's Neovim among them (A tab's Neovim).
+Claude Code 2.1.358 does not tell it, so from 2026-12-30 `resume/claude.py` does, as a hook of Claude Code.
+
+- It runs at the start of a session and at each prompt, and writes one note into the terminal of the Claude Code it was started by: to run this same file with the session's id, sealed with the key that Herdr gives each terminal.
+  A hook has no terminal of its own, so the command in the settings starts it by `exec`, and the process above it is Claude Code itself.
+  The note goes out in one write, as Claude Code draws in that terminal at the same time.
+- Run like that after a restart, the file starts `claude --resume` with that id, or with the one that the session went on under.
+  The left arrow at an empty prompt puts a session into the background as a new one, which the terminal shows from then on; only the end of the old one's file names the new one (`continued-in`), and where that was cleared by `/clear`, only its job names the one it goes on as (`resumeSessionId` in `~/.claude/jobs`).
+  A session counts once something was asked in it, as Claude Code cannot open one that has no more than its title; where something was asked in the old one after it went on, the old one counts.
+  Should these files ever be written in another way, it is the last id that was found until then, or the session as it was told.
+- A session that nothing was asked in yet comes back as a new `claude`, as Claude Code writes a session down from its first prompt on and cannot go on with one before.
+- A session that was ended, by `/exit` as by any other way, does not come back: Herdr drops the note two seconds after its process has gone.
+- The note names no folder, so Herdr takes the one that Claude Code was in when it was written: one that it went to by `/cd`, or for a worktree, counts from the next prompt on.
+- A session that came back writes its note anew at its start, so it comes back after a second restart too, with nothing typed between; but Herdr starts nothing again that was lost within ten seconds of its start (`RAPID_LOSS_MS`), and leaves a shell there.
+- Claude Code brings the conversation, the model and the permission mode back by itself; other flags it was started with are gone, an answer that was cut off waits for a word, and of a long conversation it can ask whether to go on from a summary.
+- The hook does nothing outside a terminal of Herdr, in a Claude Code that has no terminal, for `claude -p` or a program's, which end by themselves, and in the background, where a session outlives the Claude Code that shows it and its note would bring back a terminal that was left for its shell.
+- It runs in the background, `async` in the settings, so no prompt waits for it.
+- Where its file is gone the command in the settings runs nothing: without the test in front of it Claude Code would show an error at every prompt, and refuse each one if it waited, as Python ends with a 2 then.
+
+On the Mac the two entries are in `~/.claude/settings.json`, which is not in this repo, and `README.md` has them written out.
 
 ### Neovim in place of Files and Changes
 
@@ -2432,8 +2474,11 @@ A new tint goes into the table of `palette.test.js` first, as a color and its pa
 | Unit | The scripts `drive.sh` hands to `osascript` for the hit test, for the look at the windows and for the button's state give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
 | Unit | The judge of readings: the one written later, with a higher percent, a lower one, the same one, a later reset and an earlier one, and the held one kept over one written before it and when the feed is read again, a limit of the wrong shape or written in the future ignored, a reset more than five weeks after its write ignored, a reading dropped 8 days past its reset and no more than six held; the stored readings read back by the same rules; which keys are limits, their order and the first six; labels by rule, the label column and a long label's ellipsis; a limit's row, and its `-` once its reset has passed; reset texts by the time left (the time left, weekday and time, day and month); bands, and that they are `agents-context`'s for every percent; the rows and the block's height for each mix of data, the rail among them; tooltip lines and their order, and the longest key's line held to 200 characters; the kept status line input, read as the feed holds it | `node --test`, `usage/model.test.js` |
 | Unit | From 2026-12-08, the real status line script on a scratch home: a session writes its limits once it has heard from the API since its last run; an idle session that reruns its status line leaves the feed as another wrote it, and writes again at its next answer; a session seen for the first time writes nothing; a time that starts again from 0 writes at the next answer; an answer that names no limits is remembered; an input with no plain session id or no such time writes and keeps nothing, and reaches no file outside the folder; what is kept of a session goes 8 days after it was written, and no temp file is left | `node --test`, `usage/statusline.test.js` |
-| Unit | From 2026-12-30: the PC's status line against the Mac's cases, for both feeds and for the line; that it hands its input on as it came with one of the owner's behind it, and ends well whatever it is given; and what the setup does with Claude Code's settings, by the script's own function, over settings of each kind | `node --test`, `usage/statusline.test.js`, `agents-context/context.test.js`; the Mac's runs where a machine has it |
+| Unit | From 2026-12-30: the PC's status line against the Mac's cases, for both feeds and for the line; that it hands its input on as it came with one of the owner's behind it, and ends well whatever it is given | `node --test`, `usage/statusline.test.js`, `agents-context/context.test.js`; the Mac's runs where a machine has it |
 | Unit | From 2026-12-30: the lines of `/bin/sh` that start a tab's Neovim, run for real with one that draws nothing: the call it holds, letter for letter; the folder of sockets; a dead socket, one that answers, and no `nvim` | `node --test`, `tabs-nvim/start.test.js` |
+| Unit | From 2026-12-30: what the setup does with Claude Code's settings, for the status line and for the hook, over settings of each kind, and with those of Herdr's core, by the script's own functions: what is there stays, a second run changes nothing, a link stays one, a core that is running is reached at the new place, and one without a terminal starts anew there; and the whole run at a real terminal, with a yes and with a no to each question: what it asks, what is in both files afterwards, and its last words | `node --test`, `bootstrap-wsl.test.js` |
+| Unit | From 2026-12-30: the note of the hook, read at the other end of a real terminal: its frame, its sender, its time, its seal and its words, before a session's first prompt, at it and after it, and none outside Herdr's terminals, for `claude -p` or in the background; and which session starts by it, over files and jobs of each kind | `node --test`, `resume/claude.test.js` |
+| Restart | From 2026-12-30: real Claude Code against a stand-in for its API, in terminals of a Herdr core, all of it ended at once and started again: on this Mac in a core of its own, by both signals, and on a stand-in for the PC whose Ubuntu starts as WSL starts it, quick and 25 s late, with a gentle end and with none | by hand, with the scripts beside the work order (decisions log) |
 | Windows | From 2026-12-30: each press timed with every program of Herdr's begun 200 ms late, a guess for a `wsl.exe`; the setup over a Claude Code of each kind, with and without a status line | stand-ins for the PC, by the rehearsal kit, which is kept outside this repo |
 | Script | `statusline.sh`: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, the limits alone and a `written_at` in whole milliseconds, readable by its owner alone in a folder that is its owner's alone, with no temp file left, and the line printed is the model, the agent when one is named and the effort, in its one color and to its last byte, with no newline after it: a field counts only as a string that is not empty once its control characters are out, an empty or missing name gives way to the id and that to `?`, and a `-`, a backslash and a letter beyond ASCII are printed as they are; nothing is printed for input that is not one JSON object, `null` and an input of two values among it, or that cannot be read; nothing is on the other stream, from a session outside Herdr with no feed folder yet either, and the status is 0 each time, and with the output closed; an input with no limits, an empty `rate_limits` or one that is no object among them, an input that is no object, or one of two values, writes nothing; a rename that fails leaves the feed and no temp file; two writers at once, 40 rounds, leave one whole feed each round and no temp file; the context feed is written from a Herdr terminal and from no other; an input of two values, and an empty one, each take that terminal's context feed away and leave no temp file, and a good input after each writes it again; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays, a temp file 2 hours past a day is gone and one 2 hours short of it stays, and nothing else that is old goes, a folder named like a temp file and a temp file one folder down among it, with `find` as `COMMAND_MODE=unix2003` and as `legacy` | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
 | Mutation | The roll-up, the drawn cards for a set of folds and the reveal decision fail a test when changed; so do the judge and the `-` of a passed limit | in a scratch copy: change one rule at a time and run |
@@ -2739,6 +2784,7 @@ Always:
   - Have lazy.nvim write the lock, in a scratch Neovim on a copy of the config, and read that one line is all that came.
   - Run `palette.test.js` after an edit of any of the five files, and the four test files and the format check after one under `nvim/`.
 - From 2026-12-30: of Claude Code's settings on a Windows PC `bootstrap-wsl.sh` writes the one key `statusLine`, after a yes, and keeps the file from before beside it.
+  Its hook under `hooks` goes there by the same rules, and into this Mac's `~/.claude/settings.json` after a yes, with a copy from before.
 
 Ask first:
 
@@ -7029,6 +7075,47 @@ With one look (2026-12-28 amendment), landing with its ship:
   Then each line that guards something was broken in a copy, 117 in all, and a test failed for each.
   Found on the way: where the network breaks off within a plugin's checkout, files of that plugin are gone, and lazy.nvim takes that for edits and leaves it so for ever; the script now puts such files back before it restores the plugins.
   Known and left: for some three seconds after a crash of Neovim Herdr still names its terminal as Neovim's, so a press says "Neovim did not answer." and the next one starts it again; a discard of more than some 30,000 letters at once is refused on Windows, with nothing lost; a commit message of more than 2 MB takes older commits off the list; with some 50 tabs Herdr's own lines in the tab bar can give up, as before; a no to the question on Usage is asked again at each update; Claude Code's settings are left alone where they are on Windows by a link; and a plugin's file that the owner deleted on the PC comes back with an update.
+- 2026-12-30 (a restart of the computer): made at the owner's word of that day, as two fixes in one task, by a short amendment of the plan, Phase O.
+  Their words: "On windows restart we have to run the curl command before herdr will open correctly before that it has a permission error and tries to get us to continue without wsl but wsl is up", and "if we restart a computer we lose our claude sessions and where we left off".
+  The first was made to happen on a stand-in for the PC, a container whose Ubuntu starts as WSL starts it, with systemd held up as on a PC that is busy.
+  With Ubuntu 30 s late Herdr got "cannot start core: Permission denied (os error 13)" from 20.6 s after the start on: until 33 s where the user's systemd is kept without a login, as the core asks for by itself, and for as long as that Ubuntu ran where it is not.
+  The setup's line had mended nothing by itself: by the time it was done, a login had made the folder.
+  With the core's socket in its state folder Herdr opened at 20.6 s both ways, as soon as WSL runs a program at all (Windows).
+  Weighed and not taken: a longer wait in WSL's own settings, which needs the owner's password and WSL 2.6.1, and leaves Herdr to give up at 30 s; and a start of the core that waits for the folder, which is late where this one is not.
+  For the second, 25 mods and plugins that bring Claude Code back were read, those of Herdr's gallery among them, and none was run.
+  Those of the gallery type a command into the shell that a restart leaves, once the window is open, and several leave the flags, the folder or fish out.
+  Herdr's core has a way of its own, and the best that uses it is a plugin for Claude Code from outside the gallery, `subils/Comeback`; `resume/claude.py` does as it does and follows a session into the background too, and is this repo's, as what runs in every session is not to change by somebody else's update.
+  It leaves the folder out of the note, where that plugin names the one the session was started in: after a `/cd` a session came back in the old folder by it.
+  Real Claude Code 2.1.358 was tried against a stand-in for its API.
+  - Ten sessions at once through two power cuts, one after the other, with nothing typed between: ten came back with their conversations each time.
+  - A session whose shell had gone into a folder, one moved by `/cd`, one in a worktree, one whose worktree was gone, which can ask first whether the folder it opens in is trusted, one with nothing asked, one ended by `/exit` and one started in plan mode on another model, through a gentle end, through none, and with Ubuntu 25 s late: each came back as the section says, and the ended one did not.
+  - Sessions that the left arrow had put into the background, in a first terminal and in a second, through two power cuts too: each came back with what was said before and after it, and a loop of `claude -p` left a shell.
+  - Sessions opened from another folder, made by `/branch`, and after `/clear` and `/compact`, through two power cuts with nothing typed since: each came back; a copy by `--fork-session` with nothing asked in it came back as a new `claude`, as Claude Code has no file of it yet.
+  - On this Mac three sessions in a core of its own, in fish, by the entry of `README.md` word for word, one of them after the left arrow, all ended at once by `KILL` and by `TERM`: all three came back.
+  - 330 notes written on this Mac while Claude Code drew: each was whole, and none fell inside a sequence of Claude Code's.
+  - The setup's line pasted into the open Herdr of a stand-in that `00e80b2` had set up: one question and 11 s; the settings of Claude Code and of the core, and two links beside its state, were all that changed; the session that was open took the hook at its next prompt, and with Ubuntu 25 s late Herdr was open at 20.4 s with the session in its pane, on a PC that was new at 20.6 s.
+  A fresh reviewer then read both and tried them on stand-ins of their own, and this was mended by what they found.
+  - After the left arrow a session came back as it was before it, without what was said since.
+  - Pasted before a first terminal was open, the line left no link to what would hold the terminals, so a later restart of the core ended the programs in them.
+  - A `claude -p` that was cut off came back as a session at its prompt, and with the hook's file gone each prompt showed an error.
+  - A Ctrl+C at one moment emptied the core's settings, and where they could not be written each update of the PC stopped there.
+  - Settings with a byte order mark, with `disableAllHooks`, or with a `socket` in another spelling were read wrongly, and no test ran the questions or the last words.
+  A second one read what that had changed, and three things more came of it.
+  - After the left arrow with nothing asked since, Claude Code writes a file with the new session's title alone, and the terminal said "No conversation found" and was a shell.
+  - A `/clear` after the left arrow was not followed, so the conversation from before it opened.
+  - A terminal that was left for its shell after the left arrow opened Claude Code again, by the note of the session in the background.
+  107 lines that guard something were then broken in a copy, one at a time, and the tests told of each but two: that two windows at the very same instant write to two files, which 60 such pairs by hand showed, and that only a copy from before that is there already is passed over, which takes a disk without links to show.
+  By the owner's rule of that day, no comment in code, what the new code had of them became names, and their reasons are in this file.
+  So the list of the places that `bootstrap-wsl.sh` writes in went from its first lines to `README.md`, and in `.gitignore` the words on what is tracked of `herdr-app/`, which `README.md` says too, are gone.
+  Known and left:
+  - Neither was tried on Windows itself or by a restart of this Mac.
+  - A tab's Neovim is still a shell after a restart, and the next press of Files or IDE starts it again.
+  - Where Ubuntu takes more than 30 s to answer at all, Herdr says "WSL did not respond", and Retry opens it once it does.
+  - A session that waits at a question of Claude Code's own as it comes back, before it is itself again, has written no note yet, so a second restart right then leaves a shell.
+  - What was begun from the list under the left arrow stays in that list, and the terminal comes back with the session that the list was opened from.
+  - A session that is opened by `claude --resume` in a second terminal while it still runs in the background leaves no note there, so that terminal is a shell after a restart.
+  - A Claude Code that is cut off within ten seconds of its start says at its next one that its fullscreen renderer "didn't finish starting", and draws that one session the older way.
+  - Settings of the core that lie elsewhere by `XDG_CONFIG_HOME` are not looked for.
 
 ## Open questions
 

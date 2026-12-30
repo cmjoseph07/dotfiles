@@ -2,18 +2,6 @@
 # Put this repo's LazyVim and its Herdr layout on a Windows PC that has Herdr, and Neovim in WSL's Ubuntu. In Ubuntu:
 #
 #     bash -c "$(curl -fsSL https://raw.githubusercontent.com/cmjoseph07/dotfiles/main/bootstrap-wsl.sh)"
-#
-# The same line again is the update. It writes in these places:
-# - ~/dotfiles, the clone of this repo
-# - ~/.config/nvim, which becomes a link to the clone's nvim/, and Neovim's own folders, for the plugins and their tools
-# - Herdr's folder on Windows, %USERPROFILE%\.config\herdr-app: the layout Ranch with its mods, theme, font and shortcuts
-# - ~/.local/bin/herdr-app, by which two of the mods ask Herdr something
-# And in these, where it is needed and you say yes:
-# - Ubuntu's packages, for the programs that LazyVim runs
-# - /opt/nvim-lazyvim, with a link to it in /usr/local/bin, for a Neovim that is new enough
-# - Herdr's setting of where its terminals run, with herdr-core in ~/.local/bin
-# - statusLine in the settings of Claude Code in Ubuntu, which is where Herdr's Usage has its numbers from
-# What you have in one of these places stays, or is kept beside what comes, as .before-lazyvim, .before-ranch or .yours.
 set -euo pipefail
 
 repo=https://github.com/cmjoseph07/dotfiles.git
@@ -84,52 +72,112 @@ join() {
   rm "$1.yours"
 }
 
-# Claude Code says how much of your limits is used to its status line alone. Tell which one it has: ours, yours, none, or
-# why it cannot have ours, unreadable or windows. With `put` give it ours where it has none, and where it has yours, a
-# program before yours, which reads and draws what it did: status_line [put]
-status_line() {
-  python3 -I - "$claude" "$dots/herdr-app/mods/usage/statusline.py" "$@" <<'PY'
-import json, os, shlex, shutil, sys
+claude_settings() {
+  python3 -I - "$claude" "$dots/herdr-app" "$@" <<'PY'
+import contextlib, json, os, shlex, shutil, sys
 
-path, ours, *put = sys.argv[1:]
-path, ours = os.path.realpath(path), shlex.quote(ours)
+path, repo, *wanted = sys.argv[1:]
+path = os.path.realpath(path)
+line, hook = (shlex.quote(f"{repo}/{name}") for name in ("mods/usage/statusline.py", "resume/claude.py"))
+events = "SessionStart", "UserPromptSubmit"
 settings = {}
 try:
     if os.path.exists(path):
         with open(path, encoding="utf-8-sig") as file:
             settings = json.load(file)
-    line = settings.get("statusLine") or {}
-    command = line.get("command") or ""
-    has = "ours" if ours in command else "yours" if command else "none"
+    drawn = settings.get("statusLine") or {}
+    command = drawn.get("command") or ""
+    hooks = {event: [*((settings.get("hooks") or {}).get(event) or [])] for event in events}
+    commands = {event: [one.get("command") or "" for group in hooks[event] for one in group.get("hooks") or []] for event in events}
+    ours = [any(hook in command for command in commands[event]) for event in events]
+    has = {"usage": "ours" if line in command else "yours" if command else "none", "resume": "ours" if all(ours) else "none"}
+    if settings.get("disableAllHooks"):
+        has = dict.fromkeys(has, "off")
 except Exception:
-    has = "unreadable"
-# By a link the settings can be those of Claude Code on Windows, which cannot run ours.
-if path.startswith("/mnt/"):
-    has = "windows"
-if not put:
-    print(has)
+    has = dict.fromkeys(("usage", "resume"), "unreadable")
+linked_to_windows = path.startswith("/mnt/")
+if linked_to_windows:
+    has = dict.fromkeys(has, "windows")
+if not wanted:
+    print(*has.values())
     sys.exit()
-# It may have changed since the question. With ours there, by another window of this script, all is done.
-if has not in ("none", "yours"):
-    sys.exit(has != "ours")
+still_missing = [name for name in wanted if has[name] != "ours"]
+if not {has[name] for name in still_missing} <= {"none", "yours"}:
+    sys.exit(1)
+if not still_missing:
+    sys.exit()
 
-new = f"python3 -I {ours}"
-if has == "yours":
-    # Should ours ever not start, yours still reads its input.
-    new = f"{{ {new} - 2> /dev/null || cat; }} | eval {shlex.quote(command)}"
-settings["statusLine"] = {"type": "command", **line, "command": new}
+if "usage" in still_missing:
+    new = f"python3 -I {line}"
+    if command:
+        ours_or_else_its_input = f"{{ {new} - 2> /dev/null || cat; }}"
+        new = f"{ours_or_else_its_input} | eval {shlex.quote(command)}"
+    settings["statusLine"] = {"type": "command", **drawn, "command": new}
+if "resume" in still_missing:
+    run_while_it_is_there = f"[ ! -e {hook} ] || exec python3 -I {hook}"
+    new = {"hooks": [{"type": "command", "command": run_while_it_is_there, "async": True}]}
+    added = {event: hooks[event] + [new] for event, there in zip(events, ours) if not there}
+    settings["hooks"] = {**(settings.get("hooks") or {}), **added}
 text = json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 # There may be a token of yours in it.
 os.umask(0o077)
-with open(f"{path}.new", "w", encoding="utf-8", errors="backslashreplace") as file:
+new = f"{path}.{os.getpid()}.new"
+with open(new, "w", encoding="utf-8", errors="backslashreplace") as file:
     file.write(text)
 if os.path.exists(path):
-    shutil.copymode(path, f"{path}.new")
-    if not os.path.exists(f"{path}.before-ranch"):
-        shutil.copy2(path, f"{path}.before-ranch.new")
-        os.replace(f"{path}.before-ranch.new", f"{path}.before-ranch")
-os.replace(f"{path}.new", path)
+    shutil.copymode(path, new)
+    first_backup = f"{path}.before-ranch"
+    with contextlib.suppress(FileExistsError):
+        os.link(path, first_backup)
+os.replace(new, path)
 PY
+}
+
+set_socket_unless_chosen() {
+  python3 -I - "$@" <<'PY'
+import os, re, shutil, sys
+
+path, socket = sys.argv[1:]
+text = ""
+try:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    path = os.path.realpath(path)
+    if os.path.exists(path):
+        fails_if_read_only = "r+"
+        with open(path, fails_if_read_only, encoding="utf-8-sig", newline="") as file:
+            text = file.read()
+    before_first_table = re.split(r"^\s*\[", text, flags=re.M)[0]
+    chosen_by_owner = re.search(r"""^\s*["']?socket["']?\s*=""", before_first_table, re.M)
+    if chosen_by_owner:
+        sys.exit()
+    new = f"{path}.{os.getpid()}.new"
+    with open(new, "w", encoding="utf-8", newline="") as file:
+        file.write(f'socket = "{socket}"\n{text}')
+    if os.path.exists(path):
+        shutil.copymode(path, new)
+    os.replace(new, path)
+except (OSError, ValueError) as why:
+    sys.exit(f"{path}: {why}")
+PY
+}
+
+lead_to_running_core() {
+  local state=$1 running at holds_terminals=
+  running=$(cat "$state/core.lock" 2> /dev/null) || true
+  [ -S "$running" ] && [ "${running%/*}" != "$state" ] || return 0
+  for at in "${running%/*}"/default{,.holder.*}.sock; do
+    [ -S "$at" ] || continue
+    ln -sfn "$at" "$state/${at##*/}"
+    [[ $at != *.holder.* ]] || holds_terminals=yes
+  done
+  [ -n "$holds_terminals" ] || env PATH="$PATH:$bin" herdr-core server restart > /dev/null 2>&1 || true
+}
+
+move_socket_out_of_run_user() {
+  [ -n "$runs_in$move" ] || return 0
+  local state=$HOME/.local/state/herdr-core/default conf=$HOME/.config/herdr-core/config.toml
+  set_socket_unless_chosen "$conf" "$state/default.sock" || lacks "what Herdr needs in $conf"
+  if grep -qsxF "socket = \"$state/default.sock\"" "$conf"; then lead_to_running_core "$state"; fi
 }
 
 # Stop, with nothing changed, where this PC is not one for it.
@@ -146,7 +194,7 @@ check_pc() {
     fail "Ubuntu cannot write in your Windows folder yet. In PowerShell: wsl --shutdown, then open Ubuntu again."
   [ -e "$herdr/settings.json" ] && [ -e "$herdr/keys.json" ] ||
     fail "Herdr has no settings yet. Open it on Windows once, then paste the line again."
-  distro=${WSL_DISTRO_NAME:-$(wslpath -w / | cut -d'\' -f4)}
+  distro=${WSL_DISTRO_NAME:-$(wslpath -w / | cut -d\\ -f4)}
   runs_in=$(python3 -I - "$herdr/settings.json" <<< '
 import json, sys
 print(json.load(open(sys.argv[1], encoding="utf-8")).get("wsl") or "")')
@@ -205,8 +253,8 @@ ask_all() {
     ask "Install 0.12.6 in /opt/nvim-lazyvim, for nvim to start from now on?" || fail "Nothing was changed."
     newer=yes
   fi
-  claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json usage=absent
-  if has claude || [ -d "${claude%/*}" ]; then usage=$(status_line); fi
+  claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json usage=absent resume=absent
+  if has claude || [ -d "${claude%/*}" ]; then read -r usage resume < <(claude_settings); fi
   if [ "$usage" = none ] || [ "$usage" = yours ]; then
     say "Usage, at the bottom left of Herdr, and the contexts above it come from the status line of Claude Code here."
     if [ "$usage" = none ]; then
@@ -215,6 +263,10 @@ ask_all() {
       say "Yours stays as it is. A program before it keeps the numbers for Herdr."
     fi
     ask "Set it in $claude?" || usage=no
+  fi
+  if [ "$resume" = none ]; then
+    say "After a restart Herdr opens the sessions of Claude Code again, each where it was, if a hook there tells it how."
+    ask "Add that hook in $claude?" || resume=no
   fi
   look_for_programs
   # One of the language tools needs node 22, and Ubuntu 24.04 has 18.
@@ -462,12 +514,16 @@ PY
   fi
 }
 
-put_usage() {
-  case $usage in
-    none | yours)
-      if mkdir -p "${claude%/*}" && status_line put; then usage=put; else lacks "Usage's line in $claude"; fi
-      ;;
-  esac
+put_claude() {
+  local name names=()
+  case $usage in none | yours) names+=(usage) ;; esac
+  case $resume in none) names+=(resume) ;; esac
+  [ ${#names[@]} -gt 0 ] || return 0
+  if mkdir -p "${claude%/*}" && claude_settings "${names[@]}"; then
+    for name in "${names[@]}"; do printf -v "$name" put; done
+  else
+    lacks "what Herdr needs in $claude"
+  fi
 }
 
 # Choose the layout, the look and the shortcuts, which the first run alone does.
@@ -526,22 +582,27 @@ say_end() {
     say "Not installed: $missing. Paste the line again to try once more. What went wrong is above, or in $log"
   case $usage in
     absent) say "Usage, at the bottom left of Herdr, needs Claude Code in Ubuntu. Once you have it here, paste the line again." ;;
-    unreadable) say "Usage is not set up, as this is no JSON that can be read: $claude" ;;
-    windows) say "Usage is not set up, as this is a file on Windows, and may be Claude Code's there: $claude" ;;
+    unreadable) say "Claude Code's settings are left as they are, as this is no JSON that can be read: $claude" ;;
+    off) say "Claude Code runs no hook and no status line here, as disableAllHooks says so, and Herdr needs both: $claude" ;;
+    windows) say "Claude Code's settings are left as they are, as this is a file on Windows: $claude" ;;
     put) say "Usage shows at the bottom left of Herdr after the next answer of Claude Code." ;;
   esac
+  [ "$resume" != put ] ||
+    say "Claude Code's sessions are there again after a restart. One that is open now, once you have written in it."
   say "$end"
 }
 
 main() {
   check_pc
   ask_all
+  move_socket_out_of_run_user
   install_programs
   get_repo
   install_lazyvim
   put_ranch
-  put_usage
+  put_claude
   choose_ranch
+  sync
   say_end
 }
 

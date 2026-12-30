@@ -235,6 +235,8 @@ Checkpoint N's ship approved 2026-12-28 as it stands, in the word "yes", and `ma
 The picture of the `Ranch` tile in Settings made 2026-12-29 at the owner's word, by which the spec's open question 6 is answered: a change of its own, with no phase and no task, its commit and its push approved the same day (spec decisions log).
 The LazyVim config and the `Ranch` layout put on a Windows PC by one line 2026-12-29 at the owner's word, `bootstrap-wsl.sh`, a change of its own too: tried on stand-ins for such a PC alone, so the Windows proof's box stays open (spec decisions log).
 The owner ran that line on the PC and missed two things, the usage readout and quick presses of Files, IDE and Changes: both made 2026-12-30 as a fix, with no phase and no task, and the box of the Windows proof, the last one open, ticked by their words (spec decisions log).
+They asked the same day for two things more, both after a restart of a computer: Herdr that opens on the PC, and the sessions of Claude Code back on both; this plan amended for them by Phase O, `after-a-restart`, one task and one checkpoint, as a bug takes no more (spec decisions log).
+Task 116 built 2026-12-30, build approved the same day, with its commit, its push and the two entries in this Mac's `~/.claude/settings.json`.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4555,6 +4557,36 @@ One step, the ship, with the test step and the review in it, in the order of the
 - [x] Commit: `chore: remove the WezTerm config`, by Open question 59, not pushed, with no co-author line.
   Its files are changed only once the two before it are in, so neither of those carries a line of it: `wezterm/wezterm.lua` is deleted, and of `README.md` what it says of WezTerm under "Setup" and under "Layout" goes, and "Terminal" names Herdr.
   After it `git grep -n -i wezterm -- . ':!herdr-app/docs'` prints nothing, and neither does the link check.
+
+### Phase O: `after-a-restart`
+
+Two bugs in the owner's words of 2026-12-30, one on the PC and one on both computers.
+What holds is in the spec, under "After a restart of the computer" and in what "Windows" says of the core's socket, and what was tried is in its decisions log.
+
+- [x] **Task 116: Herdr opens, and Claude Code's sessions are back** (M)
+  - Description: `bootstrap-wsl.sh` moves the socket of Herdr's core in Ubuntu out of `/run/user`, which is late after a restart of Windows, and asks for the hook of Claude Code.
+    `resume/claude.py` is that hook, for both computers: it tells the terminal how the session in it is started again, and is what starts it.
+  - Acceptance:
+    - With Ubuntu 25 s late after a restart Herdr opens by itself, with no line pasted before.
+    - A session of Claude Code is in its pane after a restart with what was said in it last, on the PC and on the Mac, after the left arrow, `/clear`, `/branch` and `/compact` too, and one that was ended is not.
+    - The line pasted once more asks one question on a PC that has the rest, keeps each setting that is there, and asks nothing the time after.
+  - Verify: `node --test bootstrap-wsl.test.js herdr-app/resume/`, each test red with what it holds taken out; the stand-in for the PC, and a core of its own on the Mac.
+  - Dependencies: none.
+  - Files: `bootstrap-wsl.sh`, `bootstrap-wsl.test.js`, `resume/claude.py`, `resume/claude.test.js`, `mods/usage/statusline.test.js`, `.gitignore`, `README.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+
+### Checkpoint O: `after-a-restart`, complete
+
+Done when each of these holds:
+
+- The unit tests pass: the unit test loop of eight folders, and `node --test bootstrap-wsl.test.js`.
+- The script has no finding: `shellcheck bootstrap-wsl.sh` prints nothing.
+- The PC's Herdr opens after a restart of Windows with no line pasted: seen by the owner, once.
+- A session of Claude Code is in its pane after a restart of the PC, and after one of the Mac: seen by the owner, once on each.
+
+- [ ] Test
+- [ ] Review
+- [ ] Simplify
+- [ ] Ship
 
 ## Parallelization
 

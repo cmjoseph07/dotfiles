@@ -10,10 +10,6 @@ fish/conf.d/99-local.fish
 # macOS-only app state
 raycast/
 
-# herdr-app: the app rewrites its shipped layouts, mods, type files and state on
-# every start, so only the personal clones, the usage mod, settings, the theme,
-# their docs, the upstream snapshots, the pointer driver and the test of the
-# look's colors are tracked
 herdr-app/*
 !herdr-app/docs/
 herdr-app/docs/**
@@ -41,6 +37,10 @@ herdr-app/mods/*/*
 !herdr-app/mods/*/*.svg
 !herdr-app/mods/*/mod.json
 !herdr-app/mods/usage/statusline.py
+!herdr-app/resume/
+herdr-app/resume/*
+!herdr-app/resume/claude.py
+!herdr-app/resume/claude.test.js
 # upstream: the shipped files the clones were last merged from, the drift test
 # that compares them with what Herdr ships now, and the test of the hand-run move
 # of the snapshots (docs/clone-upkeep/SPEC.md). Only the eleven snapshots, the

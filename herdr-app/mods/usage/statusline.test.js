@@ -1,9 +1,8 @@
 // The writer's side of the limits feed: what a status line writes of it, and when, by each of the two that do. And the line.
-// And what bootstrap-wsl.sh does with the settings of Claude Code to have it there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -192,99 +191,5 @@ test("statusline.py before a status line that reads nothing writes the feed all 
     }
     assert.deepEqual(fed().rate_limits, limits(21));
     assert.deepEqual([dir, join(dir, "seen"), join(dir, "limits.json"), join(dir, "seen/s1")].map((path) => (statSync(path).mode & 0o777).toString(8)), ["700", "700", "600", "600"]);
-  });
-});
-
-const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-
-/** A home whose Claude Code has these settings, and none where they are null, with the script's function to run on them. */
-function claudes(settings, body) {
-  const home = mkdtempSync(join(tmpdir(), "herdr-usage-"));
-  const folder = join(home, ".claude"), path = join(folder, "settings.json");
-  const statusLine = (more, dots, at) => spawnSync("bash", ["-c", `eval "$(sed -n '/^status_line() {/,/^}/p' "$1")"; claude=$2 dots=$3; status_line $4`, "bash", join(ROOT, "bootstrap-wsl.sh"), at, dots, more], { encoding: "utf8" });
-  const text = () => readFileSync(path, "utf8");
-  // As Claude Code runs it.
-  const drawn = (command) => {
-    const { status, stdout, stderr } = spawnSync("/bin/sh", ["-c", command ?? JSON.parse(text()).statusLine.command], { input: input("s1", 5, 21), env: { ...process.env, HOME: home, HC_TERMINAL_ID: "t9" }, encoding: "utf8" });
-    return { status, stdout, stderr };
-  };
-  try {
-    mkdirSync(folder);
-    if (settings !== null) writeFileSync(path, settings, { mode: 0o600 });
-    body({ home, folder, path, text, drawn, has: (at = path) => statusLine("", ROOT, at).stdout.trim(), put: (dots = ROOT) => statusLine("put", dots, path).status });
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-}
-
-test("the setup gives Claude Code the line where it has none, changes nothing else, and keeps the settings from before", { skip: OURS.skip }, () => {
-  const settings = '{"model": "opus", "env": {"TOKEN": "\\u00e9\\ud83d"}, "statusLine": null}';
-  claudes(settings, ({ home, folder, path, text, drawn, has, put }) => {
-    assert.equal(has(), "none");
-    assert.equal(put(), 0);
-    assert.equal(has(), "ours");
-    const { statusLine, ...others } = JSON.parse(text());
-    assert.deepEqual(others, { model: "opus", env: { TOKEN: "\u00e9\ud83d" } });
-    assert.equal(statusLine.type, "command");
-    assert.deepEqual(readdirSync(folder).sort(), ["settings.json", "settings.json.before-ranch"]);
-    assert.equal(readFileSync(`${path}.before-ranch`, "utf8"), settings);
-    assert.deepEqual([path, `${path}.before-ranch`].map((file) => statSync(file).mode & 0o777), [0o600, 0o600]);
-    const { status, stdout, stderr } = drawn();
-    assert.deepEqual([status, stderr], [0, ""]);
-    assert.match(stdout, /7d \u001b\[32m21%/);
-    assert.deepEqual([".cache/herdr-context/t9.json", ".cache/herdr-usage/seen/s1"].map((file) => existsSync(join(home, file))), [true, true]);
-  });
-  claudes(null, ({ folder, path, has, put }) => {
-    assert.deepEqual([has(), put(), has()], ["none", 0, "ours"]);
-    assert.deepEqual([readdirSync(folder), statSync(path).mode & 0o777], [["settings.json"], 0o600]);
-  });
-});
-
-test("the setup leaves a status line of the owner's as it was, behind this one, even where this one is gone", { skip: OURS.skip }, () => {
-  for (const command of ["cat | wc -c", 'x=$(cat); echo "${#x} it\'s mine"; exit 3 # a comment', "# off: bash ~/mine.sh", "cat <<X\nmine\nX", "echo mine \\", "echo oops >&2; false"]) {
-    claudes(JSON.stringify({ statusLine: { type: "command", command, padding: 2 } }), ({ home, text, drawn, has, put }) => {
-      const alone = drawn(command);
-      const dots = join(home, "dots's own"), mods = join(dots, "herdr-app/mods");
-      mkdirSync(mods, { recursive: true });
-      symlinkSync(join(ROOT, "herdr-app/mods/usage"), join(mods, "usage"));
-      assert.deepEqual([has(), put(dots)], ["yours", 0]);
-      assert.equal(JSON.parse(text()).statusLine.padding, 2);
-      assert.deepEqual(drawn(), alone);
-      assert.equal(readFileSync(join(home, ".cache/herdr-usage/seen/s1"), "utf8"), "5\n");
-      rmSync(join(mods, "usage"));
-      assert.deepEqual(drawn(), alone);
-    });
-  }
-});
-
-test("the setup run twice at once, or again, leaves the settings as the first one made them", { skip: OURS.skip }, () => {
-  claudes(JSON.stringify({ statusLine: { type: "command", command: "echo mine" } }), ({ text, drawn, put }) => {
-    put();
-    const once = text();
-    assert.deepEqual([put(), text()], [0, once]);
-    assert.equal(drawn().stdout, "mine\n");
-  });
-});
-
-test("the setup leaves settings alone that it cannot read, and those of Claude Code on Windows", { skip: OURS.skip }, () => {
-  for (const settings of ['{"a": 1,}', "[]", "7", '{"statusLine": "x"}', '{"statusLine": {"command": 7}}', "", `{"a": ${"[".repeat(1e5)}`, '{"a": 1e999}']) {
-    claudes(settings, ({ folder, text, has, put }) => {
-      if (!settings.includes("e999")) assert.equal(has(), "unreadable");
-      assert.deepEqual([put(), text(), readdirSync(folder)], [1, settings, ["settings.json"]]);
-    });
-  }
-  claudes(null, ({ path, has, put }) => {
-    assert.equal(has("/mnt/c/Users/Someone/.claude/settings.json"), "windows");
-    symlinkSync("/mnt/c/Users/Someone/.claude/settings.json", path);
-    assert.deepEqual([has(), put(), readlinkSync(path)], ["windows", 1, "/mnt/c/Users/Someone/.claude/settings.json"]);
-  });
-});
-
-test("the setup follows a link to the settings and leaves it one", { skip: OURS.skip }, () => {
-  claudes(null, ({ home, path, has, put }) => {
-    writeFileSync(join(home, "shared.json"), "{}");
-    symlinkSync("../shared.json", path);
-    assert.deepEqual([put(), has(), readlinkSync(path)], [0, "ours", "../shared.json"]);
-    assert.equal(readFileSync(join(home, "shared.json.before-ranch"), "utf8"), "{}");
   });
 });
