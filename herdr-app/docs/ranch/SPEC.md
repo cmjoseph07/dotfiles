@@ -101,6 +101,7 @@ From the 2026-12-25 amendment, the ways in found since:
 
 - The six ways in that were found while the hardening was built, and that are open today, are closed, each by a fix in `nvim/`.
 - git keeps to `safe.bareRepository` in every Neovim on this config, whatever config git reads, and Neovim says so where that config lacks the key.
+  From 2026-12-29 it says nothing where its config folder is a link into a clone kept elsewhere, as on a Windows PC (decisions log).
 - One sweep looks for more, over every file type and every language server that is on, and what it finds is closed or logged; there is no second sweep.
 
 From the 2026-12-26 amendment, Files, IDE and Changes:
@@ -311,6 +312,7 @@ From the 2026-12-28 amendment:
     Shown 2026-12-03 at Task 33: PR 872 is in v0.1.19 and v0.1.20, so v0.1.19 is the first release that reads the key, a string naming the distro; this Mac runs 0.1.20 (decisions log).
     Shown the same day: the 0.1.20 zoom keys' writer keeps the key, and writes the keys the app knows again in its own order, with or without it (decisions log).
 14. On Windows the owner clones this repo at `%USERPROFILE%\.config` and runs the Windows proof there.
+    From 2026-12-29 `bootstrap-wsl.sh` puts there what this repo has for Herdr, with no clone on that side, and the owner still runs the proof (decisions log).
 15. This Mac's disk is APFS, which ignores case in file names and keeps the case a file was made with, and git's `core.ignorecase` is `true` in this repo (checked 2026-12-02).
     What the app does there with a clone whose name differs from its source's by case alone is not shown; the capital shows it in a scratch Herdr before anything on this Mac moves (Behavior, Ranch).
     Shown 2026-12-03 by the scratch proof of case: the one clone is refused, as the file exists, and the clone through `ranch-move` gives a layout Settings names "Ranch" (decisions log, Task 35).
@@ -767,6 +769,8 @@ herdr-app/
   e2e/
     drive.sh                       pointer and key driver over cliclick and osascript
     drive.test.js                  node --test; drive.sh against stub cliclick, herdr-app and osascript on PATH
+
+bootstrap-wsl.sh                   from 2026-12-29: puts nvim/ and the layout on a Windows PC by one line in WSL's Ubuntu, and updates both
 
 ~/.claude/statusline.sh            not tracked, stays there: the two feeds and what it drops of them, and a line of the model, the agent when one is named, and the effort
 ~/.cache/herdr-usage/limits.json   not tracked: the limits feed
@@ -1253,11 +1257,16 @@ The Windows note of `README.md` says four things:
 - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`.
 - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
 
+From 2026-12-29 `bootstrap-wsl.sh`, one line in Ubuntu, does the first three without a clone on the Windows side, and the note names that script in their place (decisions log).
+It writes into the PC's own `settings.json`, the first time alone: the theme, the font, and as `wsl` the name of the distribution it runs in, whatever that is, once the owner has said yes to that.
+Where the key names another distribution already, the script stops before it changes anything, as the line belongs in that one.
+
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
 If Herdr's setup screen asks there for herdr-core in Ubuntu, its "Continue without WSL" takes the `wsl` key out of the tracked `settings.json`, and "Choose herdr-core" adds a `core` path to it (`src/setup.rs` and `src/settings.rs` at v0.1.20), so `git status` is read after the proof.
 Herdr runs `wsl -d Ubuntu`, and a Store install can name the distro `Ubuntu-24.04`: then the setup screen says it cannot reach WSL (Ubuntu), with the same "Continue without WSL".
 So before the proof `wsl -l -q` lists `Ubuntu`, a line with that name alone, and after it `git diff -- herdr-app/settings.json` prints nothing.
+From 2026-12-29 neither is asked of a PC set up by `bootstrap-wsl.sh`: the name comes from the distribution itself, and there is no clone for Herdr to write in.
 
 The Windows proof, a new terminal opening in Ubuntu, runs from herdr-app v0.1.19, the first release that reads the key.
 The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
@@ -1481,6 +1490,7 @@ It still adds no plugin and no extra, and holds no key.
 
 The Windows machine gets the changed layout and the mod by a pull, so its panels go too.
 There a press says "nvim was not found" until Neovim and this config are inside WSL, and nothing of this amendment is proven there (open question 8).
+From 2026-12-29 `bootstrap-wsl.sh` puts this config there, with `alt-e` for Files and `alt-g` for Changes (decisions log).
 
 ### Files, IDE and Changes
 
@@ -1983,6 +1993,8 @@ Should the sweep leave a way in open, the heading stays and holds that one alone
 
 The hardening is proven on this Mac alone.
 A pull takes `nvim/` and `git/config` to another machine, where the sqlite path is not set and nothing of this amendment is shown to hold (open question 8).
+From 2026-12-29 `bootstrap-wsl.sh` takes `nvim/` alone there and leaves the PC's git as it is, so `safe.bareRepository` holds in Neovim, by the environment, and in no other git (decisions log).
+On Ubuntu 22.04 it holds in none, as git knows the key from 2.38 on and that one is 2.34, which the script says at the end of each run there.
 
 ### One look, Rosé Pine
 
@@ -2836,6 +2848,7 @@ From the 2026-12-02 amendment:
 33. On this Mac the `wsl` key changes nothing: `herdr-app status` lists no error and the same layout, zoom and font sizes as before, no `settings.error` exists, a shot shows the window as before, and the key is still in the file after a zoom in and a zoom reset.
 34. `README.md` has the Windows note with its four points.
 35. On Windows, from herdr-app v0.1.19, the first release that reads the `wsl` key, with the repo at `%USERPROFILE%\.config`, a new terminal opens in Ubuntu: the owner runs it, and the plan's box for it stays open until then.
+    From 2026-12-29 `bootstrap-wsl.sh` stands in for the repo at that place (decisions log).
 36. `wezterm/wezterm.lua` is unchanged, nothing of `emoss08/herdr-wsl` is in the repo, and no machine was added with `hc machine add --via`.
 37. Three commits on `main`, in order, not pushed: the rename, `refactor(herdr-app): rename the cards layout to Ranch`; the owner's edit of `settings.json`; the `wsl` key with the README's note.
 
@@ -6915,6 +6928,42 @@ With one look (2026-12-28 amendment), landing with its ship:
   Seen in Settings on Look in the live window, opened by command while the owner's hands were still: the tile shows the picture with nothing cut off, `herdr-app status` lists no error, and the window was as before once Settings was closed.
   At 88 by 50, the room of a layout that is not shown, Herdr's Linux build of 0.1.21 drew it on a hidden display, sharp and with nothing cut off.
   Its commit and its push were approved the same day, in the words "yes please".
+- 2026-12-29 (LazyVim and the `Ranch` layout on a Windows PC): made at the owner's word of that day, as a change of its own with no phase and no task.
+  Asked for first in the words "we need it in a repo we can pull down the other computer already has herdr and wsl installed but a blank nvim".
+  What was pushed for it, `c419640` and `d1f256b`, set up the shell, its tools, git and Claude Code there as well, for which nobody had asked.
+  The owner's word on that: "I only need the lazyvim install with plugins and herdr stuff. Don't change my config beyond that".
+  So `911fa41` took it back the same day, but for a fix in `bootstrap.fish`, by which a fresh clone keeps its `fish_plugins`, and `bootstrap-wsl.sh` was written anew with those two things in it alone.
+  It is one line in WSL's Ubuntu, and the same line again is the update.
+  It clones this repo to `~/dotfiles`, makes `~/.config/nvim` a link to the `nvim/` in it, and installs the plugins at the lock's versions with their language tools and parsers.
+  Into Herdr's folder on Windows it puts the layout, its mods, the theme, the font and the two shortcuts, and chooses `Ranch`.
+  It asks three things at most, all of them before it changes anything: whether Herdr's terminals open in Ubuntu from then on, as Files, IDE and Changes need them there and what is open on the Windows side goes out of sight, whether a newer Neovim goes beside one that LazyVim cannot run on, and whether the programs that are missing are installed.
+  Neovim, node and the font come at a fixed version and are held to a checksum that is written in the script; Ubuntu's packages and Herdr's core come as their publishers have them that day.
+  A config of Neovim that was there is kept beside the link, and Herdr's settings and shortcuts as `*.before-ranch`; what is chosen or edited on the PC after the first run stays.
+  Where an update changes a file that was edited there, the two are put together as git would, for the clone and for Herdr's folder alike; where both changed the same lines the repo's file counts, and the PC's is beside it as `.yours`.
+  The base of that for Herdr's folder is the commit whose files went there last, which the clone keeps as `refs/ranch/put`.
+  A commit of the PC's own stops an update only where the repo has a new one too, and then the script names the command that puts them in line.
+  Nothing of the script runs before its last line is there, so a download of it that was cut short does nothing, and what it installs after Ubuntu's packages cannot be root unasked, as it gives up sudo's leave by then.
+  Three things in `nvim/` changed for it, each with a case in `harden.test.lua` that was red on the config from before.
+  Where the config folder is a link into a clone kept elsewhere, git is not asked for `safe.bareRepository`: the notice held up every start there until a key was pressed, and that PC's git is its owner's to set up.
+  A Neovim with no window that cannot fetch lazy.nvim ends, where it waited for a key for ever.
+  And a node in Neovim's data folder comes first on the path of Neovim alone, as Ubuntu has none, or on 24.04 one too old, and four of the language tools are programs of it.
+  marksman ended at once on Ubuntu 26.04, which has no ICU library, and is told to do without one on Linux; no case holds that.
+  On a Neovim older than 0.12 the lock's `nvim-treesitter` installs no parser and says nothing, so there the script leaves that one plugin at the commit LazyVim names for it.
+  Tried on stand-ins for the PC: containers of the Ubuntu 26.04, 24.04 and 22.04 that WSL installs, with a folder or a FAT disk as C: and Herdr's Linux build of 0.1.21 on a hidden display.
+  Typed into Herdr's own terminal it took under two minutes, two questions and one password, on 26.04 with its Neovim 0.11.6 and on 24.04, where 0.9.5 is too old and a newer one was put beside it; an update with nothing new takes some 12 seconds.
+  With Herdr closed and opened again `alt-e` drew Files and `alt-g` the page of the changes, `herdr-app status` listed no error, and a file of each kind opened in color with its language server and with no word from Neovim.
+  A list of every file of the PC, taken before and after, has nothing new or changed outside the places that the script names but what `gcc` brings, Herdr's own state and caches.
+  Broken off by Ctrl+C, by a download that fails and, on 26.04 and on 22.04, by a kill of all of it at twenty exact places, as of a PC that is turned off, the same line went on from there each time.
+  It goes on without a package of Ubuntu, node, a plugin, a language tool, a parser or the font that it cannot get, and names each of them at the end; Neovim, this repo, the plugin manager, LazyVim and Herdr's core are what it stops for.
+  The line again over the owner's own theme, shortcuts, edits of every kind, a plugin, an extra and a commit kept all of them and brought what was new in the repo.
+  With no as the answer it leaves Herdr's terminals and Ubuntu's packages as they are, and says what does not work without them; a no to the newer Neovim ends it with nothing changed.
+  A fresh reviewer of its first draft found nothing critical, four things high and seven medium, and the script was written over for them.
+  That draft had moved Herdr's terminals into Ubuntu unasked, had let a plugin, an edit or a commit of the PC's own stop every later update, had written over the PC's own layout and mods, and had said that it was done with a tool missing.
+  A second one found one thing high and six medium in what came of that.
+  A PC turned off while git writes in a plugin's folder, while a finished clone is moved into its place or while Ubuntu installs a package had stopped every later run; the command it named for a commit of the PC's own failed with an edit beside that; an edit put aside by a run that was cut off was not named again; and the program of the Markdown preview could be missing unsaid.
+  These are mended, and the seventh, the git of Ubuntu 22.04, is named by the script and left.
+  Known and left: where npm's server does not answer, npm goes on asking, so the script waits for the language tools ten minutes and no longer, and names what is missing then; a file that the repo drops from a mod stays on the PC; a PC where two Windows users have Herdr, or whose drives are not under `/mnt`, is refused; a plugin that only the PC has goes to its newest with an update; and a fish file opened there says that fish is missing, by LazyVim's own linter.
+  It has not run on Windows itself, so the plan's box for the Windows proof stays open.
 
 ## Open questions
 

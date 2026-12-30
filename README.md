@@ -17,6 +17,15 @@ The bootstrap is idempotent: it installs fisher and its plugins, provisions mise
 Everything in the configs is existence-guarded, so a machine without some tool skips it instead of erroring.
 Windows is covered via WSL2.
 
+A Windows PC that has Herdr, and Neovim in WSL's Ubuntu, can take two things alone from this repo, the LazyVim config and Herdr's `Ranch` layout, by one line in Ubuntu:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/cmjoseph07/dotfiles/main/bootstrap-wsl.sh)"
+```
+
+The same line again updates both, and keeps what was changed there.
+It asks before it adds a program to Ubuntu and before it opens Herdr's terminals there, and leaves the shell, git and every other config as they are.
+
 ## 🐚 Shell
 
 - [Fish](https://github.com/fish-shell/fish-shell) - The friendly interactive shell
@@ -50,14 +59,15 @@ Windows is covered via WSL2.
   - The [Ranch spec](herdr-app/docs/ranch/SPEC.md) is the spec of the layout and its setup: the two-line cards, the worktree groups, the usage readout and the driver's commands
   - The look is [Rosé Pine](https://rosepinetheme.com), one for everything: its colors are written in the theme and the tile's picture here, in `nvim/lua/plugins/theme.lua` and in `lazygit/`, and what else runs in a terminal names the terminal's own; the fifth file, Claude Code's `~/.claude/themes/rose-pine.json`, is not in this repo, as `~/.claude/statusline.sh` is not
   - What is discarded on the Changes page is first written to `~/.cache/herdr-ranch-discarded/`, and stays there until you clear it: nothing else does
-  - On Windows:
-    - Clone this repo at `%USERPROFILE%\.config`
-    - The `wsl` key of `settings.json` opens Herdr's new terminals in WSL's Ubuntu, from herdr-app v0.1.19, the first release that reads it
-    - Install the IoskeleyMonoTerm Nerd Font, the `font` of `settings.json`
-    - Neovim and this repo's `nvim/` must be inside WSL for the Files and IDE buttons, the key of Files and a click on a file's path: without Neovim each says "nvim was not found.", and without `nvim/` that this Neovim has no herdr module
-    - The Changes button and its key need `git` and `/bin/sh` where the terminals run, and no Neovim; the page has not been tried on Windows, and Herdr's `AGENTS.md` does not say where a mod's programs run there
-    - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout, as the copy of 2026-12-08 or a later one: it writes the limits only when a session's `cost.total_api_duration_ms` has risen, and with an older copy an idle session's old reading wins in the readout
+  - On Windows, `bootstrap-wsl.sh` puts the layout, its mods, the look and the font into `%USERPROFILE%\.config\herdr-app`, and `nvim/` into Ubuntu:
+    - `Alt+E` is Files there, and `Alt+G` Changes
+    - The `wsl` key of `settings.json` opens Herdr's new terminals in that Ubuntu, from herdr-app v0.1.19, the first release that reads it
+    - The settings and the two shortcuts are written the first time alone, so what is chosen there later stays, and the files from before are beside them as `settings.json.before-ranch` and `keys.json.before-ranch`; as in any edited `keys.json`, a later release's new default shortcuts are added by hand
+    - A mod or a layout edited there stays edited, together with what an update brings for the same file; where both changed the same lines the repo's file counts, and the PC's is beside it with `.yours` after its name
+    - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout, which is empty without it, as the copy of 2026-12-08 or a later one: it writes the limits only when a session's `cost.total_api_duration_ms` has risen, and with an older copy an idle session's old reading wins in the readout
+    - It is tried on stand-ins for such a PC, and not yet on Windows itself
 - `lazygit/` - lazygit's colors in a shell, and its graph of commits in signs that Herdr's terminals have; the lazygit in Neovim gets its colors from `nvim/`
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `nvim/` - LazyVim config, with the `herdr` module, which Herdr's `Ranch` layout asks for Files, for IDE and for a file at a line, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup
 - `bootstrap.fish` - new machine setup
+- `bootstrap-wsl.sh` - the LazyVim config and the `Ranch` layout for a Windows PC, and their update; its first lines name each place it writes in

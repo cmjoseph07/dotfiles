@@ -1095,6 +1095,37 @@ local function start_and_end(s, cwd, env)
   return { code = done.code, wrote = done.stderr, lazy = done.stdout }
 end
 
+-- With no plugin manager and no way to fetch it, the config asks for a key and ends. A Neovim with no window has nobody
+-- to press one, and would wait for ever: a script that installs the plugins, as bootstrap-wsl.sh, would stand still.
+case("a Neovim with no window that cannot fetch its plugin manager says so and ends", function(s)
+  local env = { XDG_DATA_HOME = s.root .. "/none" }
+  for _, name in ipairs({ "http_proxy", "https_proxy", "all_proxy" }) do
+    env[name], env[name:upper()] = "http://127.0.0.1:9", "http://127.0.0.1:9"
+  end
+  local nvim = start_and_end(s, s.repo, env)
+  local told = nvim.wrote:find("Failed to clone lazy.nvim", 1, true) ~= nil
+  local asked = nvim.wrote:find("Press any key", 1, true) ~= nil
+  same({ code = nvim.code, told = told, asked = asked }, { code = 1, told = true, asked = false })
+end)
+
+-- bootstrap-wsl.sh puts a node in Neovim's data folder where a PC has none, for the language tools that are programs of
+-- node. This one is a file that says nothing, in a data folder that is links to each entry of the real one.
+case("a node in Neovim's data folder is the one its tools find, with its cache beside Neovim's", function(s, start_nvim)
+  local from, to = vim.fn.stdpath("data"), s.root .. "/data/nvim"
+  write(to .. "/node/bin/node", "#!/bin/sh\n")
+  vim.uv.fs_chmod(to .. "/node/bin/node", 493)
+  for name in vim.fs.dir(from) do
+    if name ~= "node" then
+      assert(vim.uv.fs_symlink(from .. "/" .. name, to .. "/" .. name))
+    end
+  end
+  local nvim = start_nvim(nil, nil, nil, { XDG_DATA_HOME = s.root .. "/data" })
+  same(
+    nvim.ask("return { vim.fn.exepath('node'), vim.env.npm_config_cache == vim.fn.stdpath('cache') .. '/npm' }"),
+    { to .. "/node/bin/node", true }
+  )
+end)
+
 -- init.lua runs lua/harden.lua by its path, as its first statement. A require would look for the file along the two
 -- search paths, which are not cleaned yet at that line, and so in the working folder: a harden.lua of the tree.
 case("with no lua/harden.lua, init.lua stops with that error and loads no plugin and no file of the tree", function(s)
@@ -1164,6 +1195,23 @@ case(
     same(notices(handed, lacks_key), {})
   end
 )
+
+-- On a Windows PC the config folder is a link into a clone of this repo, and git reads a config of the PC's own. What
+-- that one says is its owner's to choose, so nothing is said of it. Each git Neovim starts keeps to the key all the same.
+case("a config folder that is a link says nothing of git's own config, and refuses a bare repo", function(s, start_nvim)
+  local h = hostile(s)
+  local vendor = bare_repo(h)
+  write(s.root .. "/empty", "")
+  vim.fn.mkdir(s.root .. "/linked")
+  assert(vim.uv.fs_symlink(vim.fn.stdpath("config"), s.root .. "/linked/nvim"))
+  local env = { GIT_CONFIG_GLOBAL = s.root .. "/empty", GIT_CONFIG_NOSYSTEM = "1", GIT_CONFIG_COUNT = "0" }
+  env.XDG_CONFIG_HOME = s.root .. "/linked"
+  local nvim = start_nvim(h.tree, nil, nil, env)
+  local log = asked_git(nvim, vendor .. "/inside.txt")
+  local refused = log:find("cannot use bare repository", 1, true) ~= nil
+  same({ refused = refused, ran = h.written("fsmonitor") }, { refused = true, ran = false })
+  same(notices(nvim, lacks_key), {})
+end)
 
 -- git takes pairs of the environment too, as many as GIT_CONFIG_COUNT says. A terminal of Neovim hands them down, so a
 -- Neovim can find the key there, and whoever starts one can have pairs of their own.

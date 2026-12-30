@@ -56,20 +56,26 @@ end
 -- names, unless safe.bareRepository is explicit. git/config sets that for every git, and nothing says so where it
 -- does not. So git is asked, by its files alone, with no pair of the environment and from a folder that is no repo.
 -- Nothing waits for the answer, and with no git there is none to ask.
-pcall(
-  vim.system,
-  { "git", "config", "--get", "safe.bareRepository" },
-  { cwd = "/", env = { GIT_CONFIG_COUNT = "0" }, text = true },
-  function(answer)
-    if vim.trim(answer.stdout or "") ~= "explicit" then
-      vim.schedule(function()
-        local why = "git's own config does not set safe.bareRepository to explicit. Each git Neovim starts keeps to it"
-        why = why .. " all the same, and one started elsewhere runs what a bare repo in a tree names"
-        vim.notify_once(why, vim.log.levels.WARN, { title = "git" })
-      end)
+-- Where this folder is a link into a clone kept elsewhere, as on a Windows PC, that clone's git/config is not the one
+-- git reads, and what the machine's own says is its owner's to choose: so nothing is asked there.
+local config = vim.fn.stdpath("config") --[[@as string]]
+if not vim.uv.fs_readlink(config) then
+  pcall(
+    vim.system,
+    { "git", "config", "--get", "safe.bareRepository" },
+    { cwd = "/", env = { GIT_CONFIG_COUNT = "0" }, text = true },
+    function(answer)
+      if vim.trim(answer.stdout or "") ~= "explicit" then
+        vim.schedule(function()
+          local why =
+            "git's own config does not set safe.bareRepository to explicit. Each git Neovim starts keeps to it"
+          why = why .. " all the same, and one started elsewhere runs what a bare repo in a tree names"
+          vim.notify_once(why, vim.log.levels.WARN, { title = "git" })
+        end)
+      end
     end
-  end
-)
+  )
+end
 
 -- And each git Neovim starts, by itself, by a plugin or in a terminal, is handed the key by the environment, which
 -- ranks above git's files: as the pair GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n> behind the pairs that are there, of

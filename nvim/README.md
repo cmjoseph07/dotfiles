@@ -44,6 +44,7 @@ IDE has a button and no key.
 Herdr takes both keys, so Neovim gets neither.
 In a layout that holds no `tabs-nvim`, each gives Herdr's toast that the command failed.
 An edit makes the whole of `keys.json` that Mac's own: Herdr adds a later release's new default shortcuts to an untouched file only, so from then on they are added by hand.
+On a Windows PC [`bootstrap-wsl.sh`](../bootstrap-wsl.sh) writes the two, as `alt-e` and `alt-g`.
 
 ### What Herdr calls
 
@@ -115,6 +116,17 @@ Beside those plugins it writes what a start writes there anyway: a language serv
 It asks no remote about those plugins: the harness writes into that state that lazy.nvim has just looked for updates.
 It fetches no registry for mason either: the harness writes into that cache that mason has just looked at the registry of whoever runs the test, and a case fails where that one's cache notes no such look.
 The repo's own checks run all four on scratch data, with the plugins as `lazy-lock.json` pins them, by the lines of "A scratch Neovim" in the [Ranch plan](../herdr-app/docs/ranch/plan.md).
+
+## On a Windows PC
+
+[`bootstrap-wsl.sh`](../bootstrap-wsl.sh) installs this config in WSL's Ubuntu: `~/.config/nvim` becomes a link to this folder in its clone, `~/dotfiles`, and its next run takes the clone and the plugins to what this repo has then.
+What a `:Lazy update` there writes into `lazy-lock.json` is dropped by that run, as the versions are this repo's; a plugin that only the PC has goes to its newest.
+Every other edit in the clone stays, a plugin's file or an extra of `lazyvim.json` too, and is put together with what this repo changed in the same file.
+Where both changed the same lines this repo's file counts, and the PC's is beside it with `.yours` after its name, which Neovim does not read.
+
+Two things differ from this Mac.
+Four of the language tools are programs of node, one of them of node 22, so where Ubuntu has none or an older one the script puts a node into Neovim's data folder, and `lua/config/lazy.lua` puts it first on the `PATH` of Neovim alone.
+And on a Neovim older than 0.12, which Ubuntu 26.04 has, LazyVim holds `nvim-treesitter` at an older commit, as the one in `lazy-lock.json` installs no parser there.
 
 ## The colors
 
@@ -201,6 +213,7 @@ Three settings more, in `lua/plugins/harden.lua`, close no way in: they hold a l
 
 - taplo is started with `--no-auto-config`, as it took the `.taplo.toml` of the working folder for every root that has none, and a schema named there could send out the text of a TOML file outside the tree; a root's own `.taplo.toml` holds.
 - marksman is started in `/`, as its release 2026-02-08 writes empty files in a folder that a link of the working folder leads to.
+  On Linux it is told to do without the ICU library besides, as it ends at once on an Ubuntu 26.04, which comes without one.
 - A server that has not ended a tenth of a second after its Neovim quits is ended, as one that a file of a tree hangs would stay behind and keep a core busy.
 
 The key in the environment goes behind the pairs of `GIT_CONFIG_COUNT` that are there already, and a terminal of Neovim inherits it.
@@ -229,6 +242,9 @@ No fix falls back to the way it replaces.
 - No `vscode-json-language-server` or no `lua-language-server` on `PATH`: JSON, or Lua, has no language server.
   This is said where Mason has the server installed; where it has not, the server is never turned on, and Mason's own notices say that it installs it or that it failed.
 - git's own config without `safe.bareRepository`: each git Neovim starts keeps to it all the same, by the environment, and the notice says that a git started elsewhere does not.
+  Where this folder is a link into a clone kept elsewhere, as on a Windows PC, nothing is asked and nothing said: `git/config` is not git's there, and what git's own says is for that PC's owner to choose.
+- A git older than 2.38, as the 2.34 of Ubuntu 22.04: it does not know that key, so it takes a bare repo for a repo and runs what that one names, in Neovim too.
+  Neovim says nothing of it; `bootstrap-wsl.sh` does, at the end of each run there.
 - A `GIT_CONFIG_COUNT` that git cannot read, or one without its pairs: every git refuses to run, and Neovim leaves it as it is.
   A count with a space or a `+` before its number is taken for such a one, though git reads it.
 - The system's sqlite not loading at its path: no other name is tried.

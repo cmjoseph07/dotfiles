@@ -155,7 +155,11 @@ return {
         },
         -- The .NET host in marksman, in the release 2026-02-08 for one, looks for opt/corebreadcrumbs from its working
         -- folder and writes files there: by a link of that name in a tree, in any folder. So it is started in /.
-        marksman = { cmd_cwd = "/" },
+        -- And .NET ends at once on a Linux without the ICU library, as Ubuntu 26.04 comes, unless it is told to do without.
+        marksman = {
+          cmd_cwd = "/",
+          cmd_env = jit.os == "Linux" and { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1" } or nil,
+        },
         -- taplo takes the .taplo.toml of its working folder for every root that has none, and a schema named there can
         -- send out the text it checks: a tree could read TOML files that are outside it. So it looks for none there. A
         -- root's own .taplo.toml holds as before.
