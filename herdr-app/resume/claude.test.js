@@ -36,7 +36,7 @@ print(json.dumps([pid, os.waitpid(pid, 0)[1], told.decode()]))
 
 function whatTheTerminalIsTold(event, { terminal = true, ...given } = {}) {
   const input = JSON.stringify({ session_id: ID, transcript_path: "/no/such/file.jsonl", cwd: "/", ...event });
-  const env = { ...process.env, OSC7577_TOKEN: "a-token", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_JOB_DIR: undefined, ...given };
+  const env = { ...process.env, OSC7577_TOKEN: "a-token", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_JOB_DIR: undefined, CLAUDE_CONFIG_DIR: undefined, ...given };
   const run = spawnSync("python3", ["-I", "-c", STAND_IN_FOR_CLAUDE, `exec python3 -I '${HOOK}'`, input, String(terminal)], { env, encoding: "utf8" });
   assert.equal(run.stderr, "");
   if (!terminal) return { status: run.status, text: run.stdout };
@@ -83,6 +83,28 @@ test("nothing is told in a terminal that is not Herdr's, nor of a Claude Code th
     assert.deepEqual({ status, text }, { status: 0, text: "" }, name);
   }
   assert.deepEqual(whatTheTerminalIsTold(prompt, { terminal: false }), { status: 0, text: "" });
+});
+
+function accountThatStartsBy(words) {
+  const home = mkdtempSync(join(tmpdir(), "herdr-resume-"));
+  try {
+    writeFileSync(join(home, "claude"), '#!/bin/sh\nprintf %s "${CLAUDE_CONFIG_DIR-the first}"\n', { mode: 0o755 });
+    const { status, stdout, stderr } = spawnSync(words[0], words.slice(1), { env: { HOME: home, PATH: `${home}:${process.env.PATH}` }, encoding: "utf8" });
+    assert.deepEqual([status, stderr], [0, ""]);
+    return stdout;
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test("a session starts again on the account it was on, with something asked in it or not", () => {
+  const accounts = [["the first", undefined], ["/home/some one/.claude-2", "/home/some one/.claude-2"]];
+  for (const [account, CLAUDE_CONFIG_DIR] of accounts) {
+    for (const event of [prompt, startBy("startup")]) {
+      const words = wordsOfSealedNote(whatTheTerminalIsTold(event, { CLAUDE_CONFIG_DIR }));
+      assert.equal(accountThatStartsBy(words), account, event.hook_event_name);
+    }
+  }
 });
 
 function whatStarts({ told, sessions, jobs = {}, place = ".claude", CLAUDE_CONFIG_DIR = false }) {

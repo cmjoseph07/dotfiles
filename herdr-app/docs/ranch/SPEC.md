@@ -1319,6 +1319,8 @@ Claude Code 2.1.358 does not tell it, so from 2026-12-30 `resume/claude.py` does
   The left arrow at an empty prompt puts a session into the background as a new one, which the terminal shows from then on; only the end of the old one's file names the new one (`continued-in`), and where that was cleared by `/clear`, only its job names the one it goes on as (`resumeSessionId` in `~/.claude/jobs`).
   A session counts once something was asked in it, as Claude Code cannot open one that has no more than its title; where something was asked in the old one after it went on, the old one counts.
   Should these files ever be written in another way, it is the last id that was found until then, or the session as it was told.
+- A session comes back on the account it was on.
+  Which account a Claude Code is on is told by `CLAUDE_CONFIG_DIR` alone, and the shell after a restart has none, so where it is set the note begins with `env` and that folder.
 - A session that nothing was asked in yet comes back as a new `claude`, as Claude Code writes a session down from its first prompt on and cannot go on with one before.
 - A session that was ended, by `/exit` as by any other way, does not come back: Herdr drops the note two seconds after its process has gone.
 - The note names no folder, so Herdr takes the one that Claude Code was in when it was written: one that it went to by `/cd`, or for a worktree, counts from the next prompt on.
@@ -7116,6 +7118,17 @@ With one look (2026-12-28 amendment), landing with its ship:
   - A session that is opened by `claude --resume` in a second terminal while it still runs in the background leaves no note there, so that terminal is a shell after a restart.
   - A Claude Code that is cut off within ten seconds of its start says at its next one that its fullscreen renderer "didn't finish starting", and draws that one session the older way.
   - Settings of the core that lie elsewhere by `XDG_CONFIG_HOME` are not looked for.
+- 2026-12-30 (Tasks 117 and 118, more than one account): two things that Task 116 had left wrong, found the same day after the owner's words "the moment I opened a new space the new space does not have any of these session and I have to relog".
+  - The logins were there, and a new space looked for them in a wrong home folder.
+    At 13:22 that day one of the 107 lines broken in a copy was the test that the core's socket is there (`lead_to_running_core` in `bootstrap-wsl.sh`), and `bootstrap-wsl.test.js` handed on `XDG_STATE_HOME`, which led the script to the owner's own core.
+    It ran `herdr-core server restart` with the test's folder as `HOME`, and a core gives the `HOME` it was started with to every terminal it opens.
+    The core was started again with the right one, by the owner's yes, and its open terminals stayed.
+    The tests now drop each variable that leads to a core, and have a `herdr-core` of their own that does nothing in front of any other: with that line broken again, the old tests called a core outside 14 times and the new ones never.
+    A normal run of `bootstrap-wsl.sh` has the owner's own `HOME`, so a PC cannot get this from it.
+  - A session of a second account came back on the first one, as the note did not name the account.
+    Real Claude Code 2.1.358 on this Mac, against a stand-in for its API, in cores of their own: three sessions on three accounts, one with nothing asked in it, through two ends of everything, one after the other, by `KILL` and by `TERM`.
+    With the old hook all three came back on the first account, and with the new one each on its own.
+  A session that is open takes the new note at its next prompt.
 
 ## Open questions
 

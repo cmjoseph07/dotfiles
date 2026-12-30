@@ -237,6 +237,7 @@ The LazyVim config and the `Ranch` layout put on a Windows PC by one line 2026-1
 The owner ran that line on the PC and missed two things, the usage readout and quick presses of Files, IDE and Changes: both made 2026-12-30 as a fix, with no phase and no task, and the box of the Windows proof, the last one open, ticked by their words (spec decisions log).
 They asked the same day for two things more, both after a restart of a computer: Herdr that opens on the PC, and the sessions of Claude Code back on both; this plan amended for them by Phase O, `after-a-restart`, one task and one checkpoint, as a bug takes no more (spec decisions log).
 Task 116 built 2026-12-30, build approved the same day, with its commit, its push and the two entries in this Mac's `~/.claude/settings.json`.
+Tasks 117 and 118 added to Phase O and built 2026-12-30, after the owner met the first of the two bugs, build approved the same day, with two commits and their push (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4573,6 +4574,19 @@ What holds is in the spec, under "After a restart of the computer" and in what "
   - Verify: `node --test bootstrap-wsl.test.js herdr-app/resume/`, each test red with what it holds taken out; the stand-in for the PC, and a core of its own on the Mac.
   - Dependencies: none.
   - Files: `bootstrap-wsl.sh`, `bootstrap-wsl.test.js`, `resume/claude.py`, `resume/claude.test.js`, `mods/usage/statusline.test.js`, `.gitignore`, `README.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+
+- [x] **Task 117: The tests of the setup keep away from the owner's core** (S)
+  - Description: `bootstrap-wsl.test.js` drops the variables that lead to a core, and puts a `herdr-core` that does nothing in front of any other.
+  - Acceptance: with the socket's test in `lead_to_running_core` taken out, no `herdr-core` outside the tests is called.
+  - Verify: `node --test bootstrap-wsl.test.js`, and the same with that line broken in a copy and a `herdr-core` on `PATH` that writes down each call.
+  - Dependencies: Task 116.
+  - Files: `bootstrap-wsl.test.js`.
+- [x] **Task 118: A session comes back on its own account** (S)
+  - Description: the note of `resume/claude.py` names `CLAUDE_CONFIG_DIR` where it is set.
+  - Acceptance: after a restart a session of `claude`, `claude2` and `claude3` is each on its own account, with something asked in it or not, and after a second restart too.
+  - Verify: `node --test herdr-app/resume/`, red without the change; three accounts in a core of its own on the Mac, ended by `KILL` and by `TERM`.
+  - Dependencies: Task 116.
+  - Files: `resume/claude.py`, `resume/claude.test.js`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
 
 ### Checkpoint O: `after-a-restart`, complete
 

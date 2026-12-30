@@ -24,6 +24,11 @@ def nothing_asked_yet(given):
     return given.get("source") in ("startup", "fork") and not os.path.exists(given["transcript_path"])
 
 
+def on_the_same_account(argv):
+    claude_home = os.environ.get("CLAUDE_CONFIG_DIR")
+    return ["env", f"CLAUDE_CONFIG_DIR={claude_home}", *argv] if claude_home else argv
+
+
 def tell_terminal_how_to_start_it_again(given):
     herdr_token = os.environ.get("OSC7577_TOKEN")
     claude = os.getppid()
@@ -31,7 +36,7 @@ def tell_terminal_how_to_start_it_again(given):
     if not herdr_token or not terminal or nobody_sits_at_it():
         return
     argv = ["claude"] if nothing_asked_yet(given) else ["python3", "-I", __file__, given["session_id"]]
-    words = ",".join(base64.b64encode(word.encode()).decode() for word in argv)
+    words = ",".join(base64.b64encode(word.encode()).decode() for word in on_the_same_account(argv))
     note = f"pid={claude}:time={int(time.time())}:argv={words}"
     seal = hashlib.sha256(f"{note}:{herdr_token}".encode()).hexdigest()
     whole_in_one_write = f"\033]7577;{note}:mac={seal}\033\\".encode()
