@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -9,6 +9,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("./", import.meta.url));
 const skip = spawnSync("python3", ["--version"]).status !== 0 && "python3 is not installed";
+
+const leadsToTheOwnersCore = /^(XDG_|HC_|OSC7577_)/;
+for (const name of Object.keys(process.env)) if (leadsToTheOwnersCore.test(name)) delete process.env[name];
+const coreThatDoesNothing = mkdtempSync(join(tmpdir(), "herdr-no-core-"));
+writeFileSync(join(coreThatDoesNothing, "herdr-core"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+process.env.PATH = `${coreThatDoesNothing}:${process.env.PATH}`;
+after(() => rmSync(coreThatDoesNothing, { recursive: true, force: true }));
 
 const STATUS_LINE_INPUT = { session_id: "s1", cost: { total_api_duration_ms: 5 }, rate_limits: { seven_day: { used_percentage: 21, resets_at: Math.floor(Date.now() / 1000) + 86400 } } };
 
