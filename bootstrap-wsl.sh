@@ -12,6 +12,7 @@
 # - Ubuntu's packages, for the programs that LazyVim runs
 # - /opt/nvim-lazyvim, with a link to it in /usr/local/bin, for a Neovim that is new enough
 # - Herdr's setting of where its terminals run, with herdr-core in ~/.local/bin
+# - statusLine in the settings of Claude Code in Ubuntu, which is where Herdr's Usage has its numbers from
 # What you have in one of these places stays, or is kept beside what comes, as .before-lazyvim, .before-ranch or .yours.
 set -euo pipefail
 
@@ -81,6 +82,54 @@ join() {
     cat "$tmp/both" > "$1"
   fi
   rm "$1.yours"
+}
+
+# Claude Code says how much of your limits is used to its status line alone. Tell which one it has: ours, yours, none, or
+# why it cannot have ours, unreadable or windows. With `put` give it ours where it has none, and where it has yours, a
+# program before yours, which reads and draws what it did: status_line [put]
+status_line() {
+  python3 -I - "$claude" "$dots/herdr-app/mods/usage/statusline.py" "$@" <<'PY'
+import json, os, shlex, shutil, sys
+
+path, ours, *put = sys.argv[1:]
+path, ours = os.path.realpath(path), shlex.quote(ours)
+settings = {}
+try:
+    if os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as file:
+            settings = json.load(file)
+    line = settings.get("statusLine") or {}
+    command = line.get("command") or ""
+    has = "ours" if ours in command else "yours" if command else "none"
+except Exception:
+    has = "unreadable"
+# By a link the settings can be those of Claude Code on Windows, which cannot run ours.
+if path.startswith("/mnt/"):
+    has = "windows"
+if not put:
+    print(has)
+    sys.exit()
+# It may have changed since the question. With ours there, by another window of this script, all is done.
+if has not in ("none", "yours"):
+    sys.exit(has != "ours")
+
+new = f"python3 -I {ours}"
+if has == "yours":
+    # Should ours ever not start, yours still reads its input.
+    new = f"{{ {new} - 2> /dev/null || cat; }} | eval {shlex.quote(command)}"
+settings["statusLine"] = {"type": "command", **line, "command": new}
+text = json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+# There may be a token of yours in it.
+os.umask(0o077)
+with open(f"{path}.new", "w", encoding="utf-8", errors="backslashreplace") as file:
+    file.write(text)
+if os.path.exists(path):
+    shutil.copymode(path, f"{path}.new")
+    if not os.path.exists(f"{path}.before-ranch"):
+        shutil.copy2(path, f"{path}.before-ranch.new")
+        os.replace(f"{path}.before-ranch.new", f"{path}.before-ranch")
+os.replace(f"{path}.new", path)
+PY
 }
 
 # Stop, with nothing changed, where this PC is not one for it.
@@ -155,6 +204,17 @@ ask_all() {
     say "LazyVim needs Neovim 0.11.2 or newer, and yours is ${now:-not here}."
     ask "Install 0.12.6 in /opt/nvim-lazyvim, for nvim to start from now on?" || fail "Nothing was changed."
     newer=yes
+  fi
+  claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json usage=absent
+  if has claude || [ -d "${claude%/*}" ]; then usage=$(status_line); fi
+  if [ "$usage" = none ] || [ "$usage" = yours ]; then
+    say "Usage, at the bottom left of Herdr, and the contexts above it come from the status line of Claude Code here."
+    if [ "$usage" = none ]; then
+      say "You have none. This one is a line under the prompt: the model, the context used and the week's limit used."
+    else
+      say "Yours stays as it is. A program before it keeps the numbers for Herdr."
+    fi
+    ask "Set it in $claude?" || usage=no
   fi
   look_for_programs
   # One of the language tools needs node 22, and Ubuntu 24.04 has 18.
@@ -281,6 +341,12 @@ install_lazyvim() {
   done
   quietly nvim --headless +qa
   repos_list
+  # Where the network broke off a plugin's step to its version, files of it are gone. The plugin manager takes that for
+  # edits of yours and leaves the plugin as it is, so they are put back, and one that you deleted comes back with them. A
+  # file that is there is not touched.
+  for plugin in "$data"/lazy/*/.git; do
+    git -C "${plugin%/.git}" checkout-index -a -q -u 2> /dev/null || true
+  done
   quietly nvim --headless '+Lazy! restore' +qa
   repos_list
   # An install of a tool or a parser that was cut off leaves a lock too, and is refused for as long as that is there.
@@ -364,7 +430,7 @@ put_ranch() {
     mv -T "$at.new" "$at"
     [ -z "$yours" ] || join "$at" "$was" "herdr-app/$file"
   done < <(cd "$dots/herdr-app" &&
-    find mods themes layouts -type f ! -name '*.test.js' ! -name '*.fixture.js' ! -name '*.yours*')
+    find mods themes layouts -type f ! -name '*.test.js' ! -name '*.fixture.js' ! -name '*.py' ! -name '*.yours*')
   git -C "$dots" update-ref refs/ranch/put HEAD
   if [ ! -x "$bin/herdr-app" ]; then
     mkdir -p "$bin"
@@ -396,6 +462,14 @@ PY
   fi
 }
 
+put_usage() {
+  case $usage in
+    none | yours)
+      if mkdir -p "${claude%/*}" && status_line put; then usage=put; else lacks "Usage's line in $claude"; fi
+      ;;
+  esac
+}
+
 # Choose the layout, the look and the shortcuts, which the first run alone does.
 choose_ranch() {
   end="Done."
@@ -425,7 +499,8 @@ def change(name, new):
     with open(f"{path}.new", "w", encoding="utf-8") as file:
         file.write(json.dumps(now, indent=2, ensure_ascii=False) + "\n")
     if not os.path.exists(f"{path}.before-ranch"):
-        shutil.copyfile(path, f"{path}.before-ranch")
+        shutil.copyfile(path, f"{path}.before-ranch.new")
+        os.replace(f"{path}.before-ranch.new", f"{path}.before-ranch")
     os.replace(f"{path}.new", path)
 
 
@@ -449,6 +524,12 @@ say_end() {
     say "The git here is older than 2.38. With it, opening a file from someone else's folder in Neovim can run a command."
   [ -z "$missing" ] ||
     say "Not installed: $missing. Paste the line again to try once more. What went wrong is above, or in $log"
+  case $usage in
+    absent) say "Usage, at the bottom left of Herdr, needs Claude Code in Ubuntu. Once you have it here, paste the line again." ;;
+    unreadable) say "Usage is not set up, as this is no JSON that can be read: $claude" ;;
+    windows) say "Usage is not set up, as this is a file on Windows, and may be Claude Code's there: $claude" ;;
+    put) say "Usage shows at the bottom left of Herdr after the next answer of Claude Code." ;;
+  esac
   say "$end"
 }
 
@@ -459,6 +540,7 @@ main() {
   get_repo
   install_lazyvim
   put_ranch
+  put_usage
   choose_ranch
   say_end
 }

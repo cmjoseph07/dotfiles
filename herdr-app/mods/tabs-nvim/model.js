@@ -37,27 +37,51 @@ export const socketOf = (home, tab) => {
   return bytes(path) <= SOCKET_BYTES ? path : null;
 };
 
-/** What a tab's Neovim is started as: the program itself, so its pane closes when it ends. */
-export const nvimArgv = (socket) => ["nvim", "--listen", socket];
+// What a Neovim needs before it starts, made ready by its own terminal, in one program: its folder of sockets, for its
+// owner alone, and no file where its socket, $3, is to be. A socket some Neovim still listens on stays, and nothing
+// starts. The program is then Neovim, so its pane closes when it ends. Herdr takes a shell with "$@" in its text for what
+// it is to start, so the pane has Neovim's picture from the first, and a title until Neovim gives it one, where Herdr would
+// show the terminal's number.
+const START = `command -v nvim > /dev/null || exit 127
+mkdir -p "\${3%/*}" && chmod 700 "\${3%/*}" || exit 1
+if [ -e "$3" ]; then
+  SOCKET=$3 nvim --clean --headless --cmd 'lua vim.cmd(pcall(vim.fn.sockconnect, "pipe", vim.env.SOCKET) and "qall!" or "7cquit")' > /dev/null 2>&1
+  [ $? = 7 ] || exit 3
+  rm -f "$3" || exit 1
+fi
+printf '\\033]2;Neovim\\007'
+exec "$@"`;
 
-/** The label of a tab's Neovim, as `hc label` takes it. With "" for the tab it takes the label off. */
-export const labelOf = (tab) => `${LABEL}=${tab}`;
+/** What a tab's Neovim is started as. Its config makes the call it is given, which shows what it is started for. */
+export const nvimArgv = (socket, expr) => ["/bin/sh", "-c", START, "sh", "nvim", "--listen", socket, "--cmd", `let g:herdr_start = ${vimString(expr)}`];
+
+/** What asks why no Neovim came up: the same, with a program that does nothing in its place. What a start wrote is gone
+ *  with its terminal. */
+export const checkArgv = (socket) => ["/bin/sh", "-c", START, "sh", "true", "--listen", socket];
+
+/** The label of a tab's Neovim, as `hc label` takes it. With null for the tab it takes the label off. */
+export const labelOf = (tab) => `${LABEL}=${tab ?? ""}`;
+
+/** The terminals with the label each was given here, by its address: its tab, or null where the label was taken off.
+ *  Herdr lists that up to half a second later, and until then a Neovim would pass for a shell. */
+export const labeled = (terminals, given) => terminals.map((terminal) => (given.has(terminal.address) ? { ...terminal, labels: { ...terminal.labels, [LABEL]: given.get(terminal.address) } } : terminal));
+
+/** The labels given here that Herdr does not list yet. From then on its word counts, as anyone may set a label by `hc`. */
+export const unlisted = (terminals, given) => new Map([...given].filter(([address, tab]) => (terminals.find((one) => one.address === address)?.labels?.[LABEL] ?? null) !== tab));
 
 const carries = (terminal, tab) => terminal.state === "live" && terminal.labels?.[LABEL] === tab;
 
 /** The live terminals that carry a tab's label, shown or hidden. */
 export const nvimOf = (terminals, tab) => terminals.filter((terminal) => carries(terminal, tab));
 
-/** Whether a terminal was started as a Neovim that listens on the socket, by any path and with any other word. */
-export const startedOn = (terminal, socket) => {
-  const argv = Array.isArray(terminal.argv) ? terminal.argv : [];
-  return /(^|\/)nvim$/.test(argv[0] ?? "") && argv.some((word, i) => word === "--listen" && argv[i + 1] === socket);
-};
+/** Whether a terminal was started as a Neovim that listens on the socket, by whatever words: one that runs since before
+ *  an update of this mod may have others than nvimArgv gives now, and is a Neovim all the same. */
+export const startedOn = (terminal, socket) => Array.isArray(terminal.argv) && terminal.argv.includes(socket);
 
-const runsShell = (terminal) => terminal.program?.key === "shell";
+export const runsShell = (terminal) => terminal.program?.key === "shell";
 
-/** The live terminal of a Neovim started on the socket, labeled or not, as a start waits for it. */
-export const started = (terminals, socket) => terminals.find((terminal) => terminal.state === "live" && startedOn(terminal, socket) && !runsShell(terminal));
+/** Whether only a ping can tell if a tab's Neovim is still there: its terminal was started as one, and runs a shell. */
+export const isDoubtful = (terminal, socket) => startedOn(terminal, socket) && runsShell(terminal);
 
 /** Every live terminal labeled as a Neovim of this work, by its address. */
 export const nvimTerminals = (terminals) =>
@@ -72,10 +96,6 @@ export const lost = (terminal, socket, ping) => !startedOn(terminal, socket) || 
 /** Whether what is left of a lost Neovim, the shell Herdr put there, is the person's by now, so no press ends it: the
  *  link was `clicked` in it, another program runs in it, or its pane is the `only` one of a shell in the tab. */
 export const theirs = (terminal, clicked, only) => terminal.address === clicked || !runsShell(terminal) || only;
-
-/** Whether a tab's Neovim that is not lost does not answer: one that waits at a prompt answers no call in time,
- *  and one whose socket's file is gone refuses every call. Each has its buffers, and nothing of it is closed. */
-export const silent = (ping) => ping !== "answers";
 
 /** The live terminals labeled for a tab that is gone: a close ends a shown Neovim and not a hidden one. */
 export const orphans = (terminals, tabs) =>
@@ -105,6 +125,18 @@ export const lastKeyboard = (before, panes, nvims) => {
 export const keyboardPane = (panes, tab, last, nvims) => {
   const shells = panes.filter((pane) => pane.tab === tab && isShell(pane, nvims));
   return shells.find((pane) => pane.pane === last.get(tab)) ?? shells[0] ?? null;
+};
+
+/** The folders a press may come from: those of the shell panes of this computer, each once. */
+export const foldersOf = (panes, nvims) => [...new Set(panes.filter((pane) => isShell(pane, nvims) && !pane.terminal.includes("/") && pane.cwd).map((pane) => pane.cwd))];
+
+/** The program that asks git for the top of the repo each folder is in. */
+export const topsArgv = (folders) => ["/bin/sh", "-c", `for dir; do top=$(git -C "$dir" rev-parse --show-toplevel 2> /dev/null); printf '%s\\0' "\${top:-$dir}"; done`, "sh", ...folders];
+
+/** What it answered: each folder with its top, which is the folder as it is outside a repo, and where git did not run. */
+export const topsIn = (folders, result) => {
+  const tops = result?.code === 0 ? result.stdout.split("\0") : [];
+  return folders.map((folder, i) => [folder, tops[i] || folder]);
 };
 
 /** The pane a tab is zoomed on, when it hides the tab's Neovim, else null. */
@@ -189,11 +221,14 @@ export const vimString = (text) => {
 const CALL = "v:lua.require'herdr'";
 const whole = (number) => (Number.isSafeInteger(number) && number >= 1 ? String(number) : "v:null");
 
-/** The expression that shows a view in a folder, for --remote-expr. */
-export const goExpr = (view, dir) => `${CALL}.go(${vimString(view)}, ${vimString(dir)})`;
+// With no folder given it is the one Neovim is in, for a tab with no shell pane to take one from.
+const place = (dir) => (dir === null ? "getcwd()" : vimString(dir));
+
+/** The expression that shows a view in a folder, or for null in the one Neovim is in. */
+export const goExpr = (view, dir) => `${CALL}.go(${vimString(view)}, ${place(dir)})`;
 
 /** The expression that opens a file at a line and a column, each a whole number from 1 or left out. */
-export const openExpr = (path, line, col, dir) => `${CALL}.open(${vimString(path)}, ${whole(line)}, ${whole(col)}, ${vimString(dir)})`;
+export const openExpr = (path, line, col, dir) => `${CALL}.open(${vimString(path)}, ${whole(line)}, ${whole(col)}, ${place(dir)})`;
 
 // What a Cmd-click on a path goes on to as it did before: pictures, PDFs, archives and media, by their endings.
 const PASSED = new Set([
@@ -225,7 +260,7 @@ export const linkOf = ({ link, source }, shown) => {
  *  changes has another storage, and leaves a file in what every mod of the window shares, by a symbol. */
 export const HANDOFF = { key: "link", command: "open", shared: "ranch.open" };
 
-const place = (number) => number === null || (Number.isSafeInteger(number) && number >= 1);
+const isPlace = (number) => number === null || (Number.isSafeInteger(number) && number >= 1);
 
 /** What link.js handed over, read back from its text, or null for what is no click of its. */
 export const handed = (text) => {
@@ -233,21 +268,18 @@ export const handed = (text) => {
   try { click = JSON.parse(text); } catch { return null; }
   const { path, line, column, tab, terminal, folder } = click ?? {};
   if (typeof path !== "string" || !path.startsWith("/") || ![tab, terminal, folder].every((text) => typeof text === "string")) return null;
-  return place(line) && place(column) ? { path, line, column, tab, terminal, folder } : null;
+  return isPlace(line) && isPlace(column) ? { path, line, column, tab, terminal, folder } : null;
 };
 
 /** What a press does, one row of the spec's table each. `view` is the view pressed, and null for a link, which
  *  asks for none and never hides a Neovim. `nvim` is the tab's Neovim, null for none, with its pane, null
- *  while hidden, whether that pane is its tab's only one, whether it is lost and whether it does not answer;
- *  `zoomed` is the pane the tab is zoomed on when that hides Neovim; `folder` is null for a tab with no shell
- *  pane. */
+ *  while hidden, whether that pane is its tab's only one and whether it is lost; `zoomed` is the pane the tab is
+ *  zoomed on when that hides Neovim; `folder` is null for a tab with no shell pane. */
 export const press = ({ view, busy, machine, socket, folder, zoomed, nvim }) => {
   if (busy) return { act: "drop" };
   if (machine !== null) return { act: "toast", say: TOAST.remote };
   if (socket === null) return { act: "toast", say: TOAST.tab };
   if (nvim?.lost) return folder === null ? { act: "toast", say: TOAST.folder } : { act: "restart", unzoom: zoomed };
-  // Hidden, what holds a Neovim that does not answer cannot be seen: it gets its pane, and no view is asked for.
-  if (nvim?.silent) return nvim.pane === null ? { act: "reveal", say: TOAST.silent, unzoom: zoomed } : { act: "toast", say: TOAST.silent };
   if (view !== null && nvim?.pane && nvim.focused && nvim.view === view) return nvim.lone ? { act: "toast", say: TOAST.lone } : { act: "hide" };
   // A Neovim with no shell pane beside it is shown in its own folder.
   if (folder === null && nvim === null) return { act: "toast", say: TOAST.folder };
@@ -264,14 +296,14 @@ export const pingOf = (result) => {
   return result?.stderr.includes("E247") ? "refused" : "silent";
 };
 
-/** The call that asks a Neovim for its own folder, for a tab with no shell pane to take one from. */
-export const CWD = "getcwd()";
-
-/** The call that asks whether the config has loaded the module, which it does once it has started. */
-export const READY = "luaeval('package.loaded.herdr ~= nil')";
-export const readyOf = (result) => result?.code === 0 && result.stdout.trim() === "true";
-
 const SAID = 200;
+
+/** What to say of a Neovim that did not come up, from what the check of its start answered. */
+export const whyOf = (result) => {
+  if (result?.code === 127) return TOAST.missing;
+  const wrote = result?.stderr.trim();
+  return result?.code && wrote ? `Neovim: ${wrote}`.slice(0, SAID) : TOAST.stuck;
+};
 
 /** What a call through --remote-expr answered, from how it ended: the view Neovim then shows, null for none, or
  *  what to say of a call that failed. A call that fails and an answer of no view both write nothing to the

@@ -234,6 +234,7 @@ Checkpoint N shipped 2026-12-28 as three commits on `main`, not pushed: three fr
 Checkpoint N's ship approved 2026-12-28 as it stands, in the word "yes", and `main` pushed 2026-12-29 at the owner's word, `f58e282` to `cf235ab`, three commits (spec decisions log).
 The picture of the `Ranch` tile in Settings made 2026-12-29 at the owner's word, by which the spec's open question 6 is answered: a change of its own, with no phase and no task, its commit and its push approved the same day (spec decisions log).
 The LazyVim config and the `Ranch` layout put on a Windows PC by one line 2026-12-29 at the owner's word, `bootstrap-wsl.sh`, a change of its own too: tried on stand-ins for such a PC alone, so the Windows proof's box stays open (spec decisions log).
+The owner ran that line on the PC and missed two things, the usage readout and quick presses of Files, IDE and Changes: both made 2026-12-30 as a fix, with no phase and no task, and the box of the Windows proof, the last one open, ticked by their words (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -2973,13 +2974,15 @@ The owner's edit of `settings.json` is `7226eb4` already, so this phase starts f
   Removed 2026-12-05 at the owner's word, with `herdr-src.R18tVK` and Task 33's `herdr-wsl-*` scratch (spec decisions log).
 - [x] Commit: `feat(herdr-app): add the wsl key for Windows`.
   It carries `settings.json`, `README.md`, the spec and this plan, each staged by name.
-- [ ] **The Windows proof** (owner, on Windows): with the repo at `%USERPROFILE%\.config` and herdr-app v0.1.19 or later, the first release that reads the `wsl` key, a new Herdr terminal opens in WSL's Ubuntu (spec success criterion 35).
+- [x] **The Windows proof** (owner, on Windows): with the repo at `%USERPROFILE%\.config` and herdr-app v0.1.19 or later, the first release that reads the `wsl` key, a new Herdr terminal opens in WSL's Ubuntu (spec success criterion 35).
   This box stays open until then, and nothing in this plan waits on it.
   The space menu's check of `herdr-app status` is looked at there too, and is fixed only if the proof shows it broken.
   Before it `wsl -l -q` lists `Ubuntu`, a line with that name alone: Herdr runs `wsl -d Ubuntu`, and a Store install can name the distro `Ubuntu-24.04`.
   `git status` is read after it, as Herdr's setup screen can write `settings.json` there (spec, Windows).
   So is `git diff -- herdr-app/settings.json`, which prints nothing.
   From 2026-12-29 `bootstrap-wsl.sh` puts the layout there with no clone on that side, and writes the name of the distribution it runs in, so what is left is the look: after it, a new Herdr terminal opens in Ubuntu (spec decisions log).
+  Run 2026-12-30: "Okay only missing 2 things: no usage thing in the bottom left like I have here and clicking files and ide and changes is almost instant on the mac but extremely slow via the windows wsl like secounds slow".
+  Files, IDE and Changes open there, which they do only where Herdr's terminals run in Ubuntu, and nothing else is missed, so neither the space menu's check nor the settings are named as broken (spec decisions log).
 
 ### Checkpoint F's ship findings
 

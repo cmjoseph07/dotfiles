@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHANGES, CWD, HANDOFF, PING, READY, TOAST, answerOf, changesOf, failedOf, goExpr, handed, keepPage, keyboardPane, labelOf, lastKeyboard, lights, linkOf, loneIn, lost, nvimArgv, nvimOf, nvimTerminals, openExpr, orphans, pagesOf, pingOf, press, pressChanges, readyOf, silent, socketOf, started, startedOn, sweep, theirs, until, viewOf, vimString, zoomedElsewhere } from "./model.js";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CHANGES, HANDOFF, PING, TOAST, answerOf, changesOf, checkArgv, failedOf, foldersOf, goExpr, handed, isDoubtful, keepPage, keyboardPane, labelOf, lastKeyboard, lights, linkOf, loneIn, lost, nvimArgv, nvimOf, nvimTerminals, openExpr, orphans, pagesOf, pingOf, press, pressChanges, runsShell, socketOf, startedOn, sweep, theirs, topsArgv, topsIn, until, viewOf, vimString, whyOf, zoomedElsewhere } from "./model.js";
 
 const HOME = "/Users/someone";
 const TAB = "tbfa983bc68a0068b6a297ee15095ef5e1";
@@ -50,8 +54,10 @@ test("socketOf takes an id a person's label gave, of letters, digits, dots, dash
 
 // --- which terminal is a tab's Neovim ---
 
+const STARTED = nvimArgv(SOCKET, goExpr("files", "/repo"));
+
 // `runs` is the key of the program Herdr reads in the terminal now: nvim for a Neovim, shell for a shell.
-const terminal = (address, { nvim = TAB, argv = nvimArgv(SOCKET), state = "live", runs = "nvim" } = {}) => ({
+const terminal = (address, { nvim = TAB, argv = STARTED, state = "live", runs = "nvim" } = {}) => ({
   address,
   argv,
   state,
@@ -59,8 +65,16 @@ const terminal = (address, { nvim = TAB, argv = nvimArgv(SOCKET), state = "live"
   program: { key: runs },
 });
 
-test("nvimArgv starts Neovim itself, listening on the socket", () => {
-  assert.deepEqual(nvimArgv(SOCKET), ["nvim", "--listen", SOCKET]);
+// What the shell does with these words is in start.test.js. Herdr reads a shell as the program that follows it where its
+// text has "$@", and shows the pane by that one's name and picture (src/programs.rs of Herdr).
+test("nvimArgv is a shell that starts a Neovim on the socket, with its call as one Vim string", () => {
+  const [shell, flag, text, ...words] = nvimArgv(SOCKET, goExpr("files", "/it's"));
+  assert.deepEqual([shell, flag, text.includes('"$@"')], ["/bin/sh", "-c", true]);
+  assert.deepEqual(words, ["sh", "nvim", "--listen", SOCKET, "--cmd", "let g:herdr_start = 'v:lua.require''herdr''.go(''files'', ''/it''''s'')'"]);
+});
+
+test("checkArgv is the same start with nothing to run", () => {
+  assert.deepEqual(checkArgv(SOCKET), [...nvimArgv(SOCKET, "1").slice(0, 4), "true", "--listen", SOCKET]);
 });
 
 test("nvimOf finds the live terminals that carry the tab's label, and no other", () => {
@@ -81,29 +95,29 @@ test("nvimOf finds none where no terminal has labels at all", () => {
   assert.deepEqual(nvimOf([{ address: "t1", argv: ["zsh"], state: "live" }], TAB), []);
 });
 
-test("startedOn is a terminal started as a Neovim that listens on the socket, by any path and with any other word", () => {
-  assert.equal(startedOn(terminal("t1"), SOCKET), true);
-  assert.equal(startedOn(terminal("t1", { argv: ["/opt/homebrew/bin/nvim", "--clean", "--listen", SOCKET, "a.txt"] }), SOCKET), true);
+// One that runs since before an update of the mod was started by other words, and is a Neovim all the same.
+test("startedOn is a terminal that was started on the socket, by whatever words", () => {
+  for (const argv of [STARTED, ["nvim", "--listen", SOCKET], ["/opt/homebrew/bin/nvim", "--clean", "--listen", SOCKET, "a.txt"]]) assert.equal(startedOn(terminal("t1", { argv }), SOCKET), true);
 });
 
 for (const [name, argv] of [
   ["a shell", ["/bin/zsh", "-l"]],
   ["a Neovim that listens nowhere", ["nvim"]],
-  ["a Neovim on another socket", nvimArgv(`${SOCKET}x`)],
-  ["a Neovim that edits a file of the socket's name", ["nvim", SOCKET]],
-  ["a Neovim with the socket before the word", ["nvim", SOCKET, "--listen"]],
-  ["another program with the same words", ["vim", "--listen", SOCKET]],
-  ["a program whose name ends as Neovim's", ["/usr/bin/notnvim", "--listen", SOCKET]],
-  ["a program whose name begins as Neovim's", ["nvim-qt", "--listen", SOCKET]],
-  ["a program of that kind by its path", ["/usr/bin/nvimdiff", "--listen", SOCKET]],
-  ["another program in a folder named as Neovim", ["/opt/nvim/bin/vim", "--listen", SOCKET]],
+  ["a Neovim on another socket", nvimArgv(`${SOCKET}x`, goExpr("files", "/repo"))],
   ["nothing at all", null],
-  ["words that are no list", "nvim --listen"],
+  ["words that are no list", `nvim --listen ${SOCKET}`],
 ]) {
   test(`startedOn is not a terminal started as ${name}`, () => {
     assert.equal(startedOn(terminal("t1", { argv }), SOCKET), false);
   });
 }
+
+test("only a terminal that was started on the socket and runs a shell is doubtful: a Neovim is none, nor is a shell of its own", () => {
+  assert.equal(isDoubtful(terminal("t1", { runs: "shell" }), SOCKET), true);
+  assert.equal(isDoubtful(terminal("t1"), SOCKET), false);
+  assert.equal(isDoubtful(terminal("t1", { argv: ["/bin/zsh", "-l"], runs: "shell" }), SOCKET), false);
+  assert.equal(runsShell({ address: "t1" }), false);
+});
 
 test("lost is a labeled terminal that was not started as the tab's Neovim, whatever answers on the socket", () => {
   assert.equal(lost(terminal("t1", { argv: ["/bin/zsh", "-l"] }), SOCKET, "answers"), true);
@@ -143,12 +157,6 @@ test("lost is not a shell under a Neovim's words whose socket a Neovim answers o
   assert.equal(lost(terminal("t1", { runs: "shell" }), SOCKET, "silent"), false);
 });
 
-test("started is the live terminal of a Neovim on the socket, with a label or with none, and no shell under its words", () => {
-  const terminals = [terminal("t1", { state: "exited" }), terminal("t2", { runs: "shell" }), terminal("t3", { argv: ["/bin/zsh"], runs: "shell" }), terminal("t4", { nvim: null }), terminal("t5")];
-  assert.equal(started(terminals, SOCKET).address, "t4");
-  assert.equal(started(terminals.slice(0, 3), SOCKET), undefined);
-});
-
 // What Herdr puts where a tab's Neovim was lost: the same address and labels, under the shell's own words.
 const leftover = (runs = "shell") => terminal("t2", { argv: ["/bin/zsh", "-l"], runs });
 
@@ -165,12 +173,6 @@ test("it is the person's once a link is clicked in it, another program runs in i
 
 test("it is the person's where Herdr names no program in it, as what runs there is not known", () => {
   assert.equal(theirs({ ...leftover(), program: undefined }, undefined, false), true);
-});
-
-test("silent is a Neovim whose call did not end in time, and one whose socket refuses, and not one that answers", () => {
-  assert.equal(silent("silent"), true);
-  assert.equal(silent("refused"), true);
-  assert.equal(silent("answers"), false);
 });
 
 test("lost is not a tab's Neovim whose socket answers", () => {
@@ -430,6 +432,11 @@ test("goExpr calls the module's go with the view and the folder, each one Vim st
   assert.equal(goExpr("ide", TRICKY), "v:lua.require'herdr'.go('ide', '/tmp/it''s a/fold é r')");
 });
 
+test("goExpr and openExpr name the folder Neovim is in where none is given", () => {
+  assert.equal(goExpr("files", null), "v:lua.require'herdr'.go('files', getcwd())");
+  assert.equal(openExpr("/a.txt", 4, null, null), "v:lua.require'herdr'.open('/a.txt', 4, v:null, getcwd())");
+});
+
 test("goExpr refuses a folder with a control character", () => {
   assert.throws(() => goExpr("files", "/repo\n/x"), /control character/);
 });
@@ -548,35 +555,9 @@ test("press says that a tab whose id names no socket gets no Neovim, and does no
   assert.deepEqual(pressed({ socket: null, machine: "vps" }), { act: "toast", say: TOAST.remote });
 });
 
-test("press says that a shown Neovim did not answer, and neither goes to it nor hides it", () => {
-  assert.deepEqual(pressed({ nvim: { ...SHOWN, silent: true } }), { act: "toast", say: TOAST.silent });
-  assert.deepEqual(pressed({ view: "ide", nvim: { ...SHOWN, silent: true } }), { act: "toast", say: TOAST.silent });
-  assert.deepEqual(pressed({ zoomed: "a", nvim: { ...SHOWN, focused: false, silent: true } }), { act: "toast", say: TOAST.silent });
-});
-
-// Hidden, what holds it, a prompt it waits at, cannot be seen, and no other press can show it.
-test("press gives a hidden Neovim that did not answer its pane again, and then says so, on either view", () => {
-  const hidden = { pane: null, focused: false, view: null, silent: true };
-  assert.deepEqual(pressed({ nvim: hidden }), { act: "reveal", say: TOAST.silent, unzoom: null });
-  assert.deepEqual(pressed({ view: "ide", nvim: hidden }), { act: "reveal", say: TOAST.silent, unzoom: null });
-});
-
-test("press ends the zoom of another pane before a hidden Neovim that did not answer gets its pane", () => {
-  assert.deepEqual(pressed({ zoomed: "a", nvim: { pane: null, focused: false, view: null, silent: true } }), { act: "reveal", say: TOAST.silent, unzoom: "a" });
-});
-
-test("press gives a hidden Neovim that did not answer its pane in a tab with no shell pane too", () => {
-  assert.deepEqual(pressed({ folder: null, nvim: { pane: null, focused: false, view: null, silent: true } }), { act: "reveal", say: TOAST.silent, unzoom: null });
-});
-
 test("press closes a lost Neovim's pane and starts one again, whatever was read of its pane", () => {
   assert.deepEqual(pressed({ nvim: { ...SHOWN, lost: true } }), { act: "restart", unzoom: null });
   assert.deepEqual(pressed({ view: "ide", zoomed: "a", nvim: { pane: null, focused: false, view: null, lost: true } }), { act: "restart", unzoom: "a" });
-});
-
-test("press closes a lost Neovim's pane though the tab's socket did not answer in time", () => {
-  assert.deepEqual(pressed({ nvim: { ...SHOWN, lost: true, silent: true } }), { act: "restart", unzoom: null });
-  assert.deepEqual(pressed({ folder: null, nvim: { ...SHOWN, lost: true, silent: true } }), { act: "toast", say: TOAST.folder });
 });
 
 test("press says that a tab has no folder to start a Neovim again in, and closes nothing", () => {
@@ -618,10 +599,6 @@ test("a Neovim is alone in its tab when the tab has no other pane, of a terminal
 test("a hidden Neovim is alone in no tab", () => {
   assert.equal(loneIn([pane("a")], TAB, null), false);
   assert.equal(loneIn([], TAB, null), false);
-});
-
-test("the question of a Neovim's own folder is an expression with no path in it", () => {
-  assert.equal(CWD, "getcwd()");
 });
 
 test("press hides a Neovim with no folder asked, as a hide goes nowhere", () => {
@@ -719,21 +696,44 @@ test("pingOf is silent for any other end, so nothing is closed on a failure it c
   assert.equal(pingOf({ code: 1, stdout: "1", stderr: "" }), "silent");
 });
 
-test("the ping and the question of whether the module is loaded are expressions with no path in them", () => {
-  assert.equal(PING, "1");
-  assert.equal(READY, "luaeval('package.loaded.herdr ~= nil')");
+test("whyOf says that no nvim was found, or in its own words what stood in the way of a start, on one short line", () => {
+  assert.equal(whyOf({ code: 127, stdout: "", stderr: "" }), "nvim was not found.");
+  assert.equal(whyOf({ code: 1, stdout: "", stderr: "mkdir: /x: Permission denied\n" }), "Neovim: mkdir: /x: Permission denied");
+  assert.equal(whyOf({ code: 1, stdout: "", stderr: "x".repeat(400) }).length, 200);
 });
 
-test("readyOf is true once the config has loaded the module, and false for any other answer", () => {
-  assert.equal(readyOf({ code: 0, stdout: "true\n", stderr: "" }), true);
-  assert.equal(readyOf({ code: 0, stdout: "false\n", stderr: "" }), false);
-  assert.equal(readyOf({ code: 2, stdout: "", stderr: REFUSED }), false);
-  assert.equal(readyOf({ code: 2, stdout: "true", stderr: "" }), false);
-  assert.equal(readyOf(null), false);
+test("whyOf says that the pane did not open where another Neovim listens, nothing stands in the way, or nothing could be asked", () => {
+  for (const result of [{ code: 3, stdout: "", stderr: "" }, { code: 0, stdout: "", stderr: "a warning" }, null]) assert.equal(whyOf(result), TOAST.stuck);
 });
 
 test("answerOf says that Neovim did not answer for a call that did not end", () => {
   assert.deepEqual(answerOf(null), { ok: false, say: TOAST.silent });
+});
+
+// --- the top of a repo ---
+
+test("the folders a press may come from are those of this computer's shell panes, each once", () => {
+  const panes = [pane("a", { cwd: "/repo" }), pane("b", { cwd: "/repo" }), pane("c", { cwd: "/other", tab: OTHER_TAB }), pane("n", { terminal: "t9" }), pane("r", { terminal: "vps/t1" }), pane("d", { cwd: null }), modPane("m")];
+  assert.deepEqual(foldersOf(panes, ["t9"]), ["/repo", "/other"]);
+});
+
+test("one program tells the top of each folder's repo, and a folder outside one or one that is gone as it is", (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "ranch-tops-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const env = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: root };
+  const repo = join(root, "it's a \"repo\" $HOME\nof two lines");
+  mkdirSync(join(repo, "a b/c"), { recursive: true });
+  mkdirSync(join(root, "plain"));
+  execFileSync("git", ["init", "-q", repo], { env });
+  const folders = [join(repo, "a b/c"), join(root, "plain"), join(root, "gone"), repo];
+  const [command, ...args] = topsArgv(folders);
+  const { status, stdout, stderr } = spawnSync(command, args, { env, encoding: "utf8" });
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.deepEqual(topsIn(folders, { code: status, stdout, stderr }), [[folders[0], repo], [folders[1], folders[1]], [folders[2], folders[2]], [repo, repo]]);
+});
+
+test("where git was not asked each folder is its own top", () => {
+  for (const result of [null, { code: 1, stdout: "/repo\0", stderr: "" }, { code: 0, stdout: "", stderr: "" }]) assert.deepEqual(topsIn(["/repo/sub"], result), [["/repo/sub", "/repo/sub"]]);
 });
 
 // --- a wait ---
@@ -961,10 +961,8 @@ test("a link unzooms a tab zoomed on another pane, as a press does", () => {
   assert.deepEqual(linked({ zoomed: "a" }), { act: "start", unzoom: "a" });
 });
 
-test("a link meets a lost Neovim, one that does not answer and a press at work as a press does", () => {
+test("a link meets a lost Neovim and a press at work as a press does", () => {
   assert.deepEqual(linked({ nvim: { ...SHOWN, lost: true } }), { act: "restart", unzoom: null });
-  assert.deepEqual(linked({ nvim: { ...SHOWN, silent: true } }), { act: "toast", say: TOAST.silent });
-  assert.deepEqual(linked({ nvim: { pane: null, focused: false, view: null, silent: true } }), { act: "reveal", say: TOAST.silent, unzoom: null });
   assert.deepEqual(linked({ busy: true }), { act: "drop" });
 });
 

@@ -155,7 +155,8 @@ LUA
   ---With `columns` it is started in a terminal that wide instead, and what it writes to that terminal is kept.
   ---With `file` it is started on that file, as `nvim <file>` starts it.
   ---With `env` it is started with those variables besides its own.
-  local function start(s, cwd, started, columns, file, env)
+  ---With `call` it is started with that call for the herdr module, as Herdr starts the one of a tab.
+  local function start(s, cwd, started, columns, file, env, call)
     local own = {
       XDG_STATE_HOME = s.root .. "/state",
       XDG_CACHE_HOME = s.root .. "/cache",
@@ -195,6 +196,9 @@ LUA
       opts.on_stdout = function(_, data)
         table.insert(written, table.concat(data, "\n"))
       end
+    end
+    if call then
+      vim.list_extend(cmd, { "--cmd", "let g:herdr_start = " .. vim.fn.string(call) })
     end
     table.insert(cmd, file)
     local nvim = { job = vim.fn.jobstart(cmd, opts), written = written }
@@ -243,8 +247,8 @@ LUA
   function M.case(case_name, fn)
     local s = scratch()
     local started = {}
-    local ok, err = pcall(fn, s, function(cwd, columns, file, env)
-      return start(s, cwd or s.repo, started, columns, file, env)
+    local ok, err = pcall(fn, s, function(cwd, columns, file, env, call)
+      return start(s, cwd or s.repo, started, columns, file, env, call)
     end)
     for _, nvim in ipairs(started) do
       -- one that failed as it started may have no channel to be asked through

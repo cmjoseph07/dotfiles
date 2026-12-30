@@ -49,6 +49,8 @@ On a Windows PC [`bootstrap-wsl.sh`](../bootstrap-wsl.sh) writes the two, as `al
 ### What Herdr calls
 
 The calls are made for `nvim --server <socket> --remote-expr`, so Herdr types no key into Neovim.
+The first one comes with the start, as `g:herdr_start`, and Neovim makes it by itself once its config is loaded.
+One that fails is told in Neovim, as no one waits for its answer.
 
 - `require("herdr").go(view, dir)` moves the working directory to `dir`, then shows `view`, `"files"` or `"ide"`, with the keyboard in it.
   An open Files is given the keyboard and keeps its shape and what is typed: the list is listed anew then, and the tree sees new files by itself.

@@ -1,20 +1,26 @@
 // The herdr calls of a tab's Neovim: find, start, show, hide, ask. Every decision is model.js's.
 
 import { exec, focused, hc, home, machines, notify, panes, run, spaces, terminals } from "herdr";
-import { CHANGES, CWD, HANDOFF, PAGES, PING, READY, TOAST, answerOf, changesOf, failedOf, goExpr, handed, keepPage, keyboardPane, labelOf, lastKeyboard, loneIn, lost, nvimArgv, nvimOf, nvimTerminals, openExpr, pagesIn, pagesOf, pingOf, press as decide, pressChanges, readyOf, silent, socketOf, started, startedOn, sweep, theirs, until, viewOf, zoomedElsewhere } from "./model.js";
+import { CHANGES, HANDOFF, PAGES, PING, TOAST, answerOf, changesOf, checkArgv, failedOf, foldersOf, goExpr, handed, isDoubtful, keepPage, keyboardPane, labelOf, labeled, lastKeyboard, loneIn, lost, nvimArgv, nvimOf, nvimTerminals, openExpr, pagesIn, pagesOf, pingOf, press as decide, pressChanges, runsShell, socketOf, startedOn, sweep, theirs, topsArgv, topsIn, until, unlisted, viewOf, whyOf, zoomedElsewhere } from "./model.js";
+
+// On a PC whose terminals run in WSL each program of a mod's is a new wsl.exe, some tenths of a second before it begins,
+// where what goes through Herdr itself, a terminal opened say, is there at once. So a press runs no program before its
+// pane is asked for, and one at the most until its view is there.
 
 // A ping is answered in some 40 ms. A Neovim that waits at a prompt answers none.
 const PING_MS = 2000;
-// go gives a view two seconds to open.
-const GO_MS = 10000;
-const STEP_MS = 100;
+// go gives a view two seconds to open, and the program that asks for it is there in one at the most. A Neovim that is
+// still starting answers once it has loaded its config.
+const GO_MS = 4000;
+const START_MS = 10000;
+const STEP_MS = 20;
 
 const say = (title) => notify({ title, level: "warning" });
 
 /** One call of a Neovim through its socket, as it ended, or null for one that ran out of time or could not run. */
 const call = (socket, expr, timeout) => exec("nvim", ["--server", socket, "--remote-expr", expr], { timeout }).catch(() => null);
 
-/** Asks every 100 ms until `ask` gives something, and gives null once `ms` have gone by, by the model's rule. */
+/** Looks every 20 ms until `ask` gives something, and gives null once `ms` have gone by, by the model's rule. */
 const wait = (cx, ms, ask) => until(ms, ask, { now: Date.now, sleep: (step) => cx.sleep(step), step: STEP_MS });
 
 /** A step a start cannot go on without: one that ends badly ends the press, which says what it wrote. */
@@ -23,16 +29,36 @@ const must = async (name, step) => {
   if (code !== 0) throw new Error(stderr.trim() || `${name} ended with ${code}`);
 };
 
-/** The top of a folder's git repo, or the folder as it is outside a repo. */
-const topOf = async (folder) => {
-  const git = await exec("git", ["-C", folder, "rev-parse", "--show-toplevel"]).catch(() => null);
-  const top = git?.code === 0 ? git.stdout.replace(/\n$/, "") : "";
-  return top || folder;
+/** The top of the repo of each folder that a press may come from. Git is asked ahead of the press, for every folder that
+ *  is new in one program, and once more for one that a press has used, as it may be in another repo by the next one. */
+const keptTops = () => {
+  const kept = new Map();
+  const used = new Set();
+  let asked = null;
+  const ask = (folders) => {
+    const [command, ...args] = topsArgv(folders);
+    asked = exec(command, args).catch(() => null).then((git) => {
+      for (const [folder, top] of topsIn(folders, git)) kept.set(folder, top);
+      asked = null;
+    });
+    return asked;
+  };
+  return {
+    look(folders) {
+      if (asked) return;
+      for (const folder of kept.keys()) if (!folders.includes(folder)) kept.delete(folder);
+      const wanted = folders.filter((folder) => !kept.has(folder) || used.has(folder));
+      used.clear();
+      if (wanted.length) ask(wanted);
+    },
+    async of(folder) {
+      if (!kept.has(folder)) await asked;
+      if (!kept.has(folder)) await ask([folder]);
+      used.add(folder);
+      return kept.get(folder);
+    },
+  };
 };
-
-/** The folder a press or a link shows Neovim in: the top of the terminal's repo, and for IDE the terminal's own
- *  folder, as if nvim was typed there. */
-const placeOf = ({ view, folder }) => (view === "ide" ? folder : topOf(folder));
 
 /** A tab's Neovim for one copy of the tab bar: `press` runs one press of a view, `command` one command of the
  *  mod, and the keyboard's last pane in each tab is kept from one look at the panes to the next. */
@@ -40,13 +66,25 @@ export const tabNvim = (cx) => {
   let busy = false;
   let last = new Map();
   const swept = new Set();
-  /** One look at the window: the keyboard's pane is kept, and the Neovim of a tab that is gone is ended, once.
-   *  No pane is kept while a press is at work: the Neovim it starts has the keyboard before it has its label,
-   *  and would be kept as a shell. */
+  const tops = keptTops();
+  let given = new Map();
+  /** Every terminal, with the labels given here, which Herdr does not list at once. */
+  const all = () => labeled(terminals(), given);
+  /** Labels a terminal as a tab's Neovim, or takes the label off for null. */
+  const label = async (terminal, tab) => {
+    await must("hc label", hc(["label", terminal, labelOf(tab)]));
+    given.set(terminal, tab);
+  };
+  /** One look at the window: the keyboard's pane is kept, git is asked for the folders that are new, and the Neovim
+   *  of a tab that is gone is ended, once. No pane is kept while a press is at work: the Neovim it starts has the
+   *  keyboard before it has its label, and would be kept as a shell. */
   const look = () => {
-    const all = terminals();
-    if (!busy) last = lastKeyboard(last, panes(), nvimTerminals(all));
-    for (const terminal of sweep(all, spaces(), machines())) {
+    given = unlisted(terminals(), given);
+    if (!busy) {
+      last = lastKeyboard(last, panes(), nvimTerminals(all()));
+      tops.look(foldersOf(panes(), nvimTerminals(all())));
+    }
+    for (const terminal of sweep(all(), spaces(), machines())) {
       if (swept.has(terminal)) continue;
       swept.add(terminal);
       run("terminal.kill", { terminal });
@@ -65,35 +103,29 @@ export const tabNvim = (cx) => {
   const left = (tab) => shown().tab?.id !== tab;
 
   /** Takes the tab's label off the shell a lost Neovim left: from then on it is a shell pane as any other. */
-  const release = async (cx, terminal) => {
-    await must("hc label", hc(["label", terminal, labelOf("")]));
-    await wait(cx, 5000, () => !nvimTerminals(terminals()).includes(terminal));
-    last = lastKeyboard(last, panes(), nvimTerminals(terminals()));
+  const release = async (terminal) => {
+    await label(terminal, null);
+    last = lastKeyboard(last, panes(), nvimTerminals(all()));
   };
 
   /** The shown tab's Neovim, as it is read to be, or null for none: a lost one whose shell is the person's is none.
-   *  Its terminal is read again once the ping is answered, as the person may start a program there while it is out. */
-  const find = async (cx, tab, socket, clicked) => {
-    const first = nvimOf(terminals(), tab.id)[0];
+   *  Only one whose terminal runs a shell is asked whether it is still there. Its terminal is read again once the ping
+   *  is answered, as the person may start a program there while it is out. */
+  const find = async (tab, socket, clicked) => {
+    const first = nvimOf(all(), tab.id)[0];
     if (!first) return null;
-    const ping = pingOf(await call(socket, PING, PING_MS));
-    const mine = nvimOf(terminals(), tab.id).find((terminal) => terminal.address === first.address);
+    const ping = isDoubtful(first, socket) ? pingOf(await call(socket, PING, PING_MS)) : null;
+    const mine = nvimOf(all(), tab.id).find((terminal) => terminal.address === first.address);
     if (!mine) return null;
-    const all = panes();
-    const pane = all.find((p) => p.terminal === mine.address)?.pane ?? null;
+    const now = panes();
+    const pane = now.find((p) => p.terminal === mine.address)?.pane ?? null;
     const isLost = lost(mine, socket, ping);
-    const only = pane !== null && keyboardPane(all, tab.id, last, nvimTerminals(terminals())) === null;
+    const only = pane !== null && keyboardPane(now, tab.id, last, nvimTerminals(all())) === null;
     if (isLost && theirs(mine, clicked, only)) {
-      await release(cx, mine.address);
+      await release(mine.address);
       return null;
     }
-    return { terminal: mine.address, pane, focused: pane !== null && focused()?.pane === pane, view: viewOf(all.find((p) => p.pane === pane)?.title), silent: silent(ping), lone: loneIn(all, tab.id, pane), lost: isLost };
-  };
-
-  /** A Neovim's own folder, as it answers, or null from one that does not. */
-  const own = async (socket) => {
-    const answer = await call(socket, CWD, PING_MS);
-    return answer?.code === 0 ? answer.stdout.replace(/\n$/, "") : null;
+    return { terminal: mine.address, pane, focused: pane !== null && focused()?.pane === pane, view: viewOf(now.find((p) => p.pane === pane)?.title), lone: loneIn(now, tab.id, pane), lost: isLost };
   };
 
   /** Where Neovim's pane is asked for. The right half holds Neovim or the changes, never both, and Herdr gives a
@@ -110,44 +142,58 @@ export const tabNvim = (cx) => {
     for (const { pane } of pagesIn(panes(), tab)) if (pane !== keep) run("pane.close", { pane });
   };
 
-  /** Shows the view, or opens the link's file, in the folder's place, or in Neovim's own folder for a tab with no
-   *  shell pane, then gives Neovim the keyboard. A Neovim that refuses is left as it is. `job` is what a press or
-   *  a link is to show and where: its view or its file, its folder, socket and tab. */
-  const go = async (job, terminal) => {
-    const { view, file, folder, socket, tab } = job;
-    const dir = folder === null ? await own(socket) : await placeOf(job);
-    if (dir === null) return say(TOAST.silent);
-    let expr;
-    try { expr = file ? openExpr(file.path, file.line, file.column, dir) : goExpr(view, dir); } catch { return say(TOAST.name); }
-    const answer = answerOf(await call(socket, expr, GO_MS));
-    if (!answer.ok) return say(answer.say);
-    if (!left(tab)) run("pane.focus", { terminal });
+  /** The folder a press or a link shows Neovim in: the top of the terminal's repo, and for IDE the terminal's own, as
+   *  if nvim was typed there. Null, for where Neovim is, in a tab with no shell pane. */
+  const placeOf = async ({ view, folder }) => (view === "ide" || folder === null ? folder : tops.of(folder));
+
+  /** The call that shows the view, or opens the link's file, in `dir`. Null, and said, for a name no call can carry. */
+  const callOf = ({ view, file }, dir) => {
+    try { return file ? openExpr(file.path, file.line, file.column, dir) : goExpr(view, dir); } catch { say(TOAST.name); return null; }
   };
 
+  /** Shows what a job is for, then gives Neovim the keyboard. A Neovim that refuses is left as it is. `job` is what a
+   *  press or a link is to show and where: its view or its file, its folder, socket and tab. */
+  const go = async (job, terminal, ms = GO_MS) => {
+    const expr = callOf(job, await placeOf(job));
+    if (expr === null) return;
+    const answer = answerOf(await call(job.socket, expr, ms));
+    if (!answer.ok) return say(answer.say);
+    if (!left(job.tab)) run("pane.focus", { terminal });
+  };
+
+  /** Starts a tab's Neovim. Its terminal makes ready what it needs, and it makes the call that shows what the job is for
+   *  by itself, once its config is loaded, so nothing is waited on before the pane is there. */
   const start = async (cx, job, unzoom) => {
     const { socket, tab } = job;
-    const found = await exec("/bin/sh", ["-c", "command -v nvim"]).catch(() => null);
-    if (found?.code !== 0) return say(TOAST.missing);
-    const mine = () => started(terminals(), socket);
+    const dir = await placeOf(job);
+    const expr = callOf(job, dir);
+    if (expr === null || left(tab)) return;
+    const started = () => terminals().filter((one) => one.state === "live" && startedOn(one, socket));
     // One that a start left with no label, as a reload of the mod in the middle of a start does, is taken up.
-    if (!mine()) {
-      const sockets = socket.slice(0, socket.lastIndexOf("/"));
-      await must("mkdir", exec("mkdir", ["-p", sockets]));
-      await must("chmod", exec("chmod", ["700", sockets]));
-      if (pingOf(await call(socket, PING, PING_MS)) !== "refused") return say(TOAST.stuck);
-      await must("rm", exec("rm", ["-f", socket]));
-      const place = await placeOf(job);
-      if (left(tab)) return;
-      if (unzoom) run("pane.zoom", { pane: unzoom });
-      run("terminal.open", { argv: nvimArgv(socket), folder: place, place: placeIn(tab) });
+    const found = started().find((one) => !runsShell(one))?.address;
+    if (found) {
+      await label(found, tab);
+      clear(tab);
+      return go(job, found);
     }
-    const terminal = (await wait(cx, 5000, mine))?.address;
-    if (!terminal) return say(TOAST.stuck);
-    clear(tab);
-    await must("hc label", hc(["label", terminal, labelOf(tab)]));
-    // The config loads the module once it has started; one that never does is told by what go answers.
-    await wait(cx, 10000, async () => readyOf(await call(socket, READY, PING_MS)));
-    await go(job, terminal);
+    const before = panes().map((one) => one.pane);
+    if (unzoom) run("pane.zoom", { pane: unzoom });
+    run("terminal.open", { argv: nvimArgv(socket, expr), folder: dir, place: placeIn(tab) });
+    // The pane is there at once, and its terminal is listed up to half a second later, or never where it has ended by then.
+    const terminal = (await wait(cx, 5000, () => panes().find((one) => one.tab === tab && one.terminal && !before.includes(one.pane))))?.terminal;
+    if (terminal) clear(tab);
+    const pane = () => panes().find((one) => one.terminal === terminal);
+    const isShown = () => viewOf(pane()?.title) === (job.view ?? "ide");
+    const came = terminal && (await wait(cx, START_MS, () => (!pane() ? "gone" : isShown() && "shown")));
+    if (!terminal || came === "gone") {
+      const [command, ...args] = checkArgv(socket);
+      return say(whyOf(await exec(command, args).catch(() => null)));
+    }
+    // Herdr's list says what it was started as, so no other that came beside it is taken for Neovim.
+    if (!(await wait(cx, 5000, () => started().some((one) => one.address === terminal)))) return say(TOAST.stuck);
+    await label(terminal, tab);
+    // One whose config never made the call is told by what the call answers now.
+    if (came !== "shown") await go(job, terminal, START_MS);
   };
 
   /** Closes what is left of a lost Neovim, by its terminal, which carries the tab's label, and starts one again. */
@@ -158,25 +204,13 @@ export const tabNvim = (cx) => {
     await start(cx, job, unzoom);
   };
 
-  /** Gives a hidden Neovim its pane at the right again, and says so when the pane does not come. */
-  const keep = async (cx, terminal, tab) => {
-    run("terminal.keep", { terminal, place: placeIn(tab) });
-    if (await wait(cx, 5000, () => panes().some((p) => p.terminal === terminal))) {
-      clear(tab);
-      return true;
-    }
-    say(TOAST.stuck);
-    return false;
-  };
-
-  /** Gives a hidden Neovim its pane again, then shows the view in it. */
+  /** Gives a hidden Neovim its pane at the right again, then shows the view in it. One that does not answer has its pane
+   *  by then, where what holds it can be seen. */
   const show = async (cx, job, terminal) => {
-    if (await keep(cx, terminal, job.tab)) await go(job, terminal);
-  };
-
-  /** Gives a hidden Neovim that does not answer its pane again, where what holds it can be seen, and says so. */
-  const reveal = async (cx, terminal, tab, what) => {
-    if (await keep(cx, terminal, tab)) say(what);
+    run("terminal.keep", { terminal, place: placeIn(job.tab) });
+    if (!(await wait(cx, 5000, () => panes().some((p) => p.terminal === terminal)))) return say(TOAST.stuck);
+    clear(job.tab);
+    await go(job, terminal);
   };
 
   /** Hides Neovim, running on with all it holds, and gives the keyboard back to the pane it came from. */
@@ -199,14 +233,14 @@ export const tabNvim = (cx) => {
     /** What the press does in the window as it is now, and what of it that needs. Once `dir` is known no page is
      *  closed: one that got the keyboard while git was asked is not where the press was made. */
     const read = (dir = null) => {
-      const all = panes();
-      const page = changesOf(all, tab.id);
-      const from = keyboardPane(all, tab.id, last, nvimTerminals(terminals()));
-      const nvim = nvimOf(terminals(), tab.id).find((terminal) => socket && startedOn(terminal, socket)) ?? null;
-      const beside = all.find((p) => nvim && p.terminal === nvim.address)?.pane ?? null;
-      const zoomed = zoomedElsewhere(all, tab.id, page?.pane ?? null);
+      const now = panes();
+      const page = changesOf(now, tab.id);
+      const from = keyboardPane(now, tab.id, last, nvimTerminals(all()));
+      const nvim = nvimOf(all(), tab.id).find((terminal) => socket && startedOn(terminal, socket)) ?? null;
+      const beside = now.find((p) => nvim && p.terminal === nvim.address) ?? null;
+      const zoomed = zoomedElsewhere(now, tab.id, page?.pane ?? null);
       const known = page && pagesOf(localStorage.getItem(PAGES))[page.pane];
-      const what = pressChanges({ busy: false, machine: space.machine, folder: from?.cwd ?? null, zoomed, changes: page && { ...page, focused: page.focused && dir === null }, lone: loneIn(all, tab.id, page?.pane ?? null), nvim: beside, page: known ?? null, dir });
+      const what = pressChanges({ busy: false, machine: space.machine, folder: from?.cwd ?? null, zoomed, changes: page && { ...page, focused: page.focused && dir === null }, lone: loneIn(now, tab.id, page?.pane ?? null), nvim: beside?.pane ?? null, page: known ?? null, dir });
       return { what, page, from, nvim, beside };
     };
     const first = read();
@@ -215,16 +249,18 @@ export const tabNvim = (cx) => {
       if (first.from) run("pane.focus", { pane: first.from.pane });
       return run("pane.close", { pane: first.page.pane });
     }
-    const folder = first.from?.cwd ?? (first.page ? null : await own(socket));
-    const dir = folder === null ? null : await topOf(folder);
+    // With no shell pane beside it a Neovim is in a folder of its own, which its pane tells, as any shell's does. Its
+    // terminal tells the one it was started in.
+    const folder = first.from?.cwd ?? (first.page ? null : first.beside?.cwd) ?? null;
+    const dir = folder === null ? null : await tops.of(folder);
     if (left(tab.id)) return;
     // The window may be another by now: the page closed by hand, or the terminal.
     const { what, page, from, nvim, beside } = read(dir);
     if (what.act === "toast") return say(what.say);
     if (what.unzoom) run("pane.zoom", { pane: what.unzoom });
     if (what.act === "focus") return give(page.pane);
-    if (dir === null) return say(TOAST.silent);
-    const old = page?.pane ?? beside;
+    if (dir === null) return say(TOAST.folder);
+    const old = (page ?? beside)?.pane;
     const before = pagesIn(panes(), tab.id).map((one) => one.pane);
     run("pane.split", { pane: old ?? from.pane, direction: old ? "down" : "right", mod: CHANGES.mod, props: { dir } });
     const opened = (await wait(cx, 5000, () => pagesIn(panes(), tab.id).find((one) => !before.includes(one.pane))))?.pane;
@@ -243,9 +279,9 @@ export const tabNvim = (cx) => {
     if (!tab || (file && file.tab !== tab.id)) return;
     if (view === "changes") return changes(cx);
     const socket = socketOf(home(), tab.id);
-    const nvim = socket && space.machine === null ? await find(cx, tab, socket, file?.terminal) : null;
+    const nvim = socket && space.machine === null ? await find(tab, socket, file?.terminal) : null;
     if (left(tab.id)) return;
-    const from = keyboardPane(panes(), tab.id, last, nvimTerminals(terminals()));
+    const from = keyboardPane(panes(), tab.id, last, nvimTerminals(all()));
     const folder = file ? file.folder : from?.cwd ?? null;
     const zoomed = zoomedElsewhere(panes(), tab.id, nvim?.pane ?? null);
     const what = decide({ view, busy: false, machine: space.machine, socket, folder, zoomed, nvim });
@@ -255,7 +291,6 @@ export const tabNvim = (cx) => {
     if (what.act === "restart") return restart(cx, job, what.unzoom, nvim.terminal);
     if (what.unzoom) run("pane.zoom", { pane: what.unzoom });
     if (what.act === "show") return show(cx, job, nvim.terminal);
-    if (what.act === "reveal") return reveal(cx, nvim.terminal, tab.id, what.say);
     if (what.act === "go") {
       clear(tab.id);
       return go(job, nvim.terminal);

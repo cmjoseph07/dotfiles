@@ -5,7 +5,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle, Textarea, TextareaState } from "gpui-base";
 import { agents, checking, exec, home, nextCommand, notify, panes, props, readTextFile, run, settings, spaces, theme, watchFolder, window } from "herdr";
-import { repoAt } from "./git.js";
+import { repoOf } from "./git.js";
 import { grown, seen } from "./diff.js";
 import { HEIGHT, codeAt, commitWords, emptyWords, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
 import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
@@ -105,12 +105,9 @@ export default class Changes extends View {
         if (command === "focus") cx.spawn((cx) => this.takeKeyboard(cx));
       }
     });
-    cx.spawn(async (cx) => {
-      this.repo = await repoAt({ exec, read: readTextFile, folder: this.dir });
-      this.dir = this.repo.root;
-      cx.spawn((cx) => this.watch(cx));
-      await this.read(cx);
-    });
+    this.repo = repoOf({ exec, read: readTextFile, folder: this.dir });
+    cx.spawn((cx) => this.watch(cx));
+    cx.spawn((cx) => this.read(cx));
     // What the watch does not see: another worktree's commit, a fetch, and the hours in the list of commits.
     cx.timer.every(15000, (cx) => { if (this.isShown()) cx.spawn((cx) => this.read(cx)); });
     cx.timer.every(200, (cx) => { if (window()?.active && this.lacking() !== null) cx.spawn(() => this.reclaim()); });
@@ -122,7 +119,7 @@ export default class Changes extends View {
 
   /** Reads what git says now. One read at a time: a call that comes while one is at work has it read once more. */
   async read(cx) {
-    // Before git has said where the repo's top is there is nothing to read, and the first read follows it.
+    // A page with no folder has nothing to read.
     if (!this.repo) return;
     if (this.reading) { this.again = true; return; }
     this.reading = true;
@@ -130,8 +127,9 @@ export default class Changes extends View {
     try {
       const { scope } = this;
       const got = await this.repo.changes(scope);
-      const [base, commits] = await Promise.all([this.repo.base(got.status), this.repo.commits(), this.readOpened(got)]);
-      if (scope === this.scope) this.take(got, base, commits, cx);
+      if (this.dir !== this.repo.root) { this.dir = this.repo.root; cx.spawn((cx) => this.watch(cx)); }
+      await this.readOpened(got);
+      if (scope === this.scope) this.take(got, cx);
     } catch (error) {
       if (this.trouble !== told(error)) { this.trouble = told(error); cx.notify(); }
     } finally {
@@ -154,7 +152,8 @@ export default class Changes extends View {
   }
 
   /** Puts what was read on the page. A file that is as it was stays the same one, with the lines opened in it. */
-  take(got, base, commits, cx) {
+  take(got, cx) {
+    const { base, commits } = got;
     const old = this.byPath();
     got.files = got.files.map((file) => { const before = old.get(file.path); return before?.sign === file.sign ? standing(before, file) : file; });
     const face = JSON.stringify([got.files.map((file) => [file.path, file.sign, file.staged, file.unstaged, file.conflict]), got.dropped, got.status.branch, got.status.upstream, got.status.ahead, got.status.behind, base, commits]);
@@ -210,15 +209,18 @@ export default class Changes extends View {
     this.lay();
   }
 
-  /** Waits for a change under the repo, but for one git ignores or keeps to itself, and reads again. */
+  /** Waits for a change under the repo, but for one git ignores or keeps to itself, and reads again. Once the first read
+   *  has found the repo's top above the folder, another watch is on that, and this one ends. */
   async watch(cx) {
+    const { dir } = this;
+    const own = `${dir}/.git/`;
     const known = new Set();
     for (;;) {
       let paths;
-      try { paths = await watchFolder(this.dir); } catch { return; }
-      const own = `${this.dir}/.git/`;
+      try { paths = await watchFolder(dir); } catch { return; }
+      if (dir !== this.dir) return;
       const git = paths.filter((path) => path.startsWith(own) && /^(HEAD|index|MERGE_HEAD|packed-refs|refs\/)/.test(path.slice(own.length)) && !path.endsWith(".lock"));
-      const work = paths.filter((path) => !path.startsWith(own) && path !== `${this.dir}/.git` && !known.has(path));
+      const work = paths.filter((path) => !path.startsWith(own) && path !== `${dir}/.git` && !known.has(path));
       if (!git.length) {
         if (!work.length) continue;
         if (work.length <= 100 && await this.repo.ignored(work).catch(() => false)) {

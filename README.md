@@ -24,7 +24,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/cmjoseph07/dotfiles/main
 ```
 
 The same line again updates both, and keeps what was changed there.
-It asks before it adds a program to Ubuntu and before it opens Herdr's terminals there, and leaves the shell, git and every other config as they are.
+It asks before it adds a program to Ubuntu, before it opens Herdr's terminals there and before it sets the status line of Claude Code there, and leaves the shell, git and every other config as they are.
 
 ## 🐚 Shell
 
@@ -54,7 +54,7 @@ It asks before it adds a program to Ubuntu and before it opens Herdr's terminals
 - `atuin/` - shell history settings: compact inline UI, background daemon (autostarts on demand); the history db and sync key stay in `~/.local/share/atuin`
 - `fish/` - shell config, see [fish/README.md](fish/README.md)
 - `git/` - identity, behavior defaults, and global ignore, at git's XDG default paths so no absolute paths are needed
-- `herdr-app/` - Herdr desktop app: only the personal `Ranch` layout and the picture of its tile in Settings, its two cloned sidebar mods, `tabs-nvim` (a clone of the tab bar that keeps one Neovim a tab), the `changes-review` mod (a repo's changes as one page beside the terminal: read, comment to the tab's agent, stage, commit, discard), the `usage` mod (the Claude Code limits, read out in the sidebar), `upstream/` (the shipped files the clones last took, and the drift test that compares them), `e2e/` (the pointer and key driver for checks against the live window, its test, and the test that holds every color of the look to one table), `themes/rose-pine.json` (the look), `settings.json`, and `docs/` are tracked; shipped layouts, mods, type files, and app state are rewritten by the app
+- `herdr-app/` - Herdr desktop app: only the personal `Ranch` layout and the picture of its tile in Settings, its two cloned sidebar mods, `tabs-nvim` (a clone of the tab bar that keeps one Neovim a tab), the `changes-review` mod (a repo's changes as one page beside the terminal: read, comment to the tab's agent, stage, commit, discard), the `usage` mod (the Claude Code limits, read out in the sidebar, with the status line that writes them down on a Windows PC), `upstream/` (the shipped files the clones last took, and the drift test that compares them), `e2e/` (the pointer and key driver for checks against the live window, its test, and the test that holds every color of the look to one table), `themes/rose-pine.json` (the look), `settings.json`, and `docs/` are tracked; shipped layouts, mods, type files, and app state are rewritten by the app
   - The clones do not follow Herdr updates; the [card sidebar spec](herdr-app/docs/card-sidebar/SPEC.md) covers the design and the [clone upkeep spec](herdr-app/docs/clone-upkeep/SPEC.md) how to take a newer release into them
   - The [Ranch spec](herdr-app/docs/ranch/SPEC.md) is the spec of the layout and its setup: the two-line cards, the worktree groups, the usage readout and the driver's commands
   - The look is [Rosé Pine](https://rosepinetheme.com), one for everything: its colors are written in the theme and the tile's picture here, in `nvim/lua/plugins/theme.lua` and in `lazygit/`, and what else runs in a terminal names the terminal's own; the fifth file, Claude Code's `~/.claude/themes/rose-pine.json`, is not in this repo, as `~/.claude/statusline.sh` is not
@@ -64,8 +64,9 @@ It asks before it adds a program to Ubuntu and before it opens Herdr's terminals
     - The `wsl` key of `settings.json` opens Herdr's new terminals in that Ubuntu, from herdr-app v0.1.19, the first release that reads it
     - The settings and the two shortcuts are written the first time alone, so what is chosen there later stays, and the files from before are beside them as `settings.json.before-ranch` and `keys.json.before-ranch`; as in any edited `keys.json`, a later release's new default shortcuts are added by hand
     - A mod or a layout edited there stays edited, together with what an update brings for the same file; where both changed the same lines the repo's file counts, and the PC's is beside it with `.yours` after its name
-    - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout, which is empty without it, as the copy of 2026-12-08 or a later one: it writes the limits only when a session's `cost.total_api_duration_ms` has risen, and with an older copy an idle session's old reading wins in the readout
-    - It is tried on stand-ins for such a PC, and not yet on Windows itself
+    - The usage readout has its numbers from the status line of Claude Code in Ubuntu: `mods/usage/statusline.py` is put there, before one that is there already, which goes on as it was, and the settings from before are beside them as `settings.json.before-ranch`
+    - Each program that a mod runs there begins some tenths of a second late, so a press of Files, IDE or Changes runs as few as it can
+    - It is in use on such a PC since 2026-12-30, and a change to it is tried on stand-ins for one
 - `lazygit/` - lazygit's colors in a shell, and its graph of commits in signs that Herdr's terminals have; the lazygit in Neovim gets its colors from `nvim/`
 - `mise/` - global tool versions (node lts, neovim stable); mise provisions these, so `bootstrap.fish` does not list them as system packages
 - `nvim/` - LazyVim config, with the `herdr` module, which Herdr's `Ranch` layout asks for Files, for IDE and for a file at a line, see [nvim/README.md](nvim/README.md); `lazy-lock.json` pins plugin versions so a fresh clone reproduces the same setup

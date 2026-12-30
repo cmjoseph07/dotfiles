@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import writers from "../usage/writers.fixture.js";
 import { band, describe, feedPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
@@ -217,36 +217,70 @@ test("describe falls back to the percentage alone", () => {
   assert.equal(describe({ percent: 42, tokens: 84_000, window: null }), "Context 42%");
 });
 
-// The other side of the feed: what ~/.claude/statusline.sh writes must be what parseFeed reads.
-const STATUS_LINE = join(homedir(), ".claude/statusline.sh");
-const hasJq = spawnSync("jq", ["--version"]).status === 0;
+// The other side of the feed: what a status line writes must be what parseFeed reads, by each of the two that do.
+for (const { name, skip, run: write } of writers) {
+  test(`${name} writes a feed parseFeed reads, and removes it when it cannot`, { skip }, () => {
+    const home = mkdtempSync(join(tmpdir(), "herdr-context-"));
+    const run = (input) => write(input, { HOME: home, HC_TERMINAL_ID: "t9" });
+    const path = feedPath(home, "t9");
+    try {
+      const started = Date.now();
+      const read = (parse) => parse(readFileSync(path, "utf8"), started, Date.now());
+      const full = JSON.stringify({
+        model: { display_name: "Fable 5.2" },
+        effort: { level: "max" },
+        context_window: {
+          used_percentage: 42.4,
+          context_window_size: 200_000,
+          current_usage: { input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 81_000, output_tokens: 500 },
+        },
+      });
+      run(full);
+      assert.deepEqual(read(parseFeed), { percent: 42, tokens: 84_000, window: 200_000 });
+      assert.deepEqual(read(parseModel), { model: "Fable 5.2", effort: "max" });
+      // A session that names no effort still writes its model, and one before its first answer has no tokens.
+      run(JSON.stringify({ model: { id: "claude-fable-5-2" }, context_window: { used_percentage: 1, context_window_size: 200_000, current_usage: null } }));
+      assert.deepEqual([read(parseFeed), read(parseModel)], [{ percent: 1, tokens: null, window: 200_000 }, { model: "claude-fable-5-2", effort: null }]);
+      for (const input of ['{"context_window":"not an object"}', "not json", `${full} ${full}`, ""]) {
+        run(full);
+        assert.equal(existsSync(path), true);
+        run(input);
+        assert.equal(existsSync(path), false, input);
+      }
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
 
-test("the status line writes a feed parseFeed reads, and removes it when it cannot", { skip: !existsSync(STATUS_LINE) || !hasJq }, () => {
-  const home = mkdtempSync(join(tmpdir(), "herdr-context-"));
-  const run = (input) => spawnSync("bash", [STATUS_LINE], { input, env: { ...process.env, HOME: home, HC_TERMINAL_ID: "t9" } });
-  const path = feedPath(home, "t9");
-  try {
-    const started = Date.now();
-    run(JSON.stringify({
-      model: { display_name: "Fable 5.2" },
-      effort: { level: "max" },
-      context_window: {
-        used_percentage: 42.4,
-        context_window_size: 200_000,
-        current_usage: { input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 81_000, output_tokens: 500 },
-      },
-    }));
-    assert.deepEqual(parseFeed(readFileSync(path, "utf8"), started, Date.now()), { percent: 42, tokens: 84_000, window: 200_000 });
-    assert.deepEqual(parseModel(readFileSync(path, "utf8"), started, Date.now()), { model: "Fable 5.2", effort: "max" });
-    // A session that names no effort still writes its model.
-    run(JSON.stringify({ model: { display_name: "Fable 5.2" }, context_window: { used_percentage: 1, context_window_size: 200_000 } }));
-    assert.deepEqual(parseModel(readFileSync(path, "utf8"), started, Date.now()), { model: "Fable 5.2", effort: null });
-    run('{"context_window":"not an object"}');
-    assert.equal(existsSync(path), false);
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});
+for (const { name, skip, run: write } of writers) {
+  const session = JSON.stringify({ model: { id: "claude-fable-5-2" }, context_window: { used_percentage: 1 } });
+
+  test(`${name} writes no context for a terminal without a plain id`, { skip }, () => {
+    const home = mkdtempSync(join(tmpdir(), "herdr-context-"));
+    try {
+      for (const id of ["", "../t9", "a/b", ".t9", "t9\n", "x".repeat(65)]) write(session, { HOME: home, HC_TERMINAL_ID: id });
+      assert.deepEqual(readdirSync(home), []);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} drops the contexts written more than 8 days ago, whose terminals are gone`, { skip }, () => {
+    const home = mkdtempSync(join(tmpdir(), "herdr-context-")), folder = join(home, ".cache/herdr-context");
+    try {
+      mkdirSync(folder, { recursive: true });
+      for (const [file, days] of [["gone.json", 8.01], ["kept.json", 7.9]]) {
+        writeFileSync(join(folder, file), "{}");
+        utimesSync(join(folder, file), Date.now() / 1000 - days * 86400, Date.now() / 1000 - days * 86400);
+      }
+      write(session, { HOME: home, HC_TERMINAL_ID: "t9" });
+      assert.deepEqual(readdirSync(folder).sort(), ["kept.json", "t9.json"]);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
 
 // The same check as in spaces-cards/model.test.js: either suite alone catches a one-sided edit.
 test("context.js is byte for byte the copy in spaces-cards", () => {

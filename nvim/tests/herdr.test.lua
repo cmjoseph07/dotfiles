@@ -1555,6 +1555,49 @@ case("a caller of --remote-expr tells a call that failed from an answer of no vi
   same({ no_view.code, no_view.stdout, no_view.stderr }, { 0, "", "" })
 end)
 
+-- A Neovim that Herdr starts has its first call from the start, as g:herdr_start, and makes it once its config is loaded.
+-- That what the mod writes arrives there letter for letter is start.test.js's, in herdr-app/mods/tabs-nvim.
+
+case("a Neovim started with a call for Files shows it in that folder, with its title", function(s, start_nvim)
+  local nvim = start_nvim(s.repo, 120, nil, nil, ("v:lua.require'herdr'.go('files', '%s')"):format(s.other))
+  local tree = nvim.files_are("tree", { ".", "else.txt" })
+  same({ tree.open, tree.cwd, tree.filetype }, { 1, s.other, "snacks_picker_list" })
+  nvim.mode_is("n")
+  nvim.title_is("Files · other")
+  same(nvim.ask("return vim.g.herdr_start == nil"), true)
+end)
+
+case(
+  "a Neovim started with a call for a file opens it at its line and column, and nothing beside it",
+  function(s, start_nvim)
+    local path = s.root .. '/it\'s a café/a "b" | c.md'
+    write(path, "# one\n\ntwo words\n")
+    local dir = vim.fs.dirname(path)
+    local call = ("v:lua.require'herdr'.open(%s, 3, 5, %s)"):format(vim.fn.string(path), vim.fn.string(dir))
+    local nvim = start_nvim(s.repo, 120, nil, nil, call)
+    till("the file", function()
+      return nvim.at().file == path
+    end)
+    same(nvim.at(), { file = path, line = 3, col = 5, holds_a_file = true })
+    same({ nvim.splits(), nvim.ask("return vim.fn.getcwd()") }, { 1, dir })
+    nvim.title_is('nvim · a "b" | c.md')
+  end
+)
+
+case("a Neovim started with a call that fails says why, once, and starts as any other", function(s, start_nvim)
+  local none = s.repo .. "/none.txt"
+  local call = ("v:lua.require'herdr'.open('%s', 1, 1, '%s')"):format(none, s.repo)
+  local nvim = start_nvim(s.repo, 120, nil, nil, call)
+  local function said()
+    return nvim.ask("return vim.tbl_map(function(one) return one.msg end, Snacks.notifier.get_history())")
+  end
+  till("what is said", function()
+    return #said() > 0
+  end)
+  same(said(), { "herdr: no file " .. none })
+  nvim.title_is("nvim · repo")
+end)
+
 -- The words herdr-app/mods/tabs-nvim reads of a Neovim, asked of a real one as the mod asks: its model.test.js and
 -- its nvim.test.js hold them written by hand.
 
@@ -1569,12 +1612,15 @@ local function refusal(sock)
   return ("E247: Failed to connect to '%s': connection refused. Send expression failed.\n"):format(sock)
 end
 
-case("the config's Neovim answers a ping, that the module is loaded, and its folder", function(s, start_nvim)
-  start_nvim()
-  same(remote(s.sock, "1"), { 0, "1", "" })
-  same(remote(s.sock, "luaeval('package.loaded.herdr ~= nil')"), { 0, "true", "" })
-  same(remote(s.sock, "getcwd()"), { 0, s.repo, "" })
-end)
+case(
+  "the config's Neovim answers a ping, and shows a view in the folder it is in when it is asked to",
+  function(s, start_nvim)
+    local nvim = start_nvim(s.other)
+    same(remote(s.sock, "1"), { 0, "1", "" })
+    same(remote(s.sock, "v:lua.require'herdr'.go('files', getcwd())"), { 0, "files", "" })
+    nvim.title_is("Files · other")
+  end
+)
 
 case("the error that stopped a call is the last one on the first line the caller is told", function(s, start_nvim)
   local nvim = start_nvim()
@@ -1599,7 +1645,6 @@ case("a Neovim with no config has no herdr module, and once it is ended its sock
     till("an answer at the socket", function()
       return remote(sock, "1")[1] == 0
     end)
-    same(remote(sock, "luaeval('package.loaded.herdr ~= nil')"), { 0, "false", "" })
     local go = remote(sock, ("v:lua.require'herdr'.go('files', '%s')"):format(s.repo))
     same({ go[1], go[2], go[3]:find("module 'herdr' not found", 1, true) ~= nil }, { 2, "", true })
     -- ended with no time to take its socket with it, as a Neovim is when its Mac goes down

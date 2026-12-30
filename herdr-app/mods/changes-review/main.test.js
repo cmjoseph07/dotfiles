@@ -52,7 +52,7 @@ class Box {
 const drawnBox = { new: (box) => element(box) };
 
 // The one window all pages of a case are in.
-const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null, theme: null };
+const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null, theme: null, watches: [] };
 /** Gives the keyboard to a box or to a page's own keys, or takes it from both, and tells the boxes, as Herdr does: the one
  *  that has it now may hear of it before the one that had it. */
 const give = (to) => {
@@ -71,7 +71,7 @@ const runs = (command, args, { cwd } = {}) => new Promise((done) => { host.busy+
 globalThis.standIn = {
   View: class {}, div: element, svg: element, h_flex: element, v_flex: element, Input: drawnBox, Textarea: drawnBox, InputState: Box, TextareaState: Box,
   agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: () => {},
-  panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: () => never,
+  panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: (dir) => new Promise((tell) => { host.watches.push({ dir, tell }); }),
   settings: () => ({ zoom: 1, font_size: 13 }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
   ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
   readTextFile: async (path) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); } catch (error) { if (error.code === "ENOENT") return null; throw error; } },
@@ -93,7 +93,7 @@ const cx = {
 /** A repo of these files in its first commit, and a window with no page in it. */
 const setup = (files) => {
   const root = folder("review-page-");
-  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, home: folder("review-home-"), props: { dir: root } });
+  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], home: folder("review-home-"), props: { dir: root } });
   const git = (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
   git("init", "-q", "-b", "main");
@@ -851,7 +851,7 @@ test("a double click discards one change, and so does a second click before the 
   await p.rest();
   assert.equal(r.text("a.txt"), lines(60, { 25: "x", 45: "y" }));
   let go;
-  host.hold = async (_command, args) => { if (args.includes("status")) await new Promise((done) => { go = done; }); };
+  host.hold = async (_command, args) => { if (args.includes("work")) await new Promise((done) => { go = done; }); };
   p.click("gap-g:a.txt:0-drop");
   while (!go) await wait(5);
   p.click("gap-g:a.txt:0-drop");
@@ -1051,4 +1051,21 @@ test("every text, border and background of the page has a color of the theme, th
     assert.ok(names.length > 100, `${names.length} colors are drawn`);
     assert.equal(names.includes("no color of the theme"), false);
   }
+});
+
+test("a page opened below the top of its repo reads again when a file above is written, and is told of nothing twice", async () => {
+  const r = setup({ "a.txt": "a\n", "sub/b.txt": "b\n" });
+  host.props = { dir: join(r.root, "sub") };
+  const p = await open();
+  const [below, above] = host.watches;
+  assert.deepEqual(host.watches.map(({ dir }) => dir), [join(r.root, "sub"), r.root]);
+  r.write("a.txt", "written above\n");
+  above.tell([join(r.root, "a.txt")]);
+  await p.rest();
+  assert.ok(p.says("written above"));
+  const { length } = host.calls;
+  below.tell([join(r.root, "sub/b.txt")]);
+  await p.rest();
+  assert.equal(host.calls.length, length);
+  assert.deepEqual(host.watches.slice(2).map(({ dir }) => dir), [r.root]);
 });

@@ -2,8 +2,8 @@
 -- The one view is Files, a Snacks picker: a tree or a list of the files, each over the whole screen. With it closed,
 -- Neovim shows its files, or its dashboard, which is what Herdr calls IDE. The changes of a repo are a page of Herdr's
 -- own, and a picker the owner opens by hand, of the git status say, is no view.
--- Herdr calls go through `nvim --server <socket> --remote-expr`. One key is held here, in the Files view alone: Ctrl-E,
--- which goes from the tree to the list and back.
+-- Herdr calls go through `nvim --server <socket> --remote-expr`, and one that starts a Neovim gives it its first call as
+-- g:herdr_start. One key is held here, in the Files view alone: Ctrl-E, which goes from the tree to the list and back.
 
 local view = require("herdr.view")
 
@@ -498,8 +498,24 @@ function M.open(path, line, col, dir)
   end)
 end
 
+---Makes the call Herdr started this Neovim with, `go` or `open` as one through the socket is written, once what loads
+---the config is done. One that fails is told here: Herdr waits for the title of the view, and hears no answer.
+local function first_call()
+  local call = vim.g.herdr_start
+  vim.g.herdr_start = nil
+  if call then
+    vim.schedule(function()
+      local ok, err = pcall(vim.api.nvim_eval, call)
+      if not ok then
+        vim.notify(err:match("herdr: [^\n]*") or err, vim.log.levels.ERROR)
+      end
+    end)
+  end
+end
+
 ---Turns the title on and keeps it to the view, the current file and the working directory, however they change,
----and keeps the explorer's column to its width through a screen made narrow.
+---and keeps the explorer's column to its width through a screen made narrow. Then makes the call this Neovim was
+---started with.
 function M.setup()
   vim.o.title = true
   -- whole: a title with a % in it is cut from the left at titlelen, the word of the view first, in a narrow pane
@@ -524,6 +540,7 @@ function M.setup()
       end,
     })
   end
+  first_call()
 end
 
 return M

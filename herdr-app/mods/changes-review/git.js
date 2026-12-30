@@ -1,22 +1,23 @@
 // What the pane asks of git, with the program that runs it handed in, so Node can test it on real repos.
-// A read writes nothing under .git: the folder's watch would see it, and each read would start the next.
 
 import { changedSpan, givenOf, markHunk, patchOf, readPatch, seen } from "./diff.js";
-
-const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
-// The change in one shape, whatever the person's own git config makes of it, and by no program a config names.
-const SHAPE = ["--no-color", "--full-index", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", "--submodule=short", "--ignore-submodules=dirty", "--diff-algorithm=histogram", "-M"];
-
-/** A file with more changed lines than this is read when it is asked for. */
-export const MOST_LINES = 3000;
-// And so is each file past this many lines of all.
-const BUDGET = 40000;
-const MOST_NEW = 400;
+import { BUDGET, MOST_LINES, MOST_NEW, PATCH, READ, SHAPE, STATUS, readAll } from "./read.js";
 
 const COMMIT = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 const literal = (path) => `:(top,literal)${path}`;
-const without = (path) => `:(top,exclude,literal)${path}`;
+/** Words for a program in runs that Windows takes, which has room for 32767 letters on a command line: a quote and a space
+ *  about each word, and what the words need to be quoted, are in the rest of that. */
+const runsOf = (words) => {
+  const runs = [];
+  let room = 0;
+  for (const word of words) {
+    room -= word.length + 3;
+    if (room < 0) { runs.push([]); room = 16000 - word.length; }
+    runs.at(-1).push(word);
+  }
+  return runs;
+};
 
 /** Reads `git status --porcelain=v2 --branch -z`: the branch, how far it is from its upstream, and each path. */
 export const readStatus = (out) => {
@@ -104,10 +105,31 @@ export const freshFile = (path, text) => {
   return finish(file);
 };
 
-/** Git in one repo. `exec` is Herdr's, `read` gives a file's text or null, and rejects for one that is none. */
-export const repoOf = ({ exec, read, root, on = null }) => {
-  const options = { cwd: root, on };
-  const run = (args, more = {}) => exec("git", args, { ...options, ...more });
+/** Reads the base: its name, the commit the branch left it at, and how many came since. Null for none. */
+const readBase = (out) => {
+  const [name, from, commits] = out.split("\0");
+  return from ? { name, from, commits: Number(commits) } : null;
+};
+
+/** Reads the last commits: id, short id, subject, time in seconds, author, body, with nothing hidden in what they say.
+ *  NUL alone parts them, as it is the one byte a message cannot hold: with any other a stranger's message writes a row of
+ *  its own here. */
+const readCommits = (out) => {
+  const parts = out.split("\0");
+  return Array.from({ length: Math.floor(parts.length / 6) }, (_, i) => {
+    const [id, short, subject, at, author, body] = parts.slice(i * 6, i * 6 + 6);
+    return { id, short, subject: seen(subject), at: Number(at), author: seen(author), body: body.trim().split("\n").map(seen).join("\n") };
+  });
+};
+
+/** Git in the repo a folder is in. `exec` is Herdr's, `read` gives a file's text or null, and rejects for one that is
+ *  none. Git names each file from the top of a repo, whatever folder it is asked in, so from the first read on that is
+ *  where all of this stands: below it another file of the same name would be read and thrown away. A folder in no repo is
+ *  its own top. */
+export const repoOf = ({ exec, read, folder }) => {
+  let root = folder;
+  let isFound = false;
+  const run = (args, more = {}) => exec("git", args, { cwd: root, ...more });
   const ask = async (args) => {
     const { code, stdout } = await run([...READ, ...args]);
     return code === 0 ? stdout.replace(/\n$/, "") : null;
@@ -117,57 +139,16 @@ export const repoOf = ({ exec, read, root, on = null }) => {
     if (code !== 0) throw new Error((stderr || stdout).trim() || `git ended with ${code}`);
     return stdout;
   };
-  const empty = async () => (await must([...READ, "hash-object", "-t", "tree", "/dev/null"])).trim();
-
-  const status = async () => readStatus(await must([...READ, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=dirty"]));
-
-  /** What the branch is measured from: its upstream for the default branch, as what is not pushed, and the default
-   *  branch for any other. Null where the repo has neither. */
-  const base = async ({ branch, upstream }) => {
-    const named = await ask(["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"]);
-    let main = named;
-    for (const name of ["origin/main", "origin/master", "main", "master"]) {
-      if (main) break;
-      if (await ask(["rev-parse", "--verify", "-q", `refs/${name.includes("/") ? "remotes" : "heads"}/${name}`])) main = name;
-    }
-    const isMain = main !== null && branch === main.replace(/^origin\//, "");
-    const name = isMain ? upstream ?? (main === branch ? null : main) : main ?? upstream;
-    if (!name) return null;
-    const from = await ask(["merge-base", "HEAD", name]);
-    if (!from) return null;
-    return { name, from, commits: Number(await ask(["rev-list", "--count", `${from}..HEAD`]) ?? 0) };
-  };
-
-  /** The last commits: id, short id, subject, time in seconds, author, body, with nothing hidden in what they say. NUL
-   *  alone parts them, as it is the one byte a message cannot hold: with any other a stranger's message writes a row of
-   *  its own here. */
-  const commits = async (count = 40) => {
-    const parts = ((await ask(["log", "-z", "--no-show-signature", `-${count}`, "--format=%H%x00%h%x00%s%x00%ct%x00%an%x00%b"])) ?? "").split("\0");
-    return Array.from({ length: Math.floor(parts.length / 6) }, (_, i) => {
-      const [id, short, subject, at, author, body] = parts.slice(i * 6, i * 6 + 6);
-      return { id, short, subject: seen(subject), at: Number(at), author: seen(author), body: body.trim().split("\n").map(seen).join("\n") };
-    });
-  };
-
-  /** The two sides a scope compares, as git takes them: `to` is null for the files as they are on disk. */
-  const sides = async (scope, now) => {
-    // The id comes back from what was stored, and git takes a word that begins with a dash as an order.
-    if (scope.kind === "commit" && !COMMIT.test(scope.id)) throw new Error("This is not a commit.");
-    const head = await ask(["rev-parse", "--verify", "-q", "HEAD"]);
-    if (scope.kind === "commit") return { from: (await ask(["rev-parse", "--verify", "-q", `${scope.id}^`])) ?? (await empty()), to: scope.id };
-    if (scope.kind === "branch") return { from: (await base(now))?.from ?? head ?? (await empty()), to: null };
-    return { from: head ?? (await empty()), to: null };
-  };
+  const last = async () => (await ask(["rev-parse", "--verify", "-q", "HEAD"])) ?? (await must([...READ, "hash-object", "-t", "tree", "/dev/null"])).trim();
 
   const range = ({ from, to }) => (to === null ? [from] : [from, to]);
-  /** The files of a patch of git's. Herdr hands on the first 8 MiB of it and says nothing of the rest, so one that ends
-   *  within a line is without its last file. */
-  const patch = async (sides, paths) => {
-    const out = await must([...READ, "diff", ...SHAPE, "-U3", "--inter-hunk-context=0", ...sides, "--", ...paths], { timeout: 60000 });
+  /** The files of a patch of git's. One that was cut ends within a line, and is without its last file. */
+  const filesOf = (out) => {
     const files = readPatch(out);
     if (out !== "" && !out.endsWith("\n")) files.pop();
     return files.map((file) => { file.hunks.forEach(markHunk); return finish(file); });
   };
+  const patch = async (sides, paths) => filesOf(await must([...READ, "diff", ...SHAPE, ...PATCH, ...sides, "--", ...paths], { timeout: 60000 }));
   /** Those of the files git counted that are not all in what was read of its patch. A link in a file's place is two files
    *  of one path. */
   const missing = (counts, files) => {
@@ -176,21 +157,27 @@ export const repoOf = ({ exec, read, root, on = null }) => {
     return counts.filter(({ path, add, del }) => { const sum = sums.get(path); return sum?.[0] !== (add ?? 0) || sum[1] !== (del ?? 0); });
   };
   /** Git's name for the text of each path as it is on disk, by no filter a config names, or none where it has none. */
-  const blobs = async (paths) => (paths.length ? (await ask(["hash-object", "--no-filters", "--", ...paths]))?.split("\n") ?? [] : []);
+  const blobs = async (paths) => (await Promise.all(runsOf(paths).map(async (run) => (await ask(["hash-object", "--no-filters", "--", ...run]))?.split("\n") ?? run.map(() => undefined)))).flat();
 
-  /** The files a scope changes, in the order of their paths, with the repo's status. `dropped` is how many new paths
-   *  git names that are not among them, and none for a commit, which has no file of the disk. */
+  /** The files a scope changes, in the order of their paths, with the repo's status, its base and its last commits.
+   *  `dropped` is how many new paths git names that are not among them, and none for a commit, which has no file of the
+   *  disk. */
   const changes = async (scope) => {
-    const now = await status();
-    const between = await sides(scope, now);
-    const counts = readCounts(await must([...READ, "diff", ...SHAPE, "--raw", "--numstat", "-z", ...range(between), "--"]));
+    // The id comes back from what was stored, and git takes a word that begins with a dash as an order.
+    if (scope.kind === "commit" && !COMMIT.test(scope.id)) throw new Error("This is not a commit.");
+    const got = await readAll(exec, root, scope);
+    // Without its own .git a worktree inside a repo is a folder of that one, and what is staged and committed here would be
+    // that one's.
+    if (isFound && got.top !== root) throw new Error("This folder is no longer the top of a repo.");
+    if (got.top) { root = got.top; isFound = true; }
+    const between = { from: got.from, to: scope.kind === "commit" ? scope.id : null };
+    const now = readStatus(got.status ?? (await must([...READ, ...STATUS], { timeout: 60000 })));
+    const counts = readCounts(got.counts ?? (await must([...READ, "diff", ...SHAPE, "--raw", "--numstat", "-z", ...range(between), "--"], { timeout: 60000 })));
+    // The read left these out of the patch, but for one whose name has a line of its own.
     let sum = 0;
-    const large = counts.filter(({ add, del }) => {
-      const lines = (add ?? 0) + (del ?? 0);
-      if (lines <= MOST_LINES && sum + lines <= BUDGET) { sum += lines; return false; }
-      return true;
-    });
-    const shown = counts.length > large.length ? await patch(range(between), [":(top)", ...large.map(({ path }) => without(path))]) : [];
+    const isLarge = ({ add, del }) => { const lines = (add ?? 0) + (del ?? 0); if (lines > MOST_LINES || sum + lines > BUDGET) return true; sum += lines; return false; };
+    const large = new Set(counts.filter(isLarge).map(({ path }) => path));
+    const shown = filesOf(got.patch).filter(({ path }) => !large.has(path));
     const late = missing(counts, shown);
     const later = new Set(late.map(({ path }) => path));
     const files = shown.filter((file) => !later.has(file.path));
@@ -202,8 +189,8 @@ export const repoOf = ({ exec, read, root, on = null }) => {
       const fresh = await Promise.all(now.fresh.slice(0, MOST_NEW).map(async (path) => {
         // A folder is a repo of its own in this one.
         if (path.endsWith("/")) return null;
-        const text = await read(`${root}/${path}`, { on }).catch(() => null);
-        const file = freshFile(path, text);
+        const text = got.textOf(path);
+        const file = freshFile(path, text === undefined ? await read(`${root}/${path}`).catch(() => null) : text);
         return file.add > MOST_LINES ? { ...file, late: true, whole: file.hunks, hunks: [] } : file;
       }));
       const shown = fresh.filter(Boolean);
@@ -221,7 +208,7 @@ export const repoOf = ({ exec, read, root, on = null }) => {
       file.conflict = now.conflicts.has(file.path);
     }
     files.sort((a, b) => (a.path < b.path ? -1 : 1));
-    return { status: now, between, files, dropped };
+    return { status: now, base: readBase(got.base), commits: readCommits(got.commits), between, files, dropped };
   };
 
   /** One file of a patch. Git is given both its names, as with the new one alone it tells a renamed file as a new one. */
@@ -236,18 +223,18 @@ export const repoOf = ({ exec, read, root, on = null }) => {
   };
 
   /** A file's text on the new side, for the lines between two hunks. */
-  const text = (file, between) => (between.to === null ? read(`${root}/${file.path}`, { on }) : must([...READ, "show", `${between.to}:${file.path}`]));
+  const text = (file, between) => (between.to === null ? read(`${root}/${file.path}`) : must([...READ, "show", `${between.to}:${file.path}`]));
 
   /** Stages files whole. One that is staged already is passed over, as git knows no path of a removal that is, and with
    *  no path at all it would take everything. */
   const stage = async (files) => {
-    const paths = files.filter((file) => file.unstaged).flatMap((file) => [file.path, ...(file.left ? [file.from] : [])]);
-    if (paths.length) await must(["add", "-A", "--", ...paths.map(literal)]);
+    const paths = files.filter((file) => file.unstaged).flatMap((file) => [file.path, ...(file.left ? [file.from] : [])]).map(literal);
+    for (const run of runsOf(paths)) await must(["add", "-A", "--", ...run]);
   };
   const unstage = async (files) => {
     const paths = files.flatMap((file) => [file.path, ...(file.from !== null ? [file.from] : [])]).map(literal);
-    if (await ask(["rev-parse", "--verify", "-q", "HEAD"])) return must(["reset", "-q", "HEAD", "--", ...paths]);
-    return must(["rm", "-q", "-r", "--cached", "--", ...paths]);
+    const words = (await ask(["rev-parse", "--verify", "-q", "HEAD"])) ? ["reset", "-q", "HEAD"] : ["rm", "-q", "-r", "--cached"];
+    for (const run of runsOf(paths)) await must([...words, "--", ...run]);
   };
 
   // The patch goes to a file first, so what is thrown away can be had back, also after a restart of Herdr, and with it
@@ -268,7 +255,7 @@ printf %s "$f"`;
   /** The patches that take hunks of a file out of it: one for the disk, and one for what is staged of the same change,
    *  or none. Both are told from the last commit, so one change stands at one place in both, whatever its words are. */
   const patchesOf = async (file, hunks) => {
-    const { from } = await sides({ kind: "work" });
+    const from = await last();
     const [onDisk, staged] = await Promise.all([one([from], file), file.staged ? one(["--cached", from], file) : null]);
     // A hunk that moved is not looked for: the first place alike may be another's.
     const mark = (of) => JSON.stringify(of?.hunks.map(givenOf).map(({ old, now, lines }) => [old, now, lines.map(({ kind, text, bare }) => [kind, text, bare])]));
@@ -284,7 +271,7 @@ printf %s "$f"`;
     const patches = file.fresh ? [] : await patchesOf(file, hunks);
     // Herdr reads each byte that is no UTF-8 as this one letter, so git would write that in its place.
     if (patches.some((text) => text.includes("\ufffd"))) throw new Error("This change is not UTF-8 text, so it cannot be discarded here.");
-    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", ...(file.fresh ? [TAKE_AWAY, "sh", keep, `${root}/${file.path}`] : [TAKE_OUT, "sh", keep, ...patches])], options);
+    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", ...(file.fresh ? [TAKE_AWAY, "sh", keep, `${root}/${file.path}`] : [TAKE_OUT, "sh", keep, ...patches])], { cwd: root });
     if (code !== 0) throw new Error(stderr.trim() || "It could not be discarded.");
     return { saved: stdout, path: file.path, fresh: file.fresh === true, staged: Boolean(patches[1]) };
   };
@@ -295,7 +282,7 @@ printf %s "$f"`;
       if (staged) await run(["apply", "--cached", "--whitespace=nowarn", `${saved}.staged`]);
       return;
     }
-    const { code, stderr } = await exec("/bin/sh", ["-c", BRING_BACK, "sh", saved, `${root}/${path}`], options);
+    const { code, stderr } = await exec("/bin/sh", ["-c", BRING_BACK, "sh", saved, `${root}/${path}`], { cwd: root });
     if (code !== 0) throw new Error(stderr.trim() || "It could not be put back.");
   };
 
@@ -307,20 +294,11 @@ printf %s "$f"`;
 
   /** Commits what is staged, or, with nothing staged, every change. */
   const commit = async (message, all) => {
-    if (all && (await status()).conflicts.size) throw new Error("A file is in conflict. Settle it and stage it first.");
+    if (all && readStatus(await must([...READ, ...STATUS])).conflicts.size) throw new Error("A file is in conflict. Settle it and stage it first.");
     if (all) await must(["add", "-A"]);
     await must(["commit", "-q", "-m", message], { timeout: 600000 });
     return ask(["log", "-1", "--format=%h"]);
   };
 
-  return { root, status, base, commits, changes, whole, text, stage, unstage, takeOut, putBack, ignored, commit };
-};
-
-/** Git in the repo a folder is in, on the top of it: git names each file from there, whatever folder it is asked in,
- *  so a page that stood below would read and throw away another file of the same name. A folder in no repo is its own
- *  top. */
-export const repoAt = async ({ exec, read, folder }) => {
-  const git = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd: folder }).catch(() => null);
-  const top = git?.code === 0 ? git.stdout.replace(/\n$/, "") : "";
-  return repoOf({ exec, read, root: top || folder });
+  return { get root() { return root; }, changes, whole, text, stage, unstage, takeOut, putBack, ignored, commit };
 };

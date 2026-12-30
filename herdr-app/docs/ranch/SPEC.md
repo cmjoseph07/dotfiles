@@ -38,6 +38,7 @@ Done again 2026-12-27, at Checkpoint M's ship: the 2026-12-26 amendment's phase 
 Amended 2026-12-28 to draw Herdr, Neovim, Claude Code and what runs in a terminal in one palette, Rosé Pine (decisions log), amendment approved the same day.
 The spec is open again until that amendment's phase ships.
 Done again 2026-12-28, at Checkpoint N's ship: the 2026-12-28 amendment's phase is shipped, with one thing open, the Windows proof, success criterion 35, for the owner on Windows (decisions log).
+Done 2026-12-30, with nothing open: the owner ran the setup on their Windows PC, which is the Windows proof, success criterion 35, and the two things they missed there, the usage readout and quick presses of Files, IDE and Changes, were made the same day (decisions log).
 Source: grill session of 2026-11-24, decisions Q5 to Q22, and the four answers of the spec session the same day (decisions log).
 Neovim in place of the panels: the spec session of 2026-12-07 and its four answers, with no grill before it, as the owner went straight to the spec (decisions log).
 The usage readout: grill session of 2026-11-29, its shared understanding confirmed by the owner the same day (decisions log).
@@ -313,6 +314,7 @@ From the 2026-12-28 amendment:
     Shown the same day: the 0.1.20 zoom keys' writer keeps the key, and writes the keys the app knows again in its own order, with or without it (decisions log).
 14. On Windows the owner clones this repo at `%USERPROFILE%\.config` and runs the Windows proof there.
     From 2026-12-29 `bootstrap-wsl.sh` puts there what this repo has for Herdr, with no clone on that side, and the owner still runs the proof (decisions log).
+    From 2026-12-30 they have run it, and Files, IDE and Changes open there, in Ubuntu (decisions log).
 15. This Mac's disk is APFS, which ignores case in file names and keeps the case a file was made with, and git's `core.ignorecase` is `true` in this repo (checked 2026-12-02).
     What the app does there with a clone whose name differs from its source's by case alone is not shown; the capital shows it in a scratch Herdr before anything on this Mac moves (Behavior, Ranch).
     Shown 2026-12-03 by the scratch proof of case: the one clone is refused, as the file exists, and the clone through `ranch-move` gives a layout Settings names "Ranch" (decisions log, Task 35).
@@ -704,7 +706,7 @@ node --test herdr-app/mods/changes-review/
 herdr-app check herdr-app/mods/changes-review
 
 # Reads run nothing a config names: the three switches, each on the line that has it
-grep -nE 'core.fsmonitor=false|no-ext-diff|no-textconv' herdr-app/mods/changes-review/git.js
+grep -nE 'core.fsmonitor=false|no-ext-diff|no-textconv' herdr-app/mods/changes-review/read.js
 
 # Neovim is asked for no view of the changes any more (must print nothing, once the build has taken it out)
 grep -nE 'changes *=|git_status|"Changes"' nvim/lua/herdr/init.lua nvim/lua/herdr/view.lua
@@ -764,7 +766,9 @@ herdr-app/
     model.js                       pure: the judge of readings, the limits shown and their order, labels, a limit's row, reset texts, bands, rows and height, the rail cell, tooltip lines
     model.test.js
     statusline.fixture.js          one real status line input, trimmed to the fields read
-    statusline.test.js             from 2026-12-08: when the real status line script writes the limits feed, run on a scratch home
+    statusline.test.js             from 2026-12-08: when the real status line script writes the limits feed, run on a scratch home; from 2026-12-30 the PC's too, and its line
+    statusline.py                  from 2026-12-30: the status line of Claude Code on a Windows PC, which writes both feeds there
+    writers.fixture.js             from 2026-12-30: the Mac's status line and the PC's, for the tests that hold both to the same rules
   docs/clone-upkeep/SPEC.md        names the usage block as a local addition of the layout
   e2e/
     drive.sh                       pointer and key driver over cliclick and osascript
@@ -780,6 +784,7 @@ The repo's `.gitignore` adds `e2e/` with only `drive.sh` and `drive.test.js`.
 `README.md`'s `herdr-app/` line names `e2e/` among what is tracked and links this spec.
 `.gitignore`'s rule for the tracked mods gains `mods/usage/` beside the two clones.
 Its files are `.js` files and `mod.json`, which the rule for the inside of a tracked mod already takes, the kept input among them as a `.js` module.
+From 2026-12-30 `.gitignore` names `mods/usage/statusline.py` too, as that rule takes no file of its kind.
 `README.md`'s `herdr-app/` line names the `usage` mod beside the two clones.
 
 From the 2026-12-02 amendment `mods/spaces-cards/` keeps its name, and `layouts/cards.json` and `docs/card-sidebar-v2/` are gone.
@@ -809,6 +814,7 @@ herdr-app/
     clone.test.js                  main.js held to its snapshot but for its own lines; no shipped tabs name in the mod's code
     nvim.js                        the herdr calls: find, start, show, hide, ask, and the mod's commands, a link handed over among them
     nvim.test.js                   nvim.js in Node, with a stand-in for the herdr module
+    start.test.js                  from 2026-12-30: the lines of /bin/sh that start a tab's Neovim, run for real
     model.js                       pure: the press decision, the folder, the socket's path, the expression and its quoting, the view from a title, the link decision, the lights of the two buttons
     model.test.js
     link.js                        handleLink: asks model.js, looks for the file, hands the click to the shown tab bar
@@ -877,6 +883,7 @@ herdr-app/
     diff.js                        pure: git's patch read, words that differ, one hunk as a patch, hidden characters
     tokens.js                      pure: the colors of code
     git.js                         what is asked of git, with the program that runs it handed in
+    read.js                        from 2026-12-30: all that the page shows of a repo, read by one program
     *.test.js                      for model, diff, tokens and git, the last on real scratch repos
     *.svg                          its five pictures
   mods/tabs-nvim/
@@ -1103,6 +1110,7 @@ The tooltip writes a label whole, where its row ends a long one in an ellipsis.
 
 - The source is the input Claude Code hands `~/.claude/statusline.sh` (assumption 6).
   The script stays where it is, untracked.
+  From 2026-12-30 a Windows PC has one of this repo's for it, `mods/usage/statusline.py`, held to the same rules by the same tests: it writes this feed and the context feed (Windows).
 - It gains one write: the `rate_limits` it was given, as given, and `written_at` in epoch milliseconds, to `~/.cache/herdr-usage/limits.json`.
 - The write is dumb: the script compares nothing and keeps nothing.
   So it writes whatever limits the input names, and a further one reaches the feed with no change to the script.
@@ -1162,6 +1170,7 @@ The tooltip writes a label whole, where its row ends a long one in an ellipsis.
   A letter that changes the direction of the text, one with no width, and a name of any length are printed as given: they change what the line looks like and run nothing.
   The model is `model.display_name`, else `model.id`, else `?`, so an input that is a JSON object always has a line.
   The agent, `agent.name`, follows a space in brackets when it counts, and the effort, `effort.level`, follows ` | ` when it counts: `Test (scout) | high`.
+  From 2026-12-30 it prints more again, as the owner has it now, and so does the PC's: the context used, and the week's limit used with the time of its reset, each percent in the color of its band, green, yellow from 70 and red from 90.
   The line ends with no newline.
   Input that is not one JSON object, or that `jq` cannot read, prints nothing, on either stream.
   The script ends with status 0 whatever a feed or the line met, a closed output among it.
@@ -1258,8 +1267,15 @@ The Windows note of `README.md` says four things:
 - `~/.claude/statusline.sh`, which this repo does not hold, must exist inside WSL for the usage readout.
 
 From 2026-12-29 `bootstrap-wsl.sh`, one line in Ubuntu, does the first three without a clone on the Windows side, and the note names that script in their place (decisions log).
+From 2026-12-30 it does the fourth as well: where Claude Code is in Ubuntu, and its status line is not this repo's, it asks whether to set it.
+That is `mods/usage/statusline.py` of the clone, as Claude Code tells how much of a limit is used to its status line alone, and the Mac's is not in this repo.
+A status line that is there already goes on as it was, behind that program, which keeps the numbers and hands its input on; should that program not start, as where the clone is gone, the line reads its input all the same.
+Of `~/.claude/settings.json` it writes the one key `statusLine`, with the file from before beside it as `settings.json.before-ranch`; with no as the answer, a file it cannot read, or one that is on Windows by a link, it writes nothing there.
 It writes into the PC's own `settings.json`, the first time alone: the theme, the font, and as `wsl` the name of the distribution it runs in, whatever that is, once the owner has said yes to that.
 Where the key names another distribution already, the script stops before it changes anything, as the line belongs in that one.
+
+With the terminals in Ubuntu Herdr runs each program of a mod by a `wsl.exe` of its own (`src/wsl.rs` at v0.1.21), some tenths of a second before it begins, where what goes to Herdr's core, as the opening of a terminal, is there at once.
+So from 2026-12-30 what the owner waits for runs as few programs as it can: a press of Files, IDE or Changes none before its pane is asked for, and one at the most until its view is there (A press), and the page of the changes one for each read (The page).
 
 The space menu's check runs `herdr-app status` by `exec`, which under WSL runs inside the distro and may fail there.
 It is left as it is until the Windows proof, and fixed then only if the proof shows it broken.
@@ -1270,6 +1286,7 @@ From 2026-12-29 neither is asked of a PC set up by `bootstrap-wsl.sh`: the name 
 
 The Windows proof, a new terminal opening in Ubuntu, runs from herdr-app v0.1.19, the first release that reads the key.
 The owner runs it on Windows with the repo at `%USERPROFILE%\.config`, and the plan keeps its box open until then.
+They ran it 2026-12-30, by `bootstrap-wsl.sh` (decisions log).
 
 ### Neovim in place of Files and Changes
 
@@ -1287,6 +1304,7 @@ The work is three parts, built in this order, each standing on the one before; t
 Each tab has at most one Neovim of this work.
 It is started at the first press in that tab and not before.
 It runs in a terminal of the tab as any program does, `nvim --listen <socket>`, in the folder named below, with the owner's own config.
+From 2026-12-30 a few lines of `/bin/sh` run in that terminal before it: they make its folder of sockets, take a dead socket away, and then Neovim takes their place, with its first call in hand (What the mod and Neovim say to each other).
 Its socket is `~/.cache/herdr-ranch-nvim/<tab id>.sock`, in a folder only its owner can read.
 A socket no Neovim answers on is removed before a start.
 Its terminal carries the label `herdr.nvim=<tab id>`, and the mod finds a tab's Neovim by that label (assumption 22).
@@ -1303,6 +1321,7 @@ Corrected 2026-12-08 at Checkpoint H's review: lost is a labeled terminal that w
 Corrected 2026-12-08 at Task 58: a refusal alone no longer counts, as a socket whose file was removed by hand refuses too, with its Neovim running and what it has not saved.
 Lost is a labeled terminal that was not started as a Neovim on the tab's socket, or one whose socket refuses a call while a shell runs in it, by `program.key` of the terminal as the mod reads it, which is `shell` for the shell Herdr puts in a lost terminal's place and `nvim` for a Neovim, shown, hidden or stopped.
 A Neovim that still runs is never ended as lost (A press; decisions log).
+From 2026-12-30 its socket is asked only where a shell runs in its terminal, as of any other the answer decides nothing (decisions log).
 Corrected 2026-12-16 at Checkpoint I's review: Herdr puts that shell there after a crash of Neovim as well, at the same address, with the tab's label still on it and in the folder Neovim was last in, so it is a shell a person goes on in.
 It is theirs when the link was clicked in it, when another program runs in it, or when its pane is the tab's only one with a shell.
 Such a shell is not ended: the tab's label comes off it, it is a shell pane as any other from then on, and the press or the link goes on as in a tab that has no Neovim yet.
@@ -1315,6 +1334,8 @@ The mod closes no other pane and ends no other terminal, but the hidden Neovim o
 A press takes its folder from the tab's terminal pane that last had the keyboard, Neovim's own pane left out.
 The folder is the top of that pane's git repo, or the pane's folder as it is outside a repo.
 Neovim starts there.
+From 2026-12-30 git is asked for that top ahead of the press, once a pane is first seen in a folder and again after each press from it, so a press waits on git only where its pane has just come to a folder.
+A folder that came into another repo since, by one made above it, is shown by the answer from before at the first press, and right at the next.
 At a later press from a pane in another folder, Neovim's working directory moves there and Changes shows that repo; the open buffers stay.
 A tab with no such pane, a mod alone in it, has no folder: the two buttons are dim, and a press does nothing but say so in a toast.
 From the 2026-12-26 amendment IDE takes the pane's own folder, and not the top of its repo (Files, IDE and Changes).
@@ -1340,20 +1361,25 @@ The two rows of a Neovim that does not answer are from Task 58 (decisions log, 2
 A Neovim that still runs and whose socket refuses a call, as one whose socket's file was removed by hand, is as one that does not answer: it is given its pane and the toast, and nothing of it is closed.
 One that is lost is looked at first, before one that does not answer.
 The first of the two rows of a lost one is from Checkpoint I's review (A tab's Neovim; decisions log, 2026-12-16).
+From 2026-12-30 no question goes before the call for a view, so the two rows of one that does not answer are told by that call, after its four seconds, and a hidden one has its pane by then (decisions log).
 
 If the tab is zoomed on another pane, the press ends the zoom, so Neovim is seen.
 A press while one is still at work is dropped, so two presses never start two.
 A press whose tab is left while it waits opens no pane and takes no keyboard: Herdr opens a pane in the shown tab, whichever tab the press was made in, so the press is dropped where it would open one, and a view it had already asked for is shown with the keyboard left where it is (decisions log, 2026-12-08, Checkpoint H's review).
 Each wait of a press ends by the clock: ten seconds for a started Neovim to load its config, and ten for a view to open, whatever each ask of a Neovim that does not answer takes.
+From 2026-12-30 a started Neovim makes the call for its view by itself, the press waits those ten seconds for the view in the pane's title, and only where it does not come is Neovim asked for it.
+One that runs already has four seconds for a view, as a press made meanwhile is dropped, in the other tabs too.
 What can go wrong is said in a toast, and nothing else happens:
 
 - The space is on another machine: "Neovim panes open on this computer's spaces only."
   From the plan step of 2026-12-26, for the three buttons alike: "Files, Changes and IDE open on this computer's spaces only."; a tab with no folder says "This tab has no folder to open."; and a press of Changes that ends badly says "Changes: " where the others say "Neovim: " (plan, Open question 52).
 - `nvim` is not found: "nvim was not found."
+  From 2026-12-30 its pane has come and gone by then, as it is the terminal that finds none.
 - The Neovim that answers has no `herdr` module: its pane is shown as it is, with "This Neovim has no herdr module: see nvim/README.md."
 - Neovim's pane is its tab's only pane, shown on that view with the keyboard: the pane stays, as hiding it would close the tab, with "Neovim is this tab's only pane, and hiding it would close the tab." (the owner's answer, 2026-12-08).
 - Five more, each of a case the table does not have, their words this build's, standing with its approval (decisions log, 2026-12-08): a tab with no shell pane and no Neovim yet, a tab id that names no socket, a pane that does not open, a Neovim that does not answer in time, and a folder with a control character in its name.
 - A step of a start that ends badly, the folder of sockets not made or not set to its owner alone, a socket left behind not removed, the label not set, or a program that cannot run: "Neovim: " and what the step wrote, cut to 200 characters, and no Neovim is started (decisions log, 2026-12-08, Checkpoint H's review).
+  From 2026-12-30 all of these but the label are the terminal's own steps, and what they wrote goes with it, so they are run once more to tell why.
 - A view or a file that Neovim answered for with an error: "Neovim: " and the error it names, cut to 200 characters (corrected 2026-12-16 at Checkpoint I's review, as it said that Neovim did not answer).
   "Neovim did not answer." is said of a call that was refused or did not end in time, and of no other.
 
@@ -1405,6 +1431,7 @@ Each call is done in an event of the module's own, so a file it opens has its ty
 The mod reads a Neovim's view from its pane's title in `panes()`, by the word before ` · ` (assumption 22).
 So the pane's header names the view too.
 The mod calls the module through `nvim --server <socket> --remote-expr` and no other way.
+From 2026-12-30 the first call of a Neovim goes another way: it is started with it, as `g:herdr_start`, and makes it by itself once its config is loaded, so the press need not ask until it can (decisions log).
 A path travels as one Vim string, with each `'` doubled; a path with a control character is refused.
 Corrected 2026-12-10 at Task 59, at the owner's word: a control character is a code point from U+0000 to U+001F or from U+007F to U+009F, so those of U+0080 to U+009F are refused as the others are (decisions log).
 The mod never types keys into a Neovim.
@@ -1491,6 +1518,7 @@ It still adds no plugin and no extra, and holds no key.
 The Windows machine gets the changed layout and the mod by a pull, so its panels go too.
 There a press says "nvim was not found" until Neovim and this config are inside WSL, and nothing of this amendment is proven there (open question 8).
 From 2026-12-29 `bootstrap-wsl.sh` puts this config there, with `alt-e` for Files and `alt-g` for Changes (decisions log).
+From 2026-12-30 it is in use there, and a press runs few programs (Windows).
 
 ### Files, IDE and Changes
 
@@ -1551,6 +1579,7 @@ Herdr gives a closed pane's room to its neighbour, so the new pane opens under t
 Where the new one does not come, the old one stays, and a toast says so: "The Changes pane did not open in this tab.", or the one for Neovim's pane.
 From the plan step of 2026-12-26: the tab bar keeps the folder it opened each page for, by the page's pane, as Herdr says of a mod's pane neither its folder nor any other of its props; a page it has no folder for is taken for another repo's, and a terminal outside a repo has the page of its own folder.
 Built 2026-12-27 at Task 97, by the table's fourth row: in a tab with no terminal a press gives a page the keyboard, whatever it was opened for.
+From 2026-12-30, in a tab with no terminal but Neovim's, a page opens for the repo that Neovim is in by then, by the folder of its pane.
 A zoom on another pane is ended first, a press while one is at work is dropped, and a tab that is left while git is asked gets nothing, as for the views.
 The pane takes the keyboard by itself as it opens and as a press gives it back.
 Herdr tells a mod's pane nothing of that, so the pane sees itself become the focused one and asks for the keyboard until it has it.
@@ -1589,10 +1618,14 @@ What can be looked at, picked in the first bar:
 
 - "Uncommitted": what is in no commit yet, staged or not, with the files git does not know.
 - "Since `<base>`": the branch and what is not committed, from where it left its base, which is the default branch of `origin`, or on the default branch its own upstream.
+  From 2026-12-30, where `origin/HEAD` names a branch that is gone, that default is the first of `main` and `master` that is there.
 - One of the last 40 commits.
 
 The page is read again within a second or so of a change in the repo and every 15 seconds, while its tab is shown, and what was in view stays in view.
 A large repo is given a rest of four times its last read, up to ten seconds, and a change to files git ignores alone asks for no read.
+From 2026-12-30 one read is one program, which answers with the status, the base, the last commits, the patch and the texts of the new files, where it was ten, one after the other (Windows; decisions log).
+The files that wait for "Show it" are left out of that patch, and one program more tells whether they changed since they were viewed.
+Herdr hands on the first 8 MiB of an answer and says nothing of the rest, so each part has a limit below that: a file past it waits for "Show it" too, and a status or counts that are longer are asked for once more by themselves.
 
 A file is folded at first when it is viewed, when a program writes it, as a lock file or one under `vendor/`, and when more than 1500 of its lines changed.
 One with more than 3000, or past 40000 of all, is not read until "Show it" is pressed.
@@ -2399,6 +2432,9 @@ A new tint goes into the table of `palette.test.js` first, as a color and its pa
 | Unit | The scripts `drive.sh` hands to `osascript` for the hit test, for the look at the windows and for the button's state give what `drive.sh` reads | `node --test`, `e2e/drive.test.js`: each script is run in Node against a made-up Mac |
 | Unit | The judge of readings: the one written later, with a higher percent, a lower one, the same one, a later reset and an earlier one, and the held one kept over one written before it and when the feed is read again, a limit of the wrong shape or written in the future ignored, a reset more than five weeks after its write ignored, a reading dropped 8 days past its reset and no more than six held; the stored readings read back by the same rules; which keys are limits, their order and the first six; labels by rule, the label column and a long label's ellipsis; a limit's row, and its `-` once its reset has passed; reset texts by the time left (the time left, weekday and time, day and month); bands, and that they are `agents-context`'s for every percent; the rows and the block's height for each mix of data, the rail among them; tooltip lines and their order, and the longest key's line held to 200 characters; the kept status line input, read as the feed holds it | `node --test`, `usage/model.test.js` |
 | Unit | From 2026-12-08, the real status line script on a scratch home: a session writes its limits once it has heard from the API since its last run; an idle session that reruns its status line leaves the feed as another wrote it, and writes again at its next answer; a session seen for the first time writes nothing; a time that starts again from 0 writes at the next answer; an answer that names no limits is remembered; an input with no plain session id or no such time writes and keeps nothing, and reaches no file outside the folder; what is kept of a session goes 8 days after it was written, and no temp file is left | `node --test`, `usage/statusline.test.js` |
+| Unit | From 2026-12-30: the PC's status line against the Mac's cases, for both feeds and for the line; that it hands its input on as it came with one of the owner's behind it, and ends well whatever it is given; and what the setup does with Claude Code's settings, by the script's own function, over settings of each kind | `node --test`, `usage/statusline.test.js`, `agents-context/context.test.js`; the Mac's runs where a machine has it |
+| Unit | From 2026-12-30: the lines of `/bin/sh` that start a tab's Neovim, run for real with one that draws nothing: the call it holds, letter for letter; the folder of sockets; a dead socket, one that answers, and no `nvim` | `node --test`, `tabs-nvim/start.test.js` |
+| Windows | From 2026-12-30: each press timed with every program of Herdr's begun 200 ms late, a guess for a `wsl.exe`; the setup over a Claude Code of each kind, with and without a status line | stand-ins for the PC, by the rehearsal kit, which is kept outside this repo |
 | Script | `statusline.sh`: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, the limits alone and a `written_at` in whole milliseconds, readable by its owner alone in a folder that is its owner's alone, with no temp file left, and the line printed is the model, the agent when one is named and the effort, in its one color and to its last byte, with no newline after it: a field counts only as a string that is not empty once its control characters are out, an empty or missing name gives way to the id and that to `?`, and a `-`, a backslash and a letter beyond ASCII are printed as they are; nothing is printed for input that is not one JSON object, `null` and an input of two values among it, or that cannot be read; nothing is on the other stream, from a session outside Herdr with no feed folder yet either, and the status is 0 each time, and with the output closed; an input with no limits, an empty `rate_limits` or one that is no object among them, an input that is no object, or one of two values, writes nothing; a rename that fails leaves the feed and no temp file; two writers at once, 40 rounds, leave one whole feed each round and no temp file; the context feed is written from a Herdr terminal and from no other; an input of two values, and an empty one, each take that terminal's context feed away and leave no temp file, and a good input after each writes it again; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays, a temp file 2 hours past a day is gone and one 2 hours short of it stays, and nothing else that is old goes, a folder named like a temp file and a temp file one folder down among it, with `find` as `COMMAND_MODE=unix2003` and as `legacy` | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
 | Mutation | The roll-up, the drawn cards for a set of folds and the reveal decision fail a test when changed; so do the judge and the `-` of a passed limit | in a scratch copy: change one rule at a time and run |
 | Load | Each of the three mods loads and renders once | `herdr-app check` after every edit |
@@ -2702,6 +2738,7 @@ Always:
   - Draw each program in a scratch home before its file goes live, and read what it draws by its cells and not by eye alone.
   - Have lazy.nvim write the lock, in a scratch Neovim on a copy of the config, and read that one line is all that came.
   - Run `palette.test.js` after an edit of any of the five files, and the four test files and the format check after one under `nvim/`.
+- From 2026-12-30: of Claude Code's settings on a Windows PC `bootstrap-wsl.sh` writes the one key `statusLine`, after a yes, and keeps the file from before beside it.
 
 Ask first:
 
@@ -2849,6 +2886,7 @@ From the 2026-12-02 amendment:
 34. `README.md` has the Windows note with its four points.
 35. On Windows, from herdr-app v0.1.19, the first release that reads the `wsl` key, with the repo at `%USERPROFILE%\.config`, a new terminal opens in Ubuntu: the owner runs it, and the plan's box for it stays open until then.
     From 2026-12-29 `bootstrap-wsl.sh` stands in for the repo at that place (decisions log).
+    Met 2026-12-30: the owner ran it on the PC, and Files, IDE and Changes open there, which they do in Ubuntu alone (decisions log).
 36. `wezterm/wezterm.lua` is unchanged, nothing of `emoss08/herdr-wsl` is in the repo, and no machine was added with `hc machine add --via`.
 37. Three commits on `main`, in order, not pushed: the rename, `refactor(herdr-app): rename the cards layout to Ranch`; the owner's edit of `settings.json`; the `wsl` key with the README's note.
 
@@ -6964,6 +7002,33 @@ With one look (2026-12-28 amendment), landing with its ship:
   These are mended, and the seventh, the git of Ubuntu 22.04, is named by the script and left.
   Known and left: where npm's server does not answer, npm goes on asking, so the script waits for the language tools ten minutes and no longer, and names what is missing then; a file that the repo drops from a mod stays on the PC; a PC where two Windows users have Herdr, or whose drives are not under `/mnt`, is refused; a plugin that only the PC has goes to its newest with an update; and a fish file opened there says that fish is missing, by LazyVim's own linter.
   It has not run on Windows itself, so the plan's box for the Windows proof stays open.
+- 2026-12-30 (the usage readout and quick presses on the Windows PC): made at the owner's word of that day, as a fix, with no phase and no task.
+  They had run the line of `bootstrap-wsl.sh` on the PC and wrote: "Okay only missing 2 things: no usage thing in the bottom left like I have here and clicking files and ide and changes is almost instant on the mac but extremely slow via the windows wsl like secounds slow".
+  By these words the plan's box for the Windows proof is ticked: Files, IDE and Changes open there, and they open in Ubuntu or not at all.
+  The readout was empty as nothing wrote its feed: Claude Code tells how much of a limit is used to its status line alone, and the Mac's, `~/.claude/statusline.sh`, is not in this repo.
+  `mods/usage/statusline.py` is one for the PC.
+  It writes both feeds by the Mac's rules, so the cards and the agents there get their contexts too, and prints the line that the Mac's prints, as Claude Code draws an empty row under its prompt for a status line that says nothing.
+  It is Python, which Ubuntu has, where `jq` would be one package more, and a run takes 16 ms.
+  `bootstrap-wsl.sh` asks one question more for it, where Claude Code is in Ubuntu and has not this line yet (Windows).
+  The presses were slow by the number of programs they ran one after the other, each of which begins some tenths of a second late there, as Herdr starts it by a `wsl.exe` of its own.
+  The first press of Files in a tab ran six before it asked for the pane and three or more after it, and one read of the page of the changes ran ten.
+  What goes to Herdr's core, which runs in Ubuntu, has no such wait, so the press now leaves to the terminal it opens what it had done by itself.
+  - The look for `nvim`, the folder of sockets and the end of a dead socket are the first lines of that terminal, which then becomes Neovim.
+  - Neovim has its first call from its start and makes it once its config is loaded, where the press had asked again and again whether it was.
+  - Git is asked for the top of a pane's folder once the pane is seen there, and not at the press.
+  - A Neovim is asked whether it is there only where a shell runs in its terminal, and what it shows is read from its title.
+  - The page of the changes is read by one program, `read.js`, whose answer is parted by a mark that is another one each time, so no file, name or message of a repo can write a part.
+  Timed on a stand-in for the PC, with each program of Herdr's begun 200 ms late, from the key to the last change of the window, the median of four rounds:
+  the first Files of a tab 2.6 s before and 0.6 s now, hidden 0.3 and 0.1, shown again 0.3 and 0.1; Changes in the place of Neovim 2.5 and 0.3, opened again 2.5 and 0.3; Files in the place of Changes 0.4 and 0.1.
+  The 200 ms are a guess for a `wsl.exe`, and nothing of this was measured on Windows itself.
+  On this Mac, in a scratch Herdr, the first view of Files came after some 240 ms where it had taken 520 to 870, Changes after some 150 where it had taken 250, and every other press as before.
+  Three fresh reviewers went through it, one for each part, and what they found wrong is mended, with tests that fail without it.
+  - The script: the owner's own status line is kept where the line runs twice at once, and draws on where the clone is gone.
+  - The read: a tag or a branch that has the base's name does not take its place, a page on a worktree that was removed says so and does not turn to the repo around it, no file is lost where git says more than Herdr hands on, no more is staged at once than a command line on Windows holds, and a read that Herdr stopped starts no more of git.
+  - The press: in a tab with Neovim alone Changes is of the repo Neovim is in by then, and not of the one it was started in; the keyboard goes back to the shell that had it, also right after a start; "nvim was not found." comes within half a second, where it took five; and a Neovim that waits for a letter holds up the presses for four seconds, where it was ten.
+  Then each line that guards something was broken in a copy, 117 in all, and a test failed for each.
+  Found on the way: where the network breaks off within a plugin's checkout, files of that plugin are gone, and lazy.nvim takes that for edits and leaves it so for ever; the script now puts such files back before it restores the plugins.
+  Known and left: for some three seconds after a crash of Neovim Herdr still names its terminal as Neovim's, so a press says "Neovim did not answer." and the next one starts it again; a discard of more than some 30,000 letters at once is refused on Windows, with nothing lost; a commit message of more than 2 MB takes older commits off the list; with some 50 tabs Herdr's own lines in the tab bar can give up, as before; a no to the question on Usage is asked again at each update; Claude Code's settings are left alone where they are on Windows by a link; and a plugin's file that the owner deleted on the PC comes back with an update.
 
 ## Open questions
 
