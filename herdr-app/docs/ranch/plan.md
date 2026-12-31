@@ -260,6 +260,19 @@ Three fresh reviewers, of the code, of the security and of the tests, found noth
 Every finding below required is logged and left (spec decisions log).
 No restart of a computer has been seen on that head, the stand-in for the PC was not run, and the PC has the last commit once the line is pasted again.
 With this step the plan has no open box.
+This plan amended 2026-12-31 for the spec's amendment of that day, History: Phase P, `history`, with Tasks 119 to 129 and Checkpoints P1 to P4, the last of which is the plan's last.
+The phase starts from the trial of 2026-12-30, which is live and in no commit, read at the plan step by a fresh reader and run: on the working tree `mods/changes-review` runs 125 cases and fails 2, as `main.test.js` does not load beside `panel.js` and one case of `git.test.js` counts the parts of a read as they were; the load check passes, and `herdr-app status` names no error.
+The hardening pass that the spec's Open question 22 asks of this step was run the same day by a fresh security reader, on scratch repos with canaries, and its main claims tried once more: what git is told for the four acts is under Architecture decisions, and the six command lines under "Lines the spec leaves to this plan".
+The plan step found three things that the spec does not settle, each put to the owner (Open questions 60 to 62): what History says of a read that was cut, which row Enter takes in the list of branches, and how much of the hardening pass git is told.
+The lines of the repos of History, of the stand-in that asks who one is and of the comment check are written there and tried.
+Each checkpoint of the phase is four steps with a stop each, and each task is committed alone and pushed at its approval (the pipeline of 2026-12-30).
+The amendment reviewed the same day by a fresh reader on another model, by reading: one critical finding, eight required and three optional, each mended here before the stop, and the phase has four checkpoints for it where it had three (spec decisions log).
+The plan's amendment approved 2026-12-31, in the word "Approve", with the owner's answer to Open questions 60 to 62, each as proposed (spec decisions log); the lines of the spec that the answers change have their dated lines.
+Task 119 built 2026-12-31: on this Mac a press of Fetch at a remote that asks who one is ends in the page's red line, with one request counted and no window, so the build goes on.
+History draws no half line of `wide/`: it shows 5324 of the 6000 tags and 237 of the 300 commits, and says nothing of the rest (spec decisions log).
+The scratch Herdr and the repos of History are up for Task 120 (Lines the spec leaves to this plan).
+Task 119's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
+The owner's answer to Open question 63 came with it, as proposed (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -395,6 +408,24 @@ A part of it is live as a trial and in no commit, Herdr's theme file with its ke
 - Checkpoint N is the plan's last: it sets the spec to done again, with the Windows proof as the one thing open.
 
 The spec's amendment and this one, not committed, go with the second of the phase's two commits, and so does the trial.
+
+## Where Phase P sits
+
+After Phase O: the amendment of 2026-12-31 opens the plan for one phase more, `history`.
+Most of it is live as a trial and in no commit, the graph, the list of branches and Fetch, Pull and Push, and the phase starts from those bytes.
+On them the page's own tests are red: `main.test.js` does not load, and one case of `git.test.js` counts the parts of a read as they were.
+
+- The two things that nothing has shown come first, as one of them can stop the build: what the owner meets where a remote asks who they are.
+- Then the two tabs, which is what the owner asked for and what every later task draws in, with the first form of the click on a commit, which is why History can be the graph alone; with them the tests are green again, and the trial has its first commit.
+- Then the comments go from the files of the phase, so that each later task changes files that have none.
+- The four acts come next, and of them first what git is told, as that is the one part of the phase that a repo somebody else wrote can turn against the owner.
+- The rest of the click, the graph's own cases, what History leaves out and its keys come after them, then its look, and the documents last.
+- The phase changes the owner's window from the moment each file is copied live, so each task goes live whole, once it is green in the scratch Herdr, `main.js` last.
+  `layouts/Ranch.json`, `keys.json`, `settings.json`, `mods/tabs-nvim/` and every other mod are read and not written.
+- The phase has four checkpoints, one after every two or three tasks, and each task has a commit of its own on `main`, pushed at its approval, as the pipeline of 2026-12-30 has it: no pull request, as the repo is the owner's alone.
+- Checkpoint P4 is the plan's last: it sets the spec to done again.
+
+The spec's amendment and this one, not committed, go with the commit of Task 119, and the trial with that of Task 120.
 
 ## Architecture decisions
 
@@ -654,6 +685,65 @@ The spec's amendment and this one, not committed, go with the second of the phas
   | `agent` | Task 110 | the status line of every session at once; the theme in each session that is started after it |
   | `shell` | Tasks 112 and 113 | each new shell, with fzf, bat and a man page in it; lazygit at its next start |
 
+From the 2026-12-31 amendment, History:
+
+- **One page, two tabs, one thing drawn.**
+  The page has `view`, one of `changes` and `history`; `tab` is Herdr's tab in its code already.
+  It is kept under a key of its own, by the tab of Herdr and the repo's top: the page's place goes with its words, after a commit and at an emptied box, and would take it along.
+  While History is shown no key of Changes acts and none of its bars is drawn, so under the graph stands the red line alone.
+  The row of the tabs is drawn first on both, and under it the files or the graph: the two never share the pane, so there is no width at which the page turns, no edge to drag and no size to keep.
+  What the trial had for that goes, `WIDE`, `dock`, `side` and the edge, and nothing of it stays as a setting.
+  The list of what can be looked at comes back from `HEAD` as it stood, with `menu` of `parts.js` and `scopesOf` and `stepScope` of `model.js`, which the trial left in place and unused.
+- **The rules of History stand in `history.js`.**
+  It imports nothing of Herdr's, so Node holds it: the rows, the lines, the marks and the arrows of the graph, what it says of a read that was cut, the lit row of the list of branches, the rule for a name, the keys of History, and the words for what git refuses.
+  `panel.js` draws what it gives, and `main.js` hands it what is there.
+  `model.js` is the page's of Changes and is not changed, and neither are `diff.js` and `tokens.js`.
+- **Two things run one at a time each.**
+  `doing` is what is done to the tree: a stage, a commit, a discard, an undo, a pull or a going to a branch.
+  `going` is which act of the network runs: a fetch, a pull or a push.
+  A press that needs one of the two while it is held is not taken, and its button is dim; a pull needs both.
+  So a fetch and a push run beside a stage or a commit, which they do not touch, and nothing writes the index beside a pull or a going to a branch.
+  A going to a branch needs `doing` alone, and may run beside a fetch or a push, which name their branch.
+  The trial has the two and does not ask `going` at a pull, which so starts beside a fetch or a push.
+- **A clicked commit is looked at as one of the last 40 is.**
+  What is looked at is a commit by its id, whichever commit of the graph it is, and the read gives its head by itself where the last 40 do not have it, as the trial's `picked` does.
+  So Changes needs nothing new for it: the button of what is looked at names it by its short id and its subject, as it names one of the last 40, and the list lights no line for one it does not hold.
+- **The graph is read only while History is shown.**
+  The read is told how many commits it may give: 400 on History, none on Changes.
+  The remotes and the refs are read on both, as the chip, the list of branches and the three buttons stand on both.
+  The refs are asked in the order of the repo's branches, the remotes' and the tags, so a read that is cut loses tags first.
+  A read without commits leaves the last graph as it is, its rows and its place, and only a read on History puts a new one in its place: so the graph is where it was left after a look at Changes.
+- **A read that was cut says so, and never passes for a shorter one.**
+  As a patch that was cut loses its last file, the refs and the commits lose a line that does not end, and History says that not all is shown (Open question 60).
+  Each of the two ends in a mark of its own, as the patch does, so a cut that falls at a line's end is told too, and the read asks for one commit more than History draws, so 400 commits and 405 are told apart.
+  Tried at the plan step with the trial's own read: `wide/` gave 5324 of its 6000 tags and 237 of its 300 commits, and `long/` 400 of 405, and nothing in what the read gave said so.
+- **A remote that asks who one is has a stand-in.**
+  A folder cannot ask, so the one refusal that needs a remote which does stands on a few lines of Node that listen on `127.0.0.1` alone (Lines the spec leaves to this plan).
+  git is real there and so are its words, and nothing leaves this Mac; every other refusal stands on a folder.
+  The spec's "with no network" for `git.test.js` is read so, and has its dated line.
+- **What git is told for the four acts.**
+  The hardening pass that the spec's Open question 22 asks of this step, run 2026-12-31 by a fresh security reader on scratch repos with canaries, in git 2.54.0, its main claims tried once more by the plan step.
+  By the owner's answer the hooks of a repo and the programs its config names for a remote run at each of the four, so no switch makes a press safe in a tree that somebody else wrote with a `.git/config` of their own: a hook runs at every one, `reference-transaction` at a fetch that brings nothing.
+  What is told is therefore little, and each thing holds a promise of the spec or closes what a plain clone can bring (Open question 62):
+  - `-c protocol.ext.allow=never -c protocol.fd.allow=never` on all four, so an `ext::` and an `fd::` address are refused where a config allows them; with a config that allowed `ext::` the canary was written, and with the switch git said `fatal: transport 'ext' not allowed`.
+  - `-c safe.bareRepository=explicit` on all four, so none of them runs in a folder that is laid out as a bare repo inside a clone, with the config and the hooks that the clone brought: this Mac's git has the key for itself, and the PC's has not.
+  - `--no-track` where a new branch is made, so it has no upstream and says "Publish": under `branch.autoSetupMerge=inherit` it followed `origin/main`, and the page's Push would have sent it there.
+  - A name that begins with a dash is never handed to git, for a branch of the repo's own and for a remote: a clone lands on a branch `--force-create=main` where the remote's `HEAD` names it, and `git switch --no-guess` took that name for a switch.
+    The page refuses it in its own words; `--end-of-options` is not used, as the git of an Ubuntu 24.04 may not know it for `switch`.
+  - What git says is drawn by the page's rule for a character that draws as nothing, in the red line and its tooltip: the words of a remote come through git as they were sent, an escape and a mark of direction among them, and `complaintOf` gave them on as they came.
+  - A host that ssh does not know yet has words of its own, as that too is answered once in a terminal; and where ssh says that a host's identification has changed, the red line says that first, in ssh's own words, and never that it is to be done in a terminal.
+  What the pass found and this leaves, as a terminal has it too, each written under the spec's "Known and left" at the plan's approval:
+  - `pull.twohead` or a branch's `mergeOptions` turns the pull into a merge that its flags do not stop: with `pull.twohead=ours` git said `Merge made by the 'ours' strategy.`
+  - A remote whose config maps its branches onto the repo's own moves and deletes them at a fetch, and `push.followTags` sends tags with a push.
+  - A filter runs at a pull and at a going to a branch, `core.worktree` names where a switch writes, and `GIT_ALLOW_PROTOCOL` or `GIT_DIR` in Herdr's own environment beats what git is told.
+  - A repo whose `core.hooksPath` a tool pointed into its own tree, as husky does, runs at a pull the hook that the pull has just brought.
+  The flags of the spec hold against the keys the owner has, `pull.rebase` and `rebase.autoStash`: a pull of a branch that parted is refused, with no rebase and no stash.
+  The command lines stand whole under "Lines the spec leaves to this plan".
+- **A commit for each task.**
+  Task 119's carries the two documents as the plan step left them, Task 120's the trial with the two tabs, and each later one its own files with its box.
+  Each is on `main` and pushed at its approval, and a checkpoint commits what its fixes and its simplify step change.
+  Each task goes live whole in the owner's window before its stop, so what the owner is asked to approve is what they can press.
+
 ## Dependency graph
 
 ```text
@@ -751,6 +841,26 @@ T110 ──> T111 WezTerm ──> T112 fish and what it hands on ──> T113 la
 T113 ──> T114 each line taken out ──> T115 the amendment's documents
 
                      ── Checkpoint N: one-look, complete ──
+
+T116 Herdr opens, sessions are back ──> T117 the tests keep away ──> T118 its own account
+
+                     ── Checkpoint O: after-a-restart, complete ──
+
+T119 what nothing has shown ──> T120 two tabs ──> T121 no comment
+
+                     ── Checkpoint P1: two-tabs ──
+
+T121 ──> T122 what git is told ──> T123 going to a branch ──> T124 Fetch, Pull and Push
+
+                     ── Checkpoint P2: four-acts ──
+
+T124 ──> T125 a click on a commit ──> T126 what History leaves out ──> T127 its keys
+
+                     ── Checkpoint P3: the-graph ──
+
+T127 ──> T128 its look ──> T129 the documents
+
+                     ── Checkpoint P4: history, complete ──
 ```
 
 Highest risk first: T1 and T2 decide whether any pointer check can run.
@@ -767,6 +877,7 @@ In Phase K, T74 leans on a language server's own timing, and T76 turns one of th
 In Phase L, T82 decides whether the amendment can be built as the spec has it, T84 changes the harness that all three test files stand on, and T87 is the fix whose first form broke `open` at Checkpoint K's ship.
 In Phase M, T96 mends what is live and can lose a line of work, T97 is the one task that closes a pane where nothing closed one before, and T98 leans on what Herdr tells a mod's pane, which its docs do not say.
 In Phase N, T105 decides whether the window's part can stay as it is, and T110 and T112 are the two that write outside the repo, in `~/.claude` and in fish's own record.
+In Phase P, T119 decides whether the build goes on before the owner has said what a remote that asks may do, T120 is the one task that takes code of the trial away, and T122 is the one that says what a repo somebody else wrote may run at a press.
 
 ## What every checkpoint runs
 
@@ -804,10 +915,24 @@ In Phase N, T105 decides whether the window's part can stay as it is, and T110 a
    Its lines of the spec's Commands are those of the 2026-12-28 amendment, with `git diff --stat f58e282` in the place of the one to `74affda`.
    It draws the programs of the look and runs the check of the status line once more, on the live files, and checks 51 to 53 in the scratch Herdr; none of checks 1 to 50, as the phase changes what is drawn and no press, key or route.
    After it neither the scratch Herdr nor a home of the look is left: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase, and neither does `find /tmp/ -maxdepth 2 \( -path '/tmp/nvim.*/*' -o -name 'atuin.sock' -o -name 'lazygit-*' -o -name '*ranch-look*' \)`, as `/tmp` is where a program puts its sockets that has no temp folder.
+   Checkpoints P1 to P4 are four steps each, test, review, simplify and ship, each with a stop of its own, as Checkpoint O is (the pipeline of 2026-12-30).
+   From Task 120 on `main.test.js` loads again, so the count of `mods/changes-review` has its cases, and from Task 122 on that folder has `history.test.js`.
+   Their test step runs the page's own tests, the load check of `changes-review`, `herdr-app status`, the search for `*.error` files, and each done line of the checkpoint that a command can judge, by a script whose output is read and not by a model that reads the code.
+   The unit test loop of eight folders runs whole once, at the ship of Checkpoint P4.
+   Their lines of the spec's Commands are those of the 2026-12-31 amendment, and of the 2026-12-26 one the three switches of a read.
+   The pointer and key checks run in the scratch Herdr, by real clicks and keys on the repos of History, so none of them asks for the owner's window, pointer or restart: 54 at Checkpoint P1, 56 to 59 at Checkpoint P2, 55 and 60 at Checkpoint P3, and 54 to 60 once more at the ship of Checkpoint P4, on the bytes of its head.
+   At that ship those of checks 36 to 50 that press the page's first bar, its second bar or the list of what can be looked at are run again there too, with the words this amendment changed, and the log says which; none of checks 1 to 35 and 51 to 53, as no card, no route of a hostile tree, no press of the tab bar and no `drive.sh` is touched.
+   No check and no test reaches a real remote: a remote is a folder beside the scratch repo, or the stand-in that asks who one is, which listens on this Mac alone.
+   After each checkpoint neither the scratch Herdr, the repos of History nor a stand-in is left: `ls /tmp "${TMPDIR%/}" | grep ranch-` names nothing of the phase, and `pgrep -fl ranch-` names no process of it.
 2. **Review:** five-axis review of the checkpoint's diff by a fresh `agent-skills:code-reviewer`, findings fixed or answered, then a simplification pass.
+   From the pipeline of 2026-12-30, at Checkpoints P1 to P4: three fresh reviewers at once, of the code, of the security and of the tests, on the commits since the last checkpoint, each on a copy of its own, none of which starts a Herdr or writes under `~/.config`.
+   Each Critical and Required finding is fixed as a class, tests first, then the checks run again; a round that raised one gets one more on the fixes, three at most, and every lower finding is logged and left.
+   The simplification pass is a step of its own after it, and leaves its edit uncommitted for its stop.
 3. **Ship:** one commit on `main` with the message listed at the checkpoint, no push, no co-author line.
    The commit carries its own ticks and the status line of this file.
    At Checkpoint N it is two, the fix of Neovim's start and then the look, and the second carries the ticks.
+   From the pipeline of 2026-12-30, at Checkpoints P1 to P4: the tasks' commits are on `main` and pushed already, each at its approval, so the ship proves the checkpoint's done lines once more on its head, gives one go or no-go with the way back, and at the owner's yes pushes what the checkpoint's own steps committed.
+   The way back from a checkpoint is `git revert` of its commits, the newest first; nothing of the phase writes outside the repo but what a check discards, which stays in `~/.cache/herdr-ranch-discarded/`.
 4. **Report:** what was done and proven, then stop and ask for approval.
    Build, test, review and ship are each their own step with their own stop.
    From the 2026-12-25 amendment: at Checkpoint L the test step and the review are in the ship, with its one stop.
@@ -2012,6 +2137,127 @@ The scratch Herdr of Phase N is made again as the lines on that of Phase M say, 
 A limit in each band comes from a made-up feed that its own copy of `Ranch` names in the `feed` of the usage block, as "Stage a readout capture" does.
 An agent at each status is a program that says so of itself by OSC 7501 (`herdr-app/AGENTS.md`), as the idle one at the ship of Phase M was, so no real agent is started for it; one that gives `claude-code` as its app can have a context, by what `spaces-cards/main.js` asks for.
 Its reading is a made-up file in `~/.cache/herdr-context/`, as `home()` is the owner's in there too, so it is written only for a terminal of the scratch core whose id no live terminal has and no file there names, and goes with that terminal.
+
+From the 2026-12-31 amendment, the lines of History.
+Each block has its name and what it is for in the lines above it, and holds no comment.
+
+Stage the repos of History: in `$TMPDIR`, one scratch folder with what the pointer and key checks 54 to 60 and the tasks of Phase P look at.
+It prints `past=<path>`, which the lines below take back, before it fills the folder.
+
+| Folder | What it holds |
+| --- | --- |
+| `there.git` | The remote: a bare repo in a folder |
+| `here/` | A repo that follows it, eight commits in four lines: `main`, level with its upstream, with a merge of `side` and the tag `v1` on it; `side`, at the commit its upstream has; `lone`, with no upstream; `old`, whose upstream is gone from the remote; and `away`, which the remote alone has |
+| `other/` | A second clone of the remote, in which a check makes the commit that is "put into the remote by hand" |
+| `long/` | 405 commits in one line, for the last row and for the keys |
+| `wide/` | 300 commits with subjects of 2000 letters, and 6000 tags, so its refs and its commits each pass 500000 bytes |
+
+```sh
+(set -eu
+ past=$(mktemp -d "${TMPDIR:?}/ranch-past.XXXXXX"); echo "past=$past"
+ g() { d=$1; shift; git -C "$past/$d" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+ there() { git --git-dir="$past/there.git" "$@"; }
+ say() { echo "$2" >> "$past/$1/$3"; g "$1" add -A; g "$1" commit -q -m "$2"; }
+ mkdir "$past/here" "$past/long" "$past/wide"
+ git init -q --bare -b main "$past/there.git"
+ for d in here long wide; do g "$d" init -q -b main; done
+ say here "first" a.txt; say here "second" a.txt
+ g here remote add origin "$past/there.git"
+ g here switch -q -c side; say here "on side" b.txt; say here "more on side" b.txt
+ g here switch -q -c lone main; say here "on lone" c.txt
+ g here switch -q -c old main; say here "on old" d.txt
+ g here switch -q main; say here "on main" a.txt
+ g here merge -q --no-ff -m "merge side" side
+ g here tag v1
+ g here push -q -u origin main side old; g here push -q origin v1 lone:away
+ there branch -q -D old
+ g here fetch -q --prune origin
+ git clone -q "$past/there.git" "$past/other"
+ { n=0; while [ "$n" -lt 405 ]; do n=$((n + 1)); printf 'commit refs/heads/main\ncommitter t <t@example.invalid> %s +0000\ndata <<E\ncommit %s\nE\n\n' "$((1700000000 + n))" "$n"; done; } | g long fast-import --quiet
+ long=$(awk 'BEGIN { for (i = 0; i < 2000; i++) printf "x"; }')
+ { n=0; while [ "$n" -lt 300 ]; do n=$((n + 1)); printf 'commit refs/heads/main\ncommitter t <t@example.invalid> %s +0000\ndata <<E\n%s %s\nE\n\n' "$((1700000000 + n))" "$n" "$long"; done; } | g wide fast-import --quiet
+ id=$(g wide rev-parse HEAD)
+ { n=0; while [ "$n" -lt 6000 ]; do n=$((n + 1)); printf 'create refs/tags/a-tag-with-a-long-name-%s %s\n' "$n" "$id"; done; } | g wide update-ref --stdin
+ g wide pack-refs --all
+ [ "$(g here rev-list --count --all)" = 8 ] && [ "$(g long rev-list --count main)" = 405 ] || { echo "the repos of History are not as they should be" >&2; exit 1; })
+```
+
+Remove the repos of History: in one shell, the line that the block above printed, then this.
+Nothing is removed unless the folder is one that block makes, by its six letters or digits.
+
+```sh
+case $past in "${TMPDIR:?}"/ranch-past.[[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]][[:alnum:]]) rm -rf -- "${past:?}" ;; *) echo "not the repos of History: $past" >&2; false ;; esac
+```
+
+Written 2026-12-31 at the plan step, and the block tried that day in `/bin/bash` and in `zsh -f`, with the trial's own `git.js` run by Node over each folder.
+`here/` gives one remote, four branches of its own, three of the remote's, one tag and eight commits; `long/` 400 of its 405 commits; and `wide/` 5324 of its 6000 tags and 237 of its 300 commits, with nothing in what the read gives that says so.
+The line that removes them is that of "Remove the repos of the page" with the folder's name changed, and was tried in zsh alone.
+A first form named the remote's folder by `-C`, which git refuses here: the owner's `safe.bareRepository` is `explicit`, so a bare repo is named by `--git-dir`.
+
+The stand-in that asks who one is: a remote in a folder cannot ask, so the one refusal that needs a remote which does has this.
+It listens on `127.0.0.1` alone, at a port the system gives, answers every request with `401`, prints `asks=<address>` as it starts, which is the remote's address, and `asked=<n>` as it is ended by `TERM`.
+
+```js
+let asked = 0;
+const server = require("node:http").createServer((request, answer) => { asked++; answer.writeHead(401, { "WWW-Authenticate": 'Basic realm="ranch"' }); answer.end(); });
+server.listen(0, "127.0.0.1", () => console.log(`asks=http://127.0.0.1:${server.address().port}/there.git`));
+process.on("SIGTERM", () => { console.log(`asked=${asked}`); process.exit(0); });
+```
+
+Tried 2026-12-31 at the plan step, by `node` on a file of these lines in `$TMPDIR` and a clone of `there.git` whose remote was that address, with a home of nobody and no config of git's but the repo's.
+`git fetch --all --prune` with `GIT_TERMINAL_PROMPT=0` ended with 128 and `fatal: could not read Username for 'http://127.0.0.1:57924': terminal prompts disabled`, and the stand-in said `asked=1`.
+`git.test.js` makes the same in its own process; Task 119 runs it beside the scratch Herdr, where git has the owner's own config.
+From Task 119, 2026-12-31: git has that config in the scratch Herdr by a copy alone.
+A mod's `exec` there has the scratch `XDG_CONFIG_HOME`, and the owner has no `~/.gitconfig`, so `git/config` is copied into the scratch config folder.
+What Apple's git brings, the helper `osxkeychain` with it, is read there as anywhere.
+
+The scratch Herdr of Phase P was made 2026-12-31 at Task 119, and stays up until Checkpoint P1 removes it.
+It is `/tmp/ranch-scratch.VPtmN2`, with a core of its own.
+Its helpers are in `$TMPDIR/phasen-work`, a copy of `~/.claude/handoff/dotfiles/one-look-tools`, and the repos of History are in `$TMPDIR/ranch-past.E2Gb8y`.
+`herdr/make.sh` of those helpers stopped at the usage block, which `Ranch` no longer has, and left an empty `Ranch.json`.
+The layout was then copied as it is, and `shared.json` written as that script has it.
+The script is mended since, in the kept helpers too: it copies the layout as it is, and `git/config` into the scratch config folder.
+`p119/b.sh` there, sourced in bash, loads the helpers and names the folder of the repos.
+`p119/wins` lists every window of this Mac by its owner, and `p119/count.mjs` runs the trial's read over a folder and counts what it gives.
+The window is 854 by 1078 points, on the workspace `scratch`, with the sidebar at its rail.
+That is half of the owner's window less the gap, so AeroSpace seems to have laid it beside that one before it was moved.
+The owner's window is 1718 points wide that day, on the one display of 1728 that this Mac has, and no longer 1920.
+The space `asked` has three tabs: a shell, the page on `asked/` and the page on `wide/`.
+`asked/` is the clone of `here/` whose remote was the stand-in.
+A stand-in that is started again has another port, and that remote is then set to it.
+The pill "Updated to 0.1.21" of a first start lies over the right end of the red line there until the app is started again.
+
+The command lines of the four acts, whole, seven with the first push, as "What git is told for the four acts" of Architecture decisions has them.
+Each runs in the repo's top folder, with ten minutes, as the words of `/bin/sh -c 'export GIT_TERMINAL_PROMPT=0; exec git "$@"' sh`, so git asks at no terminal.
+A fetch, a pull, a push, a first push, and a going to a branch of the repo's own, to one of a remote and to a new one:
+
+```sh
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit fetch --all --prune
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit pull --no-rebase --no-autostash --ff-only
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit push "$remote" "refs/heads/$branch:refs/heads/$there"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit push --set-upstream "$remote" "refs/heads/$branch:refs/heads/$branch"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit switch --no-guess "$name"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit switch -c "$branch" --track "refs/remotes/$remote/$branch"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit switch -c "$name" --no-track
+```
+
+Tried 2026-12-31 at the plan step, each line through that `/bin/sh` on a clone of `there.git`, with a home of nobody and no config of git's but the repo's.
+The fetch brought a commit that `other/` had pushed and left the branch one behind, the pull said `Fast-forward`, the push sent a commit made there, `away` was made and followed `origin/away`, and a new branch had no upstream until its first push gave it `origin/fresh`.
+`switch --no-guess` of a name that is no branch of the repo's own ended with `fatal: invalid reference`, which is what that switch is for.
+The page gives git no `$name` and no `$remote` that begins with a dash.
+The fetch, the pull, the push and the new branch were tried once more with `-c safe.bareRepository=explicit`, which came from the plan's fresh reader: each ran as before against a remote in a folder, and in a folder laid out as a bare repo git then said `fatal: cannot use bare repository`.
+
+The comment check: it names each line of a file of the phase that begins a comment or holds one after code.
+Two lines of `main.test.js` are the text of a made-up file with a comment in it, and are let through by their words.
+
+```sh
+(cd herdr-app/mods/changes-review && for f in main panel history git read parts main.test git.test history.test; do
+  [ ! -f "$f.js" ] || grep -nE '(^|[^:"'\''`\\])//|/\*|^[[:space:]]*\*' "$f.js" /dev/null
+done) | grep -v 'Thing.make("text", 12); // why'
+```
+
+Tried 2026-12-31 at the plan step on the working tree: it names 294 lines, 97 of `main.js`, 11 of `panel.js`, 23 of `history.js`, 58 of `git.js`, 32 of `read.js`, 13 of `parts.js`, 41 of `main.test.js` and 19 of `git.test.js`, and each is a line of its own, with no code before its comment.
+It prints nothing, and ends with 1, once they are gone.
 
 ## Task list
 
@@ -4624,6 +4870,242 @@ Done when each of these holds:
 - [x] Simplify
 - [x] Ship
 
+### Phase P: `history`
+
+Runs after Checkpoint O and the trial of 2026-12-30, which is live and in no commit.
+What the trial built is taken as it stands, and the tasks are what is left of it: the two things that nothing has shown, what goes from it and what it lacks by the spec's "History, a second tab of the page", what git is told for the four acts, and the documents.
+Each task is built and tried in a scratch copy first, in the scratch Herdr on the repos of History, and copied live once it is green, `main.js` last.
+Each case is red before its fix; a case that holds what the trial does already is shown red by a break of the line it holds, in a copy.
+The page's own tests and the load check run after every edit under `mods/changes-review/`; no task runs the whole unit test loop, which is the last ship's.
+No task reaches a real remote, starts an agent, restarts the owner's Herdr or sends their window a click.
+No task writes a comment, and from Task 121 on no file of the phase has one.
+Each task stops with its change not committed, shows its diff and its proof, and is committed alone and pushed at the owner's yes.
+
+- [x] **Task 119: What nothing has shown yet** (S)
+  - Description: The first two things of spec assumption 33, each before anything is built on it; the third is the hardening pass of the plan step.
+    The scratch Herdr is made again with the trial's bytes, and the repos of History are staged.
+    What the owner meets where a remote asks who they are: first what this Mac names is read, `credential.helper` and `core.askPass` at every level of git's config, and `GIT_ASKPASS`, `SSH_ASKPASS` and `DISPLAY` as a mod's `exec` has them; then Fetch is pressed in the scratch Herdr on a clone of `here/` whose remote is the stand-in that asks (Lines the spec leaves to this plan).
+    The owner is told before that press, as git asks their keychain for a host that is not in it.
+    What History shows of `wide/`, whose refs and whose commits each pass their limit: its last mark and its last row are read for a half line.
+    The `cksum` of `herdr-app/keys.json` is written down, as git does not track that file and the last checkpoint holds it to this.
+  - Acceptance:
+    - The press ends in the page's words for a remote that asks, the stand-in counted a request, and no window came; or the build stops here for the owner's answer, with what came and what names it.
+    - What `wide/` shows is written down as it is, with how many of its 6000 tags and of its 300 commits, and whether a half line is drawn.
+    - Spec assumption 33 has its dated lines, and the decisions log what was seen.
+  - Verify: the scratch Herdr, by real clicks; `herdr-app shot`, read at full size; the stand-in's count; `git config --show-origin --get-all` for the two keys.
+  - Dependencies: the plan's approval.
+  - Files: `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+  - Built 2026-12-31: no window came, and three things were otherwise than these lines have them (spec decisions log).
+    git read the owner's config in the scratch Herdr only once `git/config` was copied into its config folder.
+    What a mod's `exec` has was read in the scratch Herdr and not in the owner's window, with the live app's own process, launchd and a login shell read beside it.
+    And no tooltip of the red line was drawn for the pointer that the helpers send, so git's words are read from the line alone, as far as it shows them.
+
+- [ ] **Task 120: Changes and History are two tabs** (M)
+  - Description: By "One page, two tabs, one thing drawn" of Architecture decisions, and first of the code, as every later task draws in it.
+    The row of the tabs takes the place of the page's first bar at its 36 px: the two tabs, the branch chip, the repo's name where there is room, what is being done, and Fetch, Pull and Push at the right, with how far the branch is ahead and behind on Push and Pull and no longer beside its name.
+    Under it the page draws the files or the graph, never both: the graph's place beside and over the changes goes, with `WIDE`, `dock`, the edge that was dragged, the sizes kept for it and the row "Since `<base>`" of the graph.
+    What is looked at, the button that stages all and the one that folds stand in the second bar, which Changes alone has and which is drawn also where there is no file; what is looked at opens its list again, as `HEAD` has it, with its keys.
+    While History is shown no key of Changes acts and none of its bars is drawn: under the graph stands the red line alone.
+    A click on a row shows Changes with that commit looked at, in its first form; Task 125 has the rest of it.
+    Which of the two is shown is kept under a key of its own, by the tab of Herdr and the repo's top, written while the app runs, as what is stored at a quit is lost; the page's place is taken away with its words, after a commit and at an emptied box, and would take it along.
+    The value that the trial stored under `dock` on this Mac is taken out by one load of a line that removes it, in the live page and in the scratch one, and that line is in no commit.
+    `main.test.js` gets the stand-ins for what `panel.js` asks of the kit, from `~/.claude/handoff/dotfiles/git-panel/main.test.js.patch`, so that it loads again; and the case of `git.test.js` that counts the parts of a read holds the read as it is now, each of its new parts stopped in its turn.
+  - Acceptance:
+    - Cases, each red first: History draws the graph and no file, Changes the files and no graph, at 420 px and at 1600 px; a press of the shown tab does nothing; the tab is kept for each tab of Herdr and each repo, through two quits running and through a quit after a commit, and a page with no place opens on Changes; a folder outside a repo has no row of tabs; no key of Changes does anything while History is shown, `s`, `x`, `v`, `e`, `c` and `f` among them; and a click on a row shows Changes with that commit.
+    - The page's tests have no failure, with the 51 cases of `main.test.js` among those that ran, and no older case is taken out or made to ask less: one that named a part of the first bar names it where it stands now, and the log says which.
+    - `grep -nE 'dock|WIDE|isWide' herdr-app/mods/changes-review/{main,panel,history}.js` prints nothing.
+    - In the scratch Herdr on `here/`, check 54 at 420 px, at about 813 px beside a terminal and at the window's width: nothing of the row is cut or laid over another thing, and after `again.sh` the tab that was shown is shown.
+  - Verify: the page's tests; the load check; the scratch Herdr with "Stage the repos of History", three shots read at full size; `herdr-app status` after the copy went live.
+  - Dependencies: Task 119.
+  - Files: `mods/changes-review/main.js`, `panel.js`, `history.js`, `main.test.js`, `git.test.js`; and with them the rest of the trial, which this commit carries so that the mod loads from it: `git.js`, `read.js`, `parts.js` and the six pictures.
+
+- [ ] **Task 121: No file of the phase has a comment** (S)
+  - Description: Every comment goes from the files of the mod that the phase changes or adds, a note of a type in a comment with them: `main.js`, `panel.js`, `history.js`, `git.js`, `read.js`, `parts.js`, `main.test.js` and `git.test.js`.
+    It is the work that `pstack:no-comments` has.
+    No other line changes, but for a name that only its comment explained, which gets a name that says it.
+    `model.js`, `diff.js`, `tokens.js` and their tests are not of the phase and keep theirs; one of them that a later task comes to change loses them with that change.
+  - Acceptance:
+    - The comment check of "Lines the spec leaves to this plan" prints nothing for the eight files, where it named 294 lines at the plan step, each of them a line of its own.
+    - The task's diff takes lines away and adds none, by `git diff --numstat` of the eight files, but for a name that the log lists.
+    - The page's tests pass with the counts of Task 120, and the load check passes.
+  - Verify: the comment check; `git diff --numstat`; the page's tests; the load check; `herdr-app status` after the copy went live.
+  - Dependencies: Task 120.
+  - Files: the eight named.
+
+### Checkpoint P1: `two-tabs`
+
+Done when each of these holds:
+
+- History shows the graph over the whole pane, at 420 px and at the window's width, and Changes has the changes back with what was in view in view: check 54 in the scratch Herdr, seen in its shots.
+- The page's tests pass, the older cases with the list of what can be looked at back, and `main.test.js` is among them: `node --test --test-reporter=tap herdr-app/mods/changes-review/ | awk '/^# tests /{t=$3} /^# fail /{f=$3} END{exit !(t>=175 && f==0)}'` ends with 0.
+- The graph's place beside and over the changes is gone from the code: `grep -nE 'dock|WIDE|isWide' herdr-app/mods/changes-review/{main,panel,history}.js` prints nothing.
+- No file of the phase has a comment: the comment check prints nothing.
+- The page loads: `herdr-app check herdr-app/mods/changes-review` passes, and `herdr-app status` lists no error.
+
+- [ ] Test
+- [ ] Review
+- [ ] Simplify
+- [ ] Ship
+
+- [ ] **Task 122: What git is told for the four acts** (M)
+  - Description: By "What git is told for the four acts" of Architecture decisions, and first of the acts, as it is the one part of the phase that a repo somebody else wrote can turn against the owner.
+    `turn` in `git.js` gives each of the command lines its words as "Lines the spec leaves to this plan" has them, whole.
+    A rule in `history.js` says which names git may be given: a branch of the repo's own and a remote whose name begins with a dash are not, and the page says so in the red line.
+    `complaintOf` gives git's words on by the page's rule for a character that draws as nothing, and knows a host that ssh does not know yet.
+    It touches how git reaches a remote and whom it asks, so by the pipeline's rule it stops before its code, with those lines as its sketch and what the installed git made otherwise.
+    The cases stand on scratch repos whose config and hooks are as somebody else might have written them, each route with a canary; a case first holds the sign that its route was walked, and only then that the canary is not there.
+    Nothing of the four runs without a press: a stand-in for git that writes down each call has none of the four through four reads on each tab, on a repo whose remote is ahead.
+    `history.test.js` begins here, with the cases of the rule for a name and of the words.
+  - Acceptance:
+    - Cases of `git.test.js`, each red first: with a config that allows it, a remote at an `ext::` address is refused at a fetch, a pull and a push, by git's own words, and its canary is not there; one at `fd::0` is refused within five seconds; a new branch has no upstream under `branch.autoSetupMerge=inherit`; a branch `--force-create=main` is not gone to, and `main` stands where it stood; and a push to a folder whose `pre-receive` writes an escape and a mark of direction is refused in words that hold neither as it came; none of the four runs in a folder laid out as a bare repo, by git's own refusal; and of ssh's two endings over a host's key each has its words, the one for an identification that has changed with no word of a terminal.
+    - One case holds what runs by the owner's answer, so that nobody takes it away unasked: the canaries of `post-checkout`, `post-merge` and `pre-push`, and of the program a config names as a remote's `uploadpack`, are written.
+    - The spec's two lines of Commands: the `grep` for `GIT_TERMINAL_PROMPT=0` names the line of `turn`'s program, and the one for a forced push prints nothing; and the case of the stand-in is red with a fetch put into the read, in a copy.
+  - Verify: `node --test herdr-app/mods/changes-review/git.test.js herdr-app/mods/changes-review/history.test.js`; the page's tests; the load check; each break in a copy of its own.
+  - Dependencies: Task 121.
+  - Files: `mods/changes-review/git.js`, `history.js`, `git.test.js`, `history.test.js`, `main.test.js`.
+
+- [ ] **Task 123: Going to a branch** (M)
+  - Description: The list of branches as the spec's "The list of branches" has it, on either tab, with what the trial lacks.
+    Up and down move a light in it, the light stands first where the spec's rule for Enter points, Enter takes the row that is lit, and Escape closes it, on History too (Open question 61).
+    While the going runs the row says "Going to" or "Making" with the name, and the buttons that stage, commit and discard, Pull and the chip itself are dim and take no press, by "Two things run one at a time each" of Architecture decisions.
+    Afterwards the page looks at what is not committed, and "Undo" is no longer offered.
+    Where a changed file is in the way the red line names it, and nothing moved.
+  - Acceptance:
+    - Cases of `git.test.js` on a scratch repo, each red by a break of its command line: to a branch of the repo's own, to one of a remote, which is made here and follows it, and to a new one, each by the command line of the spec with what Task 122 gave it; and with a changed file in the way git's refusal, the file's name in the page's words, and the branch, the index and the file as before.
+    - Cases of the page, red first where the trial lacks it: the list by a click and by Enter, for each line of the rule; up, down and Escape; what is typed narrows it; 200 of each kind at most; "gone from the remote" and "only here"; "New branch" for a name that is no branch yet; the dim buttons, and no second going while one runs; a click on the branch that is checked out closes the list.
+    - In the scratch Herdr on `here/`: checks 56 and 57, the second with `a.txt` changed and `lone` gone to.
+  - Verify: the page's tests; the load check; the scratch Herdr; `herdr-app status` after the copy went live.
+  - Dependencies: Task 122.
+  - Files: `mods/changes-review/main.js`, `panel.js`, `history.js`, `main.test.js`, `git.test.js`, `history.test.js`.
+
+- [ ] **Task 124: Fetch, Pull and Push, one at a time** (M)
+  - Description: The three buttons as the spec's "Fetch, Pull and Push" has them, with what the trial lacks.
+    One act of the network runs at a time: while one runs its button says so and none of the three takes a press, where the trial let a pull start beside a fetch or a push.
+    While a pull runs the buttons that stage, commit and discard and the branch chip are dim; a fetch and a push leave them as they are.
+    The tooltip of Fetch says that it asks every remote and that no branch and no file here moves.
+    One that takes longer than its ten minutes is ended, and the red line says so.
+    Under 420 px Pull and Push show their icon and their count alone.
+  - Acceptance:
+    - Cases of `git.test.js` on a scratch repo whose remote is a folder beside it, each red by a break of its command line: a fetch that brings a commit and forgets a branch that is gone there, with no branch of the repo's own and no file moved; a pull that moves the branch forward; a push; a first push, which makes the branch there and its upstream here; and each refusal with its words and nothing moved: a branch that parted from its upstream, also under the keys the owner has, `pull.rebase` and `rebase.autoStash`, with a changed file that is neither put away nor lost; a remote that is ahead; and a remote that asks who one is, by the stand-in.
+    - Cases of the page, red first where the trial lacks it: "Pull n", "Push n", the dim "Push", "Publish" and no Pull for a branch with no upstream, and none of the three with no remote or no branch checked out; one act at a time, for each pair of the three; the dim buttons while a pull runs; the two toasts of Pull and the two of Push; the tooltip; and the limit of ten minutes handed to `exec`, with the page's words where `exec` rejects for it.
+    - In the scratch Herdr on `here/` and `other/`: checks 58 and 59, and the row at 420 px in a shot.
+  - Verify: the page's tests; the load check; the scratch Herdr; `herdr-app status` after the copy went live.
+  - Dependencies: Task 123.
+  - Files: `mods/changes-review/main.js`, `panel.js`, `git.js`, `main.test.js`, `git.test.js`.
+
+### Checkpoint P2: `four-acts`
+
+Done when each of these holds:
+
+- I go to another branch and make a new one from the page, and the chip, the graph and the changes follow: check 56 in the scratch Herdr, seen in its shots.
+- With a changed file in the way of a branch the page says which file, and nothing moved: check 57 there, seen in its shots.
+- A commit on Changes makes "Push 1", the press pushes it, the folder of the remote has it and the arrow on its row is gone: check 58 there, seen in its shots and by `git --git-dir` of that folder.
+- Fetch makes "Pull 1" of a commit that was put into the remote, Pull brings it, and with a commit made here too Pull is refused with its words and nothing moved: check 59 there, seen in its shots.
+- Each of the four runs the command line this plan names, and each refusal has its words: `node --test herdr-app/mods/changes-review/git.test.js herdr-app/mods/changes-review/history.test.js` passes.
+- Nothing is forced, and git never asks at a terminal: `grep -nE -e '--force|\+refs/' herdr-app/mods/changes-review/git.js` prints nothing, and `grep -n 'GIT_TERMINAL_PROMPT=0' herdr-app/mods/changes-review/git.js` names the line of the program that all four run through.
+- Nothing fetches, pulls, pushes or goes to a branch without a press, one act of the network runs at a time, and the buttons are dim while a pull or a going runs: `node --test herdr-app/mods/changes-review/main.test.js` passes.
+- At a press git is told what this plan names: an `ext::` address is refused, a name that begins with a dash is not handed on, a new branch follows nothing, and what a remote says is drawn as it is seen: the cases of Task 122, in the same two files.
+
+- [ ] Test
+- [ ] Review
+- [ ] Simplify
+- [ ] Ship
+
+- [ ] **Task 125: A click on a commit shows it on Changes** (M)
+  - Description: Task 120 has the click's first form, and this is the rest of it.
+    A click on a row of History shows Changes with that commit looked at, whichever of the graph's commits it is, also one that is not among the last 40, and a click on "Uncommitted changes" shows what is not committed.
+    A merge is compared with its first parent and the first commit of a repo with nothing, and nothing of a commit can be staged, discarded or committed, as "The page" has it for one of the last 40.
+    While a comment is half written the click is refused with the spec's words.
+    Back on History the row that is looked at is marked and the graph is where it was left, for as long as the page lives: a read on Changes brings no commits and takes none away, by "The graph is read only while History is shown" of Architecture decisions.
+    "Undo" stays through a look at a commit: its bar shows on "Uncommitted" alone and is there again after the look.
+  - Acceptance:
+    - Cases, red first where the trial lacks it and by a break of its line where it has it: a click on a row, on one past the last 40, on a merge, on a repo's first commit and on "Uncommitted changes"; the refusal with a comment half written, and nothing else changed by it; the marked row; "Undo" after a look at a commit.
+    - In the scratch Herdr, check 55 on `here/`, and on `long/` with a commit three screens down: after the look the graph stands at the same row, by two shots laid over each other.
+  - Verify: the page's tests; the load check; the scratch Herdr; `herdr-app status` after the copy went live.
+  - Dependencies: Task 124.
+  - Files: `mods/changes-review/main.js`, `panel.js`, `git.js`, `main.test.js`, `git.test.js`.
+
+- [ ] **Task 126: History says what it left out** (M)
+  - Description: `history.test.js` first holds the graph as the trial draws it, from made-up histories with a merge, a branch with no upstream, a tag and a remote's branch among them: each commit over its parents, a first parent that stays in its line, a line that ended free again, the rest on the last past seven, the dots, the marks of the branches, the tags and the remotes' branches, the cloud inside the mark of a branch whose upstream stands at the same commit, two marks or four and "+n", the arrow on each commit that the upstream lacks, and no stash.
+    The page's cases hold a row as it is drawn at 420 px and at 640 px, with its short id and its author from 640 px on, and a subject, an author and a name of a branch or a tag with a character that draws as nothing drawn as one that is seen.
+    Then what the trial lacks, and what Task 119 saw.
+    Where there are more than 400 commits a last row says that older ones are not shown; the read asks for 401 to know it.
+    The refs and the commits each end in a mark of their own, so a cut at a line's end is told as one within a line is.
+    A read that was cut at its limit of bytes drops its half line, is drawn from what is whole, and says so (Open question 60).
+    While Changes is shown no commit of the graph is read; the graph is read with the next read once History is shown, and after each act of the page.
+  - Acceptance:
+    - The cases of the graph pass on the trial's rule, and each line of `inOrder`, `linesOf`, `badgesOf` and of the rule for the arrow, broken alone in a copy, turns one of them red; a line that no case can hold goes.
+    - Cases, each red first: the last row for 405 commits and none for 400; the refs and the commits each cut within a line, with nothing of the half line drawn and the words that say so; and the read's call for the commits made on History and not on Changes, by the calls a stand-in wrote down.
+    - In the scratch Herdr: `long/` ends in its row, `wide/` in its words, and `here/` draws what state 31 asks.
+  - Verify: `node --test herdr-app/mods/changes-review/history.test.js`; the page's tests; the breaks, each in a copy of its own, side by side; the load check; the scratch Herdr; `herdr-app status` after the copy went live.
+  - Dependencies: Task 125.
+  - Files: `mods/changes-review/history.js`, `read.js`, `panel.js`, `main.js`, `history.test.js`, `main.test.js`.
+
+- [ ] **Task 127: History has its keys** (S)
+  - Description: The keys of the spec's "Keys on History", as a rule in `history.js` with its cases, which `main.js` hands what is there.
+    They are the graph's while History is shown and no box is open, with no click before them, and `h` on Changes shows History.
+    A key typed into the box of the list of branches, of a comment or of the commit is the box's alone, and Escape closes an open list before it goes back to Changes.
+  - Acceptance:
+    - Cases, each red first: each row of the table, on a page that was just shown and on one a row was clicked in; `h` on Changes, and not while a box has the keyboard; Escape with the list of branches open; and none of the keys with `cmd` or `alt` down.
+    - In the scratch Herdr on `long/`, check 60 by real keys, each letter with its own key code, with no click on the graph before the first.
+  - Verify: `node --test herdr-app/mods/changes-review/history.test.js herdr-app/mods/changes-review/main.test.js`; the load check; the scratch Herdr, each line by `ev`; `herdr-app status` after the copy went live.
+  - Dependencies: Task 126.
+  - Files: `mods/changes-review/history.js`, `main.js`, `history.test.js`, `main.test.js`.
+
+### Checkpoint P3: `the-graph`
+
+Done when each of these holds:
+
+- A click on a commit shows it on Changes with nothing to stage, discard or commit, and History is afterwards where it was, with that row marked: check 55 in the scratch Herdr, seen in its shots.
+- The graph of a made-up history has each commit over its parents, a line for each branch, its marks and its arrows, and History says what it left out: `node --test herdr-app/mods/changes-review/history.test.js` passes.
+- A repo with more commits, or more branches and tags, than History reads says so: `long/` and `wide/` there, seen in their shots.
+- `j`, `k`, Enter, `h` and Esc on History do what its table says, and a key typed into a box is the box's alone: check 60 there, seen in its shots.
+
+- [ ] Test
+- [ ] Review
+- [ ] Simplify
+- [ ] Ship
+
+- [ ] **Task 128: History in the look, and in `paper`** (S)
+  - Description: Each color of the row of the tabs, of the graph and of the list of branches is one that the theme names: six of the terminal's for the lines, what came for the arrow, and the page's own for the rest, with no color written in the mod but the clear one that `palette.test.js` lets through.
+    Cases draw the three in two themes in which no two names have one color, as those of Task 108 do, and hold each part to its name.
+    States 31 to 33 are captured and read, `paper` with `"appearance": "light"` in the scratch home's settings.
+  - Acceptance:
+    - The cases are red by a break of each name in a copy, and `node --test herdr-app/e2e/palette.test.js` passes.
+    - States 31 and 32 at 420 px and at the window's width, and state 33 in `paper`, read at full size: nothing is cut off, laid over another thing or out of line, and every word is read on its ground.
+  - Verify: the page's tests; `palette.test.js`; the load check; the scratch Herdr, three shots a state; `herdr-app status` after the copy went live.
+  - Dependencies: Task 127.
+  - Files: `mods/changes-review/panel.js`, `main.js`, `parts.js`, `main.test.js`.
+
+- [ ] **Task 129: The amendment's documents** (S)
+  - Description: `README.md` says in its `herdr-app/` line that the page has the history and the three acts.
+    Each line of the spec that the build made otherwise has its dated line, and "What the trial lacks" under History says that each thing is built, and by which task.
+    From the stop of Task 119's build, 2026-12-31: the two headings of History that are the second of their name in the spec, "What the trial lacks" and "Known and left", each get a name of their own, with a dated line under it (Open question 63).
+  - Acceptance:
+    - The link check prints nothing, in bash and in zsh, and the lint counts what it counted.
+    - No line of the spec or of this plan is changed or taken out but by a dated line beside it: the diff of the two since the plan's approval holds additions alone, but for the boxes.
+  - Verify: the link check; `git diff --stat`, read.
+  - Dependencies: Task 128.
+  - Files: `README.md`, `docs/ranch/SPEC.md`, `docs/ranch/plan.md`.
+
+### Checkpoint P4: `history`, complete
+
+Done when each of these holds:
+
+- No key, no palette entry and no other mod came with it: `git diff --stat 7666eeb -- herdr-app/layouts/Ranch.json herdr-app/settings.json herdr-app/mods/tabs-nvim` prints nothing, and `cksum herdr-app/keys.json` prints what Task 119 wrote down, as git does not track that file.
+- History and the row of the tabs are in the look and in `paper`: states 31 to 33, seen in their shots, and `node --test herdr-app/e2e/palette.test.js` passes.
+- All of it holds on the last head: checks 54 to 60 once more there, seen in their shots.
+- Everything else still passes: the unit test loop for its eight folders, the load check for its mods, `herdr-app status` with no error, and no `*.error` file.
+- The documents say what is there: the link check prints nothing, and spec success criteria 118 to 131 each have their evidence.
+- Nothing of the build is left behind: `ls /tmp "${TMPDIR%/}" | grep ranch-` prints nothing, and `herdr-app ls`, `hc ls` and `git status` read as before the phase.
+
+The ship of this checkpoint sets the spec to done again and ticks this plan's last box.
+
+- [ ] Test
+- [ ] Review
+- [ ] Simplify
+- [ ] Ship
+
 ## Parallelization
 
 - Tasks 6, 7 and 8 each need only Task 5 and touch the same three files, so the plan runs them in order.
@@ -4649,6 +5131,10 @@ Done when each of these holds:
   Tasks 110 to 113 have no file in common and run in order all the same, as each goes live in what the owner works with, one part at a time.
 - Within a task of Phase N its slow runs go side by side: the seven folders of the unit loop, the two larger files of `nvim/tests/` split over processes with nothing else heavy beside them, the seven programs of the look, eight starts that lack a plugin, and the mutations of Task 114 in a copy each.
 - The three reviewers of Checkpoint N run at once, and before the checks.
+- The plan runs Phase P's tasks in order: every one of them writes `main.js` or its test, each case is seen red on the code as the task before left it, and every look is in the one scratch Herdr.
+- Within a task of Phase P its slow runs go side by side: the test files of the page, each a process of its own, and the breaks of Tasks 122 to 126 in a copy each.
+- A read of the trial's code or of git's own documents may go to a helper agent; nothing that starts a Herdr, stages a repo for a live check or sends a click does.
+- The three reviewers of each of Checkpoints P1 to P4 run at once, each on a copy of its own, and before the checks of the ship, so nothing of theirs runs beside a click.
 
 ## Risks and mitigations
 
@@ -4754,6 +5240,18 @@ Done when each of these holds:
 | Another terminal, here or on another machine, has other 16 colors, and what names them is not the look there | Low | It follows that terminal, which is what naming them is for |
 | An update of Claude Code renames a token of its themes | Low | It passes over a token it does not know and draws in the theme it is based on; `look_draw claude` names what is foreign |
 | The colors of a made-up reading reach the owner's sidebar, as the scratch Herdr reads the owner's folder of contexts | Low | It is written only for a terminal whose id no live one has, looked up right before, and goes with that terminal |
+| A repo somebody else wrote runs programs of its own at a press of Fetch, Pull, Push or a branch | High | By the owner's answer to spec Open question 22 its hooks and the programs it names for a remote run, as at a commit; what else it could run is closed by the switches of Task 122, each held by a case with a canary, and what no switch holds is named under "What git is told for the four acts" |
+| A test or a check reaches a real remote, or pushes to one | High | A remote is a folder beside the scratch repo, or the stand-in on `127.0.0.1`; the tests' git has no global config and a home of nobody |
+| A check of the four acts is pressed in a repo of the owner's, as the scratch Herdr's `home()` is the owner's | High | The folder of the page is read in a shot before each press, and is one under the repos of History |
+| The press of Task 119 leaves the owner at a window of a credential helper | Med | What this Mac names for it is read first, the owner is told before the press, and the build stops there for their answer |
+| The trial's code goes into a commit read by nobody, as it was tried and never reviewed | Med | The three reviewers of Checkpoint P1 read the whole diff since `7666eeb`, the trial with it |
+| The live window loads half of a change, or the trial's stored sizes meet code that no longer knows them | Med | A task goes live whole, once green in the scratch Herdr, `main.js` last, and `herdr-app status` is read right after; nothing reads `dock` from Task 120 on |
+| Taking the comments out changes a line of code | Med | The script of Task 121 holds each line that came to the line that went, and the cases pass with the same counts |
+| Words typed into the box of the list of branches act as keys of History, and show a commit or leave the tab | High | The keys of History do nothing while a box has the keyboard (Task 127), by cases on stand-ins that keep the two rules of the keyboard, and by real keys |
+| A branch is gone to while a file is being discarded or a commit runs, and the tree is left between the two | Med | `doing` holds the tree for one act at a time (Task 123), by a case for each pair |
+| "Undo" puts a patch back on another branch than it was taken from | Med | A going to a branch ends "Undo", by a case of Task 123; the files stay in the folder of what was discarded |
+| A key or a click of a check lands in the owner's window, or the scratch Herdr takes the front as it starts | High | `ev` posts to the scratch Herdr's process alone; it is started while the owner's hands are still, gives the front back at once, and stands on a workspace of its own |
+| The scratch Herdr, a stand-in or a scratch repo is left after a checkpoint | Low | Each is ended by its id and removed by its line; the `ls` and the `pgrep` of "What every checkpoint runs" are read after each |
 
 ## Open questions
 
@@ -5091,3 +5589,32 @@ Done when each of these holds:
     Proposed: the ship takes the folder and those lines out by a commit of its own, `chore: remove the WezTerm config`, and `README.md` names Herdr as the terminal; git keeps what the folder held.
     The other way: it stays as it is, in the colors of the old look, for a machine that has no Herdr.
     Answered 2026-12-28 at the build's approval: as proposed (spec decisions log).
+60. What History says of a read that was cut at its limit of bytes, which the spec leaves to the build (assumption 33).
+    Tried at the plan step with the trial's read: a repo of 6000 tags shows 5324 of them, and one whose 300 commits have long subjects shows 237, as if there were no more.
+    Proposed: a line that was cut is never drawn; where the commits were cut the last row says that older ones are not shown, the same row as past 400; and where the refs were cut a last row of History and a last line of the list of branches say "Not every branch and tag is shown."
+    The refs are asked with the repo's own branches first, so tags are what goes first.
+    The other way: nothing is said, as in the trial, and a repo that large shows less with no sign.
+    Answered 2026-12-31 at the plan's approval: as proposed (spec decisions log).
+61. Which row Enter takes in the list of branches, once up and down move in it.
+    The spec has both: a rule for Enter by what is typed, and "Up and down move in the list".
+    In the trial Enter went by the rule while another row was lit, and there was no up and down.
+    Proposed: the rule says which row is lit as the words are typed, up and down move that light, and Enter takes the row that is lit, as in the list of what can be looked at; with nothing typed no row is lit, and Enter does nothing until up or down has lit one.
+    The other way: Enter goes by the rule whatever is lit, and up and down are left out.
+    Answered 2026-12-31 at the plan's approval: as proposed (spec decisions log).
+62. What git is told for the four acts, which the spec's Open question 22 leaves to the hardening pass of this step.
+    The pass found that hooks run at every one of the four, by the owner's own answer, so no switch makes a press safe in a tree that somebody else wrote with a `.git/config` of their own.
+    It also found three things that hold in a repo of the owner's own, or in a plain clone: a new branch follows `origin/main` under `branch.autoSetupMerge=inherit`, so Push would send it there; a clone can land on a branch whose name git reads as a switch; and what a remote says reaches the red line as it was sent, an escape among it.
+    Proposed: git is told the little that "What git is told for the four acts" of Architecture decisions names, which closes those three and refuses `ext::` and `fd::`, and the rest is left as a terminal has it and written under the spec's "Known and left": a config can turn a pull into a merge by `pull.twohead` or a branch's `mergeOptions`, map a remote's branches onto the repo's own, and send tags with a push.
+    The spec's line for a new branch gains `--no-track`, and every one of its lines `-c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit`; its lines for a fetch and a pull stay.
+    Two sentences come to the red line: one for a host that ssh does not know yet, and one, in ssh's own words, where a host's identification has changed.
+    The other way: all that the pass proposed.
+    A fetch then asks each remote by itself with a refspec that the page writes, and a pull names its remote and its branch, which holds "no branch of the repo's own moves" against any config, and changes two command lines of the spec; a clone of one branch then fetches every branch at a press, and a remote that the owner set to be skipped is asked.
+    With it come `--no-follow-tags`, `--no-prune-tags`, `-c pull.twohead=ort` with the branch's `mergeOptions` emptied, and the file monitor and git's own upkeep off for the four.
+    Answered 2026-12-31 at the plan's approval: as proposed (spec decisions log).
+63. Two headings of the spec's amendment are the second of their name, and the lint counts them.
+    Found 2026-12-31 at Task 119: `markdownlint-cli2` counts 107 of MD029 and 4 of MD038 in the spec and one of MD038 in this plan, as before, and 2 of MD024 in the spec.
+    They are at "What the trial lacks" and at "Known and left": History has a heading of each name, and so has an older section.
+    Neither is a line of Task 119, and Task 129 holds the lint to what it counted.
+    Proposed: Task 129 gives the two headings of History a name of their own, each with a dated line under it, so the lint counts what it counted before the amendment.
+    The other way: the two stay, and from the amendment on the count has 2 of MD024.
+    Answered 2026-12-31 at the stop of Task 119's build: as proposed (spec decisions log).
