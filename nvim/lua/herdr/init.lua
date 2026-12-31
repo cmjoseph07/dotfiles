@@ -238,12 +238,14 @@ end
 
 -- The two shapes of the Files view, by the Snacks picker each is. The title says the key that goes to the other.
 local SHAPE = {
-  tree = { source = "explorer", title = "Tree · Ctrl-E: list", other = "list" },
-  list = { source = "files", title = "List · Ctrl-E: tree", other = "tree" },
+  tree = { source = "explorer", title = "Tree · Ctrl-E: list · H: hidden · I: ignored", other = "list" },
+  list = { source = "files", title = "List · Ctrl-E: tree · Alt-H: hidden · Alt-I: ignored", other = "tree" },
 }
 
 -- The shape the view opens in: the one it was last gone to.
 local shape = "tree"
+
+local revealed = { hidden = false, ignored = false }
 
 ---Gives the Files view the keyboard: the tree in its list of folders and files, in Normal mode, where / goes to what
 ---is typed, and the list where one types.
@@ -296,6 +298,11 @@ local function open_files(dir, at)
     title = as.title,
     pattern = shape == "list" and at.typed or nil,
     follow_file = false,
+    hidden = revealed.hidden,
+    ignored = revealed.ignored,
+    on_close = function(open)
+      revealed = { hidden = open.opts.hidden, ignored = open.opts.ignored }
+    end,
     on_change = function(open)
       -- as the first one is shown, the tree goes to the file, so no other is shown before it, or to its top where it
       -- does not list the file, as with one that is hidden
