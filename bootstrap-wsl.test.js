@@ -1,4 +1,4 @@
-import { after, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -6,24 +6,22 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PROGRAMS_OF_THE_SYSTEM_ALONE, seeThatNothingOfTheOwnersIsHandedOn } from "./herdr-app/resume/nobody.fixture.js";
 
 const ROOT = fileURLToPath(new URL("./", import.meta.url));
-const skip = spawnSync("python3", ["--version"]).status !== 0 && "python3 is not installed";
 
-const leadsToTheOwnersCore = /^(XDG_|HC_|OSC7577_)/;
-for (const name of Object.keys(process.env)) if (leadsToTheOwnersCore.test(name)) delete process.env[name];
-const coreThatDoesNothing = mkdtempSync(join(tmpdir(), "herdr-no-core-"));
-writeFileSync(join(coreThatDoesNothing, "herdr-core"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-process.env.PATH = `${coreThatDoesNothing}:${process.env.PATH}`;
-after(() => rmSync(coreThatDoesNothing, { recursive: true, force: true }));
+const skip = spawnSync("python3", ["--version"]).status !== 0 && "python3 is not among the system's programs";
+
+test("a step is handed none of the owner's variables but those that the tests need, a home of nobody, the system's programs alone and a proxy that nothing listens at, and the first herdr-core on its path does nothing", seeThatNothingOfTheOwnersIsHandedOn);
 
 const STATUS_LINE_INPUT = { session_id: "s1", cost: { total_api_duration_ms: 5 }, rate_limits: { seven_day: { used_percentage: 21, resets_at: Math.floor(Date.now() / 1000) + 86400 } } };
 
 const bashWithTheScript = (text, variables = {}, args = []) => {
   const names = Object.keys(variables);
   const set = names.map((name, n) => `${name}=\${${n + 1}}`).join(" ");
-  const allButItsLastLine = `eval "$(sed '$d' "$0")"`;
-  return ["bash", "-c", `${allButItsLastLine}; ${set}; shift ${names.length}; ${text}`, join(ROOT, "bootstrap-wsl.sh"), ...Object.values(variables), ...args];
+  const refuseAScriptThatWouldRunHere = `grep -qx main "$0" || { echo "no line of the script reads main alone any more, so the script would run here" >&2; exit 9; }`;
+  const allButTheLineThatRunsIt = `eval "$(sed '/^main$/d' "$0")"`;
+  return ["bash", "-c", `${refuseAScriptThatWouldRunHere}; ${allButTheLineThatRunsIt}; ${set}; shift ${names.length}; ${text}`, join(ROOT, "bootstrap-wsl.sh"), ...Object.values(variables), ...args];
 };
 const run = ([command, ...args], env) => spawnSync(command, args, { env: { ...process.env, ...env }, encoding: "utf8" });
 
@@ -40,17 +38,21 @@ const withClaudeSettings = (settings, body) => inScratchHome(async (home) => {
   const folder = join(home, ".claude"), path = join(folder, "settings.json");
   const step = (names, claude, dots) => bashWithTheScript('claude_settings "$@"', { claude, dots }, names);
   const text = () => readFileSync(path, "utf8");
+  const loadedByAPythonThatIsNotIsolated = join(home, "python-of-the-owner");
   const runAsClaudeDoes = (command, input = {}) => {
-    const { status, stdout, stderr } = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(input), env: { ...process.env, HOME: home, HC_TERMINAL_ID: "t9" }, encoding: "utf8" });
+    const { status, stdout, stderr } = spawnSync("/bin/sh", ["-c", command], { input: JSON.stringify(input), env: { ...process.env, HOME: home, HC_TERMINAL_ID: "t9", PYTHONPATH: loadedByAPythonThatIsNotIsolated }, encoding: "utf8" });
     return { status, stdout, stderr };
   };
   mkdirSync(folder);
+  mkdirSync(loadedByAPythonThatIsNotIsolated);
+  writeFileSync(join(loadedByAPythonThatIsNotIsolated, "sitecustomize.py"), 'print("not isolated")\n');
   if (settings !== null) writeFileSync(path, settings, { mode: 0o600 });
   await body({
     home, folder, path, text, runAsClaudeDoes,
     drawn: (command) => runAsClaudeDoes(command ?? JSON.parse(text()).statusLine.command, STATUS_LINE_INPUT),
     has: (at = path) => run(step([], at, ROOT)).stdout.trim(),
     put: (names, dots = ROOT) => run(step(names, path, dots)).status,
+    saidWhenPut: (names) => run(step(names, path, ROOT)).stderr,
     putAtOnce: (times, names) => Promise.all(Array.from({ length: times }, () => new Promise((done) => {
       const [command, ...args] = step(names, path, ROOT);
       spawn(command, args, { stdio: "ignore" }).on("close", done);
@@ -85,6 +87,7 @@ test("Claude Code gets the status line where it has none, keeps the rest, and th
     const backupAfterTheSecondStep = () => readFileSync(`${path}.before-ranch`, "utf8");
     assert.deepEqual([put(["resume"]), has(), backupAfterTheSecondStep()], [0, "ours ours", settings]);
   });
+  await withClaudeSettings('{"hooks": null, "statusLine": {"command": null}}', ({ has, put }) => assert.deepEqual([has(), put(["usage", "resume"]), has()], ["none none", 0, "ours ours"]));
   await withClaudeSettings(null, ({ folder, path, has, put }) => {
     assert.deepEqual([has(), put(["usage", "resume"]), has()], ["none none", 0, "ours ours"]);
     assert.deepEqual([readdirSync(folder), statSync(path).mode & 0o777], [["settings.json"], 0o600]);
@@ -152,10 +155,12 @@ test("settings that it cannot read stay as they are, and so do those with all ho
       for (const name of ["usage", "resume"]) assert.deepEqual([put([name]), text(), readdirSync(folder)], [1, settings, ["settings.json"]]);
     });
   }
-  await withClaudeSettings(null, ({ path, has, put }) => {
-    assert.equal(has("/mnt/c/Users/Someone/.claude/settings.json"), "windows windows");
+  await withClaudeSettings(null, ({ path, has, put, saidWhenPut }) => {
+    for (const drive of ["c", "d"]) assert.equal(has(`/mnt/${drive}/Users/Someone/.claude/settings.json`), "windows windows");
     symlinkSync("/mnt/c/Users/Someone/.claude/settings.json", path);
     assert.deepEqual([has(), put(["usage"]), put(["resume"]), readlinkSync(path)], ["windows windows", 1, 1, "/mnt/c/Users/Someone/.claude/settings.json"]);
+    const refusedBeforeAnyWrite = "Stopped. Paste the line again to go on from here.\n";
+    assert.deepEqual([saidWhenPut(["usage"]), saidWhenPut(["resume"])], [refusedBeforeAnyWrite, refusedBeforeAnyWrite]);
   });
 });
 
@@ -178,7 +183,7 @@ const withCoreConfig = (config, body) => inScratchHome((home) => {
   }
   mkdirSync(join(home, ".local/bin"), { recursive: true });
   writeFileSync(join(home, ".local/bin/herdr-core"), '#!/bin/sh\necho "$*" >> "$HOME/calls"\necho no; echo no >&2; exit 1\n', { mode: 0o755 });
-  const step = ({ runs_in = "Ubuntu", move = "" } = {}) => run(bashWithTheScript('move_socket_out_of_run_user; printf %s "$missing"', { runs_in, move }), { HOME: home, PATH: "/usr/bin:/bin" });
+  const step = ({ runs_in = "Ubuntu", move = "" } = {}) => run(bashWithTheScript('move_socket_out_of_run_user; printf %s "$missing"', { runs_in, move }), { HOME: home, PATH: PROGRAMS_OF_THE_SYSTEM_ALONE });
   return body({
     home, folder, file, state,
     line: `socket = "${state}/default.sock"\n`,
@@ -217,7 +222,7 @@ test("the core's socket goes beside its state, before what else is set, and one 
   });
   const byteOrderMark = "\ufeff";
   await withCoreConfig(`${byteOrderMark}wait_timeout = 60\n`, ({ line, text, put }) => { put(); assert.equal(text(), `${line}wait_timeout = 60\n`); });
-  for (const set of ['  socket="/mine.sock"\n', '"socket" = "/mine.sock"\n', "wait_timeout = 60\n'socket'='/mine.sock'\n", `${byteOrderMark}socket = "/mine.sock"\n`]) await withCoreConfig(set, ({ text, put }) => { put(); assert.equal(text(), set); });
+  for (const set of ['shell = ["bash", "-l"]\nsocket = "/mine.sock"\n', '  socket="/mine.sock"\n', '"socket" = "/mine.sock"\n', "wait_timeout = 60\n'socket'='/mine.sock'\n", `${byteOrderMark}socket = "/mine.sock"\n`]) await withCoreConfig(set, ({ text, put }) => { put(); assert.equal(text(), set); });
 });
 
 test("nothing is set where Herdr's terminals run on Windows", { skip }, async () => {
@@ -227,7 +232,7 @@ test("nothing is set where Herdr's terminals run on Windows", { skip }, async ()
 test("settings of the core that cannot be changed stay as they are, are told of, and hold up nothing", { skip }, async () => {
   const mine = "wait_timeout = 60\n";
   await withCoreConfig(mine, ({ file, text, refused }) => { chmodSync(file, 0o444); refused(); assert.equal(text(), mine); });
-  await withCoreConfig(mine, ({ folder, text, refused }) => { chmodSync(folder, 0o555); refused(); chmodSync(folder, 0o755); assert.equal(text(), mine); });
+  await withCoreConfig(mine, ({ folder, text, refused }) => { chmodSync(folder, 0o555); try { refused(); } finally { chmodSync(folder, 0o755); } assert.equal(text(), mine); });
   await withCoreConfig(Buffer.from([0xff, 0x0a]), ({ file, refused }) => { refused(); assert.deepEqual([...readFileSync(file)], [0xff, 0x0a]); });
   await withCoreConfig(null, ({ home, folder, file, refused }) => {
     mkdirSync(folder, { recursive: true });
@@ -243,7 +248,8 @@ test("a core that is running is reached at the new place too, with its terminals
   await withCoreConfig(null, async ({ home, state, line, text, put, askedOfTheCoreSinceTheLastLook: asked }) => {
     const at = join(home, "run"), names = ["default.sock", "default.holder.0a1b2c3d.sock"];
     for (const folder of [at, state]) mkdirSync(folder, { recursive: true });
-    const open = await Promise.all(names.map((name) => listen(join(at, name))));
+    const ofAnotherProgram = "other.sock";
+    const open = await Promise.all([...names, ofAnotherProgram].map((name) => listen(join(at, name))));
     const leftByAnOlderCore = join(state, names[0]), placeThatIsGone = join(home, "gone/default.sock");
     writeFileSync(leftByAnOlderCore, "");
     writeFileSync(join(state, "core.lock"), placeThatIsGone);
@@ -302,11 +308,17 @@ while True:
 print(json.dumps([os.waitpid(pid, 0)[1], asked, seen.decode().replace("\\r", "")]))
 `;
 
+const ASKS_NODE_WHETHER_IT_IS_OLDER_THAN_22 = "-e process.exit(+(parseInt(process.versions.node) < 22))";
+const STEPS_STOOD_IN_FOR = ["check_pc", "has", "nvim_is", "look_for_programs", "install_programs", "get_repo", "install_lazyvim", "put_ranch", "choose_ranch"];
+const STEPS_OF_MAIN_THAT_RUN_AS_THEY_ARE = ["ask_all", "move_socket_out_of_run_user", "put_claude", "sync", "say_end"];
 const PC_THAT_LACKS_THE_SETTINGS_ALONE = `
+for step in ${STEPS_STOOD_IN_FOR.join(" ")}; do declare -F "$step" > /dev/null || { echo "the script has no $step any more, so nothing stands in for it"; exit 9; }; done
+for step in $(declare -f main | sed '1,2d;$d;s/;$//'); do case " ${[...STEPS_STOOD_IN_FOR, ...STEPS_OF_MAIN_THAT_RUN_AS_THEY_ARE].join(" ")} " in *" $step "*) ;; *) echo "main has a step $step now, which would run as it is here"; exit 9 ;; esac; done
 check_pc() { herdr=$HOME/herdr runs_in=Ubuntu distro=Ubuntu; mkdir -p "$dots" "$herdr"/{mods,themes,layouts}; touch "$herdr/keys.json.before-ranch"; }
 has() { [ "$1" != claude ] || [ -n "$claude_is_here" ]; }
 nvim_is() { :; }
 look_for_programs() { need=(""); }
+node() { [ "$*" = "${ASKS_NODE_WHETHER_IT_IS_OLDER_THAN_22}" ]; }
 install_programs() { :; }
 get_repo() { :; }
 install_lazyvim() { :; }
@@ -320,7 +332,9 @@ const coreConfig = (home) => readFileSync(join(home, ".config/herdr-core/config.
 test("what Herdr needs at the next start of Windows is there even where the download fails", { skip }, async () => {
   const PC_WITHOUT_A_NETWORK = PC_THAT_LACKS_THE_SETTINGS_ALONE.replace("get_repo() { :; }", "get_repo() { exit 1; }");
   await inScratchHome((home) => {
-    run(["python3", "-I", "-c", ANSWERS_A_LETTER_EACH_THEN_ENTER_ALONE, "", ...bashWithTheScript(PC_WITHOUT_A_NETWORK, { claude_is_here: "" })], { HOME: home });
+    const { stdout } = run(["python3", "-I", "-c", ANSWERS_A_LETTER_EACH_THEN_ENTER_ALONE, "", ...bashWithTheScript(PC_WITHOUT_A_NETWORK, { claude_is_here: "" })], { HOME: home });
+    const [status, , text] = JSON.parse(stdout);
+    assert.notEqual(status, 0, text);
     assert.match(coreConfig(home), /^socket = /);
   });
 });
@@ -335,8 +349,10 @@ test("the whole run asks for the status line and for the hook, does what was ans
     windows: "this is a file on Windows",
     failed: "Not installed: what Herdr needs in",
   };
-  const whole = (home, answers, claude_is_here = "yes") => {
-    const { stdout, stderr } = run(["python3", "-I", "-c", ANSWERS_A_LETTER_EACH_THEN_ENTER_ALONE, answers, ...bashWithTheScript(PC_THAT_LACKS_THE_SETTINGS_ALONE, { claude_is_here })], { HOME: home, CLAUDE_CONFIG_DIR: "" });
+  const theUsualPCHasNoAccountVariable = { CLAUDE_CONFIG_DIR: undefined };
+  const anEmptyAccountVariableCountsAsNone = { CLAUDE_CONFIG_DIR: "" };
+  const whole = (home, answers, claude_is_here = "yes", accountVariable = theUsualPCHasNoAccountVariable) => {
+    const { stdout, stderr } = run(["python3", "-I", "-c", ANSWERS_A_LETTER_EACH_THEN_ENTER_ALONE, answers, ...bashWithTheScript(PC_THAT_LACKS_THE_SETTINGS_ALONE, { claude_is_here })], { HOME: home, ...accountVariable });
     assert.equal(stderr, "");
     const [status, asked, text] = JSON.parse(stdout);
     assert.deepEqual([status, text.trimEnd().split("\n").at(-1)], [0, "Done."], text);
@@ -350,9 +366,8 @@ test("the whole run asks for the status line and for the hook, does what was ans
   for (const [answers, told, put] of [["", ["usage", "resume"], [1, 4]], ["yn", ["usage"], [1, 0]], ["ny", ["resume"], [0, 4]], ["nN", [], [0, 0]]]) {
     await inScratchHome((home) => {
       assert.deepEqual(whole(home, answers), [2, told, put], answers);
-      const notWantedTheFirstTime = 2 - told.length;
-      const [askedTheNextTime, , after] = whole(home, "");
-      assert.deepEqual([askedTheNextTime, after], [notWantedTheFirstTime, [1, 4]]);
+      const leftForTheNextRun = ["usage", "resume"].filter((name) => !told.includes(name));
+      assert.deepEqual(whole(home, "", "yes", anEmptyAccountVariableCountsAsNone), [leftForTheNextRun.length, leftForTheNextRun, [1, 4]]);
     });
   }
   await inScratchHome((home) => assert.deepEqual(whole(home, "", ""), [0, ["absent"], [0, 0]]));

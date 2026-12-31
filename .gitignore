@@ -41,6 +41,7 @@ herdr-app/mods/*/*
 herdr-app/resume/*
 !herdr-app/resume/claude.py
 !herdr-app/resume/claude.test.js
+!herdr-app/resume/nobody.fixture.js
 # upstream: the shipped files the clones were last merged from, the drift test
 # that compares them with what Herdr ships now, and the test of the hand-run move
 # of the snapshots (docs/clone-upkeep/SPEC.md). Only the eleven snapshots, the

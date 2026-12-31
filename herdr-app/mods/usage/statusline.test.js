@@ -28,7 +28,7 @@ function scratch(writer, body) {
   const run = (text, ...args) => writer.run(text, { HOME: home, HC_TERMINAL_ID: "", TZ: "EST5" }, args);
   const fed = () => (existsSync(join(dir, "limits.json")) ? JSON.parse(readFileSync(join(dir, "limits.json"), "utf8")) : null);
   try {
-    body({ home, dir, run, fed });
+    body({ home, dir, run, fed, writer });
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -155,18 +155,19 @@ each("the feed is replaced and not written over, so a reader has the one from be
   assert.deepEqual(fed().rate_limits, limits(22));
 });
 
-each("the line names the model, the agent and the effort, then the context and the week's limit with its reset", ({ run }) => {
+each("the line names the model, the agent and the effort, then the context and each limit that it shows with its reset", ({ run, writer }) => {
   const names = (text) => `\u001b[35m${text}\u001b[0m`;
   const percent = (color, n) => `\u001b[${color}m${n}%\u001b[0m`;
   const model = { id: "claude-opus-5-6", display_name: "Opus 5.6" };
   const week = (used_percentage, resets_at) => ({ five_hour: { used_percentage: 99, resets_at }, seven_day: { used_percentage, resets_at } });
+  const fiveHoursWhichTheMacsAloneShows = (reset = "") => (writer === OURS ? "" : ` | 5h ${percent(31, 99)}${reset}`);
   for (const [given, line] of [
     [{}, names("?")],
     [{ model }, names("Opus 5.6")],
     // No name is taken for a command of the terminal's.
     [{ model: { ...model, display_name: "\u0007" }, agent: { name: "re\u001b[31mview\u009b" }, effort: { level: "max" } }, names("claude-opus-5-6 (re[31mview) | max")],
-    [{ model, context_window: { used_percentage: 69.4 }, rate_limits: week(69.5, 1796205600) }, `${names("Opus 5.6")} | ctx ${percent(32, 69)} | 7d ${percent(33, 70)} resets Wed 05:00`],
-    [{ model, context_window: { used_percentage: 89.5 }, rate_limits: week(0) }, `${names("Opus 5.6")} | ctx ${percent(31, 90)} | 7d ${percent(32, 0)}`],
+    [{ model, context_window: { used_percentage: 69.4 }, rate_limits: week(69.5, 1796205600) }, `${names("Opus 5.6")} | ctx ${percent(32, 69)}${fiveHoursWhichTheMacsAloneShows(" resets 05:00")} | 7d ${percent(33, 70)} resets Wed 05:00`],
+    [{ model, context_window: { used_percentage: 89.5 }, rate_limits: week(0) }, `${names("Opus 5.6")} | ctx ${percent(31, 90)}${fiveHoursWhichTheMacsAloneShows()} | 7d ${percent(32, 0)}`],
     [{ model: "x", agent: 7, effort: [], context_window: { used_percentage: null }, rate_limits: { seven_day: null } }, names("?")],
   ]) assert.equal(run(JSON.stringify(given)).stdout.toString(), line);
   for (const text of ["", "not json", "[]", "{} {}"]) assert.equal(run(text).stdout.toString(), "");

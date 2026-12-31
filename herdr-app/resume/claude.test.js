@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PROGRAMS_OF_THE_SYSTEM_ALONE, seeThatNothingOfTheOwnersIsHandedOn } from "./nobody.fixture.js";
 
 const HOOK = fileURLToPath(new URL("./claude.py", import.meta.url));
 const ID = "0b9f6d5e-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
@@ -36,13 +37,15 @@ print(json.dumps([pid, os.waitpid(pid, 0)[1], told.decode()]))
 
 function whatTheTerminalIsTold(event, { terminal = true, ...given } = {}) {
   const input = JSON.stringify({ session_id: ID, transcript_path: "/no/such/file.jsonl", cwd: "/", ...event });
-  const env = { ...process.env, OSC7577_TOKEN: "a-token", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_JOB_DIR: undefined, CLAUDE_CONFIG_DIR: undefined, ...given };
+  const env = { ...process.env, OSC7577_TOKEN: "a-token", CLAUDE_CODE_ENTRYPOINT: "cli", ...given };
   const run = spawnSync("python3", ["-I", "-c", STAND_IN_FOR_CLAUDE, `exec python3 -I '${HOOK}'`, input, String(terminal)], { env, encoding: "utf8" });
   assert.equal(run.stderr, "");
   if (!terminal) return { status: run.status, text: run.stdout };
   const [claude, status, text] = JSON.parse(run.stdout);
   return { claude, status, text };
 }
+
+test("a program of these tests that is handed the variables of this process gets none of the owner's but those that the tests need, a home of nobody, the system's programs alone and a proxy that nothing listens at", seeThatNothingOfTheOwnersIsHandedOn);
 
 const prompt = { hook_event_name: "UserPromptSubmit", prompt: "hello" };
 const startBy = (source) => ({ hook_event_name: "SessionStart", source });
@@ -89,7 +92,7 @@ function accountThatStartsBy(words) {
   const home = mkdtempSync(join(tmpdir(), "herdr-resume-"));
   try {
     writeFileSync(join(home, "claude"), '#!/bin/sh\nprintf %s "${CLAUDE_CONFIG_DIR-the first}"\n', { mode: 0o755 });
-    const { status, stdout, stderr } = spawnSync(words[0], words.slice(1), { env: { HOME: home, PATH: `${home}:${process.env.PATH}` }, encoding: "utf8" });
+    const { status, stdout, stderr } = spawnSync(words[0], words.slice(1), { env: { ...process.env, HOME: home, PATH: `${home}:${PROGRAMS_OF_THE_SYSTEM_ALONE}` }, encoding: "utf8" });
     assert.deepEqual([status, stderr], [0, ""]);
     return stdout;
   } finally {
@@ -98,7 +101,7 @@ function accountThatStartsBy(words) {
 }
 
 test("a session starts again on the account it was on, with something asked in it or not", () => {
-  const accounts = [["the first", undefined], ["/home/some one/.claude-2", "/home/some one/.claude-2"]];
+  const accounts = [["the first", undefined], ["the first", ""], ["/home/some one/.claude-2", "/home/some one/.claude-2"]];
   for (const [account, CLAUDE_CONFIG_DIR] of accounts) {
     for (const event of [prompt, startBy("startup")]) {
       const words = wordsOfSealedNote(whatTheTerminalIsTold(event, { CLAUDE_CONFIG_DIR }));
@@ -119,7 +122,7 @@ function whatStarts({ told, sessions, jobs = {}, place = ".claude", CLAUDE_CONFI
     writeFileSync(join(bin, "claude"), '#!/bin/sh\nprintf "%s|" "$@" "$PWD"\n', { mode: 0o755 });
     for (const [id, lines] of Object.entries(sessions)) write(`projects/-of-${id}`, `${id}.jsonl`, lines);
     for (const [id, state] of Object.entries(jobs)) write(`jobs/${id}`, "state.json", [state]);
-    const env = { HOME: homeLikeAPattern, PATH: `${bin}:${process.env.PATH}`, ...(CLAUDE_CONFIG_DIR && { CLAUDE_CONFIG_DIR: claude }) };
+    const env = { ...process.env, HOME: homeLikeAPattern, PATH: `${bin}:${PROGRAMS_OF_THE_SYSTEM_ALONE}`, ...(CLAUDE_CONFIG_DIR && { CLAUDE_CONFIG_DIR: claude }) };
     const { status, stdout, stderr } = spawnSync("python3", ["-I", HOOK, told], { cwd: "/", env, encoding: "utf8" });
     assert.deepEqual([status, stderr], [0, ""]);
     return stdout;
@@ -130,7 +133,7 @@ function whatStarts({ told, sessions, jobs = {}, place = ".claude", CLAUDE_CONFI
 
 test("Claude Code goes on with the session that was told, or with the one that it went on as in the background", () => {
   const [one, two, three] = ["one-of-them", "two-of-them", "three-of-them"];
-  const asked = { type: "user", message: { content: 'what does "continued-in" mean?' } }, title = { type: "ai-title", aiTitle: "A word" };
+  const asked = { parentUuid: null, isSidechain: false, type: "user", message: { content: 'what does "continued-in" mean?' } }, title = { type: "ai-title", aiTitle: "A word" };
   const wentOnAs = (id) => ({ type: "continued-in", continuedInSessionId: id });
   const job = (id) => ({ sessionId: two, resumeSessionId: id });
   const cases = [
@@ -155,4 +158,5 @@ test("Claude Code goes on with the session that was told, or with the one that i
   for (const [name, id, sessions, jobs] of cases) assert.equal(whatStarts({ told: one, sessions, jobs }), `--resume|${id}|/|`, name);
   const elsewhere = { place: "elsewhere", CLAUDE_CONFIG_DIR: true };
   assert.equal(whatStarts({ told: one, sessions: { [one]: [asked, wentOnAs(two)], [two]: [asked] }, ...elsewhere }), `--resume|${two}|/|`);
+  assert.equal(whatStarts({ told: one, sessions: { [one]: [asked, wentOnAs(two)], [two]: [asked], [three]: [asked] }, jobs: { "two-of-t": job(three) }, ...elsewhere }), `--resume|${three}|/|`);
 });

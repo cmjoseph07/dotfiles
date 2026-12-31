@@ -238,6 +238,16 @@ The owner ran that line on the PC and missed two things, the usage readout and q
 They asked the same day for two things more, both after a restart of a computer: Herdr that opens on the PC, and the sessions of Claude Code back on both; this plan amended for them by Phase O, `after-a-restart`, one task and one checkpoint, as a bug takes no more (spec decisions log).
 Task 116 built 2026-12-30, build approved the same day, with its commit, its push and the two entries in this Mac's `~/.claude/settings.json`.
 Tasks 117 and 118 added to Phase O and built 2026-12-30, after the owner met the first of the two bugs, build approved the same day, with two commits and their push (spec decisions log).
+Checkpoint O's test step run 2026-12-30, approved the same day: on `5e6d325` the unit test loop passes for eight folders, 1278 of 1279 with the one skip in `upstream` as it stands, `node --test bootstrap-wsl.test.js` passes 13 of 13, and `shellcheck` has no finding on `bootstrap-wsl.sh`; the link check, in bash and in zsh, the first grep, the status and the search for `*.error` files are clean, and the second and third greps add no line that names the layout (spec decisions log).
+`mods/changes-review` was run on a clone of `5e6d325`, where it passes 175 of 175: on the working tree it fails 2 of 125 by the trial of that morning, which is not committed and no part of this checkpoint, so the review and the ship judge that folder on a clone too.
+By the owner's word at that stop the checkpoint's three sights hold: the PC's Herdr opened by itself after a restart of Windows, and a session of Claude Code was in its pane after a restart of the PC and after one of the Mac.
+At the same stop the owner asked for the usage readout to go, as its numbers jump with more than one account in use: its block is out of `layouts/Ranch.json` on this Mac as a trial, not committed and no part of this checkpoint, and the removal itself is an amendment still to write (spec decisions log).
+The 87 scratch folders that the build's runs on broken copies had left in the temp folders are removed, at the owner's word.
+Checkpoint O's review step run 2026-12-30, approved the same day: three fresh reviewers, of the code, of the security and of the tests, in three rounds, the most that the rule allows, found nothing critical and 17 things required on 12 points, each fixed in the tests or in the documents and shown red by a break; neither `bootstrap-wsl.sh` nor `resume/claude.py` is changed, and no fresh reviewer has read the fixes of the third round (spec decisions log).
+The tests of the setup and of the hook now load one file, `resume/nobody.fixture.js`, which leaves the process none of the owner's variables but those that the tests need, a home of nobody, the system's programs alone and a proxy that nothing listens at, and stops the file before any step where that does not hold.
+On the final bytes the unit test loop passes for eight folders, 1279 of 1280 with the one skip in `upstream` as it stands and `mods/changes-review` on a clone, `node --test bootstrap-wsl.test.js` passes 14 of 14, `shellcheck` has no finding, and the link check is clean in bash and in zsh.
+Every finding below required is logged and left (spec decisions log).
+During that step the owner asked for an amendment still to write, by a trial first, once this checkpoint has shipped: rows of two lines in the agents list, with the account, the model and the effort on the second, the context there and no longer on the space cards, the spinner of the cards as it is, and the usage where it fits better (spec decisions log).
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4597,8 +4607,8 @@ Done when each of these holds:
 - The PC's Herdr opens after a restart of Windows with no line pasted: seen by the owner, once.
 - A session of Claude Code is in its pane after a restart of the PC, and after one of the Mac: seen by the owner, once on each.
 
-- [ ] Test
-- [ ] Review
+- [x] Test
+- [x] Review
 - [ ] Simplify
 - [ ] Ship
 

@@ -30,7 +30,8 @@ It writes in these places:
 - `~/.config/nvim`, which becomes a link to the clone's `nvim/`, and Neovim's own folders, for the plugins and their tools
 - Herdr's folder on Windows, `%USERPROFILE%\.config\herdr-app`: the layout `Ranch` with its mods, theme, font and shortcuts
 - `~/.local/bin/herdr-app`, by which two of the mods ask Herdr something
-- `socket` in `~/.config/herdr-core/config.toml`, by which Herdr opens right after a restart of Windows
+- `socket` in `~/.config/herdr-core/config.toml`, where Herdr's terminals run in Ubuntu, by which Herdr opens right after a restart of Windows
+- Links in `~/.local/state/herdr-core/default`, where that `socket` is the one written here: to a core that still runs at its old place while the line is pasted and to what holds its terminals, so that nothing in them ends; a core there that has no terminal yet is started anew
 
 And in these, where it is needed and you say yes:
 

@@ -719,7 +719,6 @@ git diff --stat 74affda
 From the plan step of 2026-12-26: the line of the 2026-12-22 amendment that holds `herdr-app/mods/tabs-nvim` and the rules of markdownlint to `bac0462` prints the clone from here on, as this amendment changes it; the last line above holds the rules in its place.
 
 From the 2026-12-28 amendment the unit test loop keeps its seven folders and the load check its five mods; `e2e` has one test file more, and the lines of "A scratch Neovim" take `nvim/tests/theme.test.lua` as a fourth.
-From 2026-12-30 the unit test loop takes `resume` as an eighth folder, and `node --test bootstrap-wsl.test.js` runs beside it.
 Its own lines:
 
 ```sh
@@ -748,6 +747,8 @@ From the plan step of 2026-12-28: the line of the two copies is run once, before
 
 How each program of the look is drawn in a scratch home and its colors read cell by cell, and how a Neovim is started with a plugin missing and no network, are the plan's lines.
 
+From 2026-12-30 the unit test loop takes `resume` as an eighth folder, and `node --test bootstrap-wsl.test.js` runs beside it.
+
 ## Project structure
 
 ```text
@@ -774,6 +775,7 @@ herdr-app/
   resume/
     claude.py                      from 2026-12-30: the hook of Claude Code by which its sessions are there again after a restart
     claude.test.js                 what it tells the terminal, read at the terminal's other end
+    nobody.fixture.js              from 2026-12-30: what a step of a test is handed in place of the owner's variables, home and programs, seen to before any step runs; for these tests and those of `bootstrap-wsl.sh`
   docs/clone-upkeep/SPEC.md        names the usage block as a local addition of the layout
   e2e/
     drive.sh                       pointer and key driver over cliclick and osascript
@@ -791,7 +793,7 @@ The repo's `.gitignore` adds `e2e/` with only `drive.sh` and `drive.test.js`.
 `.gitignore`'s rule for the tracked mods gains `mods/usage/` beside the two clones.
 Its files are `.js` files and `mod.json`, which the rule for the inside of a tracked mod already takes, the kept input among them as a `.js` module.
 From 2026-12-30 `.gitignore` names `mods/usage/statusline.py` too, as that rule takes no file of its kind.
-It names `resume/` with its two files as well.
+It names `resume/` with its three files as well.
 `README.md`'s `herdr-app/` line names the `usage` mod beside the two clones.
 
 From the 2026-12-02 amendment `mods/spaces-cards/` keeps its name, and `layouts/cards.json` and `docs/card-sidebar-v2/` are gone.
@@ -1277,7 +1279,7 @@ From 2026-12-29 `bootstrap-wsl.sh`, one line in Ubuntu, does the first three wit
 From 2026-12-30 it does the fourth as well: where Claude Code is in Ubuntu, and its status line is not this repo's, it asks whether to set it.
 That is `mods/usage/statusline.py` of the clone, as Claude Code tells how much of a limit is used to its status line alone, and the Mac's is not in this repo.
 A status line that is there already goes on as it was, behind that program, which keeps the numbers and hands its input on; should that program not start, as where the clone is gone, the line reads its input all the same.
-Of `~/.claude/settings.json` it writes the one key `statusLine`, with the file from before beside it as `settings.json.before-ranch`; with no as the answer, a file it cannot read, or one that is on Windows by a link, it writes nothing there.
+Of Claude Code's `settings.json`, in `~/.claude` or in the folder that `CLAUDE_CONFIG_DIR` names in the pasting shell, it writes the one key `statusLine`, with the file from before beside it as `settings.json.before-ranch`; with no as the answer, a file it cannot read, one that is on Windows by a link, or one where `disableAllHooks` is on, by which Claude Code runs neither a status line nor a hook, it writes nothing there.
 By a question of its own, and by the same rules, it adds the hook of the next section there, beside the hooks that are there.
 It writes into the PC's own `settings.json`, the first time alone: the theme, the font, and as `wsl` the name of the distribution it runs in, whatever that is, once the owner has said yes to that.
 Where the key names another distribution already, the script stops before it changes anything, as the line belongs in that one.
@@ -2478,8 +2480,8 @@ A new tint goes into the table of `palette.test.js` first, as a color and its pa
 | Unit | From 2026-12-08, the real status line script on a scratch home: a session writes its limits once it has heard from the API since its last run; an idle session that reruns its status line leaves the feed as another wrote it, and writes again at its next answer; a session seen for the first time writes nothing; a time that starts again from 0 writes at the next answer; an answer that names no limits is remembered; an input with no plain session id or no such time writes and keeps nothing, and reaches no file outside the folder; what is kept of a session goes 8 days after it was written, and no temp file is left | `node --test`, `usage/statusline.test.js` |
 | Unit | From 2026-12-30: the PC's status line against the Mac's cases, for both feeds and for the line; that it hands its input on as it came with one of the owner's behind it, and ends well whatever it is given | `node --test`, `usage/statusline.test.js`, `agents-context/context.test.js`; the Mac's runs where a machine has it |
 | Unit | From 2026-12-30: the lines of `/bin/sh` that start a tab's Neovim, run for real with one that draws nothing: the call it holds, letter for letter; the folder of sockets; a dead socket, one that answers, and no `nvim` | `node --test`, `tabs-nvim/start.test.js` |
-| Unit | From 2026-12-30: what the setup does with Claude Code's settings, for the status line and for the hook, over settings of each kind, and with those of Herdr's core, by the script's own functions: what is there stays, a second run changes nothing, a link stays one, a core that is running is reached at the new place, and one without a terminal starts anew there; and the whole run at a real terminal, with a yes and with a no to each question: what it asks, what is in both files afterwards, and its last words | `node --test`, `bootstrap-wsl.test.js` |
-| Unit | From 2026-12-30: the note of the hook, read at the other end of a real terminal: its frame, its sender, its time, its seal and its words, before a session's first prompt, at it and after it, and none outside Herdr's terminals, for `claude -p` or in the background; and which session starts by it, over files and jobs of each kind | `node --test`, `resume/claude.test.js` |
+| Unit | From 2026-12-30: what the setup does with Claude Code's settings, for the status line and for the hook, over settings of each kind, and with those of Herdr's core, by the script's own functions: what is there stays, a second run changes nothing, a link stays one, a core that is running is reached at the new place, and one without a terminal starts anew there; and the whole run at a real terminal, with a yes and with a no to each question: what it asks, what is in both files afterwards, and its last words; and, as for the tests of the hook, that the process of the tests holds none of the owner's variables but those that the tests need, a home of nobody, the system's programs alone and a proxy that nothing listens at, which is seen to before any step runs; each step is handed those with its own over them, so that it gets nothing else of the owner's | `node --test`, `bootstrap-wsl.test.js`, `resume/nobody.fixture.js` |
+| Unit | From 2026-12-30: the note of the hook, read at the other end of a real terminal: its frame, its sender, its time, its seal and its words, before a session's first prompt, at it and after it, and none outside Herdr's terminals, for `claude -p` or in the background; and which session starts by it, over files and jobs of each kind, on the account it was on | `node --test`, `resume/claude.test.js` |
 | Restart | From 2026-12-30: real Claude Code against a stand-in for its API, in terminals of a Herdr core, all of it ended at once and started again: on this Mac in a core of its own, by both signals, and on a stand-in for the PC whose Ubuntu starts as WSL starts it, quick and 25 s late, with a gentle end and with none | by hand, with the scripts beside the work order (decisions log) |
 | Windows | From 2026-12-30: each press timed with every program of Herdr's begun 200 ms late, a guess for a `wsl.exe`; the setup over a Claude Code of each kind, with and without a status line | stand-ins for the PC, by the rehearsal kit, which is kept outside this repo |
 | Script | `statusline.sh`: a made-up input with `HOME` at a scratch folder gives a feed with the input's `rate_limits` and a `written_at`, the limits alone and a `written_at` in whole milliseconds, readable by its owner alone in a folder that is its owner's alone, with no temp file left, and the line printed is the model, the agent when one is named and the effort, in its one color and to its last byte, with no newline after it: a field counts only as a string that is not empty once its control characters are out, an empty or missing name gives way to the id and that to `?`, and a `-`, a backslash and a letter beyond ASCII are printed as they are; nothing is printed for input that is not one JSON object, `null` and an input of two values among it, or that cannot be read; nothing is on the other stream, from a session outside Herdr with no feed folder yet either, and the status is 0 each time, and with the output closed; an input with no limits, an empty `rate_limits` or one that is no object among them, an input that is no object, or one of two values, writes nothing; a rename that fails leaves the feed and no temp file; two writers at once, 40 rounds, leave one whole feed each round and no temp file; the context feed is written from a Herdr terminal and from no other; an input of two values, and an empty one, each take that terminal's context feed away and leave no temp file, and a good input after each writes it again; a context feed file 2 hours past 8 days is gone and one 2 hours short of it stays, a temp file 2 hours past a day is gone and one 2 hours short of it stays, and nothing else that is old goes, a folder named like a temp file and a temp file one folder down among it, with `find` as `COMMAND_MODE=unix2003` and as `legacy` | a scripted run, its lines in the plan; the real feed and the real context feed are not touched |
@@ -7129,6 +7131,78 @@ With one look (2026-12-28 amendment), landing with its ship:
     Real Claude Code 2.1.358 on this Mac, against a stand-in for its API, in cores of their own: three sessions on three accounts, one with nothing asked in it, through two ends of everything, one after the other, by `KILL` and by `TERM`.
     With the old hook all three came back on the first account, and with the new one each on its own.
   A session that is open takes the new note at its next prompt.
+- 2026-12-30 (Checkpoint O's test step): run on `5e6d325` and approved the same day.
+  The unit test loop passes for eight folders, 1278 of 1279 with the one skip in `upstream` as it stands, `node --test bootstrap-wsl.test.js` passes 13 of 13, and `shellcheck` has no finding on `bootstrap-wsl.sh`.
+  `mods/changes-review` was run on a clone of that commit, 175 of 175: on the working tree it fails 2 of 125 by a trial that is not committed, as its new `panel.js` asks the tests' stand-in for a part that it lacks, and one case of `git.test.js` counts 12 where it holds 8.
+  The run left the repo and the temp folders as they were, and no test reached a core outside.
+  Seen on this Mac with nothing restarted: two open sessions, one of them on a second account, each have their note in Herdr's core, and the command of each note, run with a stand-in for `claude`, opens its own session on its own account.
+  The owner's word at the stop: after a real restart the PC's Herdr opened by itself, and the sessions of Claude Code were back on the PC and on the Mac.
+  So the first line of "Known and left" in the entry on a restart of the computer holds no longer.
+  Their words there too: "let's remove usage from the bottom left its not useless with multiple accounts active its just jumps everywhere".
+  As read in the two writers, the sessions of every account write the one feed of the limits, `~/.cache/herdr-usage/limits.json`, so the readout changes with whichever account answered last.
+  The block is out of `layouts/Ranch.json` on this Mac as a trial, not committed: the app took it with no error, the sidebar ends with the agents list above its footer, and the tests that read the layout pass as before.
+  The removal itself is an amendment still to write: what becomes of the mod, its tests, its two feeds, the PC's status line and the question that `bootstrap-wsl.sh` asks for it is open until then.
+- 2026-12-30 (Checkpoint O's review): three fresh reviewers, of the code, of the security and of the tests, each on a copy of its own, read `00e80b2..5e6d325`, and after each round of fixes three new ones read what those had changed: three rounds, as many as the rule allows.
+  No round found anything critical, and 17 findings were required, on 12 points.
+  Approved the same day as it stands, in the words "Approve, commit", with one commit of its eight files on `main`, not pushed.
+  Neither `bootstrap-wsl.sh` nor `resume/claude.py` is changed, as a change of the script is first tried on the stand-in for the PC: every fix is in the tests and in the documents.
+  - Round 1, five required on three points.
+    The tests handed the owner's shell on to the code that they run: `bootstrap-wsl.test.js` dropped the variables that begin with `XDG_`, `HC_` and `OSC7577_` and no other, so `CLAUDE_CONFIG_DIR`, `HOME` and the whole `PATH` reached the script.
+    With `get_repo` taken out of `main` in a copy, a test that passed rewrote the `settings.json` of a stand-in account, 59 bytes made 1245.
+    No test held that guard: of seven ways to break it, none was told of.
+    And `README.md` said more and less than the code of the places that the line writes in.
+    Fixed: the tests keep a list of the variables that they need and drop every other, with a home of nobody and `/usr/bin:/bin` as the path, a test holds that, and the two lines of `README.md` say what the code does.
+    Of 122 lines that the tests' reviewer broke, 25 had stayed green, and 13 of those are red since, by a line or a fixture each.
+  - Round 2, six required on five points, all on that fix.
+    The guard's test held two names of the process and took the path that it expected from the constant that it tests.
+    A guard that its own test saw broken still did the harm in the same run.
+    The whole run had lost its case of an empty `CLAUDE_CONFIG_DIR`.
+    And nothing held what the tests of the hook hand on, whose telling runs had no home, so `~` was the owner's there.
+    Fixed: the guard is one file, `resume/nobody.fixture.js`, which both test files load.
+    As it is loaded it runs on the process and checks itself, against values that are written out, so a guard that fails its check stops the file before any step runs.
+    Each step is handed a proxy that nothing listens at as well, as the list had dropped one that somebody sets around a run to keep the network off.
+    The tests refuse a script with no line `main` alone and a `main` with a step that nothing stands in for, and their stand-in for `node` answers the script's one question and no other.
+  - Round 3, six required on four points.
+    The three places where the tests of the hook start a program wrote its variables out by hand, so none was handed the proxy that a test's name and this file's testing row spoke of; and with `HOME` taken out of one of them the tests passed with the owner's own home as the place where the hook looks for sessions.
+    The fix of round 2 had given every whole run the empty `CLAUDE_CONFIG_DIR`, so none had the usual PC's case of no such variable: with `:-` made `+` in the script, by which such a PC gets neither the status line nor the hook, every test passed.
+    The fixture took the home of nobody that it expects from the constant that it tests: made of the outer `HOME`, every test passed and that folder was removed whole at the end.
+    And this file said that `.gitignore` names two files of `resume/`.
+    Fixed: each of the three places hands on the variables of the process with its own over them, which two of the reviewers had tried in their copies.
+    Of each pair of whole runs the first has no account variable, named so outright, by which a broken guard does not hand the shell's account to it, and the second has the empty one.
+    The fixture sees that the home it made holds nothing before it sets the removal and writes into it.
+    The sentences say what the code does.
+    No fresh reviewer has read the fixes of round 3, as there is no fourth round.
+  On the final bytes, in a clone with a bare environment, made-up variables of the owner's kind, a stand-in account and recording stand-ins for `claude`, `claude2`, `herdr-core`, `node` and `curl` last on the path: unbroken the tests pass 14 of 14 and 6 of 6, the account is as it was and no stand-in is called.
+  Each of 14 breaks of the guard, two of them in both files, stops the file as it is loaded, with the account as it was.
+  `-` and `+` for `:-` in the script are each red, and each is green again without the run of the pair that tells of it; the variable named bare there is red too.
+  With the check as it is loaded taken out and `CLAUDE_.*` let through, both at once, the test of the guard is red and the account as it was.
+  The home of nobody made of an outer home that holds a file stops both files as they are loaded, with the folder and its file there afterwards.
+  A hook that writes down what it is handed has, in 40 runs of 40, a home of the tests' own, the three proxies and no made-up value; with the `HOME` of a start taken out it has the home of nobody in its place.
+  And the breaks of round 2 are red as before: `node` counted as old from 22 on, no stand-in for `node`, a step renamed, `main "$@"`, a step added to `main`, the hook made to start `claude2`, and `~` in the hook's words, which shows the home of nobody.
+  The checks on those bytes: the unit test loop passes for eight folders, 1279 of 1280 with the one skip in `upstream` as it stands and `mods/changes-review` on a clone of `5e6d325`; `node --test bootstrap-wsl.test.js` passes 14 of 14; `shellcheck` has no finding; the link check is clean in bash and in zsh; and there is no `*.error` file.
+  The live tree was held by checksum after each of the nine reviewers: nothing but this step's own files changed, and the `settings.json` of the three accounts are as they were.
+  Two reviewers of round 3 each read one file of the live repo's `.git`, against their brief, and wrote nothing.
+  One case of `mods/usage/statusline.test.js` holds each of the two status lines to its own line since this step, as the Mac's own, which is in no repo, shows the limit of five hours too since that day and the case had failed for it.
+  Known and left, each a finding below required:
+  - In the script: a `socket` of the owner's that stands after an array written over several lines is not seen, and the key then stands twice, which all three reviewers of round 1 found; `lead_to_running_core` tells the same folder by its spelling; a core that it starts anew inherits the script's `GIT_CONFIG_*`; a `HOME` with a `"` or a backslash gives a `config.toml` that is no TOML; `new` names three things in `claude_settings`; the line sets up the one account of the pasting shell; and on a Mac its `mktemp -d` does not follow `TMPDIR`, so the tests' runs of it make their folders, each removed again, in the owner's temp folder.
+  - In the hook: a session file whose name reads as an option reaches `claude --resume` as one, and `ps` runs at every prompt outside Herdr too.
+  - Whole runs that the tests lack, by which four breaks of round 1 stay green: a PC whose Claude Code has a status line of the owner's, and a second account, as no whole run names a folder by `CLAUDE_CONFIG_DIR`.
+  - Eight more breaks of round 1 without a test: ours known by the file's name alone in any folder, for the hook and for the status line; the settings written before the questions are all asked; the `socket` line counted where it is part of another line; the core of `~/.local/bin` looked for before one on the path; what holds terminals looked for by the link; the note in two writes; and the terminal opened without `O_NOCTTY`.
+  - In the tests: the whole runs ask the machine's own `git` for its version; nothing holds that `put_claude` comes after `get_repo`; the steps of the core's settings have `/usr/bin:/bin` alone as their path, where a core installed in `/usr/bin` would come first; and a run that is killed leaves its scratch folders, as nothing holds the removal at the end.
+  - Of round 3, in the tests: the refusal of a script with no line `main` alone goes to the stream that 8 of 13 red tests do not show, the stand-in for `node` refuses another question without a word, and the sentence on a new step of `main` names a wrong word for a known step in another shape.
+    `sync` is listed among the steps of `main` that run as they are, and a stand-in is there for it.
+    A red check of the process prints the process's variables with their values, and a name added to the list is green, as that check leaves out what the list keeps.
+    An empty folder named as the home of nobody passes for it and is removed at the end.
+    Every step starts in the folder that the tests were started from.
+    A step by `bash -c` is handed no `SHLVL` and so reads the `.bashrc` of its home, which is nobody's or a scratch one.
+    With the process's variables taken out of the telling runs again, those have no home and the tests pass.
+  - Outside this checkpoint: `mods/usage/writers.fixture.js` and `statusline.test.js` hand the whole of `process.env` to the status lines that they run.
+    And this file's line on what the status line prints, under "Usage readout", says that the Mac's and the PC's print the same, where the Mac's own shows more since that day: left, as the owner's word is that the Mac's status line is no matter of these documents.
+  - 327 empty folders named `tmp.*` of that day, 11:21 to 13:21, are in the Mac's temp folder, most likely of the build's runs on broken copies: not removed, as it is not proven whose they are.
+  The owner's words during this step, for an amendment still to write, by a trial first, once this checkpoint has shipped: "In the agents section lets do two lines: Line 1: Title and progress at the end like it does currently with the working spinning thing Line 2: Email to the @ sign of the logged in used and agent model and effort please".
+  On the space cards: "Actually I like the spinning thing in spaces that does help. Just context doesnt need to be there it needs to be in agents. Leave spinning thing in spaces please".
+  And on the usage: "Maybe add the usage here or in spaces instead, whichever you see as a better fit", which this step reads as the agents list, a line for each account in use, and told them so.
+  It is one amendment with the removal of the usage readout from the sidebar's foot.
 
 ## Open questions
 
