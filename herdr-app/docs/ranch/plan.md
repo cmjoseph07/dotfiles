@@ -273,6 +273,8 @@ History draws no half line of `wide/`: it shows 5324 of the 6000 tags and 237 of
 The scratch Herdr and the repos of History are up for Task 120 (Lines the spec leaves to this plan).
 Task 119's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
 The owner's answer to Open question 63 came with it, as proposed (spec decisions log).
+Task 120 built 2026-12-31: the page has the two tabs and draws the files or the graph, never both; 183 cases run with no failure, and check 54 was read at three widths in the scratch Herdr (its Built lines).
+Task 120's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4900,7 +4902,7 @@ Each task stops with its change not committed, shows its diff and its proof, and
     What a mod's `exec` has was read in the scratch Herdr and not in the owner's window, with the live app's own process, launchd and a login shell read beside it.
     And no tooltip of the red line was drawn for the pointer that the helpers send, so git's words are read from the line alone, as far as it shows them.
 
-- [ ] **Task 120: Changes and History are two tabs** (M)
+- [x] **Task 120: Changes and History are two tabs** (M)
   - Description: By "One page, two tabs, one thing drawn" of Architecture decisions, and first of the code, as every later task draws in it.
     The row of the tabs takes the place of the page's first bar at its 36 px: the two tabs, the branch chip, the repo's name where there is room, what is being done, and Fetch, Pull and Push at the right, with how far the branch is ahead and behind on Push and Pull and no longer beside its name.
     Under it the page draws the files or the graph, never both: the graph's place beside and over the changes goes, with `WIDE`, `dock`, the edge that was dragged, the sizes kept for it and the row "Since `<base>`" of the graph.
@@ -4918,6 +4920,25 @@ Each task stops with its change not committed, shows its diff and its proof, and
   - Verify: the page's tests; the load check; the scratch Herdr with "Stage the repos of History", three shots read at full size; `herdr-app status` after the copy went live.
   - Dependencies: Task 119.
   - Files: `mods/changes-review/main.js`, `panel.js`, `history.js`, `main.test.js`, `git.test.js`; and with them the rest of the trial, which this commit carries so that the mod loads from it: `git.js`, `read.js`, `parts.js` and the six pictures.
+  - Built 2026-12-31: eight cases, six of them red on the trial's code first, the seventh on the build's first rule for the repo's name and the eighth on the build's own code, and each of the first seven red again by a break of its own line; the page's tests run 183 with no failure, in the scratch copy and on the live files.
+    The 51 older cases of `main.test.js` stand as they were: none named a part of the first bar by its place, so none names one anew, and of that file only the stand-ins and one import changed.
+    Two cases are beyond the six of these lines.
+    The seventh: the row names the repo from 420 px on and under it not, as the spec's line on the row has it.
+    The eighth came of a read of the build's own diff: a page that opens on History knows its tab and its top only after its first read, so a draw asks for the graph then, and it asked again at each draw while git failed; now it asks once and leaves the rest to the page's own reads.
+    Which of the two is shown is stored under the key `views`, as the top that a tab of Herdr shows History of; a tab that is not in it shows Changes, and a tab that is gone leaves it at the next write.
+    The repo's name is drawn only where it fits whole: beside a long branch name it is left out, where the trial cut it to a stub.
+    What is looked at is lit only while its list is open, as the button of the files is; in `HEAD` it was lit always, which is now how the shown tab reads.
+    `history.svg` is drawn by nothing since: the button that the trial gave it has the picture of `HEAD` again, and the file is carried as the Files line names it.
+    No store of the page had the key `dock`, in either home: the live one holds `comments`, `place`, `places` and `viewed`.
+    The line that removes it was loaded once in each all the same, and is in neither file now.
+    The handoff's patch was put in by hand, without its one comment line and with `ScrollHandle` kept, which the list of what is looked at asks for again.
+    The comment check names 282 lines where it named 294, each of them the trial's or `HEAD`'s, and none is new.
+    In the scratch Herdr on `here/`, with three files changed for the look and put back after it, check 54 was read at full size in panes of 420, 813 and 1623 px: nothing of the row is cut or laid over, with `main` and with a branch name of 56 letters.
+    After the look at History the shot of Changes differs from the one before it in 4885 pixels, all of them the shade of the tab under the pointer.
+    Typed on History, `s`, `x`, `v`, `e`, `c`, `f`, `j` and Space left `git status` as it was; a click on "on main" showed Changes with `b39a125`; and after `again.sh` History was shown again.
+    The scratch window starts 854 px wide, so it was made 1718 px wide by System Events for these looks, twice, and the front app stayed the owner's each time.
+    At 310 px the row still fits; at 210 px it no longer does, and Push is cut at the pane's edge, as the end of the second bar is in `HEAD`; the branch chip is held to its own box there, so that nothing is laid over.
+    The copy went live in five files, `main.js` last, and once more in two for the eighth case; `herdr-app status` named no error after either, and the load check passes on the live folder.
 
 - [ ] **Task 121: No file of the phase has a comment** (S)
   - Description: Every comment goes from the files of the mod that the phase changes or adds, a note of a type in a comment with them: `main.js`, `panel.js`, `history.js`, `git.js`, `read.js`, `parts.js`, `main.test.js` and `git.test.js`.

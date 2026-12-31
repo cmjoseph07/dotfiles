@@ -16,9 +16,12 @@ export const MOST_LINES = 3000;
 export const BUDGET = 40000;
 // Herdr hands on the first 8 MiB of what a program writes and says nothing of the rest. So all of it is cut below that,
 // in bytes, and each part that can be long is cut by itself, so what comes after it is there. A new file is read this far.
-const MOST = { all: 8000000, status: 3000000, commits: 2000000, patch: 6000000, text: 262144 };
+const MOST = { all: 8000000, status: 3000000, refs: 500000, history: 500000, commits: 2000000, picked: 200000, patch: 6000000, text: 262144 };
 
-// $1 parts what is written, $2 is the kind of scope, and $3 a commit's id. What grows with the repo is on no command line
+const COMMIT = "--format=%H%x00%h%x00%s%x00%ct%x00%an%x00%b";
+
+// $1 parts what is written, $2 is the kind of scope, $3 a commit's id, and $4 how many commits the history has, of every
+// branch and tag. What grows with the repo is on no command line
 // of Herdr's, as Windows takes 32767 letters of one.
 // The git of macOS is a stand-in that looks for the real one at each start, which takes longer than most of what is asked
 // here, so git is taken from where it says its own programs are. All of the answer goes through a pipe of its own: tee
@@ -27,7 +30,7 @@ const MOST = { all: 8000000, status: 3000000, commits: 2000000, patch: 6000000, 
 // whole name, as a tag may have the short one. What is too large to be read is left out of the patch, by both its names
 // where it is a renamed one, as without the new one the old one is a file that is gone. Herdr stops the shell it started
 // where that takes too long, and what works in it ends then too.
-const READING = `mark=$1 kind=$2 to=$3
+const READING = `mark=$1 kind=$2 to=$3 depth=$4
 nl='
 '
 programs=$(git --exec-path) && PATH=$programs:$PATH
@@ -72,7 +75,15 @@ fail() { printf '\\0%s!' "$mark"; exit; }
   fi
   part
 
-  says log -z --no-show-signature -40 --format=%H%x00%h%x00%s%x00%ct%x00%an%x00%b | head -c ${MOST.commits}
+  says remote; part
+  says for-each-ref --format='%(refname)%00%(objectname)%00%(*objectname)%00%(upstream)%00%(upstream:track,nobracket)%00%(creatordate:unix)%00%(symref)' refs/heads refs/remotes refs/tags | head -c ${MOST.refs}
+  part
+  [ "$depth" = 0 ] || says log -z --no-show-signature --branches --tags --remotes \${head:+HEAD} -n "$depth" --format=%H%x00%P%x00%h%x00%s%x00%ct%x00%an | head -c ${MOST.history}
+  part
+
+  says log -z --no-show-signature -40 ${COMMIT} | head -c ${MOST.commits}
+  part
+  [ -z "$to" ] || says log -1 -z --no-show-signature ${COMMIT} "$to" | head -c ${MOST.picked}
   part
 
   case $kind in
@@ -120,17 +131,17 @@ const wholeIn = (part) => (/(^|\n)\.$/.test(part) ? part.slice(0, -1) : part.sli
 /** Runs the read of a scope, and gives its parts as git wrote them, the patch as far as it has whole files. What this read
  *  cannot tell is undefined: the status where it may be cut, the counts where all before them was too long, and by
  *  `textOf`, which gives a new file's text, or null for one that is no text, each new file that it has not all of. */
-export const readAll = async (exec, folder, scope) => {
+export const readAll = async (exec, folder, scope, depth = 0) => {
   const mark = spelled();
-  const { stdout, stderr } = await exec("/bin/sh", ["-c", READING, "sh", mark, scope.kind, scope.kind === "commit" ? scope.id : ""], { cwd: folder, timeout: 120000 });
+  const { stdout, stderr } = await exec("/bin/sh", ["-c", READING, "sh", mark, scope.kind, scope.kind === "commit" ? scope.id : "", String(depth)], { cwd: folder, timeout: 120000 });
   const parts = stdout.split(`\0${mark}\0`);
-  const [top, status, base, commits, from, counts, patch = "", fresh = ""] = parts;
+  const [top, status, base, remotes, refs, history, commits, picked, from, counts, patch = "", fresh = ""] = parts;
   // Each part ends with the mark. All before the counts has room at any length, so what ends there was stopped, and
   // where there is no part at all wsl.exe may say here why not.
   const ended = parts.length - 1;
-  if (ended < 5 || stdout.includes(`\0${mark}!`)) throw new Error(stderr.trim() || (ended ? "" : stdout.trim()) || "Git did not say what is changed here.");
+  if (ended < 9 || stdout.includes(`\0${mark}!`)) throw new Error(stderr.trim() || (ended ? "" : stdout.trim()) || "Git did not say what is changed here.");
   const texts = textsIn(fresh, mark);
-  if (ended < 8) texts.pop();
+  if (ended < 12) texts.pop();
   const given = new Map(texts);
   const textOf = (path) => {
     const text = given.get(path);
@@ -140,5 +151,5 @@ export const readAll = async (exec, folder, scope) => {
     if (text.includes("\0")) return null;
     return isAll(text, MOST.text) && !text.includes("\ufffd") ? text : undefined;
   };
-  return { top, status: isAll(status, MOST.status) ? status : undefined, base, commits, from, counts: ended > 5 ? counts : undefined, patch: wholeIn(patch), textOf };
+  return { top, status: isAll(status, MOST.status) ? status : undefined, base, remotes, refs, history, commits, picked, from, counts: ended > 9 ? counts : undefined, patch: wholeIn(patch), textOf };
 };

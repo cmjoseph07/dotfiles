@@ -203,8 +203,8 @@ test("a read that is none, or that was stopped, is told as such, and never as a 
   r.write("a.txt", "b\n");
   const whole = await r.repo.changes(WORK).then(() => r.asked.programs[0]).then(([command, ...words]) => ({ mark: words[3], stdout: spawnSync(command, words, { cwd: r.root, env, encoding: "utf8" }).stdout }));
   const ends = [...whole.stdout.matchAll(new RegExp(`\\0${whole.mark.replaceAll(".", "\\.")}\\0`, "g"))].map((end) => end.index);
-  assert.equal(ends.length, 8);
-  for (const end of ends.slice(0, 5)) await said((mark) => ({ stdout: whole.stdout.slice(0, end).replaceAll(whole.mark, mark) }));
+  assert.equal(ends.length, 12);
+  for (const end of ends.slice(0, 9)) await said((mark) => ({ stdout: whole.stdout.slice(0, end).replaceAll(whole.mark, mark) }));
   assert.equal(said.last, "Git did not say what is changed here.");
 });
 

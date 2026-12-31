@@ -1,6 +1,7 @@
 // What the pane asks of git, with the program that runs it handed in, so Node can test it on real repos.
 
 import { changedSpan, givenOf, markHunk, patchOf, readPatch, seen } from "./diff.js";
+import { complaintOf, readPast } from "./history.js";
 import { BUDGET, MOST_LINES, MOST_NEW, PATCH, READ, SHAPE, STATUS, readAll } from "./read.js";
 
 const COMMIT = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
@@ -21,11 +22,12 @@ const runsOf = (words) => {
 
 /** Reads `git status --porcelain=v2 --branch -z`: the branch, how far it is from its upstream, and each path. */
 export const readStatus = (out) => {
-  const status = { branch: null, upstream: null, ahead: 0, behind: 0, staged: new Set(), unstaged: new Set(), conflicts: new Set(), fresh: [] };
+  const status = { head: null, branch: null, upstream: null, ahead: 0, behind: 0, staged: new Set(), unstaged: new Set(), conflicts: new Set(), fresh: [] };
   const parts = out.split("\0");
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
-    if (part.startsWith("# branch.head ")) status.branch = part.slice(14) === "(detached)" ? null : part.slice(14);
+    if (part.startsWith("# branch.oid ")) status.head = part.slice(13) === "(initial)" ? null : part.slice(13);
+    else if (part.startsWith("# branch.head ")) status.branch = part.slice(14) === "(detached)" ? null : part.slice(14);
     else if (part.startsWith("# branch.upstream ")) status.upstream = part.slice(18);
     else if (part.startsWith("# branch.ab ")) [status.ahead, status.behind] = part.slice(12).split(" ").map((n) => Math.abs(Number(n)));
     else if (part.startsWith("? ")) status.fresh.push(part.slice(2));
@@ -159,13 +161,21 @@ export const repoOf = ({ exec, read, folder }) => {
   /** Git's name for the text of each path as it is on disk, by no filter a config names, or none where it has none. */
   const blobs = async (paths) => (await Promise.all(runsOf(paths).map(async (run) => (await ask(["hash-object", "--no-filters", "--", ...run]))?.split("\n") ?? run.map(() => undefined)))).flat();
 
+  // The history is the same at most reads, and is then the same object, so nothing is made of it anew.
+  let past = { text: null, value: null };
+  const pastOf = ({ remotes, refs, history }) => {
+    const text = `${remotes}\0${refs}\0${history}`;
+    if (text !== past.text) past = { text, value: readPast({ remotes, refs, history }) };
+    return past.value;
+  };
+
   /** The files a scope changes, in the order of their paths, with the repo's status, its base and its last commits.
    *  `dropped` is how many new paths git names that are not among them, and none for a commit, which has no file of the
    *  disk. */
-  const changes = async (scope) => {
+  const changes = async (scope, depth = 0) => {
     // The id comes back from what was stored, and git takes a word that begins with a dash as an order.
     if (scope.kind === "commit" && !COMMIT.test(scope.id)) throw new Error("This is not a commit.");
-    const got = await readAll(exec, root, scope);
+    const got = await readAll(exec, root, scope, depth);
     // Without its own .git a worktree inside a repo is a folder of that one, and what is staged and committed here would be
     // that one's.
     if (isFound && got.top !== root) throw new Error("This folder is no longer the top of a repo.");
@@ -208,7 +218,7 @@ export const repoOf = ({ exec, read, folder }) => {
       file.conflict = now.conflicts.has(file.path);
     }
     files.sort((a, b) => (a.path < b.path ? -1 : 1));
-    return { status: now, base: readBase(got.base), commits: readCommits(got.commits), between, files, dropped };
+    return { status: now, base: readBase(got.base), past: pastOf(got), commits: readCommits(got.commits), picked: readCommits(got.picked)[0] ?? null, between, files, dropped };
   };
 
   /** One file of a patch. Git is given both its names, as with the new one alone it tells a renamed file as a new one. */
@@ -300,5 +310,22 @@ printf %s "$f"`;
     return ask(["log", "-1", "--format=%h"]);
   };
 
-  return { get root() { return root; }, changes, whole, text, stage, unstage, takeOut, putBack, ignored, commit };
+  // What git would ask at a terminal nobody answers here, so it asks nothing and says what it lacks.
+  const ASKS_NOTHING = 'export GIT_TERMINAL_PROMPT=0; exec git "$@"';
+  /** Runs git where it talks to a remote or moves the branch, and says in the page's words why it did not. */
+  const turn = async (args, status) => {
+    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", ASKS_NOTHING, "sh", ...args], { cwd: root, timeout: 600000 });
+    if (code !== 0) throw new Error(complaintOf(`${stderr}\n${stdout}`, status) || `git ended with ${code}`);
+  };
+  const fetch = (status) => turn(["fetch", "--all", "--prune"], status);
+  /** Brings the branch to where its upstream is, and only where nothing here has to be merged for that. What a config
+   *  may ask of a pull is left out: a rebase is refused over what is not committed, and a stash forgets what was staged. */
+  const pull = (status) => turn(["pull", "--no-rebase", "--no-autostash", "--ff-only"], status);
+  /** Never forced. A first push makes the branch there, and this one follows it from then on. */
+  const push = ({ branch, remote, to, isFirst }, status) => turn(["push", ...(isFirst ? ["--set-upstream"] : []), remote, `refs/heads/${branch}:refs/heads/${to}`], status);
+  /** Goes to a branch that is here, or to one of a remote's, which is made here and follows that one. */
+  const switchTo = ({ name, remote, branch }, status) => turn(remote ? ["switch", "-c", branch, "--track", `refs/remotes/${name}`] : ["switch", "--no-guess", name], status);
+  const branchOff = (name, status) => turn(["switch", "-c", name], status);
+
+  return { fetch, pull, push, switchTo, branchOff, get root() { return root; }, changes, whole, text, stage, unstage, takeOut, putBack, ignored, commit };
 };

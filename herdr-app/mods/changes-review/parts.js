@@ -21,7 +21,7 @@ export const inks = (t) => ({
 const stop = (_e, cx) => cx.stop_propagation();
 
 /** A small button with a picture, a word or both. */
-export const button = (ink, id, { icon, label, tip, on = false, quiet = false, tone = null, down = stop }, press) =>
+export const button = (ink, id, { icon, label, tip, on = false, quiet = false, tone = null, down = stop, room = 300, more = false }, press) =>
   h_flex().id(id).h(22).px(label ? 7 : 4).gap(5).flex_none().items_center().rounded(5).text_size(11.5).cursor_pointer()
     .text_color(tone ?? (on ? ink.foreground : ink.muted)).bg(on ? ink.selected : quiet ? "#00000000" : ink.raised)
     .hover((s) => s.bg(ink.hover).text_color(tone ?? ink.foreground))
@@ -29,7 +29,8 @@ export const button = (ink, id, { icon, label, tip, on = false, quiet = false, t
     .on_click((e, cx) => { cx.stop_propagation(); press(cx, e); })
     .when(Boolean(tip), (el) => el.tooltip(tip))
     .when(Boolean(icon), (el) => el.child(svg(icon.includes("/") ? icon : `${OWN}/${icon}.svg`).size(13).flex_none()))
-    .when(Boolean(label), (el) => el.child(div().max_w(300).truncate().child(label)));
+    .when(Boolean(label), (el) => el.child(div().max_w(room).truncate().child(label)))
+    .when(more, (el) => el.child(svg(`${ICONS}/chevron-down.svg`).size(11).flex_none()));
 
 const count = (ink, add, del) => h_flex().flex_none().gap(5).text_size(11.5)
   .when(add > 0 || del === 0, (el) => el.child(div().text_color(ink.come).child(`+${add}`)))
@@ -163,7 +164,7 @@ export const strip = (ink, { files, viewed, here, acts }) => h_flex().id("strip"
       .child(div().h_full().flex_basis(0).flex_grow(sum ? file.add : 1).bg(ink.come)).child(div().h_full().flex_basis(0).flex_grow(sum ? file.del : 0).bg(ink.gone)));
 }));
 
-const popup = (ink, id, close) => v_flex().id(id).absolute().rounded(9).border_1().border_color(ink.border).bg(ink.popover).shadow_lg().on_mouse_down("left", stop)
+export const popup = (ink, id, close) => v_flex().id(id).absolute().rounded(9).border_1().border_color(ink.border).bg(ink.popover).shadow_lg().on_mouse_down("left", stop)
   .on_mouse_down_out(close);
 
 /** The list of files, to go to one by a click or by some letters of its name. */
@@ -208,4 +209,4 @@ export const overview = (ink, { add, del, facts, scope, base, commit, commits, w
       .child(div().flex_none().text_size(11).text_color(ink.dim).child(i === mine.length - 1 && left > 0 ? `and ${left} more` : agoOf(one.at, now)))))));
 };
 
-export { ICONS, stop };
+export { ICONS, OWN, stop };

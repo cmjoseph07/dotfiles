@@ -7,14 +7,14 @@ import { execFile, execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { after, test } from "node:test";
 
 // Every name main.js and parts.js take from the app. One they come to take beside these fails the import, by its name.
 const MODULES = {
   herdr: ["agents", "checking", "exec", "home", "nextCommand", "notify", "panes", "props", "readTextFile", "run", "settings", "spaces", "theme", "watchFolder", "window"],
-  "gpui-kit": ["View", "div", "svg"],
-  "gpui-base": ["h_flex", "v_flex", "Input", "InputState", "ScrollHandle", "Textarea", "TextareaState"],
+  "gpui-kit": ["PathBuilder", "View", "div", "svg"],
+  "gpui-base": ["h_flex", "v_flex", "Input", "InputState", "ScrollHandle", "Scrollbar", "Textarea", "TextareaState", "VirtualListScrollHandle", "v_virtual_list"],
 };
 const standIns = Object.fromEntries(Object.entries(MODULES).map(([module, names]) => [module, `data:text/javascript,${encodeURIComponent(names.map((name) => `export const ${name} = globalThis.standIn.${name};`).join("\n"))}`]));
 registerHooks({ resolve: (specifier, context, next) => (Object.hasOwn(standIns, specifier) ? { url: standIns[specifier], shortCircuit: true } : next(specifier, context)) });
@@ -74,9 +74,14 @@ globalThis.standIn = {
   panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: (dir) => new Promise((tell) => { host.watches.push({ dir, tell }); }),
   settings: () => ({ zoom: 1, font_size: 13 }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
   ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
+  v_virtual_list: (id, many, _size, keyOf, draw) => { const el = element(); el.id(id); draw({ start: 0, end: many }).forEach((row, i) => { const key = keyOf(i); el.child(row.id(key).on_click((_e, cx) => el.own.on.on_item_click(key, cx))); }); return el; },
+  VirtualListScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; }, offset: () => ({ x: 0, y: 0 }), viewport_size: () => ({ width: 700, height: 208 }) }) },
+  Scrollbar: { vertical: element },
+  PathBuilder: { stroke: () => new Proxy({}, { get: (_, name, pen) => (name === "build" ? () => "a line" : () => pen) }) },
   readTextFile: async (path) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); } catch (error) { if (error.code === "ENOENT") return null; throw error; } },
   exec: async (command, args, options) => { host.calls.push([command, ...args].join(" ")); await host.hold?.(command, args); return command === "hc" ? { code: 0, stdout: "", stderr: "" } : command === "herdr-app" ? { code: 0, stdout: JSON.stringify({ layout: "Ranch", overlays: host.over, errors: [] }), stderr: "" } : runs(command, args, options); },
 };
+globalThis.window = { paint_path: () => element() };
 const { default: Changes } = await import("./main.js");
 const { fileHead, inks } = await import("./parts.js");
 
@@ -1068,4 +1073,136 @@ test("a page opened below the top of its repo reads again when a file above is w
   await p.rest();
   assert.equal(host.calls.length, length);
   assert.deepEqual(host.watches.slice(2).map(({ dir }) => dir), [r.root]);
+});
+
+test("History draws the graph and no file, and Changes the files and no graph, at 420 px and at 1600 px", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const head = r.git("rev-parse", "HEAD").trim();
+  const p = await open();
+  const drawn = () => ["history-rows", "work", head, "head-a.txt", "scope", "commit"].filter((id) => p.has(id));
+  for (const width of [420, 1600]) {
+    for (const id of ["rooms", "body"]) p.find(id).on.on_size_change({ width, height: 700 }, cx);
+    await p.rest();
+    assert.deepEqual(drawn(), ["head-a.txt", "scope", "commit"]);
+    await p.press("tab-history");
+    assert.deepEqual(drawn(), ["history-rows", "work", head]);
+    await p.press("tab-changes");
+    assert.deepEqual(drawn(), ["head-a.txt", "scope", "commit"]);
+    await p.read();
+    p.click("tab-history");
+    assert.deepEqual(drawn(), ["history-rows", "work", head]);
+    await p.press("tab-changes");
+  }
+});
+
+test("the row of the tabs names the repo from 420 px on, and under it not", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const named = async (width) => {
+    p.find("rooms").on.on_size_change({ width, height: 700 }, cx);
+    await p.rest();
+    return p.says(basename(r.root));
+  };
+  assert.deepEqual([await named(419), await named(420), await named(1600)], [false, true, true]);
+  await p.press("tab-history");
+  assert.deepEqual([await named(419), await named(420)], [false, true]);
+});
+
+test("a press of the tab that is shown does nothing", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const state = () => [p.looks(), host.calls.length, JSON.stringify([...host.storage])];
+  for (const [tab, other] of [["tab-changes", "tab-history"], ["tab-history", "tab-changes"]]) {
+    const before = state();
+    await p.press(tab);
+    assert.deepEqual(state(), before);
+    await p.press(other);
+  }
+});
+
+test("the tab that is shown is kept for each tab of Herdr and each repo, through two quits running and through a quit after a commit, and a page with no place opens on Changes", async () => {
+  const other = setup({ "b.txt": lines(9) });
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const onHistory = async (p) => (await p.show()).has("history-rows");
+  let one = await open("t1");
+  let two = await open("t2");
+  assert.deepEqual([await onHistory(one), await onHistory(two)], [false, false]);
+  await one.show();
+  await one.press("tab-history");
+  quit(one, two);
+  for (let times = 0; times < 2; times++) {
+    one = await open("t1");
+    two = await open("t2");
+    assert.deepEqual([await onHistory(one), await onHistory(two)], [true, false]);
+    quit(one, two);
+  }
+  one = await open("t1");
+  await one.press("tab-changes");
+  one.page.message.focus();
+  one.type("a message");
+  one.click("commit");
+  one.click("tab-history");
+  await one.rest();
+  assert.deepEqual([r.git("log", "-1", "--format=%s").trim(), one.page.message.value(), host.storage.get("places")], ["a message", "", "{}"]);
+  quit(one);
+  one = await open("t1");
+  assert.equal(await onHistory(one), true);
+  one.close();
+  host.props = { dir: other.root };
+  const elsewhere = await open("t1");
+  assert.equal(await onHistory(elsewhere), false);
+});
+
+test("a repo has the row of the tabs, and a folder outside a repo has none", async () => {
+  setup({ "a.txt": lines(9) });
+  const inside = await open();
+  const tabs = (p) => ["tab-changes", "tab-history"].filter((id) => p.has(id));
+  assert.deepEqual(tabs(inside), ["tab-changes", "tab-history"]);
+  inside.close();
+  host.props = { dir: folder("review-plain-") };
+  const outside = await open();
+  assert.deepEqual([tabs(outside), outside.says("Not a git repository")], [[], true]);
+});
+
+test("no key of Changes does anything while History is shown", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(200) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.write("b.txt", lines(200).replaceAll("line", "row"));
+  const p = await (await open()).take();
+  await p.press("tab-history");
+  delete globalThis[Symbol.for("ranch.open")];
+  await p.keys("s", "x", "v", "e", "c", "f", "/", "j", "k", "space", "g", "n", "]", "enter", "down", "pagedown", "end");
+  await p.key("d", { control: true });
+  assert.deepEqual([r.git("status", "--porcelain"), p.has("write"), p.has("files-popup"), globalThis[Symbol.for("ranch.open")], p.page.top], [" M a.txt\n M b.txt\n", false, false, undefined, 0]);
+  await p.press("tab-changes");
+  assert.deepEqual([p.has("write"), p.says("0/2 viewed"), Boolean(p.row("l:a.txt:+5")), p.page.top], [false, true, true, 0]);
+  await p.keys("x");
+  assert.equal(p.row("l:a.txt:+5"), undefined);
+});
+
+test("while git fails and History has no graph yet, a draw asks git nothing", async () => {
+  setup({ "a.txt": lines(9) });
+  const p = await open();
+  host.hold = async (command) => { if (command === "/bin/sh") throw new Error("git is gone"); };
+  p.click("tab-history");
+  for (let tries = 0; tries < 200 && !p.has("trouble"); tries++) await wait(5);
+  assert.ok(p.says("git is gone"));
+  await wait(20);
+  const { length } = host.calls;
+  for (let draws = 0; draws < 5; draws++) { p.draw(); await wait(5); }
+  assert.equal(host.calls.length, length);
+});
+
+test("a click on a row of History shows Changes with that commit", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  for (const n of [2, 3]) { r.write("a.txt", lines(9, { 1: `v${n}` })); r.git("commit", "-qam", `step ${n}`); }
+  r.write("b.txt", "not committed\n");
+  const second = r.git("rev-parse", "HEAD~1").trim();
+  const p = await open();
+  await p.press("tab-history");
+  await p.press(second);
+  assert.deepEqual([p.has("history-rows"), p.page.scopeLabel().replace(/^[0-9a-f]+  /, ""), p.has("head-a.txt"), p.has("head-b.txt"), p.has("commit")], [false, "step 2", true, false, false]);
 });
