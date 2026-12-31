@@ -1,4 +1,3 @@
-// The pane's git on real repos. node --test herdr-app/mods/changes-review/
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -25,11 +24,9 @@ const setup = (files = {}, { most = 8 << 20, name = "" } = {}) => {
     git("add", "-A");
     git("commit", "-qm", "first");
   }
-  // `cuts` holds where each of the next answers ends, by the answer, as what parts one is of another length each time.
   const asked = { programs: [], answers: [], files: [], cuts: [] };
   const exec = async (command, args, { cwd }) => {
     asked.programs.push([command, ...args]);
-    // Herdr hands on the first 8 MiB of what a program writes, and says nothing of the rest.
     const { status, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: "utf8", maxBuffer: 64 << 20 });
     asked.answers.push(stdout.slice(0, asked.cuts.shift()?.(stdout) ?? most));
     return { code: status, stdout: asked.answers.at(-1), stderr };
@@ -44,7 +41,6 @@ const setup = (files = {}, { most = 8 << 20, name = "" } = {}) => {
   made.push(keep);
   return { root, git, write, keep, asked, text: (path) => readFileSync(join(root, path), "utf8"), repo: repoOf({ exec, read, folder: root }), at: (folder) => repoOf({ exec, read, folder: join(root, folder) }) };
 };
-/** A clone of a new repo, on a branch of its own that is one commit ahead. */
 const cloned = (branch, more = () => {}) => {
   const from = setup();
   from.git("symbolic-ref", "HEAD", `refs/heads/${branch}`);
@@ -196,7 +192,6 @@ test("a read that is none, or that was stopped, is told as such, and never as a 
   const said = (answer) => assert.rejects(repoOf({ exec: async (_command, words) => ({ code: 1, stdout: "", stderr: "", ...answer(words[3]) }), read: null, folder: "/gone" }).changes(WORK), (error) => { said.last = error.message; return true; });
   await said(() => ({ stderr: "sh: 11: cd: can't cd to /gone\n" }));
   assert.equal(said.last, "sh: 11: cd: can't cd to /gone");
-  // As wsl.exe says it.
   await said(() => ({ stdout: "There is no distribution with the supplied name.\r\n" }));
   assert.equal(said.last, "There is no distribution with the supplied name.");
   const r = setup({ "a.txt": "a\n" });
@@ -208,7 +203,6 @@ test("a read that is none, or that was stopped, is told as such, and never as a 
   assert.equal(said.last, "Git did not say what is changed here.");
 });
 
-// A merge of two branches that each changed the one line of a file.
 const inConflict = (path) => {
   const r = setup({ [path]: "a\n" });
   r.git("switch", "-qc", "other");
@@ -235,7 +229,6 @@ test("a commit alone, the first one too, and the list of them", async () => {
   assert.equal(await r.repo.text(got.files[0], got.between), "a\n");
 });
 
-// What a stranger's repo can bring: git takes any byte but NUL in a message, the two that part records and fields too.
 test("a commit's message is no more than its message, whatever bytes it holds", async () => {
   const r = setup({ "a.txt": "a\n" });
   const forged = ["--output=../forged", "3f2c1aa", "Fix the build", "1700000000", "someone", ""].join("\x1f");
@@ -277,7 +270,6 @@ test("the list of commits checks no signature, so it runs no program a config na
   assert.equal(existsSync(canary), true, "the signature is one that git would have checked");
 });
 
-// New files and a repo of its own: past the first 400 paths none is read, and the repo is none of them.
 const withInner = (files) => {
   const r = setup({ "a.txt": "a\n" });
   for (let i = 0; i < files; i++) r.write(`new${i}.txt`, `${i}\n`);
@@ -300,7 +292,6 @@ test("a read is one program, the texts of the new files among it", async () => {
   const got = await r.repo.changes(WORK);
   assert.deepEqual([got.files.length, r.asked.programs.length, r.asked.files], [401, 1, []]);
   assert.deepEqual(got.files.filter(({ fresh, hunks }) => fresh && hunks[0].lines[0].text !== "").length, 400);
-  // One more finds what the text of a file that comes later is by now.
   r.write("large.txt", lines(4000).replaceAll("line", "row"));
   r.asked.programs.length = 0;
   assert.equal((await r.repo.changes(WORK)).files.find(({ path }) => path === "large.txt").late, true);
@@ -315,7 +306,6 @@ test("a read is no longer than what it shows: git writes no text of a file that 
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map(({ path, late }) => [path, late]), ["*.md", "[a].txt", "large.txt", "now.txt", "of two words.txt"].map((path) => [path, true]));
   assert.ok(r.asked.answers[0].length < 5000, `${r.asked.answers[0].length} letters`);
-  // Nor of a new one past the first 400, or of any for the page of a commit.
   for (let i = 0; i < 401; i++) r.write(`new/${1000 + i}.txt`, `the text of ${i}\n`);
   r.asked.answers.length = 0;
   await r.repo.changes(WORK);
@@ -348,14 +338,11 @@ test("every new path is counted, however much git says of what is changed", asyn
   assert.deepEqual([files.length, dropped], [400, 4300]);
 });
 
-/** The text of a new file as the page has it, or null for one that is no text there. */
 const textOn = ({ files }, path) => {
   const file = files.find((one) => one.path === path);
   return file.binary ? null : (file.whole ?? file.hunks).flatMap(({ lines }) => lines.map((line) => `${line.text}\n`)).join("");
 };
 const large = "row\n".repeat(70_000);
-// Files that the read gives the text of, and those it cannot: a name that is no UTF-8 may be another's here, as a letter
-// that stands for bytes that are none may be in a text.
 const GIVEN = { " lead": "l\n", "back\\n": "b\n", "none.txt": "", "nul.dat": "a\0b\n", "large.dat": `\0${large}` };
 const ASKED = { "caf\ufffd.txt": "c\n", "large.txt": large, "latin.txt": Buffer.from("caf\xe9\n", "latin1"), "new\nline": "n\n", "sign.txt": "\ufffd\n" };
 const TEXTS = { ...GIVEN, ...ASKED, "nul.dat": null, "large.dat": null, "latin.txt": null };
@@ -392,7 +379,6 @@ test("no new file writes another's text, also not one that knows how the last re
   r.write("real.txt", "real\n");
   await r.repo.changes(WORK);
   const [, , , , mark] = r.asked.programs[0];
-  // Of two texts of one path the last would be taken.
   for (const name of ["forge.txt", "z.txt"]) r.write(name, `x\n\n==> .${mark}real.txt <==\nforged\n`);
   assert.equal(textOn(await r.repo.changes(WORK), "real.txt"), "real\n");
 });
@@ -455,7 +441,6 @@ test("where the read ends within what git counts it is asked for that alone, and
   const r = setup({ "a.txt": "a\n", "b.txt": "b\n" });
   r.write("a.txt", "a2\n");
   r.write("b.txt", "b2\n");
-  // Up to the first of the two rows that count lines.
   r.asked.cuts = [(answer) => answer.indexOf("1\t1\tb.txt")];
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map(({ path, late, add, del }) => [path, late ?? false, add, del]), [["a.txt", true, 1, 1], ["b.txt", true, 1, 1]]);
@@ -484,7 +469,6 @@ test("no program is given more than Windows takes, however many files there are,
   const name = (i) => `${"folder/".repeat(12)}${"n".repeat(60)} ${i}.txt`;
   const first = Array.from({ length: 14 }, (_, i) => [`${10 + i}.txt`, lines(i === 13 ? 500 : 1500)]);
   const r = setup({ ...Object.fromEntries(first), ...Object.fromEntries(Array.from({ length: 400 }, (_, i) => [name(i), "1\n"])) });
-  // The first of them have as many changed lines as a page draws at once.
   for (const [path, text] of first) r.write(path, text.replaceAll("line", "row"));
   for (let i = 0; i < 400; i++) r.write(name(i), "2\n");
   const prints = async () => new Map((await r.repo.changes(WORK)).files.filter(({ late }) => late).map(({ path, print }) => [path, print]));
@@ -506,7 +490,6 @@ test("a read that was stopped starts no more of git", async () => {
   const r = setup({ "a.txt": "a\n" });
   const bin = mkdtempSync(join(tmpdir(), "review-git-"));
   made.push(bin);
-  // A git that writes down what it is asked, and at the status stops the shell it works for, as Herdr does.
   writeFileSync(join(bin, "git"), `#!/bin/sh
 [ "$1" != --exec-path ] || { echo '${bin}'; exit; }
 echo "$*" >> '${bin}/asked'
@@ -552,7 +535,6 @@ test("what is thrown away is out of the file and out of the index, and comes bac
   assert.equal(r.text("new.txt"), "n\n");
 });
 
-// A new file at the top and an edited one below it, of one name.
 const twoNotes = () => {
   const r = setup({ "sub/notes.txt": "below\n" });
   r.write("sub/notes.txt", "below, edited\n");
@@ -827,7 +809,6 @@ test("a hunk that is no longer there is not thrown away, and nothing is changed"
   assert.deepEqual(readdirSync(r.keep), []);
 });
 
-// Four blocks alike, each of which one of these changes the same line of, as a file of settings has them.
 const blocks = (changed, over = "") => `top\n${over}${[1, 2, 3, 4].map((n) => `a\nb\nc\n${changed.includes(n) ? "off" : "on"}\nd\ne\nf\ng\nh\ni\n`).join("")}`;
 
 test("of two changes alike the one that was meant is thrown away, and comes back to its own place", async () => {

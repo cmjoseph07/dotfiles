@@ -275,6 +275,8 @@ Task 119's build approved the same day, in the words "Approve, commit and push",
 The owner's answer to Open question 63 came with it, as proposed (spec decisions log).
 Task 120 built 2026-12-31: the page has the two tabs and draws the files or the graph, never both; 183 cases run with no failure, and check 54 was read at three widths in the scratch Herdr (its Built lines).
 Task 120's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
+Task 121 built 2026-12-31: no file of the phase has a comment, 281 lines of them gone and three names changed for it; 183 cases run with no failure, and the comment check has a second form, as one line it named is a line of a shell script (its Built lines).
+Task 121's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -2260,6 +2262,18 @@ done) | grep -v 'Thing.make("text", 12); // why'
 
 Tried 2026-12-31 at the plan step on the working tree: it names 294 lines, 97 of `main.js`, 11 of `panel.js`, 23 of `history.js`, 58 of `git.js`, 32 of `read.js`, 13 of `parts.js`, 41 of `main.test.js` and 19 of `git.test.js`, and each is a line of its own, with no code before its comment.
 It prints nothing, and ends with 1, once they are gone.
+
+From Task 121, 2026-12-31: one of the 294 is no comment.
+`*) from=$head ;;` of `read.js` is an arm of the `case` in the shell script that `READING` holds, a line that begins with a star.
+The check lets it through by its words, as it does the two of `main.test.js`, and this is its form from here on:
+
+```sh
+(cd herdr-app/mods/changes-review && for f in main panel history git read parts main.test git.test history.test; do
+  [ ! -f "$f.js" ] || grep -nE '(^|[^:"'\''`\\])//|/\*|^[[:space:]]*\*' "$f.js" /dev/null
+done) | grep -v 'Thing.make("text", 12); // why' | grep -vF '*) from=$head ;;'
+```
+
+Tried that day in `/bin/bash` and in `zsh -f`: on the working tree it prints nothing and ends with 1, and on a copy with three comments put in, one on a line of its own, one after code and one line that begins with a star, it names the three and ends with 0.
 
 ## Task list
 
@@ -4940,7 +4954,7 @@ Each task stops with its change not committed, shows its diff and its proof, and
     At 310 px the row still fits; at 210 px it no longer does, and Push is cut at the pane's edge, as the end of the second bar is in `HEAD`; the branch chip is held to its own box there, so that nothing is laid over.
     The copy went live in five files, `main.js` last, and once more in two for the eighth case; `herdr-app status` named no error after either, and the load check passes on the live folder.
 
-- [ ] **Task 121: No file of the phase has a comment** (S)
+- [x] **Task 121: No file of the phase has a comment** (S)
   - Description: Every comment goes from the files of the mod that the phase changes or adds, a note of a type in a comment with them: `main.js`, `panel.js`, `history.js`, `git.js`, `read.js`, `parts.js`, `main.test.js` and `git.test.js`.
     It is the work that `pstack:no-comments` has.
     No other line changes, but for a name that only its comment explained, which gets a name that says it.
@@ -4952,6 +4966,22 @@ Each task stops with its change not committed, shows its diff and its proof, and
   - Verify: the comment check; `git diff --numstat`; the page's tests; the load check; `herdr-app status` after the copy went live.
   - Dependencies: Task 120.
   - Files: the eight named.
+  - Built 2026-12-31: 281 lines of comment are gone from the eight files, each a line of its own, and with them 15 empty lines that a comment left behind: 7 at the top of a file and 8 beside another empty line.
+    `pstack:no-comments` did it on copies: a fresh reader took the comments out of one, and the lines that the check names were taken out of a second by their numbers.
+    The two copies were the same bytes, and the reader's parse found every word of code as it was.
+    The 282nd line that the check named is no comment: `*) from=$head ;;` of `read.js` is an arm of a `case` in the shell script the file holds, so the check lets it through by its words from here on (Lines the spec leaves to this plan).
+    Three names that only their comment explained have a name that says it.
+    In `main.js`, `given` is `reclaimedAt`, the time at which the page took the keyboard back, and `behind` is `colorsUnread`, the flag of a frame that left colors unread.
+    In `read.js`, `spelled` is `unguessableRoot`, which makes the mark that parts an answer.
+    `git diff --numstat` has 6 lines added in `main.js` and 2 in `read.js`, each a line of one of these names, and none in the other six files.
+    Each renamed line was put back alone in a copy: case 25 of `main.test.js` fails for either line of the time, and 63 of the 68 cases of `git.test.js` for the mark.
+    No case fails for either line of `colorsUnread`, as none holds that flag, before this task or after it; what was seen of it is Changes in the scratch Herdr on a new `.js` file, with its code in its colors.
+    The page's tests run 183 with no failure, 59 of them in `main.test.js`, in the scratch Herdr's copy and on the live files; the load check passes on both, and History and Changes were read in two shots of the scratch Herdr.
+    The copy went live in eight files, `main.js` last, and `herdr-app status` named no error before it or after it.
+    Left as it is, since each would change a line of code: the reader would give 60 more names another name, and names 17 places where code leaned on its comment.
+    Among those are the bare numbers `500`, `5000` and `16000`, the global that hands a file to `tabs-nvim`, the timer that asks Herdr what it shows, and the two shell scripts whose order only a comment gave.
+    Three things that the comments said of other programs stand in no document since: Windows takes 32767 letters on a command line; Herdr reads each byte that is no UTF-8 as U+FFFD; and the git of macOS is a stand-in that looks for the real one at each start, which is why git is taken from `git --exec-path`.
+    Task 129 has a line for them, and the words of every comment are in `5a752b9`.
 
 ### Checkpoint P1: `two-tabs`
 
@@ -5102,6 +5132,7 @@ Done when each of these holds:
   - Description: `README.md` says in its `herdr-app/` line that the page has the history and the three acts.
     Each line of the spec that the build made otherwise has its dated line, and "What the trial lacks" under History says that each thing is built, and by which task.
     From the stop of Task 119's build, 2026-12-31: the two headings of History that are the second of their name in the spec, "What the trial lacks" and "Known and left", each get a name of their own, with a dated line under it (Open question 63).
+    From Task 121's build, 2026-12-31: the spec gets the three things about other programs that only a comment of the mod said, each with a dated line where the spec has the part it is about (Task 121's Built lines).
   - Acceptance:
     - The link check prints nothing, in bash and in zsh, and the lint counts what it counted.
     - No line of the spec or of this plan is changed or taken out but by a dated line beside it: the diff of the two since the plan's approval holds additions alone, but for the boxes.

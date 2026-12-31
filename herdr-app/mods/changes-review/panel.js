@@ -1,6 +1,3 @@
-// How the history of the branches, the list of branches and the buttons to the remote look. Each part is given its colors,
-// what it shows and what a click on it does.
-
 import { PathBuilder, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex, v_virtual_list } from "gpui-base";
 import { agoOf, nameOf } from "./model.js";
@@ -9,12 +6,10 @@ import { ICONS, OWN, button, popup } from "./parts.js";
 const ROW = 26;
 const LANE = 12;
 const EDGE = 13;
-// Lanes past this many are drawn over the last one, so a wild history leaves room for its words.
 const MOST_LANES = 7;
 
 const x = (lane) => EDGE + Math.min(lane, MOST_LANES - 1) * LANE;
 
-// A line is made once: the same few make up every history, and a path that each frame made anew would stay in memory.
 const made = new Map();
 const pathOf = (kind, from, to, loose) => {
   const key = `${kind}${from} ${to} ${loose}`;
@@ -34,8 +29,6 @@ const pathOf = (kind, from, to, loose) => {
 
 const toneOf = (ink, tone) => [ink.ansi5, ink.ansi4, ink.ansi3, ink.ansi6, ink.ansi2, ink.ansi1][tone % 6];
 
-/** A row's part of the graph: the lines through it, and its dot. A ring is where the person is, and what is hollow is a
- *  merge, or not a commit yet. */
 const lines = (ink, { line, kind, here, parents }, width) => {
   const el = div().relative().flex_none().h(ROW).w(EDGE * 2 + (Math.min(width, MOST_LANES) - 1) * LANE);
   const draw = (path, tone) => el.child(window.paint_path(path, toneOf(ink, tone)).absolute().top(0).left(0).size_full());
@@ -61,7 +54,6 @@ const pill = (ink, { kind, name, there }, tone) => {
     .when(Boolean(there), (el) => el.child(svg(`${OWN}/cloud.svg`).size(9).flex_none()));
 };
 
-/** One row of the history. */
 const historyRow = (ink, row, { width, lit, roomy, work, font, now }) => {
   const on = row.key === lit;
   const el = h_flex().w_full().h(ROW).pr(16).gap(6).items_center().text_size(12).cursor_pointer().when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover))
@@ -81,14 +73,11 @@ const historyRow = (ink, row, { width, lit, roomy, work, font, now }) => {
   return el;
 };
 
-/** The history: what is not committed, then every branch's commits, newest first. A click on a row puts it on the page. */
 export const history = (ink, { rows, list, acts, ...look }) => div().id("history").relative().flex_none().bg(ink.background)
   .child(v_virtual_list("history-rows", rows.length, ROW, (i) => rows[i].key, ({ start, end }) => rows.slice(start, end).map((row) => historyRow(ink, row, look)))
     .track_scroll(list).size_full().on_item_click((key, cx) => acts.lookAt(key, cx)))
   .child(Scrollbar.vertical("history-rows").viewport_from_layout().absolute().inset_0());
 
-/** The three things done with a remote. What there is to do has its count, and what goes on says so. Each keeps its place
- *  as the others change, and a second click right after the first, which may be on another one by then, does nothing. */
 export const remoteKeys = (ink, { push, behind, upstream, going, tight, acts }) => {
   if (push === null) return [];
   const many = (n) => `${n} commit${n === 1 ? "" : "s"}`;
@@ -107,7 +96,6 @@ export const remoteKeys = (ink, { push, behind, upstream, going, tight, acts }) 
   ].filter(Boolean);
 };
 
-/** The branches, to go to one by a click or by some letters of its name, and a new one by a name that none has. */
 export const branchList = (ink, { heads, far, current, name, filter, width, height, now, acts }) => {
   const row = (id, on, icon, press, ...inside) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
     .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))

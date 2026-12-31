@@ -1,7 +1,3 @@
-// The page itself, main.js, in Node: stand-ins take the place of Herdr and of what draws, and git is a real one on real
-// repos. A case does what a person does, by the buttons and the keys, and reads what is drawn. How it looks, and that a
-// click and a key come here at all, is for a look at the real thing.
-
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +6,6 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, test } from "node:test";
 
-// Every name main.js and parts.js take from the app. One they come to take beside these fails the import, by its name.
 const MODULES = {
   herdr: ["agents", "checking", "exec", "home", "nextCommand", "notify", "panes", "props", "readTextFile", "run", "settings", "spaces", "theme", "watchFolder", "window"],
   "gpui-kit": ["PathBuilder", "View", "div", "svg"],
@@ -19,8 +14,6 @@ const MODULES = {
 const standIns = Object.fromEntries(Object.entries(MODULES).map(([module, names]) => [module, `data:text/javascript,${encodeURIComponent(names.map((name) => `export const ${name} = globalThis.standIn.${name};`).join("\n"))}`]));
 registerHooks({ resolve: (specifier, context, next) => (Object.hasOwn(standIns, specifier) ? { url: standIns[specifier], shortCircuit: true } : next(specifier, context)) });
 
-/** Something drawn: it keeps what it was given that a person reads or presses, where it stands, what lies under it and the
- *  handle that scrolls it, and takes every other word of style. */
 const element = (box = null) => {
   const own = { id: null, tip: null, box, inside: [], on: {}, top: null, h: null, bg: null, text_color: null, border_color: null, follows: null };
   const el = new Proxy({}, {
@@ -51,10 +44,7 @@ class Box {
 }
 const drawnBox = { new: (box) => element(box) };
 
-// The one window all pages of a case are in.
 const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null, theme: null, watches: [] };
-/** Gives the keyboard to a box or to a page's own keys, or takes it from both, and tells the boxes, as Herdr does: the one
- *  that has it now may hear of it before the one that had it. */
 const give = (to) => {
   const had = host.keyboard;
   if (had === to) return;
@@ -62,7 +52,6 @@ const give = (to) => {
   to?.told?.focus?.();
   had?.told?.blur?.();
 };
-/** Shows overlays over the page. The first takes the keyboard, a toast aside, and the last gives it to nothing as it goes. */
 const cover = (...over) => { host.over = over; if (over.some((name) => name !== "toast")) give(null); };
 const never = new Promise(() => {});
 globalThis.localStorage = { getItem: (key) => host.storage.get(key) ?? null, setItem: (key, value) => { host.storage.set(key, String(value)); }, removeItem: (key) => { host.storage.delete(key); } };
@@ -95,7 +84,6 @@ const cx = {
   timer: { every: (ms, fn) => { cx.ticks.push({ ms, fn }); } }, ticks: [],
 };
 
-/** A repo of these files in its first commit, and a window with no page in it. */
 const setup = (files) => {
   const root = folder("review-page-");
   Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], home: folder("review-home-"), props: { dir: root } });
@@ -109,7 +97,6 @@ const setup = (files) => {
 };
 const all = function* (el) { const it = el?.own ?? el; yield it; for (const one of it?.inside ?? []) yield* all(one); };
 
-/** The page of a tab, as the Changes button opens it, with what a person can do with it. */
 const open = async (tab = "t1") => {
   host.shown = tab;
   cx.ticks = [];
@@ -119,36 +106,29 @@ const open = async (tab = "t1") => {
   page.init(null, cx);
   const p = {
     page, ticks: cx.ticks,
-    /** Draws the page. A box of its that is not drawn has the keyboard no more, as Herdr has it. */
     draw: () => {
       const drawn = page.render(cx);
       if ([page.box, page.message, page.filter].includes(host.keyboard) && ![...all(drawn)].some((el) => el?.box === host.keyboard)) give(null);
       return drawn;
     },
-    /** Until the page rests: no program it started runs, a held one aside, and what it drew asks for no more. */
     rest: async () => { for (let calm = 0; calm < 3; calm = host.busy ? 0 : calm + 1) { p.draw(); await wait(5); } return p; },
     show: () => { host.shown = tab; return p.rest(); },
     read: async () => { page.read(cx); return p.rest(); },
     find: (id) => [...all(p.draw())].find((el) => el?.id === id) ?? null,
     has: (id) => p.find(id) !== null,
-    /** Whether the row that holds something is whole in the view, under the head that is pinned at its top. */
     sees: (id) => { const row = p.find("body").inside.find((one) => [...all(one)].some((el) => el?.id === id))?.own; return Boolean(row) && row.top >= 38 && row.top + row.h <= page.room(); },
-    /** Turns the wheel over the page. */
     wheel: (down) => { p.find("body").on.on_scroll_wheel({ delta: { x: 0, y: -down } }, cx); return p.rest(); },
     texts: () => [...all(p.draw())].filter((el) => typeof el === "string"),
     says: (words) => p.texts().some((text) => text.includes(words)),
     click: (id, times = 1) => { const el = p.find(id); assert.ok(el, `${id} is on the page`); el.on.on_click({ click_count: times }, cx); },
     press: async (id) => { p.click(id); return p.rest(); },
     row: (key) => page.page.rows.find((row) => row.key === key),
-    /** Opens the box on a line, as a press on its number does, and writes some words in it. */
     write: (key, words) => { page.pick(p.row(key), {}, cx); page.endPick(cx); p.type(words); },
-    /** Presses a key, which comes to the page where it or a box of its has the keyboard. Gives whether the page let it by. */
     press_: (key, held = {}) => {
       let by = true;
       if (host.keyboard) page.key({ key, modifiers: { control: false, alt: false, platform: false, shift: false, ...held } }, { ...cx, stop_propagation: () => { by = false; } });
       return by;
     },
-    /** Types letter by letter, each into the box that has the keyboard where the page has let it by. */
     type: (words) => {
       for (const letter of words) {
         if (!p.press_(letter === " " ? "space" : letter) || !(host.keyboard instanceof Box)) continue;
@@ -157,12 +137,9 @@ const open = async (tab = "t1") => {
       }
     },
     key: (key, held) => { p.press_(key, held); return p.rest(); },
-    /** Presses Enter in a box of one line. */
     enter: () => { host.keyboard.told.submit({}, cx); return p.rest(); },
     erase: () => { host.keyboard.text = ""; host.keyboard.told.change?.({}, cx); },
-    /** What a person sees of the page: its parts by their ids, with what lies under them, and its words. */
     looks: () => JSON.stringify([...all(p.draw())].map((el) => (el?.on ? [el.id, el.bg] : el))),
-    /** Presses keys one after the other. Herdr is to be told to draw what one of them changes. */
     keys: async (...names) => {
       for (const name of names) {
         const before = p.looks();
@@ -173,23 +150,17 @@ const open = async (tab = "t1") => {
       }
       return p;
     },
-    /** The rows of the list of scopes, and the ones of them that are lit. */
     scopes: () => [...all(p.find("scopes"))].filter((el) => el?.on?.on_click),
     lit: () => p.scopes().filter((el) => el.bg === "lit").map((el) => el.id),
-    /** The row the list of scopes was asked to bring into sight since the last look, by the handle it follows. */
     inSight: () => {
       const list = [...all(p.draw())].find((el) => el?.follows);
       const row = list?.inside[list.follows.at]?.own.id ?? null;
       if (list) list.follows.at = null;
       return row;
     },
-    /** Whether the keyboard is with the page's own keys. */
     has_keys: () => page.handle.is_focused(),
-    /** Its pane becomes the focused one, as a press of the Changes button makes it. */
     take: () => { for (const one of host.panes) one.focused = one === pane; return p.rest(); },
-    /** A quarter of a second: every timer of the page that is due in it, and what comes of that, with nothing drawn. */
     tick: async () => { for (const { ms, fn } of p.ticks) if (ms <= 250) fn(cx); do await wait(20); while (host.busy); },
-    /** A press of the pointer on a button: a list that is open hears of it before the button does. */
     point: async (id) => {
       const e = { position: { x: id.length, y: 7 }, click_count: 1 };
       const { on } = p.find(id);
@@ -203,14 +174,12 @@ const open = async (tab = "t1") => {
   while (!page.got && !page.trouble) await wait(5);
   return p.rest();
 };
-/** Quits Herdr: every page closes, as Herdr has each do then, and nothing one stores by then is kept. */
 const quit = (...pages) => {
   const kept = new Map(host.storage);
   for (const p of pages) p.close();
   host.storage = kept;
   give(null);
 };
-/** How often Herdr was asked what it shows. */
 const asks = () => host.calls.filter((call) => call === "herdr-app status").length;
 const lines = (n, change = {}) => Array.from({ length: n }, (_, i) => change[i + 1] ?? `line ${i + 1}`).join("\n") + "\n";
 
@@ -277,7 +246,6 @@ test("each tab has back where its own page was left, its scope and the words hal
   assert.deepEqual([again.page.box.value(), again.has("write"), again.says("Uncommitted")], ["first words", true, true]);
   const other = await open("t2");
   assert.deepEqual([other.page.box.value(), other.has("write"), other.says("Uncommitted")], ["second words", true, false]);
-  // What was kept for a tab goes with it.
   host.shown = "t1";
   again.close();
   host.tabs = ["t2"];
@@ -926,32 +894,23 @@ test("a comment changed while it is being sent is one that was not sent yet", as
   assert.equal(p.says("1 comment not sent yet"), true);
 });
 
-// The colors. A mod has none of its own, so the page is drawn in two made-up themes that give each name a color no other
-// name has, in either of them, and is read by the names.
-
 const NAMES = ["background", "surface", "popover", "raised", "hover", "selected", "border", "foreground", "muted", "dim", "accent", "accent_foreground", "solid", "solid_foreground", ...Array.from({ length: 16 }, (_, i) => `ansi${i}`)];
 const THEMES = [0x102030, 0xa0b0c0].map((first) => Object.fromEntries(NAMES.map((name, i) => [name, `#${(first + i).toString(16)}`])));
-/** A drawn color by the name the theme has it under, with what stands behind its six digits. */
 const named = (color) => {
   if (color === null) return null;
   if (color === "#00000000") return "clear";
   const name = NAMES.find((one) => host.theme[one] === color?.slice(0, 7));
   return name ? `${name} ${color.slice(7)}`.trim() : "no color of the theme";
 };
-/** What a look at the page finds, which is the same in both themes. */
 const inBoth = (look) => {
   const [one, two] = THEMES.map((theme) => { host.theme = theme; return look(); });
   assert.deepEqual(one, two);
   return one;
 };
 const own = (el) => el.own ?? el;
-/** The words drawn in an element, each with its color, its own or that of what it stands in. */
 const words = (el, color = null) => own(el).inside.flatMap((one) => (one === null || one === undefined ? [] : typeof one === "string" ? [[one, named(own(el).text_color ?? color)]] : words(one, own(el).text_color ?? color)));
-/** What is drawn in an element by a color alone, with no word or picture on it. */
 const fills = (el) => [...all(el)].filter((one) => one?.bg && !one.inside.length).map((one) => named(one.bg)).filter((name) => name !== "clear");
-/** What is behind the words that say a thing, with the color they have. */
 const tag = (p, text) => { const el = [...all(p.draw())].find((one) => one?.inside?.[0] === text); return [named(el.text_color), named(el.bg)]; };
-/** A line of code: what is behind it, its number, then its sign and each piece of its text with what is behind that. */
 const code = (p, key) => {
   const { bg, inside: [number, ...rest] } = [...all(p.draw())].find((el) => el?.inside?.some((one) => own(one ?? {})?.id === `no-${key}`));
   return [named(bg), named(number.own.text_color), ...rest.map(({ own: { text_color, bg, inside } }) => [inside[0], named(text_color), named(bg)])];
@@ -974,7 +933,6 @@ test("in the look the tints of a line and of the words that differ in it are tho
   const parts = (color) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
   const over = (under, color, part = Number.parseInt(color.slice(7), 16) / 255) => under.map((value, i) => value + (parts(color)[i] - value) * part);
   const pane = parts(background);
-  // The spec's "A diff's tints": how much of the color of a line, and of the words in it, is seen on the pane.
   for (const [key, color, line, word] of [["l:a.js:+1", ansi[4], 0.1, 0.2], ["l:a.js:-1", ansi[1], 0.12, 0.25]]) {
     const row = [...all(p.draw())].find((el) => el?.inside?.some((one) => own(one ?? {})?.id === `no-${key}`));
     const under = over(pane, row.bg);
@@ -1011,7 +969,6 @@ test("the letter of a file says by its color what happened to it", async () => {
   const p = await open();
   const letter = (el) => words(el)[0];
   assert.deepEqual(inBoth(() => ["came", "gone", "changed", "moved"].map((name) => letter(p.find(`head-${name}.txt`)))), [["A", "ansi4"], ["D", "ansi1"], ["M", "ansi3"], ["R", "ansi2"]]);
-  // Git is not asked for copies, so none comes to the page by itself.
   const copied = { ...p.page.file("moved.txt"), path: "copied.txt", status: "C" };
   assert.deepEqual(inBoth(() => letter(fileHead(inks(host.theme), { file: copied, folded: false, view: "new", own: true, pinned: false, narrow: false, acts: {} }))), ["C", "ansi2"]);
 });

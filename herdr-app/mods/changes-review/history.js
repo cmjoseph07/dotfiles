@@ -1,12 +1,7 @@
-// The history of every branch: which commits there are, the lines that join them, and which branch or tag points where. No
-// herdr or gpui-kit import, so Node can test it.
-
 import { seen } from "./diff.js";
 
 const COMMIT = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
-/** Reads the log of every branch: id, parents, short id, subject, time in seconds, author, each ended by a NUL, as that is
- *  the one byte a message cannot hold. A commit that was cut off is left out. */
 const readLog = (out) => {
   const parts = out.split("\0");
   const commits = [];
@@ -18,7 +13,6 @@ const readLog = (out) => {
   return commits;
 };
 
-/** Reads the refs, one a line: the branches here, those of the remotes, and the tags, each with the commit it leads to. */
 const readRefs = (out, remotes) => {
   const heads = [];
   const far = [];
@@ -26,13 +20,11 @@ const readRefs = (out, remotes) => {
   for (const row of out.split("\n")) {
     const [ref, own, peeled, upstream, track, at, symref] = row.split("\0");
     const id = peeled || own;
-    // A ref that only names another, as origin/HEAD does, is no branch.
     if (symref !== "" || !COMMIT.test(id)) continue;
     const [, kind, name] = ref.match(/^refs\/(heads|remotes|tags)\/(.+)$/) ?? [];
     if (kind === "tags") tags.push({ name, id, at: Number(at) });
     else if (kind === "heads") heads.push({ name, id, at: Number(at), upstream: upstream.replace(/^refs\/remotes\//, "") || null, gone: track === "gone", ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0), behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0) });
     else if (kind === "remotes") {
-      // A remote's own name may hold a slash.
       const remote = remotes.filter((one) => name.startsWith(`${one}/`)).sort((a, b) => b.length - a.length)[0];
       if (remote) far.push({ name, remote, branch: name.slice(remote.length + 1), id, at: Number(at) });
     }
@@ -41,7 +33,6 @@ const readRefs = (out, remotes) => {
   return { heads: heads.sort(byTime), far: far.sort(byTime), tags };
 };
 
-/** The commits so that none stands under a parent of its own. Git gives them by their time, and a clock may have been wrong. */
 export const inOrder = (commits) => {
   const place = new Map(commits.map(({ id }, i) => [id, i]));
   if (commits.every(({ parents }, i) => parents.every((id) => !(place.get(id) < i)))) return commits;
@@ -58,13 +49,11 @@ export const inOrder = (commits) => {
   return out;
 };
 
-/** What the read says of the repo beside its files. */
 export const readPast = ({ remotes, refs, history }) => {
   const names = remotes.split("\n").filter(Boolean);
   return { remotes: names, ...readRefs(refs, names), commits: inOrder(readLog(history)) };
 };
 
-/** Every commit that one leads to, itself among them, as far as the history goes. */
 const reach = (byId, id) => {
   const found = new Set();
   const left = [id];
@@ -77,9 +66,6 @@ const reach = (byId, id) => {
   return found;
 };
 
-/** The lines of some rows, from the top. A lane is a column that waits for a commit. `into` come from over a row to its dot,
- *  `out` go from the dot to under it, and `past` pass it by. A lane that ended stays empty until another line takes it, so
- *  no line moves aside. A row with no id has no dot, and all pass it. */
 export const linesOf = (rows) => {
   const lanes = [];
   let tones = 0;
@@ -102,8 +88,6 @@ export const linesOf = (rows) => {
     });
     parents.forEach((parent, n) => {
       let at = waits(parent);
-      // The first parent goes on in this lane, but where one further left waits for it already: this one ends there. Any
-      // other parent is a branch that came in here, and has a lane of its own.
       if (at < 0 || (n === 0 && at > line.at)) {
         at = n === 0 ? line.at : free();
         lanes[at] = { id: parent, tone: n === 0 ? line.tone : tones++, loose };
@@ -117,8 +101,6 @@ export const linesOf = (rows) => {
   return { lines, width };
 };
 
-/** What stands beside each commit: the branches and tags that lead to it. A remote's branch at the same commit as the one
- *  here that follows it is told by that one. */
 const badgesOf = ({ heads, far, tags }, branch) => {
   const badges = new Map();
   const add = (id, badge) => { if (!badges.has(id)) badges.set(id, []); badges.get(id).push(badge); };
@@ -149,7 +131,6 @@ export const historyOf = (past, { head, branch, upstream }) => {
   return { rows: rows.map((row, i) => ({ ...row, line: lines[i] })), width };
 };
 
-/** The branches a text finds, each once: those here, then those that only a remote has. */
 export const branchesBy = ({ heads, far }, text) => {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const isFound = ({ name }) => words.every((word) => name.toLowerCase().includes(word));
@@ -157,10 +138,8 @@ export const branchesBy = ({ heads, far }, text) => {
   return { heads: heads.filter(isFound), far: far.filter((one) => isFound(one) && !known.has(one.name) && !known.has(one.branch)) };
 };
 
-/** Whether a text can name a new branch, as far as can be told without git. */
 export const isBranchName = (text) => text !== "" && !/[\s~^:?*[\\\x00-\x1f\x7f]|\.\.|@\{|\/\/|\/$|\.$|\.lock(\/|$)|(^|\/)\./.test(text) && !/^[-/]/.test(text) && text !== "@" && text !== "HEAD";
 
-/** Where a push of the branch goes and what of it is only here, or null where there is no remote or no branch. */
 export const pushOf = ({ remotes, heads }, { branch, upstream, ahead }) => {
   if (branch === null || !remotes.length) return null;
   const own = heads.find(({ name }) => name === branch);
@@ -169,7 +148,6 @@ export const pushOf = ({ remotes, heads }, { branch, upstream, ahead }) => {
   return own ? { branch, remote: remotes.includes("origin") ? "origin" : remotes[0], to: branch, isFirst: true, commits: null } : null;
 };
 
-/** What git said went wrong, in the words of the page where it is one of the common ones. */
 export const complaintOf = (said, { branch, upstream }) => {
   if (/\[rejected\].*\((fetch first|non-fast-forward)\)/.test(said)) return `${upstream ?? "The remote"} has commits that are not here yet. Pull first.`;
   const refusal = /!\s+\[remote rejected\].*\((.+)\)/.exec(said);

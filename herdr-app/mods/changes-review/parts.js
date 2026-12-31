@@ -1,5 +1,3 @@
-// How the pane's rows and bars look. Each part is given its colors, what it shows and what a click on it does.
-
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { seen } from "./diff.js";
@@ -8,8 +6,6 @@ import { HEIGHT, agoOf, canDiscard, nameOf, piecesAt, splitPath, squaresOf } fro
 const ICONS = "mods/workspace-chrome";
 const OWN = "mods/changes-review";
 
-/** The colors of the pane, from the theme's: a theme names none for a line that came or went. The tint of a word lies on
- *  that of its line, so its part is what is missing there to the tint of such a word ("A diff's tints", docs/ranch/SPEC.md). */
 export const inks = (t) => ({
   ...t,
   come: t.ansi4, gone: t.ansi1,
@@ -20,7 +16,6 @@ export const inks = (t) => ({
 
 const stop = (_e, cx) => cx.stop_propagation();
 
-/** A small button with a picture, a word or both. */
 export const button = (ink, id, { icon, label, tip, on = false, quiet = false, tone = null, down = stop, room = 300, more = false }, press) =>
   h_flex().id(id).h(22).px(label ? 7 : 4).gap(5).flex_none().items_center().rounded(5).text_size(11.5).cursor_pointer()
     .text_color(tone ?? (on ? ink.foreground : ink.muted)).bg(on ? ink.selected : quiet ? "#00000000" : ink.raised)
@@ -50,7 +45,6 @@ export const tick = (ink, on) => div().size(14).flex_none().flex().items_center(
   .border_color(on ? ink.accent : ink.dim).bg(on ? ink.accent : "#00000000")
   .when(on, (el) => el.child(svg(`${ICONS}/check.svg`).size(10).text_color(ink.accent_foreground)));
 
-/** A path that gives up its folder before its name as the room gets small. */
 const path = (ink, file) => {
   const [folder, name] = splitPath(file.path);
   return h_flex().flex_1().min_w(0).items_center().text_size(12.5)
@@ -58,7 +52,6 @@ const path = (ink, file) => {
     .child(div().min_w(0).max_w(320).truncate().font_medium().text_color(ink.foreground).child(name));
 };
 
-/** A file's head: a click on it folds the file, and its buttons act on the whole of it. */
 export const fileHead = (ink, { file, folded, view, own, pinned, narrow, acts }) => {
   const id = `${pinned ? "pin" : "head"}-${file.path}`;
   return h_flex().id(id).w_full().h(HEIGHT.file).px(10).gap(7).items_center().cursor_pointer()
@@ -85,7 +78,6 @@ export const fileHead = (ink, { file, folded, view, own, pinned, narrow, acts })
 
 const side = (ink, el) => el.border_l(1).border_r(1).border_color(ink.border);
 
-/** What stands over a hunk: the lines hidden there, the code the hunk is in, and what can be done with the hunk. */
 export const gap = (ink, { row, font, here, own, acts }) => {
   const id = `gap-${row.key}`;
   const more = row.hidden > 0;
@@ -106,7 +98,6 @@ export const tail = (ink, { row, acts }) => side(ink, h_flex().id(`tail-${row.ke
 export const note = (ink, { row, acts }) => side(ink, h_flex().w_full().h(row.h).px(14).gap(10).items_center().text_size(12).text_color(ink.muted).child(row.text)
   .when(row.file.late === true, (el) => el.child(button(ink, `late-${row.key}`, { label: "Show it" }, (cx) => acts.late(row.file, cx)))));
 
-/** One line of code: its number, its sign, and its text in pieces that each stand at their own column. */
 export const line = (ink, { row, size, high, wide, gutter, font, picked, acts }) => {
   const { line: one } = row;
   const kind = one.kind;
@@ -144,7 +135,6 @@ export const comment = (ink, { row, gutter, font, acts }) => {
       .children(row.wraps.map((text) => div().h(18).line_height("18px").font_family(font).text_size(12).text_color(ink.foreground).whitespace_nowrap().child(text || " ")))));
 };
 
-/** The box a comment is written in: under its lines, or by itself over the first file where its own file is gone. */
 export const write = (ink, { row, gutter, box, place, editing, acts }) => (row.file ? side(ink, div().pl(gutter).pr(10).py(4).bg(ink.surface)) : div().pb(HEIGHT.space)).w_full().h(row.h)
   .child(v_flex().id("write").size_full().p(8).gap(7).rounded(7).border_1().border_color(ink.accent).bg(ink.raised).on_mouse_down("left", stop)
     .child(div().flex_1().min_h(0).px(4).text_size(12.5).text_color(ink.foreground).child(box))
@@ -153,7 +143,6 @@ export const write = (ink, { row, gutter, box, place, editing, acts }) => (row.f
       .child(button(ink, "write-no", { label: "Cancel", quiet: true }, (cx) => acts.cancel(cx)))
       .child(button(ink, "write-yes", { label: editing ? "Save" : "Add comment  ⌘↵", on: true }, (cx) => acts.say(cx)))));
 
-/** Every file as a piece of one strip, as wide as its change is large: where one is, and what is left to view. */
 export const strip = (ink, { files, viewed, here, acts }) => h_flex().id("strip").flex_1().min_w(0).h(16).gap(files.length > 80 ? 0 : 2).items_center().overflow_hidden().children(files.map((file) => {
   const done = viewed(file) === "viewed";
   const sum = file.add + file.del;
@@ -167,7 +156,6 @@ export const strip = (ink, { files, viewed, here, acts }) => h_flex().id("strip"
 export const popup = (ink, id, close) => v_flex().id(id).absolute().rounded(9).border_1().border_color(ink.border).bg(ink.popover).shadow_lg().on_mouse_down("left", stop)
   .on_mouse_down_out(close);
 
-/** The list of files, to go to one by a click or by some letters of its name. */
 export const fileList = (ink, { files, viewed, here, filter, acts, width, height }) => popup(ink, "files-popup", acts.pressOut).top(4).left(10).w(Math.min(560, width - 20)).max_h(height - 20)
   .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(ink.border).child(svg(`${ICONS}/search.svg`).size(13).flex_none().text_color(ink.dim)).child(filter))
   .child(v_flex().id("files-list").flex_1().min_h(0).p(5).overflow_y_scroll()
@@ -176,7 +164,6 @@ export const fileList = (ink, { files, viewed, here, filter, acts, width, height
       .when(here?.path === file.path, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => acts.go(file, cx))
       .child(tick(ink, viewed(file) === "viewed")).child(letter(ink, file)).child(path(ink, file)).child(count(ink, file.add, file.del)))));
 
-/** What there is to look at: what is not committed, the branch, or one of the last commits, the one that Enter takes lit. */
 export const menu = (ink, { lit, list, base, commits, now, width, height, pick, close }) => {
   const item = (id, on, title, side, press) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
     .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))
@@ -189,7 +176,6 @@ export const menu = (ink, { lit, list, base, commits, now, width, height, pick, 
         .children(commits.map((one) => item(`scope-${one.id}`, lit.id === one.id, one.subject, `${one.short} · ${agoOf(one.at, now)}`, (cx) => pick({ kind: "commit", id: one.id }, cx))))));
 };
 
-/** What stands over the first file: how large the change is, what it is made of and what stands out in it. */
 export const overview = (ink, { add, del, facts, scope, base, commit, commits, words, now, go, pickCommit }) => {
   const tones = { bad: ink.gone, look: ink.ansi3, good: ink.come };
   const mine = scope.kind === "branch" ? commits.slice(0, Math.min(4, base?.commits ?? 0)) : [];
