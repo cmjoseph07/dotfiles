@@ -7260,6 +7260,37 @@ With one look (2026-12-28 amendment), landing with its ship:
     Its one candidate, `new` for three things in `claude_settings`, is in the entry on the review, and a change of the script is first tried on the stand-in for the PC.
   - The test files are not changed.
     Two helpers of `resume/claude.test.js` each make and remove a scratch folder in the same words, and the stand-ins of both test files each have the loop that reads a terminal.
+- 2026-12-31 (Checkpoint O's ship): run on `3d36392` and approved the same day, in the words "Approve, commit and push", with one commit of the two documents on `main`, and `main` pushed, that commit and `3d36392`.
+  The decision is go, with nothing that blocks.
+  The checks ran by a script, on the live tree where it is as committed, and for `mods/changes-review` on a clone of that head, as another change is open in that folder.
+  The unit test loop passes for eight folders, 1165 of 1166 with the one skip in `upstream` as it stands; `node --test bootstrap-wsl.test.js` passes 14 of 14; `shellcheck` has no finding on `bootstrap-wsl.sh` or on `e2e/drive.sh`; the link check is clean in bash and in zsh; the first grep prints nothing; `herdr-app status` lists no error, and there is no `*.error` file.
+  The line of the sessions was proven once more by a fresh reader on another model, with `restart/mac-trip.sh` of the rehearsal kit on a clone of that head: a core, a home and a session of its own, a real Claude Code that asks a stand-in for its API, and every program ended at once.
+  By `KILL` and by `TERM` each of the three sessions was back in its pane with what was said in it last, the plain one, the one that the left arrow moved and the one that changed its folder, and no pane held an error.
+  The notes in the core's record were written after the restart, so the sessions that came back ran the hook again.
+  Three fresh reviewers, of the code, of the security and of the tests, each on a clone of its own, read `00e80b2..3d36392`, with the fixes of the review's third round and the simplify step's commit first, as no fresh reviewer had read either.
+  None found anything critical, high or required.
+  The reviewer of the code and the one of the tests each ran the hook of `18360e8` and the new one on 6000 made-up folders of sessions, with chains, loops, cut files, lines that are no JSON and missing files: the two name the same ids and end in the same errors in every one.
+  Of 71 breaks of the two functions 51 are red, and each fix of the third round is red, or stops its file as it is loaded, when it is broken.
+  Each of the two test files passes in 15 runs of 15 one after the other, and in 16 of 16 at once, twice.
+  The live tree was held against the start by checksum and by time, after each reviewer and at the end: nothing changed, and the `settings.json` of the three accounts are as they were.
+  Known and left, each a finding below required:
+  - In the script: `herdr-core server restart` in `lead_to_running_core` has no limit of time and keeps the terminal as its input, so a core that asks or hangs there holds the run with nothing said.
+    It can only be where a core runs at the old place and holds no terminal yet.
+    With `< /dev/null` after it a core that reads its input ends at once and the tests pass, which waits for the next change of the script.
+  - Known before and weighed again by the reviewer of the security: an id that begins with `-` reaches `claude` as an option, which could be one that names settings, not tried on a real Claude Code; and a `HOME` with a `"` and a line break writes a further key into `config.toml`.
+    Each needs what the owner alone has, a file under the account's folder, the terminal's token or the `HOME` of the pasting shell, so each stays left.
+    The mend of the first is that no such id is handed on, and of the second that the path is written as an escaped string.
+  - In the hook, the same before the simplify step: where the line that names the next id is itself cut off, in a session in which something was asked, the hook goes on with the session before it.
+    It takes a power cut in the middle of that one line.
+  - In the tests of the hook, seven things without a case: a session between two others with nothing asked in it, two lines of going on in a row, a cut last line in the newer session, a letter outside ASCII in a session's file, the account at the event `resume`, an empty `CLAUDE_CONFIG_DIR` at a start, and a limit of time on the start of the hook, without which a broken guard against a loop of ids hangs the test where it should be red.
+    The reviewer tried five cases, the limit and the event in a copy: 6 of 6 on the code as it is, and each of ten breaks that had been green or had hung is red with them.
+    The empty `CLAUDE_CONFIG_DIR` at a start has no case there either.
+  - Outside the diff: the one fetch of the script with no checksum is the installer of Herdr's core, on a PC that has no core in Ubuntu.
+  - This document and the plan say that this Mac has three accounts of Claude Code that share their session files: the owner was told so at the stop, as the repo is public, and approved as it stands.
+  Not run: the stand-in for the PC, as its images are gone and Docker was down, so `3d36392` has run on no Linux; the test files of Neovim, as the checkpoint changes nothing under `nvim/`; and the second and third greps.
+  No restart of a computer has been seen on that head, and the PC has it once the line is pasted again.
+  To take the simplify step back: `git checkout 3d36392^ -- herdr-app/resume/claude.py`, which gives the file of `5e6d325`, then a commit and a push.
+  With this step the plan has no open box.
 
 ## Open questions
 

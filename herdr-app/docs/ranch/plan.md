@@ -253,6 +253,13 @@ It makes one change, in `resume/claude.py`: the reading of one session's file is
 No line of what the two do is changed, and `bootstrap-wsl.sh` and every test file are as they were.
 `node --test herdr-app/resume/` passes 6 of 6 and is red by each of three breaks of the new function in a copy, `node --test bootstrap-wsl.test.js` passes 14 of 14, `node --test herdr-app/mods/usage/` passes 28 of 28, and `shellcheck` has no finding.
 The hook from before and the new one name the same session for each of the 213 sessions on this Mac.
+Checkpoint O's ship step run 2026-12-31 on `3d36392`, approved the same day in the words "Approve, commit and push", and `main` pushed with it, `3d36392` and the commit of this entry (spec decisions log).
+On that head the unit test loop passes for eight folders, 1165 of 1166 with the one skip in `upstream` as it stands and `mods/changes-review` on a clone, `node --test bootstrap-wsl.test.js` passes 14 of 14, `shellcheck` has no finding, the link check is clean in bash and in zsh, the first grep prints nothing, and there is no `*.error` file.
+A fresh reader on another model took three sessions of a real Claude Code through the end of everything at once, by `KILL` and by `TERM`, in a core of its own on a clone of that head: each of the three was back in its pane with what was said in it last, both times.
+Three fresh reviewers, of the code, of the security and of the tests, found nothing critical, high or required: the two that tried it found the hook from before the simplify step and the new one the same on 6000 made-up folders of sessions, and each fix of the review's third round holds when it is broken.
+Every finding below required is logged and left (spec decisions log).
+No restart of a computer has been seen on that head, the stand-in for the PC was not run, and the PC has the last commit once the line is pasted again.
+With this step the plan has no open box.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4615,7 +4622,7 @@ Done when each of these holds:
 - [x] Test
 - [x] Review
 - [x] Simplify
-- [ ] Ship
+- [x] Ship
 
 ## Parallelization
 
