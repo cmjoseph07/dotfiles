@@ -7243,6 +7243,23 @@ With one look (2026-12-28 amendment), landing with its ship:
   - The PC keeps the removed mod's three files in its Windows copy, as the setup copies files and removes none; nothing shows them.
   - On the PC a session that is idle when the line is pasted shows its account at its next answer.
   - No test was broken on purpose for this pass.
+- 2026-12-31 (Checkpoint O's simplify step): run on `18360e8` and approved the same day, in the words "Approve, commit", with one commit on `main`, not pushed.
+  It makes one change, in `resume/claude.py`.
+  The reading of one session's file is a function of its own, `asked_and_went_on_as`, which says whether something was asked in the session and which id the session went on as.
+  `ids_it_went_on_under` follows the ids alone, two levels deep where it was four.
+  No line of what the two do is changed, and no test is.
+  `node --test herdr-app/resume/` passes 6 of 6.
+  In a copy each of three breaks of the new function is red: the id that the session went on as left out of what the function hands back, that id kept after something more was asked, and the two values taken in the other order.
+  `node --test bootstrap-wsl.test.js` passes 14 of 14, `node --test herdr-app/mods/usage/` passes 28 of 28, and `shellcheck` has no finding on `bootstrap-wsl.sh`.
+  This Mac has 213 session files, which its three accounts share by a link.
+  The hook of `18360e8` and the new one, each started as Herdr starts it with a stand-in for `claude`, name the same session for every file, under each account.
+  None of those files has a line of a session that went on under another id, so the unit test alone holds that path, by its 17 cases and two more in another folder.
+  The settings of the three accounts on this Mac name this file, so the change has run there since the edit, and no restart of a computer has been seen with it.
+  Known and left:
+  - `bootstrap-wsl.sh` is not changed.
+    Its one candidate, `new` for three things in `claude_settings`, is in the entry on the review, and a change of the script is first tried on the stand-in for the PC.
+  - The test files are not changed.
+    Two helpers of `resume/claude.test.js` each make and remove a scratch folder in the same words, and the stand-ins of both test files each have the loop that reads a terminal.
 
 ## Open questions
 

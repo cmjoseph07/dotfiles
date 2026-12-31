@@ -48,19 +48,24 @@ def id_after_clear_in_the_background(claude_home, session):
         return json.load(file).get("resumeSessionId")
 
 
+def asked_and_went_on_as(transcript):
+    asked, went_on_as = False, None
+    with open(transcript, "rb") as file:
+        for line in file:
+            if b'"continued-in"' in line:
+                went_on_as = json.loads(line).get("continuedInSessionId")
+            elif b'"type":"user"' in line:
+                asked, went_on_as = True, None
+    return asked, went_on_as
+
+
 def ids_it_went_on_under(told):
     claude_home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     transcripts = glob.glob(f"{glob.escape(claude_home)}/projects/*/*.jsonl")
     unread = {os.path.basename(path)[: -len(".jsonl")]: path for path in transcripts}
     session = told
     while session in unread:
-        asked, went_on_as = False, None
-        with open(unread.pop(session), "rb") as file:
-            for line in file:
-                if b'"continued-in"' in line:
-                    went_on_as = json.loads(line).get("continuedInSessionId")
-                elif b'"type":"user"' in line:
-                    asked, went_on_as = True, None
+        asked, went_on_as = asked_and_went_on_as(unread.pop(session))
         if asked:
             yield session
         if not went_on_as and session != told:

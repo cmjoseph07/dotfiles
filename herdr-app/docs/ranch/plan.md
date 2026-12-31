@@ -248,6 +248,11 @@ The tests of the setup and of the hook now load one file, `resume/nobody.fixture
 On the final bytes the unit test loop passes for eight folders, 1279 of 1280 with the one skip in `upstream` as it stands and `mods/changes-review` on a clone, `node --test bootstrap-wsl.test.js` passes 14 of 14, `shellcheck` has no finding, and the link check is clean in bash and in zsh.
 Every finding below required is logged and left (spec decisions log).
 During that step the owner asked for an amendment still to write, by a trial first, once this checkpoint has shipped: rows of two lines in the agents list, with the account, the model and the effort on the second, the context there and no longer on the space cards, the spinner of the cards as it is, and the usage where it fits better (spec decisions log).
+Checkpoint O's simplify step run 2026-12-31, approved the same day in the words "Approve, commit", with one commit on `main`, not pushed (spec decisions log).
+It makes one change, in `resume/claude.py`: the reading of one session's file is a function of its own, `asked_and_went_on_as`, and `ids_it_went_on_under` follows the ids alone.
+No line of what the two do is changed, and `bootstrap-wsl.sh` and every test file are as they were.
+`node --test herdr-app/resume/` passes 6 of 6 and is red by each of three breaks of the new function in a copy, `node --test bootstrap-wsl.test.js` passes 14 of 14, `node --test herdr-app/mods/usage/` passes 28 of 28, and `shellcheck` has no finding.
+The hook from before and the new one name the same session for each of the 213 sessions on this Mac.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -4609,7 +4614,7 @@ Done when each of these holds:
 
 - [x] Test
 - [x] Review
-- [ ] Simplify
+- [x] Simplify
 - [ ] Ship
 
 ## Parallelization
