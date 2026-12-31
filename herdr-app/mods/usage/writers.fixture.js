@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const THE_MACS = join(homedir(), ".claude/statusline.sh");
 const isMissing = (program) => spawnSync(program, ["--version"]).status !== 0 && `${program} is not installed`;
 
-const writer = (name, [command, ...args], skip) => ({ name, skip, run: (input, env, more = []) => spawnSync(command, [...args, ...more], { input, env: { ...process.env, ...env } }) });
+const writer = (name, [command, ...args], skip) => ({ name, skip, run: (input, env, more = []) => spawnSync(command, [...args, ...more], { input, env: { ...process.env, CLAUDE_CONFIG_DIR: "", ...env } }) });
 
 export const OURS = writer("statusline.py", ["python3", "-I", fileURLToPath(new URL("./statusline.py", import.meta.url))], isMissing("python3"));
 export default [OURS, writer("statusline.sh", ["bash", THE_MACS], !existsSync(THE_MACS) ? "~/.claude/statusline.sh is not on this machine" : isMissing("jq"))];

@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLEAN, MENU_GAP, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, drawnCards, dropPlace, elapsed, foldsAfter, gitInfo, givesUpPointer, groupKey, highestContext, menuAskDue, mostUrgent, overlayShown, plannedMoves, readableBranch, releaseClicks, reveal, rolledUp, scrolledUnder, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
-import { describe as contextLine } from "./context.js";
+import { CLEAN, MENU_GAP, PATH, PATH_GLYPH, afterLook, age, base, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, checkoutsAfter, dirtyAfter, drawnCards, dropPlace, elapsed, foldsAfter, gitInfo, givesUpPointer, groupKey, menuAskDue, mostUrgent, overlayShown, plannedMoves, readableBranch, releaseClicks, reveal, rolledUp, scrolledUnder, standing, tellingTitle, unopened, visualOrder, worktreeAgent } from "./model.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -290,17 +289,15 @@ const tooltip = (extra = {}) => cardTooltip({
   folder: "/Users/me/lanternhall",
   branch: "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle",
   agents: [agent("a"), agent("b", { program: codex })],
-  context: "Context 82% - 164k of 200k tokens",
   ...extra,
 });
 
-test("cardTooltip lists the full title, the folder, the full branch, the agents' programs and the context reading, in that order", () => {
+test("cardTooltip lists the full title, the folder, the full branch and the agents' programs, in that order", () => {
   assert.equal(tooltip(), [
     "Build the card sidebar",
     "/Users/me/lanternhall",
     "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle",
     "Claude Code, Codex",
-    "Context 82% - 164k of 200k tokens",
   ].join("\n"));
 });
 
@@ -308,9 +305,8 @@ test("cardTooltip leaves out each line with nothing to say, and keeps the order 
   assert.equal(tooltip({ title: "" }).split("\n")[0], "/Users/me/lanternhall");
   assert.equal(tooltip({ folder: "" }).split("\n")[1], "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle");
   assert.equal(tooltip({ branch: null }).split("\n")[2], "Claude Code, Codex");
-  assert.equal(tooltip({ agents: [] }).split("\n")[3], "Context 82% - 164k of 200k tokens");
-  assert.equal(tooltip({ context: null }).split("\n").at(-1), "Claude Code, Codex");
-  for (const gone of ["title", "folder", "branch", "agents", "context"]) assert.equal(tooltip({ [gone]: undefined }).split("\n").length, 4, gone);
+  assert.equal(tooltip({ agents: [] }).split("\n").at(-1), "feat/a-very-long-branch-name-that-the-card-cuts-in-the-middle");
+  for (const gone of ["title", "folder", "branch", "agents"]) assert.equal(tooltip({ [gone]: undefined }).split("\n").length, 3, gone);
   assert.equal(cardTooltip({ title: "notes", folder: "/Users/me/notes" }), "notes\n/Users/me/notes");
   assert.equal(cardTooltip({}), "");
 });
@@ -326,16 +322,16 @@ test("cardTooltip leaves out an agent whose program has no name to say", () => {
 
 test("cardTooltip keeps each part on its own line: a line break inside one cannot add a line", () => {
   assert.equal(
-    cardTooltip({ title: "no\ntes", folder: "/tmp/a\nb", branch: "main\nContext 3%", agents: [agent("a", { program: { key: "x", name: "Co\ndex" } })], context: "Context 3%\nmore" }),
-    "no tes\n/tmp/a b\nmain Context 3%\nCo dex\nContext 3% more",
+    cardTooltip({ title: "no\ntes", folder: "/tmp/a\nb", branch: "main\nContext 3%", agents: [agent("a", { program: { key: "x", name: "Co\ndex" } })] }),
+    "no tes\n/tmp/a b\nmain Context 3%\nCo dex",
   );
 });
 
 test("cardTooltip keeps every line to 200 characters, whatever each part holds", () => {
   const long = "x".repeat(300);
   const many = Array.from({ length: 60 }, (_, i) => agent("a", { program: { key: `p${i}`, name: `Program ${i}` } }));
-  const lines = cardTooltip({ title: long, folder: `/Users/me/${long}`, branch: long, agents: many, context: long }).split("\n");
-  assert.equal(lines.length, 5);
+  const lines = cardTooltip({ title: long, folder: `/Users/me/${long}`, branch: long, agents: many }).split("\n");
+  assert.equal(lines.length, 4);
   for (const line of lines) assert.equal([...line].length, 200, line);
 });
 
@@ -551,34 +547,6 @@ test("cardState: idle with nothing changed since the app started shows no age", 
 test("cardState: a status it does not know shows no time", () => {
   const s = space({ status: "unknown", tabs: [tab({ changed_at: NOW - HOUR, working_since: NOW - HOUR })] });
   assert.deepEqual(cardState({ space: s, now: NOW }), { status: "unknown", text: null });
-});
-
-const reading = (percent) => ({ percent, tokens: percent * 2000, window: 200_000 });
-
-test("highestContext is the fullest reading among the space's agents", () => {
-  const readings = new Map([["t1", reading(42)], ["t4", reading(88)], ["t6", reading(61)], ["t9", reading(97)]]);
-  const agents = [agent("a", { address: "t1" }), agent("b", { address: "t4" }), agent("c", { address: "t6" })];
-  assert.deepEqual(highestContext(agents, readings), reading(88));
-});
-
-test("highestContext skips agents that have no reading", () => {
-  const readings = new Map([["t4", reading(12)]]);
-  assert.deepEqual(highestContext([agent("a", { address: "t1" }), agent("b", { address: "t4" })], readings), reading(12));
-});
-
-test("highestContext is null when no agent of the space has a reading", () => {
-  assert.equal(highestContext([agent("a", { address: "t1" })], new Map([["t9", reading(97)]])), null);
-  assert.equal(highestContext([], new Map([["t9", reading(97)]])), null);
-});
-
-test("highestContext counts a reading of 0", () => {
-  assert.deepEqual(highestContext([agent("a", { address: "t1" })], new Map([["t1", reading(0)]])), reading(0));
-});
-
-test("highestContext of two equally full readings is the first agent's", () => {
-  const first = { percent: 40, tokens: 80_000, window: 200_000 }, second = { percent: 40, tokens: 400_000, window: 1_000_000 };
-  const agents = [agent("a", { address: "t1" }), agent("b", { address: "t2" })];
-  assert.deepEqual(highestContext(agents, new Map([["t1", first], ["t2", second]])), first);
 });
 
 // Rows as main.js hands them over, in the real space order.
@@ -1162,7 +1130,7 @@ test("rolledUp: a folded parent shows its group's most urgent status, a hidden c
     member("wt1", true, { status: "working", tabs: [tab({ working_since: NOW - HOUR })] }),
     member("wt2", true, { status: "blocked", tabs: [tab({ changed_at: NOW - MINUTE })] }),
   );
-  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "blocked", text: null });
+  assert.deepEqual(rolledUp({ card, now: NOW }), { status: "blocked", text: null });
 });
 
 test("rolledUp: working, the time since the earliest start among the group's working tabs", () => {
@@ -1171,7 +1139,7 @@ test("rolledUp: working, the time since the earliest start among the group's wor
     member("wt1", true, { status: "idle", tabs: [tab({ changed_at: NOW - 3 * DAY })] }),
     member("wt2", true, { status: "working", tabs: [tab(), tab({ working_since: NOW - 2 * HOUR })] }),
   );
-  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "working", text: "2h" });
+  assert.deepEqual(rolledUp({ card, now: NOW }), { status: "working", text: "2h" });
 });
 
 test("rolledUp: idle, the age of the latest change in the group", () => {
@@ -1180,7 +1148,7 @@ test("rolledUp: idle, the age of the latest change in the group", () => {
     member("wt1", true, { status: null, tabs: [tab({ changed_at: NOW - 5 * MINUTE })] }),
     member("wt2", true, { status: "idle", tabs: [tab({ changed_at: NOW - 2 * HOUR }), tab()] }),
   );
-  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status: "idle", text: "5m" });
+  assert.deepEqual(rolledUp({ card, now: NOW }), { status: "idle", text: "5m" });
 });
 
 test("rolledUp: the parent's own space counts as a hidden one does, whichever of the three has the most urgent status, the earliest start or the latest change", () => {
@@ -1195,17 +1163,17 @@ test("rolledUp: the parent's own space counts as a hidden one does, whichever of
       { status: "working", tabs: [tab({ working_since: NOW - HOUR })] },
       { status: "idle", tabs: [tab({ changed_at: NOW - MINUTE })] },
     ]);
-    assert.deepEqual(rolledUp({ card: blocked, readings: new Map(), now: NOW }).state, { status: "blocked", text: null }, `blocked on ${decider}`);
+    assert.deepEqual(rolledUp({ card: blocked, now: NOW }), { status: "blocked", text: null }, `blocked on ${decider}`);
     const working = group(decider, { status: "working", tabs: [tab({ working_since: NOW - 3 * HOUR })] }, [
       { status: "working", tabs: [tab({ working_since: NOW - 5 * MINUTE })] },
       { status: "working", tabs: [tab({ working_since: NOW - 20 * MINUTE })] },
     ]);
-    assert.deepEqual(rolledUp({ card: working, readings: new Map(), now: NOW }).state, { status: "working", text: "3h" }, `the earliest start on ${decider}`);
+    assert.deepEqual(rolledUp({ card: working, now: NOW }), { status: "working", text: "3h" }, `the earliest start on ${decider}`);
     const idle = group(decider, { status: "idle", tabs: [tab({ changed_at: NOW - 2 * MINUTE })] }, [
       { status: "idle", tabs: [tab({ changed_at: NOW - 3 * DAY })] },
       { status: null, tabs: [tab({ changed_at: NOW - HOUR })] },
     ]);
-    assert.deepEqual(rolledUp({ card: idle, readings: new Map(), now: NOW }).state, { status: "idle", text: "2m" }, `the latest change on ${decider}`);
+    assert.deepEqual(rolledUp({ card: idle, now: NOW }), { status: "idle", text: "2m" }, `the latest change on ${decider}`);
   }
 });
 
@@ -1218,32 +1186,16 @@ test("rolledUp: every tab of a space counts, not only its first, its last or its
   ];
   for (const [status, tabs, text] of cases) {
     const lone = drawnCards({ rows: visualOrder([member("main", false, { status, tabs })]), folded: new Set() })[0];
-    assert.deepEqual(rolledUp({ card: lone, readings: new Map(), now: NOW }).state, { status, text }, `${status}, a card that hides nothing`);
+    assert.deepEqual(rolledUp({ card: lone, now: NOW }), { status, text }, `${status}, a card that hides nothing`);
     const card = foldedGroup(member("main", false, { status }), member("wt1", true, { status, tabs }), member("wt2", true, { status }));
-    assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state, { status, text }, `${status}, a folded parent`);
+    assert.deepEqual(rolledUp({ card, now: NOW }), { status, text }, `${status}, a folded parent`);
   }
 });
 
-test("rolledUp: the fullest context reading among the group's agents, whoever has it, a space's second agent among them, which the tooltip's context line says", () => {
-  const card = foldedGroup(
-    member("main", false, { agents: [agent("a", { address: "t1" })] }),
-    member("wt1", true, { agents: [agent("b", { address: "t4" }), agent("d", { address: "t7" })] }),
-    member("wt2", true, { agents: [agent("c", { address: "t9" })] }),
-  );
-  for (const [fuller, ...others] of [["t1", "t4", "t7", "t9"], ["t4", "t7", "t9", "t1"], ["t7", "t9", "t1", "t4"], ["t9", "t1", "t4", "t7"]]) {
-    const readings = new Map([[fuller, reading(95)], [others[0], reading(40)], [others[1], reading(12)], [others[2], reading(25)]]);
-    const { reading: fullest } = rolledUp({ card, readings, now: NOW });
-    assert.deepEqual(fullest, reading(95), `the fullest is ${fuller}'s`);
-    const tooltip = cardTooltip({ title: "Main", folder: "/a", branch: "main", agents: card.agents, context: contextLine(fullest) });
-    assert.equal(tooltip.split("\n").at(-1), "Context 95% - 190k of 200k tokens");
-  }
-});
-
-test("rolledUp of a card that hides nothing is the card's own state and reading", () => {
-  const readings = new Map([["t1", reading(40)], ["t9", reading(95)]]);
+test("rolledUp of a card that hides nothing is the card's own state", () => {
   const own = { status: "working", tabs: [tab({ working_since: NOW - 3 * MINUTE })], agents: [agent("a", { address: "t1" })] };
   const card = drawnCards({ rows: visualOrder([member("main", false, own), member("wt1", true, { status: "blocked", agents: [agent("c", { address: "t9" })] })]), folded: new Set() })[0];
-  assert.deepEqual(rolledUp({ card, readings, now: NOW }), { state: cardState({ space: card.w, now: NOW }), reading: reading(40) });
+  assert.deepEqual(rolledUp({ card, now: NOW }), cardState({ space: card.w, now: NOW }));
 });
 
 test("a folded parent keeps its own git facts and +N, and a child going blocked leaves its group folded", () => {
@@ -1255,7 +1207,7 @@ test("a folded parent keeps its own git facts and +N, and a child going blocked 
   const [card, ...rest] = drawnCards({ rows, folded: new Set([A_FOLD]) });
   assert.deepEqual(rest, []);
   assert.deepEqual([card.g.branch, card.g.ahead, card.g.dirty, card.more], ["main", 1, false, 1]);
-  assert.deepEqual(rolledUp({ card, readings: new Map(), now: NOW }).state.status, "blocked");
+  assert.deepEqual(rolledUp({ card, now: NOW }).status, "blocked");
 });
 
 test("reveal: the shown space changing to one a folded group hides unfolds that group", () => {
@@ -1548,10 +1500,4 @@ test("worktreeAgent is nobody when Claude Code's run is not a list of words", ()
   assert.equal(worktreeAgent([known("claude", { run: ["claude", 3] })]), null);
   assert.equal(worktreeAgent([known("claude", { run: ["claude", null] })]), null);
   assert.equal(worktreeAgent([known("claude", { run: { 0: "claude", length: 1 } })]), null);
-});
-
-test("context.js is byte for byte the copy in agents-context", () => {
-  const mine = readFileSync(new URL("./context.js", import.meta.url));
-  const theirs = readFileSync(new URL("../agents-context/context.js", import.meta.url));
-  assert.ok(mine.equals(theirs), "spaces-cards/context.js and agents-context/context.js differ: change both, they cannot import each other");
 });

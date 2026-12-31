@@ -3,7 +3,8 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, home, readTextFile } from "herdr";
-import { feedPath, parseModel } from "./context.js";
+import { band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
+import { limitCells, limitsTooltip, parseLimits } from "./limits.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -85,28 +86,36 @@ export default class Agents extends View {
     if (!Array.isArray(this.pendingPins)) this.pendingPins = [];
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
-    // What each Claude Code agent runs on, its model and effort, by address. The space cards
-    // show the context and the times, so a row repeats neither.
-    this.models = new Map();
-    cx.timer.every(5000, (cx) => this.readModels(cx));
-    this.readModels(cx);
+    this.readings = new Map();
+    this.usage = new Map();
+    cx.timer.every(5000, (cx) => this.readFeeds(cx));
+    this.readFeeds(cx);
   }
 
-  // Rereads the feed of every Claude Code agent; redraws only when a reading changed.
-  readModels(cx) {
+  readFeeds(cx) {
+    if (this.readingFeeds) return;
     const claude = agents().filter((a) => a.app === "claude-code");
-    if (!claude.length && !this.models.size) return;
+    if (!claude.length && !this.readings.size) return;
     const started = new Map(terminals().map((k) => [k.address, k.created_ms]));
+    this.readingFeeds = true;
     cx.spawn(async (cx) => {
-      const readings = await Promise.all(claude.map(async (a) => {
-        const path = feedPath(home(), a.address);
-        const text = path ? await readTextFile(path).catch(() => null) : null;
-        return [a.address, parseModel(text, started.get(a.address), Date.now())];
-      }));
-      const next = new Map(readings.filter(([, reading]) => reading));
-      if (JSON.stringify([...next]) === JSON.stringify([...this.models])) return;
-      this.models = next;
-      cx.notify();
+      try {
+        const read = (path) => (path ? readTextFile(path).catch(() => null) : null);
+        const readings = new Map((await Promise.all(claude.map(async (a) => {
+          const text = await read(feedPath(home(), a.address));
+          const runs = parseModel(text, started.get(a.address), Date.now());
+          const context = parseFeed(text, started.get(a.address), Date.now());
+          return [a.address, runs || context ? { ...runs, context } : null];
+        }))).filter(([, reading]) => reading));
+        const accounts = [...new Set([...readings.values()].map((reading) => reading.account).filter(Boolean))].sort();
+        const usage = new Map(await Promise.all(accounts.map(async (account) => [account, parseLimits(await read(limitsPath(home(), account)), Date.now())])));
+        if (JSON.stringify([[...readings], [...usage]]) === JSON.stringify([[...this.readings], [...this.usage]])) return;
+        this.readings = readings;
+        this.usage = usage;
+        cx.notify();
+      } finally {
+        this.readingFeeds = false;
+      }
     });
   }
 
@@ -337,8 +346,8 @@ export default class Agents extends View {
           .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1)))
           .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
       }
-      const on = this.models.get(a.address);
-      const runs = on && [on.model, on.effort].filter(Boolean).join(" ");
+      const reading = this.readings.get(a.address);
+      const context = reading?.context;
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
       const pin = div()
@@ -363,23 +372,11 @@ export default class Agents extends View {
       // reads as its space's card does, by the title the spaces list shares, else its space's name.
       const numbered = /^\d+$/.test(label(a));
       const name = more ?? (byPriority || isPinned ? titles[a.space] || a.space_name || label(a) : numbered ? a.program?.name || label(a) : label(a));
-      return h_flex()
-        .id(`ag-${a.address}`)
-        .px(8)
-        .h(30)
+      const lineOne = h_flex()
+        .h(20)
         .flex_none()
-        .rounded(8)
         .items_center()
         .gap(9)
-        .when(a.focused, (el) => el.bg(t.selected))
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_hover((on, cx) => {
-          if (on) this.hovered = a.address;
-          else if (this.hovered === a.address) this.hovered = null;
-          cx.notify();
-        })
-        .on_click(() => run("pane.focus", { pane: a.pane }))
         .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
@@ -389,10 +386,38 @@ export default class Agents extends View {
         .child(div().flex_1().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
-        // The model and effort; under the pointer the pin takes their place.
         .when(this.hovered === a.address, el => el.child(pin))
-        .when(this.hovered !== a.address && Boolean(runs), el => el.child(div().flex_none().max_w(112).truncate().text_size(11).text_color(t.dim).child(runs)))
         .child(this.status(t, a, byPriority && !isPinned));
+      const lineTwo = reading && h_flex()
+        .h(16)
+        .flex_none()
+        .pl(pic ? 25 : 0)
+        .gap(6)
+        .items_center()
+        .text_size(11)
+        .text_color(t.dim)
+        .when(Boolean(reading.account), el => el.child(div().flex_none().max_w(96).truncate().text_color(t.muted).child(reading.account)))
+        .child(div().flex_1().min_w(0).truncate().child([reading.model, reading.effort].filter(Boolean).join(" ")))
+        .when(Boolean(context), el => el.child(div().id(`context-${a.address}`).flex_none().text_color(t[band(context.percent)]).tooltip(describe(context)).child(`${context.percent}%`)));
+      return v_flex()
+        .id(`ag-${a.address}`)
+        .px(8)
+        .h(lineTwo ? 46 : 30)
+        .flex_none()
+        .rounded(8)
+        .justify_center()
+        .gap(1)
+        .when(a.focused, (el) => el.bg(t.selected))
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover))
+        .on_hover((on, cx) => {
+          if (on) this.hovered = a.address;
+          else if (this.hovered === a.address) this.hovered = null;
+          cx.notify();
+        })
+        .on_click(() => run("pane.focus", { pane: a.pane }))
+        .child(lineOne)
+        .when(Boolean(lineTwo), el => el.child(lineTwo));
     };
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
@@ -435,6 +460,20 @@ export default class Agents extends View {
     const rows = collapsed
       ? list.flatMap(withKids)
       : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
+    const usageRows = collapsed ? [] : [...this.usage].filter(([, limits]) => limits.length).map(([account, limits]) => h_flex()
+      .id(`usage-${account}`)
+      .h(20)
+      .flex_none()
+      .gap(10)
+      .items_center()
+      .tooltip(limitsTooltip(account, limits))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(account))
+      .children(limitCells(limits).map((cell) => h_flex()
+        .flex_none()
+        .gap(4)
+        .items_center()
+        .child(div().text_color(t.dim).child(cell.label))
+        .child(div().w(28).flex_none().text_right().text_color(t[cell.tone]).child(cell.text)))));
 
     return v_flex()
       .size_full()
@@ -470,6 +509,7 @@ export default class Agents extends View {
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
       .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
+      .when(usageRows.length > 0, (el) => el.child(v_flex().flex_none().px(16).py(6).border_t(1).border_color(t.border).text_size(11).children(usageRows)))
       .when(collapsed, (el) =>
         el.child(
           h_flex()

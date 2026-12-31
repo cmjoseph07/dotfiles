@@ -77,11 +77,10 @@ export function cardTitle({ space, agents, branch, folder, menuNames }) {
 }
 
 // Each part on its own line, one with nothing to say left out. `agents`: the space's own,
-// whose programs are named once each. `context`: the card's context reading in words, when
-// it shows one.
-export function cardTooltip({ title, folder, branch, agents = [], context }) {
+// whose programs are named once each.
+export function cardTooltip({ title, folder, branch, agents = [] }) {
   const programs = [...new Set(agents.map((a) => plain(a.program?.name)).filter(Boolean))].join(", ");
-  return [plain(title), plainPath(folder), plain(branch), plain(programs), plain(context)].filter(Boolean).join("\n");
+  return [plain(title), plainPath(folder), plain(branch), plain(programs)].filter(Boolean).join("\n");
 }
 
 // Whether the app shows an overlay of `mod`, by a finished run of `herdr-app status`
@@ -162,25 +161,18 @@ export function cardState({ space, now }) {
   return { status, text: changed.length ? age(now - Math.max(...changed)) : null };
 }
 
-// The fullest context reading among a space's agents, or null when none has one.
-// `readings`: address -> reading (context.js `parseFeed`).
-export function highestContext(agents, readings) {
-  return agents.map((a) => readings.get(a.address)).filter(Boolean).reduce((top, r) => (top && top.percent >= r.percent ? top : r), null);
-}
-
 // The status that speaks for several spaces: the first of these any of them has.
 const URGENCY = ["blocked", "done", "working", "idle"];
 export const mostUrgent = (statuses) => URGENCY.find((s) => statuses.includes(s)) ?? "idle";
 
-// What a card says in its state slot and its context reading. A folded parent says it for its
+// What a card says in its state slot. A folded parent says it for its
 // whole group, as if the parent's space and the spaces it hides were one: the most urgent
 // status, the time since the earliest start among their working tabs or of their latest
-// change, and the fullest reading among their agents. Its title, line 2 and +N stay its own.
-// `card`: as `drawnCards` gives it. `readings`: as `highestContext` takes them.
-export function rolledUp({ card, readings, now }) {
+// change. Its title, line 2 and +N stay its own.
+// `card`: as `drawnCards` gives it.
+export function rolledUp({ card, now }) {
   const rows = [card, ...card.hidden];
-  const space = { status: mostUrgent(rows.map((r) => r.w.status)), tabs: rows.flatMap((r) => r.w.tabs ?? []) };
-  return { state: cardState({ space, now }), reading: highestContext(rows.flatMap((r) => r.agents), readings) };
+  return cardState({ space: { status: mostUrgent(rows.map((r) => r.w.status)), tabs: rows.flatMap((r) => r.w.tabs ?? []) }, now });
 }
 
 // What a place knows of its git, as main.js keeps it per place:

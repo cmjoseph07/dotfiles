@@ -341,9 +341,9 @@ test("what Herdr needs at the next start of Windows is there even where the down
 
 test("the whole run asks for the status line and for the hook, does what was answered, and says what comes of it", { skip }, async () => {
   const says = {
-    usage: "Usage shows at the bottom left of Herdr after the next answer of Claude Code.",
+    usage: "Usage shows under the agents list of Herdr after the next answer of Claude Code.",
     resume: "Claude Code's sessions are there again after a restart.",
-    absent: "Usage, at the bottom left of Herdr, needs Claude Code in Ubuntu.",
+    absent: "Usage, under the agents list of Herdr, needs Claude Code in Ubuntu.",
     unreadable: "this is no JSON that can be read",
     off: "Claude Code runs no hook and no status line here",
     windows: "this is a file on Windows",

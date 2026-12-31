@@ -11,6 +11,13 @@ export function feedPath(home, address) {
   return typeof address === "string" && PLAIN_ID.test(address) ? `${home}/.cache/herdr-context/${address}.json` : null;
 }
 
+const PLAIN_ACCOUNT = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+const named = (account) => (typeof account === "string" && PLAIN_ACCOUNT.test(account) ? account : null);
+
+export function limitsPath(home, account) {
+  return named(account) ? `${home}/.cache/herdr-usage/limits-${account}.json` : null;
+}
+
 const amount = (n, min) => (Number.isFinite(n) && n >= min ? n : null);
 
 /** A feed file's text as `{ percent, tokens, window }`, or null when there is nothing to show:
@@ -59,14 +66,11 @@ function fresh(text, startedMs, nowMs) {
 // A name as text to draw: a string with its control characters out, null when nothing is left.
 const shown = (name) => (typeof name === "string" && name.replace(/[\u0000-\u001f\u007f-\u009f]/g, "")) || null;
 
-/** A feed file's text as `{ model, effort }`, what the agent runs on, each null when the feed
- *  does not name it. Null when it names neither or is not fresh, as `parseFeed` judges that;
- *  the percentage is not asked for, which a session's first feed does not have yet. */
 export function parseModel(text, startedMs, nowMs) {
   const feed = fresh(text, startedMs, nowMs);
   if (!feed) return null;
-  const model = shown(feed.model), effort = shown(feed.effort);
-  return model || effort ? { model, effort } : null;
+  const model = shown(feed.model), effort = shown(feed.effort), account = named(feed.account);
+  return model || effort || account ? { model, effort, account } : null;
 }
 
 /** The color a percentage is read in, by its name in `theme()`: `dim`, so a list of readouts stays

@@ -1,6 +1,6 @@
 // Workspace spaces as cards of two lines: what the space is about and its most urgent state,
 // then the repo its first terminal is in now, its branch, uncommitted changes and
-// ahead/behind beside its agents' fullest context.
+// ahead/behind.
 // Worktrees sit under their checkout and spaces outside any repo come last, grouped by
 // machine when more than one is known. A repo's card folds its worktree cards away by its
 // chevron, and then speaks for them; showing one of their spaces opens the group again. A
@@ -10,10 +10,9 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, readTextFile, knownAgents, checking } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, home, knownAgents, checking } from "herdr";
 import { afterLook, cardLineTwo, cardState, cardTitle, cardTooltip, checkout, dirtyAfter, drawnCards, dropPlace, foldsAfter, gitInfo, givesUpPointer, menuAskDue, overlayShown, plannedMoves, releaseClicks, rolledUp, scrolledUnder, standing, unopened, visualOrder, worktreeAgent } from "./model.js";
 import { Looks } from "./looks.js";
-import { band, describe, feedPath, parseFeed } from "./context.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -151,10 +150,6 @@ export default class Spaces extends View {
     cx.timer.every(250, (cx) => this.checkNew(cx));
     // The cards' ages and elapsed times count in minutes: redrawn when one reads differently.
     cx.timer.every(30000, (cx) => { if (this.times() !== this.drawnTimes) cx.notify(); });
-    // Each Claude Code agent's context reading, by address.
-    this.context = new Map();
-    cx.timer.every(5000, (cx) => this.readContext(cx));
-    this.readContext(cx);
     this.menuNames = null; // the names the + menu gives its tabs, once learned (see `learnAgents`)
     this.starts = null; // the agent a card's + starts in a new worktree, learned with them
     this.agentsAsked = 0;
@@ -169,32 +164,6 @@ export default class Spaces extends View {
   times() {
     const now = Date.now();
     return narrow() ? "" : spaces().map((w) => cardState({ space: w, now }).text ?? "").join("|");
-  }
-
-  // Rereads the feed of every Claude Code agent; redraws only when a reading changed.
-  // One read at a time: a slow one is not overtaken by the next, whose older answer
-  // would then land last.
-  readContext(cx) {
-    if (this.readingContext) return;
-    const claude = agents().filter((a) => a.app === "claude-code");
-    if (!claude.length && !this.context.size) return;
-    const started = new Map(terminals().map((k) => [k.address, k.created_ms]));
-    this.readingContext = true;
-    cx.spawn(async (cx) => {
-      try {
-        const readings = await Promise.all(claude.map(async (a) => {
-          const path = feedPath(home(), a.address);
-          const text = path ? await readTextFile(path).catch(() => null) : null;
-          return [a.address, parseFeed(text, started.get(a.address), Date.now())];
-        }));
-        const next = new Map(readings.filter(([, reading]) => reading));
-        if (JSON.stringify([...next]) === JSON.stringify([...this.context])) return;
-        this.context = next;
-        cx.notify();
-      } finally {
-        this.readingContext = false;
-      }
-    });
   }
 
   // What the app's table of agents says, from one answer. The names the + menu gives the
@@ -603,9 +572,9 @@ export default class Spaces extends View {
     return time;
   }
 
-  // Line 2: where the space is (model.js `cardLineTwo`), then its agents' fullest context.
+  // Line 2: where the space is (model.js `cardLineTwo`).
   // A long branch gives way in its middle, so both ends stay readable.
-  lineTwo({ directory, branch, ahead, behind, dirty }, reading, t) {
+  lineTwo({ directory, branch, ahead, behind, dirty }, t) {
     return h_flex()
       .h(LINE_TWO)
       .flex_none()
@@ -620,8 +589,7 @@ export default class Spaces extends View {
           .child(div().min_w(LEAST).flex_shrink(YIELD).truncate().text_ellipsis_middle().child(branch))
           .when(dirty, (el) => el.child(div().flex_none().text_size(8).text_color(t.ansi3).child("\u25cf")))
           .when(ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${ahead}`)))
-          .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))))
-      .when(Boolean(reading), (el) => el.child(div().flex_none().text_size(11).text_color(t[band(reading.percent)]).child(`${reading.percent}%`)));
+          .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))));
   }
 
   // A control on a card, the chevron, the `+N` chip or the `+`, takes its click from its press
@@ -713,13 +681,12 @@ export default class Spaces extends View {
   }
 
   // A space's card, from its row (model.js `drawnCards`). A folded parent speaks for its
-  // group in its state slot and context reading (model.js `rolledUp`), and is lit in the place
+  // group in its state slot (model.js `rolledUp`), and is lit in the place
   // of the shown space it hides.
   card(row, t) {
     const { w, i, g, nested, folder, agents: mine, more, group, hidden, lit: on } = row;
     const title = this.title(row);
-    const { state: slot, reading } = rolledUp({ card: row, readings: this.context, now: Date.now() });
-    const state = this.stateSlot(slot, t);
+    const state = this.stateSlot(rolledUp({ card: row, now: Date.now() }), t);
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     // Only a card with a + to offer draws differently under the pointer. Not while a card
     // is dragged: every card it passes would offer one.
@@ -735,7 +702,7 @@ export default class Spaces extends View {
       .flex_none()
       .rounded(8)
       .when(nested, (el) => el.ml(16))
-      .when(this.menuOpen === null, (el) => el.tooltip(cardTooltip({ title, folder, branch: g?.branch, agents: mine, context: reading && describe(reading) })))
+      .when(this.menuOpen === null, (el) => el.tooltip(cardTooltip({ title, folder, branch: g?.branch, agents: mine })))
       .when(on, (el) => el.bg(t.raised))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
@@ -807,7 +774,7 @@ export default class Spaces extends View {
         .when(more > 0, (el) => el.child(this.moreChip(w, more, t)))
         .when(offers, (el) => el.child(this.worktreeButton(w, this.starts, t)))
         .when(Boolean(state), (el) => el.child(state)))
-      .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), reading, t));
+      .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), t));
   }
 
   // A space in the rail: its number, which is its ctrl-N, and its mark. The number keeps its

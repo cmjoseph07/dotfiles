@@ -26,7 +26,7 @@ function scratch(writer, body) {
   const home = mkdtempSync(join(tmpdir(), "herdr-usage-"));
   const dir = join(home, ".cache/herdr-usage");
   const run = (text, ...args) => writer.run(text, { HOME: home, HC_TERMINAL_ID: "", TZ: "EST5" }, args);
-  const fed = () => (existsSync(join(dir, "limits.json")) ? JSON.parse(readFileSync(join(dir, "limits.json"), "utf8")) : null);
+  const fed = (file = "limits.json") => (existsSync(join(dir, file)) ? JSON.parse(readFileSync(join(dir, file), "utf8")) : null);
   try {
     body({ home, dir, run, fed, writer });
   } finally {
@@ -77,6 +77,38 @@ each("the readout holds a busy session's 14% through an idle session's redraw of
   assert.equal(read(input("busy", 900, 14)), 14);
   assert.equal(read(input("idle", 1500, 82)), 14);
   assert.equal(read(input("idle", 1500, 82)), 14);
+});
+
+const signedIn = (folder, emailAddress) => { mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, ".claude.json"), JSON.stringify({ oauthAccount: { emailAddress } })); };
+const feeds = (dir) => readdirSync(dir).filter((name) => name.startsWith("limits")).sort();
+
+each("a session writes the limits feed of the account it is signed in to, and no other account's", ({ home, dir, run, fed, writer }) => {
+  signedIn(home, "dana.w+ranch@example.com");
+  signedIn(join(home, "second"), "lee@example.com");
+  const second = (text) => writer.run(text, { HOME: home, HC_TERMINAL_ID: "", CLAUDE_CONFIG_DIR: join(home, "second") });
+  run(input("s1", 0, 20));
+  run(input("s1", 1500, 21));
+  second(input("s2", 0, 60));
+  second(input("s2", 900, 61));
+  assert.deepEqual(feeds(dir), ["limits-dana.w+ranch.json", "limits-lee.json"]);
+  assert.deepEqual([fed("limits-dana.w+ranch.json").rate_limits, fed("limits-lee.json").rate_limits], [limits(21), limits(61)]);
+});
+
+each("a session whose account has no plain name writes the feed of no account, and nothing outside the folder", ({ home, dir, run, fed }) => {
+  let ms = 0;
+  const answer = (week) => { run(input("s1", ms, week)); run(input("s1", ms += 1500, week)); ms += 1500; };
+  for (const email of ["../../escaped@example.com", "@example.com", "a/b@example.com", ".hidden@example.com", "da\nna@example.com", `${"x".repeat(65)}@example.com`, 7, null]) {
+    signedIn(home, email);
+    answer(30);
+    assert.deepEqual(feeds(dir), ["limits.json"], String(email));
+  }
+  for (const text of ["not json", "[]", '{"oauthAccount":7}']) {
+    writeFileSync(join(home, ".claude.json"), text);
+    answer(31);
+    assert.deepEqual(feeds(dir), ["limits.json"], text);
+  }
+  assert.deepEqual(fed().rate_limits, limits(31));
+  assert.deepEqual(readdirSync(join(home, ".cache")), ["herdr-usage"]);
 });
 
 each("a session seen for the first time writes nothing: when it last heard from the API is not known", ({ run, fed }) => {
@@ -187,7 +219,7 @@ test("statusline.py before a status line that reads nothing writes the feed all 
   scratch(OURS, ({ home, dir, fed }) => {
     const file = fileURLToPath(new URL("./statusline.py", import.meta.url));
     for (const ms of [0, 1500]) {
-      const { status, stdout, stderr } = spawnSync("/bin/sh", ["-c", 'python3 -I "$1" - | {\necho mine; exit 3\n}', "sh", file], { input: input("s1", ms, 21), env: { ...process.env, HOME: home }, encoding: "utf8" });
+      const { status, stdout, stderr } = spawnSync("/bin/sh", ["-c", 'python3 -I "$1" - | {\necho mine; exit 3\n}', "sh", file], { input: input("s1", ms, 21), env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "" }, encoding: "utf8" });
       assert.deepEqual([status, stdout, stderr], [3, "mine\n", ""]);
     }
     assert.deepEqual(fed().rate_limits, limits(21));

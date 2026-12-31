@@ -20,6 +20,7 @@ DAY = 24 * 3600
 PLAIN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # What a terminal takes for the start of a command is no part of a name.
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+ACCOUNT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
 
 
 def part(given, name):
@@ -55,6 +56,15 @@ def now():
     return int(time.time() * 1000)
 
 
+def account():
+    with suppress(OSError, ValueError, AttributeError):
+        folder = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~")
+        with open(f"{folder}/.claude.json", encoding="utf-8") as file:
+            email = part(json.load(file), "oauthAccount").get("emailAddress")
+        name = email.split("@")[0] if isinstance(email, str) else ""
+        return name if ACCOUNT.fullmatch(name) else None
+
+
 def write_context(given):
     """Input that cannot say how full the session is removes the feed: no number beats a stale one."""
     terminal = os.environ.get("HC_TERMINAL_ID", "")
@@ -76,6 +86,7 @@ def write_context(given):
         "window": context.get("context_window_size"),
         "model": model.get("display_name") or model.get("id"),
         "effort": part(given, "effort").get("level"),
+        "account": account(),
         "written_at": now(),
     })
 
@@ -102,7 +113,8 @@ def write_limits(given):
     limits = part(given, "rate_limits")
     if last is not None and waited > last and limits:
         tidy(folder, 1, ".limits.")
-        write(f"{folder}/limits.json", {"rate_limits": limits, "written_at": now()})
+        named = account()
+        write(f"{folder}/limits{f'-{named}' if named else ''}.json", {"rate_limits": limits, "written_at": now()})
 
 
 def line(given):

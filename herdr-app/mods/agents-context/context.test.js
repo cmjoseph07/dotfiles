@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import writers from "../usage/writers.fixture.js";
-import { band, describe, feedPath, parseFeed, parseModel } from "./context.js";
+import { band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
 const NOW = 2_000_000;
@@ -143,23 +143,34 @@ test("parseFeed keeps the smallest usable tokens and window", () => {
 });
 
 test("parseModel reads the model and the effort of a fresh feed", () => {
-  assert.deepEqual(parseModel(feed({ effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max" });
+  assert.deepEqual(parseModel(feed({ effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max", account: null });
 });
 
 test("parseModel keeps the one it can read when the other is missing or no text", () => {
-  assert.deepEqual(parseModel(feed(), STARTED, NOW), { model: "Fable 5.2", effort: null });
-  assert.deepEqual(parseModel(feed({ model: null, effort: "high" }), STARTED, NOW), { model: null, effort: "high" });
-  assert.deepEqual(parseModel(feed({ model: 5, effort: "high" }), STARTED, NOW), { model: null, effort: "high" });
-  assert.deepEqual(parseModel(feed({ effort: { level: "high" } }), STARTED, NOW), { model: "Fable 5.2", effort: null });
-  assert.deepEqual(parseModel(feed({ effort: "" }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+  assert.deepEqual(parseModel(feed(), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null });
+  assert.deepEqual(parseModel(feed({ model: null, effort: "high" }), STARTED, NOW), { model: null, effort: "high", account: null });
+  assert.deepEqual(parseModel(feed({ model: 5, effort: "high" }), STARTED, NOW), { model: null, effort: "high", account: null });
+  assert.deepEqual(parseModel(feed({ effort: { level: "high" } }), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null });
+  assert.deepEqual(parseModel(feed({ effort: "" }), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null });
 });
 
 test("parseModel reads a feed whose percentage is not known yet, as a session's first is", () => {
-  assert.deepEqual(parseModel(feed({ used_percentage: null, effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max" });
+  assert.deepEqual(parseModel(feed({ used_percentage: null, effort: "max" }), STARTED, NOW), { model: "Fable 5.2", effort: "max", account: null });
 });
 
 test("parseModel takes the control characters out, so no name draws as one", () => {
-  assert.deepEqual(parseModel(feed({ model: "Fable\u001b[31m 5.2\n", effort: "\u0007\u009b" }), STARTED, NOW), { model: "Fable[31m 5.2", effort: null });
+  assert.deepEqual(parseModel(feed({ model: "Fable\u001b[31m 5.2\n", effort: "\u0007\u009b" }), STARTED, NOW), { model: "Fable[31m 5.2", effort: null, account: null });
+});
+
+test("parseModel reads the account the session is signed in to, by the name before the @", () => {
+  assert.deepEqual(parseModel(feed({ effort: "max", account: "dana.w+ranch" }), STARTED, NOW), { model: "Fable 5.2", effort: "max", account: "dana.w+ranch" });
+  assert.deepEqual(parseModel(feed({ model: null, account: "dana" }), STARTED, NOW), { model: null, effort: null, account: "dana" });
+});
+
+test("parseModel takes no account that is not a plain name, as it becomes part of a path", () => {
+  for (const account of ["", "../escaped", "a/b", ".hidden", "dana@example.com", "da na", "da\nna", "x".repeat(65), 7, null, { name: "dana" }]) {
+    assert.deepEqual(parseModel(feed({ account }), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null }, String(account));
+  }
 });
 
 test("parseModel shows nothing when the feed names neither", () => {
@@ -177,8 +188,8 @@ test("parseModel shows nothing for a feed not written between its terminal's sta
   assert.equal(parseModel(feed({ written_at: undefined }), STARTED, NOW), null);
   assert.equal(parseModel(feed(), undefined, NOW), null);
   assert.equal(parseModel(feed(), STARTED, NaN), null);
-  assert.deepEqual(parseModel(feed({ written_at: STARTED }), STARTED, NOW), { model: "Fable 5.2", effort: null });
-  assert.deepEqual(parseModel(feed({ written_at: NOW }), STARTED, NOW), { model: "Fable 5.2", effort: null });
+  assert.deepEqual(parseModel(feed({ written_at: STARTED }), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null });
+  assert.deepEqual(parseModel(feed({ written_at: NOW }), STARTED, NOW), { model: "Fable 5.2", effort: null, account: null });
 });
 
 test("feedPath names the feed file of a local terminal", () => {
@@ -198,6 +209,15 @@ test("feedPath refuses an address that is not a plain id", () => {
   assert.equal(feedPath("/Users/me", undefined), null);
   assert.equal(feedPath("/Users/me", 4), null);
   assert.equal(feedPath("/Users/me", "x".repeat(65)), null);
+});
+
+test("limitsPath names the limits feed of an account", () => {
+  assert.equal(limitsPath("/Users/me", "dana"), "/Users/me/.cache/herdr-usage/limits-dana.json");
+  assert.equal(limitsPath("/Users/me", "dana.w+ranch"), "/Users/me/.cache/herdr-usage/limits-dana.w+ranch.json");
+});
+
+test("limitsPath refuses an account that is not a plain name", () => {
+  for (const account of ["", "../escaped", "a/b", ".hidden", "..", "dana@example.com", "x".repeat(65), 7, null, undefined]) assert.equal(limitsPath("/Users/me", account), null, String(account));
 });
 
 test("describe spells out the tokens and window when both are known", () => {
@@ -237,10 +257,29 @@ for (const { name, skip, run: write } of writers) {
       });
       run(full);
       assert.deepEqual(read(parseFeed), { percent: 42, tokens: 84_000, window: 200_000 });
-      assert.deepEqual(read(parseModel), { model: "Fable 5.2", effort: "max" });
+      assert.deepEqual(read(parseModel), { model: "Fable 5.2", effort: "max", account: null });
+      const signedIn = (folder, emailAddress) => { mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, ".claude.json"), JSON.stringify({ oauthAccount: { emailAddress } })); };
+      signedIn(home, "dana.w+ranch@example.com");
+      run(full);
+      assert.equal(read(parseModel).account, "dana.w+ranch");
+      signedIn(join(home, "second"), "lee@example.com");
+      write(full, { HOME: home, HC_TERMINAL_ID: "t9", CLAUDE_CONFIG_DIR: join(home, "second") });
+      assert.equal(read(parseModel).account, "lee");
+      for (const email of ["../../escaped@example.com", "@example.com", "a/b@example.com", `${"x".repeat(65)}@example.com`, 7, null]) {
+        signedIn(home, email);
+        run(full);
+        assert.equal(read(parseModel).account, null, String(email));
+      }
+      for (const text of ["not json", "[]", '{"oauthAccount":7}']) {
+        writeFileSync(join(home, ".claude.json"), text);
+        run(full);
+        assert.deepEqual(read(parseModel), { model: "Fable 5.2", effort: "max", account: null }, text);
+      }
+      rmSync(join(home, ".claude.json"));
+      rmSync(join(home, "second"), { recursive: true });
       // A session that names no effort still writes its model, and one before its first answer has no tokens.
       run(JSON.stringify({ model: { id: "claude-fable-5-2" }, context_window: { used_percentage: 1, context_window_size: 200_000, current_usage: null } }));
-      assert.deepEqual([read(parseFeed), read(parseModel)], [{ percent: 1, tokens: null, window: 200_000 }, { model: "claude-fable-5-2", effort: null }]);
+      assert.deepEqual([read(parseFeed), read(parseModel)], [{ percent: 1, tokens: null, window: 200_000 }, { model: "claude-fable-5-2", effort: null, account: null }]);
       for (const input of ['{"context_window":"not an object"}', "not json", `${full} ${full}`, ""]) {
         run(full);
         assert.equal(existsSync(path), true);
@@ -281,10 +320,3 @@ for (const { name, skip, run: write } of writers) {
     }
   });
 }
-
-// The same check as in spaces-cards/model.test.js: either suite alone catches a one-sided edit.
-test("context.js is byte for byte the copy in spaces-cards", () => {
-  const mine = readFileSync(new URL("./context.js", import.meta.url));
-  const theirs = readFileSync(new URL("../spaces-cards/context.js", import.meta.url));
-  assert.ok(mine.equals(theirs), "agents-context/context.js and spaces-cards/context.js differ: change both, they cannot import each other");
-});

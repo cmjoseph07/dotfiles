@@ -7203,6 +7203,30 @@ With one look (2026-12-28 amendment), landing with its ship:
   On the space cards: "Actually I like the spinning thing in spaces that does help. Just context doesnt need to be there it needs to be in agents. Leave spinning thing in spaces please".
   And on the usage: "Maybe add the usage here or in spaces instead, whichever you see as a better fit", which this step reads as the agents list, a line for each account in use, and told them so.
   It is one amendment with the removal of the usage readout from the sidebar's foot.
+- 2026-12-30 (owner's ruling, outside the pipeline, the agents rows, the usage and the halves of the sidebar): the amendment that the entry above names is built as a direct change, by the owner's word: "Please just do this as fast a possible and push up skip the normal pipelien I just wnt to get this out also the total area for spaces and agents should be equal so 50/50".
+  So it has no spec step, no task in the plan and no review: no reviewer has read it.
+  A row of the agents list has two lines where its agent has a context feed.
+  The first is the title with the status mark at its end, as before.
+  The second is the account, the model, the effort and, at its end, the context percentage in the color of its band, with the tokens in its tooltip.
+  The account is the name before the @ of the address that the session is signed in with: the status line reads it from `.claude.json` in the session's config folder and writes it to the context feed as `account`, null when it is no plain name.
+  A row with no feed keeps its one line, and under the pointer the pin stands before the status mark.
+  A space's card shows no context any more, in its second line or in its tooltip, and keeps its spinner.
+  `highestContext`, the reading of `rolledUp` and `spaces-cards/context.js` are gone, so `context.js` is one file again, in `agents-context`.
+  Usage stands at the foot of the agents list, one line for each account that a listed agent is signed in to: the account, then `5h` and `Week` with their percentages in the colors of the band, `-` for a limit with no reading, and the resets in the tooltip.
+  Each account has a limits feed of its own, `~/.cache/herdr-usage/limits-<account>.json`, so the answer of one account no longer replaces the reading of another.
+  A session whose account is not known writes `limits.json`, as before.
+  Both status lines write it so, the Mac's and `mods/usage/statusline.py`, and the tests of `mods/usage` and of `mods/agents-context` hold both to it; `agents-context/limits.js` reads the feed and has a test of its own.
+  The `usage` block is out of `layouts/Ranch.json`, which ends the trial of the entry above, and the spaces list and the agents list share the sidebar at 1 / 1 where they had 3 / 2.
+  `bootstrap-wsl.sh` says "under the agents list" where it said "at the bottom left".
+  Seen on this Mac in a shot of the live window, 3436 by 2156: the cards with their spinners and no percentage, three rows of two lines, the first as `it  Fable 5.2 xhigh` and `58%`, one line of usage as `it  5h 58%  Week 33%`, and the line between the two lists at half of what the brand and the footer leave.
+  The unit test loop passes for seven folders, 1110 of 1111 with the one skip in `upstream` as it stands, `mods/changes-review` not run, as another change is open in it; `node --test bootstrap-wsl.test.js` passes 14 of 14, `shellcheck` has no finding, and the load check passes for the two mods.
+  Two breaks each fail a new test: the Mac's status line writing `limits.json` for every account, and `statusline.py` taking any name for an account.
+  Known and left:
+  - The `usage` mod has no place in the layout, and its feed, `limits.json`, is written only by a session of no known account: whether the mod, its model and their tests go is the owner's to say.
+  - This document's lines on the readout's block, on its rail and on 3 / 2 stand as they were written, above this entry.
+  - The rail was not looked at: its rows are unchanged, and the line of usage is not drawn there.
+  - A session shows its account from the next run of its status line on, so a session that has been idle since before this change shows none until its next answer.
+  - The lookup of the account costs the Mac's status line one more run of `jq`, 13 ms as measured once on a `.claude.json` of 397 kB.
 
 ## Open questions
 

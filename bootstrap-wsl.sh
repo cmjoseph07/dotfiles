@@ -256,7 +256,7 @@ ask_all() {
   claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json usage=absent resume=absent
   if has claude || [ -d "${claude%/*}" ]; then read -r usage resume < <(claude_settings); fi
   if [ "$usage" = none ] || [ "$usage" = yours ]; then
-    say "Usage, at the bottom left of Herdr, and the contexts above it come from the status line of Claude Code here."
+    say "Usage, under the agents list of Herdr, and the account, model and context of each agent come from the status line of Claude Code here."
     if [ "$usage" = none ]; then
       say "You have none. This one is a line under the prompt: the model, the context used and the week's limit used."
     else
@@ -581,11 +581,11 @@ say_end() {
   [ -z "$missing" ] ||
     say "Not installed: $missing. Paste the line again to try once more. What went wrong is above, or in $log"
   case $usage in
-    absent) say "Usage, at the bottom left of Herdr, needs Claude Code in Ubuntu. Once you have it here, paste the line again." ;;
+    absent) say "Usage, under the agents list of Herdr, needs Claude Code in Ubuntu. Once you have it here, paste the line again." ;;
     unreadable) say "Claude Code's settings are left as they are, as this is no JSON that can be read: $claude" ;;
     off) say "Claude Code runs no hook and no status line here, as disableAllHooks says so, and Herdr needs both: $claude" ;;
     windows) say "Claude Code's settings are left as they are, as this is a file on Windows: $claude" ;;
-    put) say "Usage shows at the bottom left of Herdr after the next answer of Claude Code." ;;
+    put) say "Usage shows under the agents list of Herdr after the next answer of Claude Code." ;;
   esac
   [ "$resume" != put ] ||
     say "Claude Code's sessions are there again after a restart. One that is open now, once you have written in it."
