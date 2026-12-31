@@ -4,15 +4,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import writers from "../usage/writers.fixture.js";
-import { band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
+import { accountTone, band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
 
 const STARTED = 1_000_000;
 const NOW = 2_000_000;
 const feed = (fields) => JSON.stringify({ used_percentage: 42, tokens: 84_000, window: 200_000, model: "Fable 5.2", written_at: 1_500_000, ...fields });
 
-test("band names the theme's dim, from 70 its working and from 90 its blocked, the thresholds the status line had", () => {
-  assert.equal(band(0), "dim");
-  assert.equal(band(69), "dim");
+test("band names the terminal's green, from 70 the theme's working and from 90 its blocked, the colors and thresholds of the status line", () => {
+  assert.equal(band(0), "ansi2");
+  assert.equal(band(69), "ansi2");
   assert.equal(band(70), "working");
   assert.equal(band(89), "working");
   assert.equal(band(90), "blocked");
@@ -209,6 +209,15 @@ test("feedPath refuses an address that is not a plain id", () => {
   assert.equal(feedPath("/Users/me", undefined), null);
   assert.equal(feedPath("/Users/me", 4), null);
   assert.equal(feedPath("/Users/me", "x".repeat(65)), null);
+});
+
+test("accountTone gives an account one color of the theme, the same each time, and never one of a warning", () => {
+  const names = ["dana", "lee", "sam", "dana.w+ranch", "a", "x".repeat(64)];
+  for (const name of names) {
+    assert.equal(accountTone(name), accountTone(name), name);
+    assert.ok(["ansi2", "ansi4", "ansi6", "ansi5", "foreground"].includes(accountTone(name)), name);
+  }
+  assert.ok(new Set(names.map(accountTone)).size > 1, "every account has the one color");
 });
 
 test("limitsPath names the limits feed of an account", () => {

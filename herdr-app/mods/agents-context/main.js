@@ -3,7 +3,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, home, readTextFile } from "herdr";
-import { band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
+import { accountTone, band, describe, feedPath, limitsPath, parseFeed, parseModel } from "./context.js";
 import { limitCells, limitsTooltip, parseLimits } from "./limits.js";
 
 function find(node, id) {
@@ -396,7 +396,7 @@ export default class Agents extends View {
         .items_center()
         .text_size(11)
         .text_color(t.dim)
-        .when(Boolean(reading.account), el => el.child(div().flex_none().max_w(96).truncate().text_color(t.muted).child(reading.account)))
+        .when(Boolean(reading.account), el => el.child(div().flex_none().max_w(96).truncate().text_color(t[accountTone(reading.account)]).child(reading.account)))
         .child(div().flex_1().min_w(0).truncate().child([reading.model, reading.effort].filter(Boolean).join(" ")))
         .when(Boolean(context), el => el.child(div().id(`context-${a.address}`).flex_none().text_color(t[band(context.percent)]).tooltip(describe(context)).child(`${context.percent}%`)));
       return v_flex()
@@ -464,16 +464,18 @@ export default class Agents extends View {
       .id(`usage-${account}`)
       .h(20)
       .flex_none()
-      .gap(10)
+      .gap(8)
       .items_center()
       .tooltip(limitsTooltip(account, limits))
-      .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(account))
+      .child(div().flex_1().min_w(0).truncate().text_color(t[accountTone(account)]).child(account))
       .children(limitCells(limits).map((cell) => h_flex()
         .flex_none()
         .gap(4)
         .items_center()
         .child(div().text_color(t.dim).child(cell.label))
-        .child(div().w(28).flex_none().text_right().text_color(t[cell.tone]).child(cell.text)))));
+        .child(div().w(22).h(4).flex_none().rounded(2).bg(t.border).overflow_hidden()
+          .child(div().h_full().w(`${cell.fill}%`).rounded(2).bg(t[cell.tone])))
+        .child(div().w(26).flex_none().text_right().text_color(t[cell.tone]).child(cell.text)))));
 
     return v_flex()
       .size_full()

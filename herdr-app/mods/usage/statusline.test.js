@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fixture from "./statusline.fixture.js";
 import writers, { OURS } from "./writers.fixture.js";
-import { judge } from "./model.js";
+import { parseLimits } from "../agents-context/limits.js";
 
 // A writer stamps a write by the real clock, and the judge holds a reading until 8 days past its reset, so the
 // limits a session hands over here reset after this run, as a session's do, and not on the fixture's day.
@@ -62,14 +62,11 @@ each("an idle session that reruns its status line leaves the feed as another ses
   assert.deepEqual(fed().rate_limits, limits(15));
 });
 
-// The writer and the judge together, as the readout runs them: the feed read after every run of the script.
-each("the readout holds a busy session's 14% through an idle session's redraw of 82%", ({ dir, run }) => {
-  let held = {};
+each("the agents list holds a busy session's 14% through an idle session's redraw of 82%", ({ dir, run }) => {
   const read = (text) => {
     run(text);
     const feed = join(dir, "limits.json");
-    if (existsSync(feed)) held = judge(held, readFileSync(feed, "utf8"), Date.now());
-    return held.seven_day?.percent;
+    return existsSync(feed) ? parseLimits(readFileSync(feed, "utf8"), Date.now()).find((limit) => limit.key === "seven_day")?.percent : undefined;
   };
   read(input("idle", 0, 82));
   assert.equal(read(input("idle", 1500, 82)), 82);

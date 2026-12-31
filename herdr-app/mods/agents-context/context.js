@@ -73,11 +73,15 @@ export function parseModel(text, startedMs, nowMs) {
   return model || effort || account ? { model, effort, account } : null;
 }
 
-/** The color a percentage is read in, by its name in `theme()`: `dim`, so a list of readouts stays
- *  quiet until one needs attention, `working` from 70 and `blocked` from 90. The thresholds are
- *  those the status line had while it printed the context, until 2026-11-30 (its `sev_color`). */
 export function band(percent) {
-  return percent >= 90 ? "blocked" : percent >= 70 ? "working" : "dim";
+  return percent >= 90 ? "blocked" : percent >= 70 ? "working" : "ansi2";
+}
+
+const ACCOUNT_TONES = ["ansi2", "ansi4", "ansi6", "ansi5", "foreground"];
+
+export function accountTone(account) {
+  const hash = [...account].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) >>> 0, 0);
+  return ACCOUNT_TONES[hash % ACCOUNT_TONES.length];
 }
 
 function compact(n) {

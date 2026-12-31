@@ -560,21 +560,18 @@ export default class Spaces extends View {
   }
 
   // Line 1's right side: the space's most urgent state, drawn as the agents list draws it.
-  stateSlot({ status, text }, t) {
+  stateSlot(status, t) {
     if (status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     if (status === "done") return h_flex().flex_none().gap(5).items_center().text_size(11).text_color(t.done)
       .child(dot(t.done))
       .child("Done");
-    const time = text && div().flex_none().text_size(11).text_color(t.dim).child(text);
-    if (status === "working") return h_flex().flex_none().gap(5).items_center()
-      .child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900))
-      .when(Boolean(time), (el) => el.child(time));
-    return time;
+    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
+    return null;
   }
 
   // Line 2: where the space is (model.js `cardLineTwo`).
   // A long branch gives way in its middle, so both ends stay readable.
-  lineTwo({ directory, branch, ahead, behind, dirty }, t) {
+  lineTwo({ directory, branch, ahead, behind, dirty }, time, t) {
     return h_flex()
       .h(LINE_TWO)
       .flex_none()
@@ -589,7 +586,8 @@ export default class Spaces extends View {
           .child(div().min_w(LEAST).flex_shrink(YIELD).truncate().text_ellipsis_middle().child(branch))
           .when(dirty, (el) => el.child(div().flex_none().text_size(8).text_color(t.ansi3).child("\u25cf")))
           .when(ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${ahead}`)))
-          .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))));
+          .when(behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${behind}`)))))
+      .when(Boolean(time), (el) => el.child(div().flex_none().text_size(11).child(time)));
   }
 
   // A control on a card, the chevron, the `+N` chip or the `+`, takes its click from its press
@@ -686,7 +684,8 @@ export default class Spaces extends View {
   card(row, t) {
     const { w, i, g, nested, folder, agents: mine, more, group, hidden, lit: on } = row;
     const title = this.title(row);
-    const state = this.stateSlot(rolledUp({ card: row, now: Date.now() }), t);
+    const { status, text: time } = rolledUp({ card: row, now: Date.now() });
+    const state = this.stateSlot(status, t);
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     // Only a card with a + to offer draws differently under the pointer. Not while a card
     // is dragged: every card it passes would offer one.
@@ -774,7 +773,7 @@ export default class Spaces extends View {
         .when(more > 0, (el) => el.child(this.moreChip(w, more, t)))
         .when(offers, (el) => el.child(this.worktreeButton(w, this.starts, t)))
         .when(Boolean(state), (el) => el.child(state)))
-      .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), t));
+      .child(this.lineTwo(cardLineTwo({ space: w, git: g, nested, folder, home: home() }), time, t));
   }
 
   // A space in the rail: its number, which is its ctrl-N, and its mark. The number keeps its

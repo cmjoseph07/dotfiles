@@ -46,13 +46,19 @@ test("parseLimits reads nothing of a feed that is missing, malformed, without th
   assert.equal(parseLimits(feed(both, { written_at: NOW }), NOW).length, 2);
 });
 
-test("limitCells gives the 5 hour limit and the week's a cell each, in the color of its band, and - where there is no percent", () => {
+test("limitCells gives the 5 hour limit and the week's a cell each, with its percent as text and as the fill of its bar, and - with an empty bar where there is no percent", () => {
   const limits = (five, week) => parseLimits(feed({ five_hour: { used_percentage: five, resets_at: inFive / 1000 }, seven_day: { used_percentage: week, resets_at: inWeek / 1000 } }), NOW);
-  assert.deepEqual(limitCells(limits(69, 70)), [{ label: "5h", text: "69%", tone: "dim" }, { label: "Week", text: "70%", tone: "working" }]);
-  assert.deepEqual(limitCells(limits(89.5, 0)), [{ label: "5h", text: "90%", tone: "blocked" }, { label: "Week", text: "0%", tone: "dim" }]);
-  assert.deepEqual(limitCells(parseLimits(feed({ seven_day: both.seven_day }), NOW)), [{ label: "5h", text: "-", tone: "dim" }, { label: "Week", text: "32%", tone: "dim" }]);
-  assert.deepEqual(limitCells(parseLimits(feed(both), inFive)), [{ label: "5h", text: "-", tone: "dim" }, { label: "Week", text: "32%", tone: "dim" }]);
-  assert.deepEqual(limitCells([]), [{ label: "5h", text: "-", tone: "dim" }, { label: "Week", text: "-", tone: "dim" }]);
+  const none = (label) => ({ label, text: "-", tone: "dim", fill: 0 });
+  assert.deepEqual(limitCells(limits(69, 70)), [{ label: "5h", text: "69%", tone: "ansi2", fill: 69 }, { label: "Week", text: "70%", tone: "working", fill: 70 }]);
+  assert.deepEqual(limitCells(limits(89.5, 0)), [{ label: "5h", text: "90%", tone: "blocked", fill: 90 }, { label: "Week", text: "0%", tone: "ansi2", fill: 0 }]);
+  assert.deepEqual(limitCells(parseLimits(feed({ seven_day: both.seven_day }), NOW)), [none("5h"), { label: "Week", text: "32%", tone: "ansi2", fill: 32 }]);
+  assert.deepEqual(limitCells(parseLimits(feed(both), inFive)), [none("5h"), { label: "Week", text: "32%", tone: "ansi2", fill: 32 }]);
+  assert.deepEqual(limitCells([]), [none("5h"), none("Week")]);
+});
+
+test("limitCells colors a percent by its band", () => {
+  const tones = (...percents) => percents.map((percent) => limitCells(parseLimits(feed({ five_hour: { used_percentage: percent, resets_at: inFive / 1000 } }), NOW))[0].tone);
+  assert.deepEqual(tones(0, 69, 70, 89, 90, 100), ["ansi2", "ansi2", "working", "working", "blocked", "blocked"]);
 });
 
 test("limitsTooltip names the account, then each limit with its reset as a local weekday and time", () => {

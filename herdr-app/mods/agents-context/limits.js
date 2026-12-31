@@ -24,7 +24,7 @@ export function parseLimits(text, nowMs) {
 export function limitCells(limits) {
   return LIMITS.map(([key, label]) => {
     const percent = limits.find((limit) => limit.key === key)?.percent;
-    return percent == null ? { label, text: "-", tone: "dim" } : { label, text: `${percent}%`, tone: band(percent) };
+    return percent == null ? { label, text: "-", tone: "dim", fill: 0 } : { label, text: `${percent}%`, tone: band(percent), fill: percent };
   });
 }
 

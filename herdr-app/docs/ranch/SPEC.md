@@ -7227,6 +7227,22 @@ With one look (2026-12-28 amendment), landing with its ship:
   - The rail was not looked at: its rows are unchanged, and the line of usage is not drawn there.
   - A session shows its account from the next run of its status line on, so a session that has been idle since before this change shows none until its next answer.
   - The lookup of the account costs the Mac's status line one more run of `jq`, 13 ms as measured once on a `.claude.json` of 397 kB.
+- 2026-12-30 (owner's ruling, outside the pipeline, the same day's second pass on the agents rows): four things at the owner's word, again with no spec, plan or review step.
+  The usage mod is removed, by "And yes remove the usage mod": its view, its model and their tests are gone, and `mods/usage/` keeps the PC's status line and the tests of the two writers, as the PC's settings name that path.
+  The test of the writer and the reader together reads the feed by `parseLimits` of `agents-context/limits.js`, where it had the mod's `judge`.
+  The lines of usage have color, by "give it some color": a small bar and the percentage of each limit in the color of its band, and the account's name in the account's color.
+  The band is the status line's now: the terminal's green under 70, the theme's `working` from 70 and its `blocked` from 90, so a context percentage on a row is never dim.
+  An account has one color of the theme, by a hash of its name, on its rows and on its line of usage: `accountTone` in `context.js`.
+  A space's card has its time at the end of its second line, under the spinner, by "IT NEEDS LINE 2 AT THE END OF SPACES"; the time was put on the agents rows first, by a wrong reading of the owner's words, and taken off again.
+  A row had no account while its session's feed was older than the status line's change, which the owner saw twice: the feed gains the account at the session's next run of its status line and not before.
+  The two live feeds without one were given it by hand, from the config folder of each session's own process, as `ps -E` shows it.
+  Seen in shots of the live window: three rows with `it` in the account's color, `80%` in the theme's working and `52%` in green, the line of usage with its two bars, and each card's time under its spinner.
+  The unit test loop passes for seven folders, 990 of 991 with the one skip in `upstream` as it stands, `mods/changes-review` not run; `node --test bootstrap-wsl.test.js` passes 14 of 14, and the load check passes for the two mods.
+  Known and left:
+  - `mods/usage/` is no mod any more and still lies under `mods/`: moving the status line needs the PC's settings moved with it.
+  - The PC keeps the removed mod's three files in its Windows copy, as the setup copies files and removes none; nothing shows them.
+  - On the PC a session that is idle when the line is pasted shows its account at its next answer.
+  - No test was broken on purpose for this pass.
 
 ## Open questions
 
