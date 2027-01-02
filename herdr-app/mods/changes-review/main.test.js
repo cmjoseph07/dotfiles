@@ -70,7 +70,7 @@ const env = { PATH: process.env.PATH, HOME: "/nonexistent", TMPDIR: tmpdir(), GI
 const runs = (command, args, { cwd } = {}) => new Promise((done) => { host.busy++; execFile(command, args, { cwd, env, maxBuffer: 64 << 20 }, (error, stdout, stderr) => { host.busy--; done({ code: error ? error.code : 0, stdout, stderr }); }); });
 globalThis.standIn = {
   View: class {}, div: element, svg: element, h_flex: element, v_flex: element, Input: drawnBox, Textarea: drawnBox, InputState: Box, TextareaState: Box,
-  agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: () => {},
+  agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: (name) => { host.ran.push([name, JSON.parse(globalThis[Symbol.for("ranch.open")])]); },
   panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: (dir) => new Promise((tell) => { host.watches.push({ dir, tell }); }),
   settings: () => ({ zoom: 1, font_size: host.letters }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
   ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
@@ -119,7 +119,7 @@ const cx = {
 
 const setup = (files) => {
   const root = folder("review-page-");
-  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], letters: 13, home: folder("review-home-"), props: { dir: root } });
+  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], ran: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], letters: 13, home: folder("review-home-"), props: { dir: root } });
   const git = (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
   git("init", "-q", "-b", "main");
@@ -602,7 +602,7 @@ test("a change waits four times as long as the last read took, so a large repo i
   const r = setup({ "a.txt": lines(9) });
   const p = await open();
   host.hold = () => wait(100);
-  await p.read();
+  await p.page.read(cx);
   host.hold = null;
   const slept = new Promise((tell) => { p.page.watch({ ...cx, sleep: async (ms) => { tell(ms); } }); });
   host.watches.at(-1).tell([join(r.root, "a.txt")]);
@@ -958,6 +958,26 @@ test("the list opens at what is looked at, stops at its ends, and has the one th
   assert.equal(p.inSight(), first);
   await p.keys("up", "enter");
   assert.equal(p.says("step 2"), true);
+});
+
+test("a file is handed to the IDE at the change in sight, by its button and by its key", async () => {
+  const r = setup({ "a.txt": lines(60), "b.txt": lines(9) });
+  r.write("a.txt", lines(60, { 5: "five", 40: "forty" }));
+  r.write("b.txt", lines(9, { 5: "five" }));
+  const p = await (await open()).take();
+  await p.press("head-a.txt-open");
+  await p.press("head-b.txt-open");
+  await p.keys("n", "e");
+  assert.deepEqual(host.ran.map(([name, { path, line }]) => [name, path, line]), [["a.txt", 2], ["b.txt", 2], ["a.txt", 37]].map(([name, line]) => ["tabs-nvim.open", join(r.root, name), line]));
+});
+
+test("one press folds every file, also where one is folded by itself, and the next opens them all", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
+  for (const name of ["a.txt", "b.txt"]) r.write(name, lines(9, { 5: "five" }));
+  const p = await open();
+  const shown = [];
+  for (const id of ["head-a.txt", "fold-all", "fold-all"]) { await p.press(id); shown.push(["a.txt", "b.txt"].filter((name) => p.row(`l:${name}:+5`))); }
+  assert.deepEqual(shown, [["b.txt"], [], ["a.txt", "b.txt"]]);
 });
 
 test("the keys go through the list as it is drawn, the branch in it, with the one that Enter takes lit, and a click takes the same", async () => {
@@ -1806,6 +1826,40 @@ test("a click on a row of History is refused while a comment is half written, an
   assert.deepEqual([p.has("history-rows"), p.says("A comment is half written. Add it or cancel it first.")], [true, true]);
   await p.press("tab-changes");
   assert.deepEqual([p.has("write"), p.page.box.value()], [true, "half a comment"]);
+});
+
+test("a row of the list of branches tells how the branch stands to its remote, and the one that Enter takes is lit, a new one where no other has the name", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const far = bare();
+  r.git("remote", "add", "origin", far);
+  r.git("push", "-q", "-u", "origin", "main");
+  r.git("branch", "-q", "--no-track", "lonely");
+  for (const name of ["ahead", "behind", "gone", "away"]) {
+    r.git("switch", "-q", "--no-track", "-c", name, "main");
+    if (name === "behind") r.git("commit", "-q", "--allow-empty", "-m", "sent");
+    r.git("push", "-q", "-u", "origin", name);
+    if (name === "behind") r.git("reset", "-q", "--hard", "main");
+    if (name === "ahead") r.git("commit", "-q", "--allow-empty", "-m", "not sent");
+  }
+  r.git("switch", "-q", "main");
+  r.git("branch", "-q", "-D", "away");
+  execFileSync("git", ["--git-dir", far, "branch", "-q", "-D", "gone"], { env });
+  r.git("fetch", "-q", "--prune");
+  const p = await (await open()).take();
+  await p.press("branch");
+  const row = (name) => { const el = p.find(`branch-${name}`); return el && [basename(el.inside[0].own.box), ...wordsIn(p, el.id)]; };
+  const lit = () => [...all(p.find("branches"))].filter((el) => el?.bg === "lit").map(({ id }) => id);
+  assert.deepEqual(["main", "ahead", "behind", "gone", "lonely", "origin/away"].map(row), [
+    ["check.svg", "main", "now"], ["git-branch.svg", "ahead", "↑1", "now"], ["git-branch.svg", "behind", "↓1", "now"],
+    ["git-branch.svg", "gone", "gone from the remote", "now"], ["git-branch.svg", "lonely", "only here", "now"], ["cloud.svg", "away", "origin", "now"],
+  ]);
+  assert.deepEqual([lit(), row("new")], [["branch-main"], null]);
+  p.type("gone");
+  await p.rest();
+  assert.deepEqual([lit(), row("new")], [["branch-gone"], null]);
+  p.type("x");
+  await p.rest();
+  assert.deepEqual([lit(), row("new")], [["branch-new"], ["plus.svg", "New branch gonex", "from main"]]);
 });
 
 test("what is typed into the box of the list of branches is the box's alone on either tab, and Escape closes the list and gives the page its keys", async () => {

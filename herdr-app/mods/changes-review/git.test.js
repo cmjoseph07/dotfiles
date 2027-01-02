@@ -65,6 +65,11 @@ const cloned = (branch, more = () => {}) => {
   return r;
 };
 const lines = (n, change = {}) => Array.from({ length: n }, (_, i) => change[i + 1] ?? `line ${i + 1}`).join("\n") + "\n";
+const fed = (r, input, ...args) => {
+  writeFileSync(join(r.root, ".git/fed"), input);
+  return execFileSync("/bin/sh", ["-c", 'git "$@" < .git/fed', "sh", ...args], { cwd: r.root, env, encoding: "utf8" }).trim();
+};
+const blobOf = (r, text) => fed(r, text, "hash-object", "-w", "--stdin");
 const brief = ({ files }) => files.map((file) => `${file.status} ${file.path} +${file.add} -${file.del}`);
 const WORK = { kind: "work" };
 
@@ -489,6 +494,19 @@ test("a new file that waited is shown as it is on disk when it is asked for, and
   rmSync(join(r.root, "new.txt"));
   await assert.rejects(ask(), { message: "new.txt is no longer there." });
   await assert.rejects(r.repo.text(got.files[0], got.between), { message: "new.txt is no longer there." });
+});
+
+test("a large change that became another one since it was read is not shown as the one that was read", async () => {
+  const r = setup({ "big.txt": lines(10) });
+  r.write("big.txt", lines(4000));
+  const got = await r.repo.changes(WORK);
+  const ask = () => r.repo.whole(got.files[0], got);
+  const { add, del } = await ask();
+  assert.deepEqual([add, del], [3990, 0]);
+  r.write("big.txt", lines(4001));
+  await assert.rejects(ask(), /too large/);
+  r.write("big.txt", lines(4000).replace("line 5\n", ""));
+  await assert.rejects(ask(), /too large/);
 });
 
 test("a change that the page has no room for is told as too large, by its own size or beside what is there", async () => {
@@ -1241,10 +1259,9 @@ test("a bare repo laid out as plain files in a tree is read as no repo, whatever
 });
 
 const commitByBytes = (r, files, more = []) => {
-  const idOf = (text) => execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: text, encoding: "utf8" }).trim();
-  const one = idOf("one\n");
-  const input = Buffer.concat([...files.map(([name, text]) => [name, idOf(text)]), ...more.map((name) => [name, one])].map(([name, id]) => Buffer.from(`100644 ${id} 0\t${name}\0`, "latin1")));
-  execFileSync("git", ["update-index", "-z", "--index-info"], { cwd: r.root, env, input });
+  const one = blobOf(r, "one\n");
+  const input = Buffer.concat([...files.map(([name, text]) => [name, blobOf(r, text)]), ...more.map((name) => [name, one])].map(([name, id]) => Buffer.from(`100644 ${id} 0\t${name}\0`, "latin1")));
+  fed(r, input, "update-index", "-z", "--index-info");
   r.git("commit", "-qm", "named by bytes");
   return { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
 };
@@ -1288,7 +1305,7 @@ test("a link that became a file that is no text, and such a file that became a l
 test("of a file that became a link the removal is never shown as all there is, be the file or the link too large", async () => {
   const r = setup({ "a.txt": "a\n" });
   const put = (mode, text) => {
-    const id = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: text, encoding: "utf8" }).trim();
+    const id = blobOf(r, text);
     r.git("update-index", "--add", "--cacheinfo", `${mode},${id},turned`);
     r.git("commit", "-qm", mode);
     return { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
@@ -1436,7 +1453,7 @@ test("a file with more lines than a page has room for is not parted into them, a
   await assert.rejects(r.repo.whole(got.files[0], got), /too large/);
   r.git("rm", "-q", "--cached", "a\nb.txt");
   r.git("commit", "-qm", "second");
-  const id = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: "\n".repeat(130_000), encoding: "utf8" }).trim();
+  const id = blobOf(r, "\n".repeat(130_000));
   const put = (mode) => { r.git("update-index", "--add", "--cacheinfo", `${mode},${id},link`); r.git("commit", "-qm", mode); return r.git("rev-parse", "HEAD").trim(); };
   put("100644");
   const turned = { kind: "commit", id: put("120000") };
