@@ -1783,6 +1783,8 @@ The box of a file, or `v`, marks it viewed: it folds, and `v` goes to the next o
 The mark is for the change as it was then: a file that changed again is open and says "changed since viewed".
 From Checkpoint P1, 2027-01-01: it holds git's own id of the file, for one that git knows and for each that waits for "Show it", so a change that only moves a line, or that was made to look the same, counts too.
 The marks from before that day have no such id, so each of them on a file that git knows is gone once.
+From that checkpoint's ship, 2027-01-02: a new file has such an id only once it is staged, so its mark goes along where a read finds it staged or unstaged with the text that the read before had; staged while the page is closed, it says "changed since viewed" once.
+A new picture that was viewed says so once it is staged, and stays viewed until then whatever it becomes.
 A mark is kept across a close of the pane and a restart, for the last thirty things that were looked at.
 
 #### Comments
@@ -1804,6 +1806,7 @@ These are on "Uncommitted" alone, and each is an act of the owner's: nothing on 
 
 - A file, or all of them, is staged and unstaged by its button, `s` for the file in view.
   From Checkpoint P1, 2027-01-01: that is the file that was gone to last, also by `n` and `p`, until the page is moved; a key or a turn of the wheel that cannot move it on leaves it so.
+  From that checkpoint's ship, 2027-01-02: `n`, `p` and `c` start from that file too, also where the page has no room to move to it; it counts for as long as some of it is in sight, else what is in sight does, so no key acts on a file that is out of sight.
 - The commit box, one line, commits by Enter or its button, which says what it will do: "Commit n staged" where something is staged, and "Commit all N" where nothing is, which takes every change of the repo, the new files among them.
   From the plan step of 2026-12-26: N counts the new files the page left out too, as the commit takes them; "Stage all" stages those on the page.
   git's own hooks run, and what git says when it refuses is shown.
@@ -1821,6 +1824,12 @@ These are on "Uncommitted" alone, and each is an act of the owner's: nothing on 
   A file in conflict, one not read yet, and one git knows that has no lines to show, as a picture, have no such button.
   From Checkpoint M, 2026-12-27: nor has a hunk of a file in conflict, and a file that is not UTF-8 is refused with words that say so.
   From Checkpoint P1, 2027-01-01: git writes the whole file for a discard and for its "Undo", so where the repo's `.gitattributes` has it write other letters than the file has, neither is done, and the red line says so; the ends of its lines git may turn.
+  From that checkpoint's ship, 2027-01-02: git writes by none of those rules any more, so every other byte stays as it is, the ends of the lines too, and "Undo" gives back each byte, whatever `.gitattributes` has got since.
+  A line that comes back has the end that most of the lines beside it have, where git keeps none of its own for it.
+  No change is discarded in a file for which `.gitattributes` names a filter or an encoding (`working-tree-encoding`) other than UTF-8, nor one that git shows in other letters than the file has, as beside its own `$Id$` mark with words in it; the red line says so.
+  A file that was removed comes back by git's own rules, as a checkout writes it, the repo's filter among them, and "Undo" removes it again only while it has the bytes that came back.
+  "Undo" gives back the file and what was staged of it, or neither, and then the red line says why; and it puts no new file through a link that stands where a folder was.
+  While git writes, the file as it was lies beside the patch, as `<name>.was`; where git fails halfway it stays there, and the red line names it first.
 
 There is no push, no branch, no stash and no rebase: those are lazygit's, by `<leader>gg` in Neovim, or the terminal's.
 From the 2026-12-31 amendment there is a push, a pull and a going to a branch, each by a press (History, a second tab of the page); a stash, a rebase and a merge stay lazygit's or the terminal's.
@@ -1868,8 +1877,10 @@ Built 2026-12-27 at Tasks 100 and 101.
 The property of the next section holds here too: looking at the changes of such a tree runs no code of it.
 
 - git is called with its external diffs, its text conversions and its file monitor off, whatever a config names, and a read writes nothing under `.git`.
+  From that checkpoint's ship, 2027-01-02: and with the repo's hooks off, as a discard of a staged change ran one at the change of the index.
 - In an embedded bare repo git refuses by `safe.bareRepository`, and the page says that git could not read the folder.
   From Checkpoint P1, 2027-01-01: a page with nothing to show yet says "This folder could not be read" for every such reason, and its red line has the words.
+  From that checkpoint's ship, 2027-01-02: History says so too where it has no graph yet.
   From Checkpoint P1, 2027-01-01: each git that the page starts to read is told so by the page itself, where it was the key in `git/config` alone: on a computer without that key a page opened for a folder inside such a repo ran the repo's own clean filter, with no press.
   The four acts of History are told it at Task 122.
 - A file is drawn as text, by a reader of colors that is the mod's own.
@@ -1969,6 +1980,7 @@ A click on a row shows Changes, with that commit looked at; a click on "Uncommit
 What a commit shows there, and that nothing of it can be staged, discarded or committed, is as "The page" has it for one of the last 40 commits, and an older commit shows the same.
 A merge is compared with its first parent, and the first commit of a repo with nothing.
 While a comment is half written the click is refused, with "A comment is half written. Add it or cancel it first."
+From that checkpoint's ship, 2027-01-02: so is a press on a line of the list of what can be looked at, with the same words, by the owner's answer of that day; Task 125 builds it (plan, Open question 64).
 Back on History the row that is looked at is marked, and the graph is where it was left.
 
 The graph is read with the page: within a second or so of a change in the repo, every 15 seconds while its tab of Herdr is shown, and after each act of the page.
@@ -2925,6 +2937,7 @@ From the 2026-12-26 amendment, each in a scratch Herdr, on a home and a core ses
 - **43.** A file and then all of them are staged and unstaged; words typed in the commit box and Enter commit what the button said, and the page's keys work after it.
 - **44.** A new file and a hunk are discarded and put back, each as it was to the byte.
   From Checkpoint P1, 2027-01-01: the ends of lines aside, where the repo or git's config has git turn them.
+  From that checkpoint's ship, 2027-01-02: the ends of lines too, in every file that is changed or new; but where git turns them, a line that comes back has the end of the lines beside it.
 - **45.** "Send to" gives a real agent the comments as one message, and they say "Sent".
 - **46.** "Open in IDE" opens the file at its line in the page's place, and Changes then shows the page where it was left.
 - **47.** A file written from outside is on the page within two seconds, with what was in view still there.
@@ -3203,6 +3216,7 @@ Never:
 - From the 2026-12-26 amendment:
   - Stage, commit, discard, send, push or fetch with no press of the owner's.
   - Remove a file under `~/.cache/herdr-ranch-discarded/`, or discard without writing there first.
+    From that checkpoint's ship, 2027-01-02: what a discard or its "Undo" lays there for as long as git writes, a copy of the file and a scratch git folder, is its own to remove.
   - Run a program of the repo that is shown, for its colors, its diffs or anything else; git's own hooks at a commit of the owner's aside.
   - Hide from the owner what a file holds, or send an agent what the page does not show.
   - Install a review mod of others, or copy code from one.
@@ -7769,6 +7783,7 @@ With one look (2026-12-28 amendment), landing with its ship:
     Fixed: a page lets go of all it holds once it is closed, a name that came by other bytes stands for no file, and each such text is cut before it is looked at.
     Critical, by the fresh reader, and older than the phase: in a clone whose `.gitattributes` has git write a file in other letters, a discard took what those letters cannot hold out of the rest of the file, and "Undo" did not bring it back.
     Fixed: before a discard and before its "Undo" git writes the whole file to a pipe, and where a letter would be another one nothing is done and the red line says why.
+    Found 2027-01-02 at the ship: this held for the file as it is, and not for the file as git was about to write it, so the damage was still there (that checkpoint's entry for the ship).
     Critical, and older too: a new file that waits for "Show it" was kept whole, so a clone of 120 KB made a page of 501 MiB, where all mods of Herdr share 256.
     Fixed: of a file that waits the page holds no line, the new files are read one after another, and "Show it" reads the file again and shows it as it is then.
     Required, and brought by the mends before it: three names made for it kept a changed file of a commit off the page with no word.
@@ -7789,6 +7804,7 @@ With one look (2026-12-28 amendment), landing with its ship:
     A change that came while a read was on, in a tab that was left meanwhile, is read once the tab is back.
     The head of a change, a name of a branch and a line of a remote are each read up to git's own line end, so a lone return or one of the two other line ends of Unicode within them hides nothing and passes nothing off as git's.
     No sentence of a remote is taken for git's, whatever it says, as its lines are left out by the `remote: ` before them.
+    Found 2027-01-02 at the ship: three ways are left in which one is, each with its line at Task 122 (that checkpoint's entry for the ship).
     A file is weighed before its lines are drawn, where 500000 tabs or letters that draw as nothing took a whole turn, and a tab counts as ten letters.
     A page shows no more than 20000 changed files, git's two lists of them are read in two turns, and the files to leave out of the patch are named to git up to 100000 letters, as past about a million no file of the page showed its text.
     Three cases passed with the very fault that they are there for, and are mended.
@@ -7849,6 +7865,87 @@ With one look (2026-12-28 amendment), landing with its ship:
     What Tasks 122 to 128 write anew is left to them.
     `readStatus`, `spotOf`, `inOrder` and `linesOf` are handed out by their files and used by no other, and Task 126 tests two of them.
     A large change that became another one since it was read is told as too large by "Show it", as before.
+- 2027-01-02 (Checkpoint P1's ship): run on `35731ef`, and what its reviewers found is mended in this step, tests first.
+  The decision is go, once those mends are in.
+  - On `35731ef` each done line of the checkpoint holds.
+    The page's tests run 327 with no failure, 135 of them in `main.test.js`, the `grep` for `dock|WIDE|isWide` and the comment check print nothing, `herdr-app check` passes, `herdr-app status` lists no error, and no `*.error` file is there.
+    Check 54 ran in the scratch Herdr at the owner's yes, for 93 seconds, and the front of the screen was theirs again at once.
+    In panes of 1623, 807 and 420 px History draws the graph over the whole pane and no file, and at 1623 and at 420 px Changes has its changes back with the same lines in view.
+    At 1623 px the two shots of Changes differ in 4885 pixels, all of them the shade of the tab under the pointer, also over a repo of 12000 changed files that was scrolled down, and at 420 px they do not differ.
+    At 807 px the shot of Changes before the look has a list open, by a fault of the check's script, so there only History and Changes after it were read.
+    At 420 px the page looked at a commit of one file, which has nothing to scroll; the test step saw that width scrolled on `bd46f0d`, and two cases of `main.test.js` hold it.
+    A fresh reader on another model read the shots and found all five points to hold.
+  - Three fresh reviewers, of the code, of the security and of the tests, each on a clone of its own, read `bd46f0d..35731ef`, with the fixes of the review's last reader, which no fresh reviewer had read.
+    None found anything critical; one point is high and six are required.
+    High, by the reader of the security, and older than the phase: the guard that the review gave a discard weighed the file as it is, and never as git was about to write it.
+    Where the line that comes back has a letter that the file's encoding has not, git wrote all of the file in another encoding and "Undo" failed; where a filter failed on the way out, the file was left empty and nothing of it was kept.
+    How it is fixed stands below, as the first mend of it fell in the next round.
+    Required, by the reader of the code, and brought by the review's own fixes, two: a new file that was marked viewed said "changed since viewed" once it was staged, as the mark of a staged one holds git's id and that of an untracked one has none; and a large new file that was shown, staged and then discarded went off the disk and stayed in the index, so the next commit would have taken it.
+    Fixed: the mark holds for the same text, in the way that the third round left, below; and the page keeps no file over a read that git stages or unstages.
+    Required, by the same reader, and older: after `]`, `[` or a press on the strip the keys `c`, `n` and `p` started from the top of the view and not from the file that was gone to, and with no change in sight `n` went to the page's first.
+    Fixed: they start from that file while it is in sight, and else from what is in sight.
+    Required, by the reader of the tests, three: no case held that a read which ends after the page has turned to another thing takes nothing, that the page follows what a terminal does in the repo and reads every 15 seconds by itself, and what History says where git cannot read.
+    Fixed: each has its cases, and the last one showed a wrong word: History said "Reading…" for as long as git failed, and says "This folder could not be read" since.
+    Of what was not required, this is mended too, as it is one line and a hole in the review's own fix: a letter that is drawn as another sign, as a soft hyphen is, weighed as a plain one, so a clone of 12 KB could ask for a layout of more than a second, which Herdr ends.
+    And six things in the tests: that a commit takes the staged files alone, that a staged file is unstaged alone, that an "Undo" that failed can be pressed again, and that none is offered after a commit or on another branch have a case each; the stand-ins fail a page that makes a state while it is drawn, as the kit does; three waits that a broken page could hold for ever have an end; and two cases no longer fail under another mask of a new file's rights.
+  - Two fresh readers, of the code and of the security, each on a clone of its own, then read those mends.
+    Critical and high, by both, each from its own side, and brought by the mend of the discard: it asked git which rules a file has and trusted the answer.
+    Git takes that answer from its index where the disk has no such file, or has a link there, and writes by the disk alone; so in three states of a repo, one of them a sparse checkout, a discard still took the letters out of the rest of the file, and "Undo" failed.
+    And git's own mark, which the mend let pass, is not harmless: the words that a line has between `$Id:` and `$` were gone.
+    Three guards had then failed on one thought, that a look before git writes can tell what git will write, so that thought is dropped.
+    Fixed: git writes with every rule switched off, in a scratch git folder whose own `info/attributes`, which rank above all others, say so, and from a patch in the letters and the line ends that the file has on the disk.
+    No other byte can change then, no filter of the repo runs, and "Undo" gives back every byte, whatever `.gitattributes` has got since.
+    What is asked of git before is only whether the change that the page shows is in the letters of the file: where an encoding other than UTF-8 or a filter is named for it, or a line of it reads otherwise on the disk, the red line says so and nothing is done.
+    The file as it was lies beside the patch while git writes, and stays there, named in the red line, where git fails halfway; before, older than the phase, such a file was lost.
+    Required, by the reader of the code, three, each brought by the mends of the first round: a picture or a large change stayed "Viewed" when it became another one, as its mark said nothing of its text; `n` after `]` to a file with no open change left out the next one; and the keys went on from a file that had left the page or its sight.
+    Fixed: the looser comparison of a mark was held to new files whose whole text is on the page, and went altogether in the third round; and the file that was gone to counts while it is in sight.
+    Of what was not required, also mended: in a comment taller than the page `n` and `p` go on from there, where they went back to the page's start, and two signs that are two columns wide weigh as such.
+    Said by one reader and not so: that the page shows the lines of one commit under another with the same parent, as it lets go of all that it read when it turns.
+  - Two more fresh readers, of the code and of the security, read those mends, and each said not to ship yet.
+    One point is critical, by the reader of the security, and brought by the mends: where a discard had brought a removed file back and the person then wrote in it what git leaves out, as words in git's own mark, the page showed no change, and "Undo" removed the file with those words and kept nothing of it.
+    Fixed: the page notes the id of the bytes that came back, and "Undo" removes no file that has others; the red line says so.
+    Nine are required, three of them brought by the mends.
+    A line that came back took a return, among lines that have none, where the line in its place had been pasted with one; now it has the end that most of the lines beside it have.
+    On the Mac a file with more than some 200 changes could not be discarded whole, as its `sed` takes 2048 letters in a line; now each change is a line of its own.
+    And a mark of a new file held for another text that had been made to have the same print, which a coworker can do with 24 letters in a comment, found in 0.2 seconds; now no mark holds for more than its own print, and it goes along with a new file only from one read to the next, where both have the same text.
+    So a new file that is staged while the page is closed says "changed since viewed" once, as it did before this step.
+    Six of the nine are older than this step.
+    `s`, `v` and `x` acted on the file that was gone to also where it had gone out of sight, and after `n` or `p` that file was forgotten as soon as the page got shorter, so `v` marked another one; now a file counts while some of it is in sight, also after `n` and `p`.
+    A new file whose lines end in a return said "changed since viewed" once git staged it without them; now it does not.
+    Where another git held the index, "Undo" gave the file back and lost what had been staged of it, with no word; now it gives back both or neither, and says why.
+    "Undo" of a new file went through a link where a pull had put one in the place of a folder, and so wrote outside the repo; now it refuses.
+    And a hook of the repo, `post-index-change`, ran at the discard of a staged change and at its "Undo"; now git is called with the repo's hooks off for these two and for every read.
+    Of what was not required, also mended: the red line names the place of the kept file first, where the warnings of git could push it out; a discard and its "Undo" have ten minutes and not 30 seconds, as one that Herdr stops could leave half a file; and an "Undo" with no place does nothing.
+  - No fresh reviewer has read the mends of that third round, as three rounds are the most that the pipeline allows.
+    In place of that, 14 cases hold those mends, each seen red on the code which that round read, the probes of both readers ran once more on the final bytes, and the builder read the whole change again.
+  - On the final bytes, which are live, 364 cases run with no failure, 155 of them in `main.test.js`.
+    With `/bin/dash` in the place of `/bin/sh`, which is the shell of the PC, all of them pass but one that reads a theme file which that copy has not.
+    Each of 106 breaks of the code of this step is red, and three runs with nothing broken are green.
+    Of 622 discards in repos made at random, with rules in four places and lines that end in both ways, 472 took the lines that were pressed and no other byte, and "Undo" gave back the file and the index each time; 150 were refused with nothing changed; and no program of a repo ran.
+    The keys were pressed 3546 times at random, and they left out no change and went to none that was behind them or out of sight.
+    What the page draws is the same on `35731ef` and on the final bytes in 42 states of it, so the shots of check 54 hold for these too.
+    A discard in a small file takes 0.11 seconds and its "Undo" 0.05, as before; in a file of 171 MB it is 2.7 seconds where it was 17.7, and 0.5 where it was 15.4.
+    The comment check and the `grep` of the checkpoint print nothing, `herdr-app check` passes, and `herdr-app status` lists no error.
+  - Two sentences of this log were false, and each has a line beside it now: that no sentence of a remote is taken for git's, and that the review had mended the discard in a file with other letters.
+  - Known and left.
+    For Task 122, which has the words of a remote: a `git://` or `http://` remote can end its words with git's own sentence, in lines with no `remote: ` before them, the last words of a server that breaks off come as it sent them, and the reason of a refused push is the remote's; the three have a line there.
+    For Task 125: the list of what can be looked at drops a comment that is half written with no word, where a row of History refuses (the plan's Open question 64).
+    For Task 126, which has the limits of a read: a commit whose folders stand for a billion files makes git take 73 MiB more each second, and it goes on after Herdr has given the read up.
+    Of an act: with the page open on one change and more than 20000 come since, the red line says that they are too many while the button still says "Commit all 1" and takes them all; a discard in a repo inside the repo says that it was done and changes nothing; and of `NOTES.txt` and `notes.txt`, both tracked on a disk that takes them for one, "Stage" on the first stages the second.
+    Of a discard: a removed file comes back as a checkout writes it, so a filter of the repo runs there; a file that only its owner could read can be read by others afterwards, as git writes it anew; where a like block was put in above, "Undo" can put the change into that one, as git goes by the lines beside it; what an editor saves in the same instant is written over; a link is lost where its old target is too long to make; where a write fails while another git holds the index, what was staged lies in the kept folder alone; and a file name with a new line in it can put words of its own behind git's in the red line.
+    Of the look: a text that `.gitattributes` marks `-diff` is called "Not text"; U+FE0F after a digit is not shown; a very long line can be cut within an emoji, by reading alone; and in the theme the age, the short id and the author on the marked row of History have a contrast of 3.4 to 4.1, and under the pointer 3.9 to 4.7, where 4.5 is asked of small text.
+    Of the mark "Viewed": a large file that waits only for room says "changed since viewed" once there is room; a new picture says so once it is staged, and stays viewed until then whatever it becomes; and a new file that is made to run stays viewed.
+    Of the list of files: slivers of the letters under it show at its left edge, 2 px wide.
+    Of a large repo: with 12000 changed files the page says "Reading…" for some seconds, 1.9 of each read being git's, and a first press of History then waits for a whole read.
+    Of the tests, what no case holds though the page does it: that the comments go to the agent of this tab alone, once, and stay unsent where the send failed; that deleting one comment leaves the others; that one act runs at a time; that a commit that is looked at has no button that stages or discards, which Task 125 has; and that ignored files start no read.
+    Not tried: a real git-lfs, the four acts of History against a real remote, and all of it on Windows and WSL, where by reading alone a discard of more than some 32000 letters fails, as its patch goes over the command line.
+  - The way back, tried on clones: `git revert` of this step's first commit takes its mends back and leaves the code of `35731ef`, 327 cases with no failure.
+    Farther back the folder is restored by itself: `git restore --source=9646012 --staged --worktree -- herdr-app/mods/changes-review`, then a commit and a push; 322 cases pass on it, and no file outside the folder changes.
+    `bd46f0d` and `7666eeb` were tried in the same way, and hold the critical faults that the review mended.
+  - What the reviewers did otherwise than they were told: some ran `git status`, `log`, `diff` and `show` in their clones, and other tools of the shell, without the closed environment that they were given; the runner of the cases, and two of them by themselves, had more programs at once than four; three of them took some minutes longer than their time, and two of their probes hung and were stopped; two read files of the live folder, as `git/config`, the type files and pictures, and two read notes of the builder beside their clones; and one took a copy of QuickJS from the cache of `bun`.
+    Nothing under `~/.config` was changed by any of them, by the checksum and the time of every tracked file and of `keys.json` after each.
+  - The scratch Herdr of the phase, its core and the repos of History are removed, and no process of it runs.
+  - The owner approved the step the same day, in the words "Approve, commit and push", and answered the plan's Open question 64 as proposed: while a comment is half written the list of what can be looked at refuses a press, with the words that a row of History has for it.
 
 ## Open questions
 

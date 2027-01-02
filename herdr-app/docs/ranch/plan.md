@@ -282,6 +282,8 @@ Checkpoint P1's review step run 2027-01-01, approved the same day: three fresh r
 On the final bytes 322 cases run with no failure, 300 of 302 breaks are red and the two others change nothing that can be seen, and the checkpoint's greps, the comment check and `herdr-app check` hold; the fixes are in the working tree, and so in the owner's running Herdr, with no error in `herdr-app status`.
 Checkpoint P1's simplify step run 2027-01-01 on `9646012`, approved the same day in the words "Approve, commit": the files of the page say once what they said twice, and the page does what it did, but that "Open in IDE" and `e` ask for no frame any more and that a press held down as the page turns to another scope is let go of, where the next move of the mouse threw (spec decisions log).
 On the final bytes 327 cases run with no failure, and the checkpoint's greps, the comment check and `herdr-app check` hold; the change is live, with no error in `herdr-app status`.
+Checkpoint P1's ship step run 2027-01-02 on `35731ef`, approved the same day in the words "Approve, commit and push", with its commits and its push: each done line holds, and the decision is go; three fresh reviewers, of the code, of the security and of the tests, in three rounds, the most that the rule allows, found two points critical, one high and 18 required, each fixed as a class, tests first; no fresh reviewer has read the fixes of the last round's findings (spec decisions log).
+On the final bytes 364 cases run with no failure, each of 106 breaks is red, and the checkpoint's greps, the comment check and `herdr-app check` hold; the fixes are live, with no error in `herdr-app status`.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -5017,7 +5019,7 @@ Done when each of these holds:
 - [x] Test
 - [x] Review
 - [x] Simplify
-- [ ] Ship
+- [x] Ship
 
 - [ ] **Task 122: What git is told for the four acts** (M)
   - Description: By "What git is told for the four acts" of Architecture decisions, and first of the acts, as it is the one part of the phase that a repo somebody else wrote can turn against the owner.
@@ -5032,6 +5034,9 @@ Done when each of these holds:
     `complaintOf` leaves the lines of the remote out by the `remote: ` before them since then, and its patterns begin and end where git's own line does, so that a remote's sentence is not taken for git's and a long line costs no time; a word that is added here keeps to that.
     An ssh host's own words come with no `remote: ` before them and read as git's, which the sketch of this task has to say something of.
     The reads are handed `safe.bareRepository=explicit` by `READ` in `read.js`; the four acts still are not, until this task.
+    From that checkpoint's ship, 2027-01-02: three more ways in which a remote's sentence reads as git's, each tried there and each for this task.
+    Git writes the error of a `git://` or `http://` remote after `fatal: remote error: ` with its line ends as they came, so a second line of it has no `remote: ` before it; the last words of a server that breaks off come as it sent them; and the reason of a refused push, in brackets, is the remote's.
+    Tried for the first in a copy, and it held: nothing is read past the line that begins with `fatal: remote error: ` or `error: remote error: `.
   - Acceptance:
     - Cases of `git.test.js`, each red first: with a config that allows it, a remote at an `ext::` address is refused at a fetch, a pull and a push, by git's own words, and its canary is not there; one at `fd::0` is refused within five seconds; a new branch has no upstream under `branch.autoSetupMerge=inherit`; a branch `--force-create=main` is not gone to, and `main` stands where it stood; and a push to a folder whose `pre-receive` writes an escape and a mark of direction is refused in words that hold neither as it came; none of the four runs in a folder laid out as a bare repo, by git's own refusal; and of ssh's two endings over a host's key each has its words, the one for an identification that has changed with no word of a terminal.
     - One case holds what runs by the owner's answer, so that nobody takes it away unasked: the canaries of `post-checkout`, `post-merge` and `pre-push`, and of the program a config names as a remote's `uploadpack`, are written.
@@ -5048,6 +5053,7 @@ Done when each of these holds:
     Where a changed file is in the way the red line names it, and nothing moved.
     From Checkpoint P1, 2027-01-01: of git's words the page keeps the last 100000 letters, so where git names more than some 2500 files the line before them is gone, and the red line is the path of one of them alone: this task gives it its words back.
     The cases of a click on the branch that is checked out and of a second press while a going runs end in the page having the keyboard: with the line for it taken out, every case passes today.
+    From that checkpoint's ship, 2027-01-02: at the left edge of an open list, slivers of the letters under it show, as the list stands 2 px to the right of them.
   - Acceptance:
     - Cases of `git.test.js` on a scratch repo, each red by a break of its command line: to a branch of the repo's own, to one of a remote, which is made here and follows it, and to a new one, each by the command line of the spec with what Task 122 gave it; and with a changed file in the way git's refusal, the file's name in the page's words, and the branch, the index and the file as before.
     - Cases of the page, red first where the trial lacks it: the list by a click and by Enter, for each line of the rule; up, down and Escape; what is typed narrows it; 200 of each kind at most; "gone from the remote" and "only here"; "New branch" for a name that is no branch yet; the dim buttons, and no second going while one runs; a click on the branch that is checked out closes the list.
@@ -5099,6 +5105,9 @@ Done when each of these holds:
     While a comment is half written the click is refused with the spec's words.
     Back on History the row that is looked at is marked and the graph is where it was left, for as long as the page lives: a read on Changes brings no commits and takes none away, by "The graph is read only while History is shown" of Architecture decisions.
     "Undo" stays through a look at a commit: its bar shows on "Uncommitted" alone and is there again after the look.
+    From that checkpoint's ship, 2027-01-02: the list of what can be looked at drops a comment that is half written, with no word, where a row of History refuses (Open question 64).
+    By the owner's answer of the same day the list refuses too, with the same words: this task builds it, with its case.
+    And no case holds that a commit which is looked at has no button that stages, unstages or discards, though the page does it: this task has that case.
   - Acceptance:
     - Cases, red first where the trial lacks it and by a break of its line where it has it: a click on a row, on one past the last 40, on a merge, on a repo's first commit and on "Uncommitted changes"; the refusal with a comment half written, and nothing else changed by it; the marked row; "Undo" after a look at a commit.
     - In the scratch Herdr, check 55 on `here/`, and on `long/` with a commit three screens down: after the look the graph stands at the same row, by two shots laid over each other.
@@ -5116,6 +5125,8 @@ Done when each of these holds:
     While Changes is shown no commit of the graph is read; the graph is read with the next read once History is shown, and after each act of the page.
     From Checkpoint P1, 2027-01-01: the rule past seven lines has its two cases in `history.test.js`.
     `panel.js` loads the kit, so a plain test cannot load it: what it draws of the graph is held in `main.test.js`, whose stand-ins keep each line with its color and its dashes.
+    From that checkpoint's ship, 2027-01-02: a commit whose folders stand for a billion files makes git take 73 MiB more each second, on both tabs, and git goes on after Herdr has given the read up.
+    Tried in a copy, and it held: `ulimit -t 30` before the git of a read, and `-c core.bigFileThreshold=64m` among its switches.
   - Acceptance:
     - The cases of the graph pass on the trial's rule, and each line of `inOrder`, `linesOf`, `badgesOf` and of the rule for the arrow, broken alone in a copy, turns one of them red; a line that no case can hold goes.
     - Cases, each red first: the last row for 405 commits and none for 400; the refs and the commits each cut within a line, with nothing of the half line drawn and the words that say so; and the read's call for the commits made on History and not on Changes, by the calls a stand-in wrote down.
@@ -5702,3 +5713,9 @@ The ship of this checkpoint sets the spec to done again and ticks this plan's la
     Proposed: Task 129 gives the two headings of History a name of their own, each with a dated line under it, so the lint counts what it counted before the amendment.
     The other way: the two stay, and from the amendment on the count has 2 of MD024.
     Answered 2026-12-31 at the stop of Task 119's build: as proposed (spec decisions log).
+64. What the list of what can be looked at does while a comment is half written.
+    Found 2027-01-02 at the ship of Checkpoint P1, and seen once more by the builder: a press on a line of that list shows the other thing, and the box with the words in it is gone, with nothing said.
+    A row of History refuses such a press, with "A comment is half written. Add it or cancel it first.", and the spec says nothing of the list.
+    Proposed: the list refuses too, with the same words, so nothing that was typed is lost by a press; it is built at Task 125, with its case.
+    The other way: the list stays as it is, and the words are lost there alone.
+    Answered 2027-01-02 at the stop of Checkpoint P1's ship: as proposed (spec decisions log).
