@@ -1,7 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { seen } from "./diff.js";
-import { HEIGHT, agoOf, canDiscard, keyOf, nameOf, piecesAt, splitPath, squaresOf } from "./model.js";
+import { HEIGHT, agoOf, canDiscard, keyOf, nameOf, piecesAt, plural, splitPath, squaresOf } from "./model.js";
 
 const ICONS = "mods/workspace-chrome";
 const OWN = "mods/changes-review";
@@ -68,7 +68,7 @@ export const fileHead = (ink, { file, folded, view, own, pinned, narrow, acts })
     .when(!file.binary, (el) => el.child(count(ink, file.add, file.del)).when(!narrow, (el) => el.child(squares(ink, file.add, file.del))))
     .when(own, (el) => el.child(button(ink, `${id}-stage`, { icon: `${ICONS}/${file.staged && !file.unstaged ? "minus" : "plus"}.svg`, quiet: true, tip: file.staged && !file.unstaged ? "Unstage this file" : "Stage this file" }, (cx) => acts.stage(file, cx))))
     .when(own && canDiscard(file), (el) => el.child(button(ink, `${id}-drop`, { icon: "undo", quiet: true, tip: "Discard this file's changes (can be undone)" }, (cx, e) => acts.discard(file, null, cx, e))))
-    .when(file.status !== "D", (el) => el.child(button(ink, `${id}-open`, { icon: "open", quiet: true, tip: "Open in IDE" }, (cx) => acts.openFile(file, null, cx))))
+    .when(file.status !== "D", (el) => el.child(button(ink, `${id}-open`, { icon: "open", quiet: true, tip: "Open in IDE" }, () => acts.openFile(file))))
     .child(h_flex().id(`${id}-view`).h(22).px(5).gap(5).flex_none().items_center().rounded(5).text_size(11.5).text_color(view === "viewed" ? ink.foreground : ink.muted)
       .hover((s) => s.bg(ink.hover)).on_mouse_down("left", stop)
       .on_click((_e, cx) => { cx.stop_propagation(); acts.view(file, cx); })
@@ -85,7 +85,7 @@ export const gap = (ink, { row, font, here, own, acts }) => {
     .child(h_flex().id(`${id}-more`).h(20).px(5).gap(5).flex_none().items_center().rounded(4)
       .when(more, (el) => el.cursor_pointer().hover((s) => s.bg(ink.hover).text_color(ink.foreground)).tooltip("Show more lines").on_click((_e, cx) => acts.grow(row, cx)))
       .when(more, (el) => el.child(svg(`${OWN}/unfold.svg`).size(12).flex_none()))
-      .child(more ? `${row.hidden} line${row.hidden === 1 ? "" : "s"}` : row.i > 0 ? "" : row.file.status === "A" ? "New file" : row.file.status === "D" ? "Removed file" : "Start of file"))
+      .child(more ? plural(row.hidden, "line") : row.i > 0 ? "" : row.file.status === "A" ? "New file" : row.file.status === "D" ? "Removed file" : "Start of file"))
     .child(div().flex_1().min_w(0).truncate().font_family(font).child(seen(row.hunk.about)))
     .child(button(ink, `${id}-say`, { icon: "comment", quiet: true, tip: "Comment on this change" }, (cx) => acts.sayHunk(row, cx)))
     .when(own && canDiscard(row.file), (el) => el.child(button(ink, `${id}-drop`, { icon: "undo", quiet: true, tip: "Discard this change (can be undone)" }, (cx, e) => acts.discard(row.file, row.hunk, cx, e)))));
@@ -156,8 +156,18 @@ export const strip = (ink, { files, most, viewed, here, acts }) => h_flex().id("
 export const popup = (ink, id, acts) => v_flex().id(id).absolute().rounded(9).border_1().border_color(ink.border).bg(ink.popover).shadow_lg().on_mouse_down("left", stop)
   .on_mouse_down_out((e, cx) => acts.pressOut(e, cx));
 
+export const popupSearch = (ink, input) => h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(ink.border)
+  .child(svg(`${ICONS}/search.svg`).size(13).flex_none().text_color(ink.dim)).child(div().flex_1().text_size(12.5).child(input));
+
+export const small = (ink, text, color = ink.dim) => div().flex_none().text_size(11).text_color(color).child(text);
+
+export const popupRow = (ink, id, { on, icon = null, title, notes }, press) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
+  .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))
+  .when(icon !== null, (el) => el.child(svg(icon).size(12).flex_none().text_color(ink.dim)))
+  .child(div().flex_1().min_w(0).truncate().text_color(ink.foreground).child(title)).children(notes);
+
 export const fileList = (ink, { files, viewed, here, filter, acts, width, height }) => popup(ink, "files-popup", acts).top(4).left(10).w(Math.min(560, width - 20)).max_h(height - 20)
-  .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(ink.border).child(svg(`${ICONS}/search.svg`).size(13).flex_none().text_color(ink.dim)).child(filter))
+  .child(popupSearch(ink, filter))
   .child(v_flex().id("files-list").flex_1().min_h(0).p(5).overflow_y_scroll()
     .when(files.length === 0, (el) => el.child(div().p(8).text_size(12).text_color(ink.dim).child("No file by that name")))
     .children(files.slice(0, 300).map((file) => h_flex().id(`pick-${keyOf(file)}`).h(27).flex_none().px(7).gap(7).items_center().rounded(6).cursor_pointer()
@@ -165,12 +175,10 @@ export const fileList = (ink, { files, viewed, here, filter, acts, width, height
       .child(tick(ink, viewed(file) === "viewed")).child(letter(ink, file)).child(path(ink, file)).child(count(ink, file.add, file.del)))));
 
 export const menu = (ink, { lit, list, base, commits, now, width, height, pick, acts }) => {
-  const item = (id, on, title, side, press) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
-    .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))
-    .child(div().flex_1().min_w(0).truncate().text_color(ink.foreground).child(title)).child(div().flex_none().text_size(11).text_color(ink.dim).child(side));
+  const item = (id, on, title, side, press) => popupRow(ink, id, { on, title, notes: [small(ink, side)] }, press);
   return popup(ink, "scopes", acts).top(34).left(10).w(Math.min(480, width - 20)).max_h(Math.min(460, height - 20)).p(5)
     .child(item("scope-work", lit.kind === "work", "Uncommitted", "what is not in a commit yet", (cx) => pick({ kind: "work" }, cx)))
-    .when(base !== null, (el) => el.child(item("scope-branch", lit.kind === "branch", `Since ${nameOf(base.name)}`, `${base.commits} commit${base.commits === 1 ? "" : "s"} and what is not committed`, (cx) => pick({ kind: "branch" }, cx))))
+    .when(base !== null, (el) => el.child(item("scope-branch", lit.kind === "branch", `Since ${nameOf(base.name)}`, `${plural(base.commits, "commit")} and what is not committed`, (cx) => pick({ kind: "branch" }, cx))))
     .when(commits.length > 0, (el) => el.child(div().h(1).my(5).flex_none().bg(ink.border))
       .child(v_flex().id("scope-commits").flex_1().min_h(0).overflow_y_scroll().track_scroll(list)
         .children(commits.map((one) => item(`scope-${one.id}`, lit.id === one.id, one.subject, `${one.short} · ${agoOf(one.at, now)}`, (cx) => pick({ kind: "commit", id: one.id }, cx))))));
@@ -192,7 +200,7 @@ export const overview = (ink, { add, del, facts, scope, base, commit, commits, w
     .when(Boolean(commit?.body), (el) => el.child(v_flex().children(commit.body.split("\n").map((text) => div().h(17).truncate().text_size(12).text_color(ink.muted).child(text || " ")))))
     .when(mine.length > 0, (el) => el.child(v_flex().children(mine.map((one, i) => h_flex().id(`since-${one.id}`).h(20).gap(8).items_center().rounded(4).text_size(12).text_color(ink.muted).cursor_pointer().hover((s) => s.text_color(ink.foreground))
       .on_click((_e, cx) => pickCommit(one.id, cx)).child(div().w(58).flex_none().text_color(ink.dim).child(one.short)).child(div().flex_1().min_w(0).truncate().child(one.subject))
-      .child(div().flex_none().text_size(11).text_color(ink.dim).child(i === mine.length - 1 && left > 0 ? `and ${left} more` : agoOf(one.at, now)))))));
+      .child(small(ink, i === mine.length - 1 && left > 0 ? `and ${left} more` : agoOf(one.at, now)))))));
 };
 
 export { ICONS, OWN, stop };

@@ -65,6 +65,8 @@ const side = (text) => {
   return path === "/dev/null" ? null : path.replace(/^[^/]*\//, "");
 };
 
+export const blankFile = (path, more = {}) => ({ path, from: null, status: "M", binary: false, mode: null, add: 0, del: 0, hunks: [], ...more });
+
 const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/s;
 
 export const readPatch = (patch) => {
@@ -76,7 +78,7 @@ export const readPatch = (patch) => {
     if (line.startsWith("diff --git ")) {
       const rest = line.slice(11);
       const half = /^"(?:[^"\\]|\\.)*"/.exec(rest)?.[0] ?? rest.slice(0, (rest.length - 1) / 2);
-      file = { path: side(half) ?? "", from: null, status: "M", binary: false, mode: null, add: 0, del: 0, hunks: [] };
+      file = blankFile(side(half) ?? "");
       files.push(file);
       continue;
     }

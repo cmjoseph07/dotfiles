@@ -1,13 +1,15 @@
 import { seen } from "./diff.js";
 
-const COMMIT = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+export const isCommitId = (text) => /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(text);
+
+const remoteOf = (remotes, name) => remotes.filter((one) => name.startsWith(`${one}/`)).sort((a, b) => b.length - a.length)[0];
 
 const readLog = (out) => {
   const parts = out.split("\0");
   const commits = [];
   for (let i = 0; i + 6 < parts.length; i += 6) {
     const [id, parents, short, subject, at, author] = parts.slice(i, i + 6);
-    if (!COMMIT.test(id)) break;
+    if (!isCommitId(id)) break;
     commits.push({ id, parents: parents ? parents.split(" ") : [], short, subject: seen(subject), at: Number(at), author: seen(author) });
   }
   return commits;
@@ -20,12 +22,12 @@ const readRefs = (out, remotes) => {
   for (const row of out.split("\n")) {
     const [ref, own, peeled, upstream, track, at, symref] = row.split("\0");
     const id = peeled || own;
-    if (symref !== "" || !COMMIT.test(id)) continue;
+    if (symref !== "" || !isCommitId(id)) continue;
     const [, kind, name] = ref.match(/^refs\/(heads|remotes|tags)\/(.+)$/s) ?? [];
     if (kind === "tags") tags.push({ name, id, at: Number(at) });
     else if (kind === "heads") heads.push({ name, id, at: Number(at), upstream: upstream.replace(/^refs\/remotes\//, "") || null, gone: track === "gone", ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0), behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0) });
     else if (kind === "remotes") {
-      const remote = remotes.filter((one) => name.startsWith(`${one}/`)).sort((a, b) => b.length - a.length)[0];
+      const remote = remoteOf(remotes, name);
       if (remote) far.push({ name, remote, branch: name.slice(remote.length + 1), id, at: Number(at) });
     }
   }
@@ -147,9 +149,10 @@ export const isBranchName = (text) => text !== "" && !/[\s~^:?*[\\\x00-\x1f\x7f]
 export const pushOf = ({ remotes, heads }, { branch, upstream, ahead }) => {
   if (branch === null || !remotes.length) return null;
   const own = heads.find(({ name }) => name === branch);
-  const remote = remotes.filter((one) => upstream?.startsWith(`${one}/`)).sort((a, b) => b.length - a.length)[0];
-  if (remote && own && !own.gone) return { branch, remote, to: upstream.slice(remote.length + 1), isFirst: false, commits: ahead };
-  return own ? { branch, remote: remotes.includes("origin") ? "origin" : remotes[0], to: branch, isFirst: true, commits: null } : null;
+  if (!own) return null;
+  const remote = remoteOf(remotes, upstream ?? "");
+  if (remote && !own.gone) return { branch, remote, to: upstream.slice(remote.length + 1), isFirst: false, commits: ahead };
+  return { branch, remote: remotes.includes("origin") ? "origin" : remotes[0], to: branch, isFirst: true, commits: null };
 };
 
 const REJECTED = /(?:^|\n) ! \[rejected\] [^\n]*\((?:fetch first|non-fast-forward)\)(?:\n|$)/;

@@ -133,6 +133,8 @@ export const noteOf = (file) => {
 
 export const canDiscard = (file) => !file.conflict && (file.fresh === true || (!file.late && file.hunks.length > 0));
 
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 const notShown = (dropped) => `${dropped} new not shown`;
 
 export const commitWords = (files, dropped) => {

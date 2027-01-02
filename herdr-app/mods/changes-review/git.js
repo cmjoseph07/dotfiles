@@ -1,5 +1,5 @@
-import { changedSpan, drawAll, fits, givenOf, pairLines, patchOf, readPatch, roomIn, seen, sizeOf, without } from "./diff.js";
-import { complaintOf, readPast } from "./history.js";
+import { blankFile, changedSpan, drawAll, fits, givenOf, pairLines, patchOf, readPatch, roomIn, seen, sizeOf, without } from "./diff.js";
+import { complaintOf, isCommitId, readPast } from "./history.js";
 import { KEPT, MOST_LETTERS, MOST_LINES, MOST_NEW, PATCH, READ, ROOM, SHAPE, STATUS, isLossless, readAll } from "./read.js";
 import { languageOf } from "./tokens.js";
 
@@ -8,12 +8,12 @@ const MOST_SAID = 100000;
 const MOST_BODY = 6;
 const MOST_HEAD = 40000;
 const MOST_PATH = 4096;
+const MOST_COMMAND = 16000;
 const MOST_ROWS = 2 * ROOM.lines + 20;
 const MOST_FILES = 20000;
 const TOO_LARGE = "This change is too large to show here.";
 const TOO_MANY = "More files are changed here than this page can show.";
 const FILE_HEAD = "diff --git ";
-const COMMIT = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 const { imul } = Math;
 
 const named = (path) => { if (isLossless(path)) return path; throw new Error(`The name of ${seen(path)} is not UTF-8 text, so nothing can be done with it here.`); };
@@ -30,15 +30,15 @@ const filesOf = (part) => {
   return files;
 };
 const lettersIn = (file) => file.hunks.reduce((sum, hunk) => hunk.lines.reduce((sum, line) => sum + line.text.length, sum), 0);
-const runsOf = (words) => {
-  const runs = [];
+const batchesOf = (words) => {
+  const batches = [];
   let room = 0;
   for (const word of words) {
     room -= word.length + 3;
-    if (room < 0) { runs.push([]); room = 16000 - word.length; }
-    runs.at(-1).push(word);
+    if (room < 0) { batches.push([]); room = MOST_COMMAND - word.length; }
+    batches.at(-1).push(word);
   }
-  return runs;
+  return batches;
 };
 
 export const readStatus = (out) => {
@@ -120,7 +120,7 @@ export const printOf = (file) => {
 const finish = (file) => Object.assign(file, traitsOf(file.path), { print: printOf(file), name: seen(file.path) });
 
 export const freshFile = (path, text, mostLines = ROOM.lines, mostLetters = Infinity) => {
-  const file = { path, from: null, status: "A", fresh: true, binary: text === null || text.includes("\0"), mode: null, add: 0, del: 0, hunks: [] };
+  const file = blankFile(path, { status: "A", fresh: true, binary: text === null || text.includes("\0") });
   if (file.binary || text === "") return finish(file);
   const lines = text.split("\n");
   const bare = lines.at(-1) !== "";
@@ -149,6 +149,7 @@ export const repoOf = ({ exec, read, folder }) => {
   let root = folder;
   let isFound = false;
   const run = (args, more = {}) => exec("git", args, { cwd: root, ...more });
+  const shell = (script, args, more = {}) => exec("/bin/sh", ["-c", script, "sh", ...args], { cwd: root, ...more });
   const ask = async (args) => {
     const { code, stdout } = await run([...READ, ...args]);
     return code === 0 ? stdout.replace(/\n$/, "") : null;
@@ -159,7 +160,7 @@ export const repoOf = ({ exec, read, folder }) => {
     return stdout;
   };
   const countsOf = async (sides) => {
-    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", `git "$@" && printf '\\0'`, "sh", ...READ, "diff", ...SHAPE, "--raw", "--numstat", "-z", ...sides, "--"], { cwd: root, timeout: 60000 });
+    const { code, stdout, stderr } = await shell(`git "$@" && printf '\\0'`, [...READ, "diff", ...SHAPE, "--raw", "--numstat", "-z", ...sides, "--"], { timeout: 60000 });
     if (code !== 0) throw new Error(stderr.trim() || `git ended with ${code}`);
     if (stdout !== "\0" && !stdout.endsWith("\0\0")) throw new Error(TOO_MANY);
     return stdout;
@@ -183,12 +184,18 @@ export const repoOf = ({ exec, read, folder }) => {
   };
   const missing = (counts, files) => {
     const sums = new Map();
-    for (const { path, add, del } of files) { const [adds, dels, many] = sums.get(path) ?? [0, 0, 0]; sums.set(path, [adds + add, dels + del, many + 1]); }
-    return counts.filter(({ path, add, del, many }) => { const sum = sums.get(path); return !sum || sum[2] !== many || (add !== null && (sum[0] !== add || sum[1] !== del)); });
+    for (const { path, add, del } of files) {
+      const sum = sums.get(path) ?? { add: 0, del: 0, many: 0 };
+      sums.set(path, { add: sum.add + add, del: sum.del + del, many: sum.many + 1 });
+    }
+    return counts.filter(({ path, add, del, many }) => {
+      const sum = sums.get(path);
+      return !sum || sum.many !== many || (add !== null && (sum.add !== add || sum.del !== del));
+    });
   };
   const blobs = async (paths) => {
     const ids = [];
-    for (const run of runsOf(paths)) ids.push(...((await ask(["hash-object", "--no-filters", "--", ...run]))?.split("\n") ?? run.map(() => "")));
+    for (const batch of batchesOf(paths)) ids.push(...((await ask(["hash-object", "--no-filters", "--", ...batch]))?.split("\n") ?? batch.map(() => "")));
     return ids;
   };
 
@@ -200,11 +207,12 @@ export const repoOf = ({ exec, read, folder }) => {
   };
 
   const changes = async (scope, depth = 0, rest = () => {}) => {
-    if (scope.kind === "commit" && !COMMIT.test(scope.id)) throw new Error("This is not a commit.");
+    const isCommit = scope.kind === "commit";
+    if (isCommit && !isCommitId(scope.id)) throw new Error("This is not a commit.");
     const got = await readAll(exec, root, scope, depth);
     if (isFound && got.top !== root) throw new Error("This folder is no longer the top of a repo.");
     if (got.top) { root = got.top; isFound = true; }
-    const between = { from: got.from, to: scope.kind === "commit" ? scope.id : null };
+    const between = { from: got.from, to: isCommit ? scope.id : null };
     const now = readStatus(got.status ?? (await must([...READ, ...STATUS], { timeout: 60000 })));
     await rest();
     const counts = readCounts(got.counts ?? (await countsOf(range(between))));
@@ -221,9 +229,9 @@ export const repoOf = ({ exec, read, folder }) => {
     const late = missing(counts, shown);
     const later = new Set(late.map(({ path }) => path));
     let files = shown.filter((file) => !later.has(file.path));
-    files.push(...await inTurns(late, rest, ({ path, from, status, plain, wasId, add, del }) => finish({ path, from, status, plain, wasId: add === null ? wasId : null, binary: false, mode: null, add: add ?? 0, del: del ?? 0, hunks: [], late: true })));
+    files.push(...await inTurns(late, rest, ({ path, from, status, plain, wasId, add, del }) => finish(blankFile(path, { from, status, plain, wasId: add === null ? wasId : null, add: add ?? 0, del: del ?? 0, late: true }))));
     let dropped = 0;
-    if (between.to === null) {
+    if (!isCommit) {
       const news = now.fresh.slice(0, MOST_NEW).filter((path) => !path.endsWith("/"));
       files.push(...await inTurns(news, rest, async (path) => {
         const text = news.indexOf(path) === news.lastIndexOf(path) ? got.textOf(path) : null;
@@ -238,11 +246,11 @@ export const repoOf = ({ exec, read, folder }) => {
       files = files.filter((file) => !touched.has(file));
     }
     const known = new Set(files.flatMap((file) => [file.path, file.from]));
-    if (scope.kind === "work") for (const path of now.staged) if (!known.has(path)) files.push(finish({ path, from: null, status: "M", binary: false, mode: null, add: 0, del: 0, hunks: [], undone: true }));
+    if (scope.kind === "work") for (const path of now.staged) if (!known.has(path)) files.push(finish(blankFile(path, { undone: true })));
     for (const file of files) {
-      file.staged = between.to === null && !file.fresh && (now.staged.has(file.path) || (file.from !== null && now.staged.has(file.from)));
-      file.left = between.to === null && file.from !== null && now.unstaged.has(file.from);
-      file.unstaged = between.to === null && (file.fresh === true || file.left || now.unstaged.has(file.path));
+      file.staged = !isCommit && !file.fresh && (now.staged.has(file.path) || (file.from !== null && now.staged.has(file.from)));
+      file.left = !isCommit && file.from !== null && now.unstaged.has(file.from);
+      file.unstaged = !isCommit && (file.fresh === true || file.left || now.unstaged.has(file.path));
       file.conflict = now.conflicts.has(file.path);
     }
     files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -278,12 +286,12 @@ export const repoOf = ({ exec, read, folder }) => {
 
   const stage = async (files) => {
     const paths = files.filter((file) => file.unstaged).flatMap((file) => [file.path, ...(file.left ? [file.from] : [])]).map(literal);
-    for (const run of runsOf(paths)) await must(["add", "-A", "--", ...run]);
+    for (const batch of batchesOf(paths)) await must(["add", "-A", "--", ...batch]);
   };
   const unstage = async (files) => {
     const paths = files.flatMap((file) => [file.path, ...(file.from !== null ? [file.from] : [])]).map(literal);
     const words = (await ask(["rev-parse", "--verify", "-q", "HEAD"])) ? ["reset", "-q", "HEAD"] : ["rm", "-q", "-r", "--cached"];
-    for (const run of runsOf(paths)) await must([...words, "--", ...run]);
+    for (const batch of batchesOf(paths)) await must([...words, "--", ...batch]);
   };
 
   const KEEPS_THE_REST = `letters() { LC_ALL=C tr -d '\\r' | git hash-object --stdin; }
@@ -305,9 +313,9 @@ exec git apply --whitespace=nowarn "$1"`;
 
   const patchesOf = async (file, hunks) => {
     const from = await last();
-    const [[onDisk], [staged]] = await Promise.all([partsAt([from], file), file.staged ? partsAt(["--cached", from], file) : []]);
+    const [[current], [staged]] = await Promise.all([partsAt([from], file), file.staged ? partsAt(["--cached", from], file) : []]);
     const mark = (of) => JSON.stringify(of?.hunks.map(givenOf).map(({ old, now, lines }) => [old, now, lines.map(({ kind, text, bare }) => [kind, text, bare])]));
-    if (mark(onDisk) !== mark(file)) throw new Error(`${file.name} has changed since it was read, so nothing was discarded.`);
+    if (mark(current) !== mark(file)) throw new Error(`${file.name} has changed since it was read, so nothing was discarded.`);
     const spans = hunks.map(givenOf).map(changedSpan);
     const same = staged?.hunks.filter((hunk) => { const [start, end] = changedSpan(hunk); return hunks.length === file.hunks.length || spans.some(([from, to]) => start <= to && from <= end); }) ?? [];
     return [patchOf(file, hunks), same.length ? patchOf(staged, same) : ""];
@@ -317,12 +325,12 @@ exec git apply --whitespace=nowarn "$1"`;
     const path = named(file.path);
     const patches = file.fresh ? [] : await patchesOf(file, hunks);
     if (!patches.every(isLossless)) throw new Error("This change is not UTF-8 text, so it cannot be discarded here.");
-    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", ...(file.fresh ? [TAKE_AWAY, "sh", keep, `${root}/${path}`] : [TAKE_OUT, "sh", keep, ...patches, path])], { cwd: root });
+    const { code, stdout, stderr } = await (file.fresh ? shell(TAKE_AWAY, [keep, `${root}/${path}`]) : shell(TAKE_OUT, [keep, ...patches, path]));
     if (code !== 0) throw new Error(stderr.trim() || "It could not be discarded.");
     return { saved: stdout, path, fresh: file.fresh === true, staged: Boolean(patches[1]) };
   };
   const putBack = async ({ saved, path, fresh, staged }) => {
-    const { code, stderr } = await exec("/bin/sh", ["-c", ...(fresh ? [BRING_BACK, "sh", saved, `${root}/${path}`] : [PUT_BACK, "sh", saved, path])], { cwd: root });
+    const { code, stderr } = await (fresh ? shell(BRING_BACK, [saved, `${root}/${path}`]) : shell(PUT_BACK, [saved, path]));
     if (code !== 0) throw new Error(stderr.trim() || "It could not be put back.");
     if (staged) await run(["apply", "--cached", "--whitespace=nowarn", `${saved}.staged`]);
   };
@@ -341,7 +349,7 @@ exec git apply --whitespace=nowarn "$1"`;
 
   const ASKS_NOTHING = 'export GIT_TERMINAL_PROMPT=0; exec git "$@"';
   const turn = async (args, status) => {
-    const { code, stdout, stderr } = await exec("/bin/sh", ["-c", ASKS_NOTHING, "sh", ...args], { cwd: root, timeout: 600000 });
+    const { code, stdout, stderr } = await shell(ASKS_NOTHING, args, { timeout: 600000 });
     if (code !== 0) throw new Error(complaintOf(`${endOf(stderr)}\n${endOf(stdout)}`, status) || `git ended with ${code}`);
   };
   const fetch = (status) => turn(["fetch", "--all", "--prune"], status);

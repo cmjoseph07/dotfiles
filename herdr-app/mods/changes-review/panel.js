@@ -1,8 +1,8 @@
 import { PathBuilder, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex, v_virtual_list } from "gpui-base";
 import { seen } from "./diff.js";
-import { agoOf, nameOf } from "./model.js";
-import { ICONS, OWN, button, popup } from "./parts.js";
+import { agoOf, nameOf, plural } from "./model.js";
+import { ICONS, OWN, button, popup, popupRow, popupSearch, small } from "./parts.js";
 
 const ROW = 26;
 const LANE = 12;
@@ -57,19 +57,15 @@ const historyRow = (ink, row, { width, lit, roomy, work, font, now }) => {
   const on = row.key === lit;
   const el = h_flex().w_full().h(ROW).pr(16).gap(6).items_center().text_size(12).cursor_pointer().when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover))
     .child(lines(ink, row, width));
-  const say = (text, side) => el.child(div().flex_1().min_w(0).truncate().text_color(on ? ink.foreground : ink.muted).child(text)).child(div().flex_none().text_size(11).text_color(ink.dim).child(side));
-  if (row.kind === "work") say("Uncommitted changes", work);
-  else {
-    const tone = toneOf(ink, row.line.tone);
-    const shown = row.badges.slice(0, roomy ? 4 : 2);
-    el.children(shown.map((badge) => pill(ink, badge, tone)))
-      .when(row.badges.length > shown.length, (el) => el.child(div().flex_none().text_size(10.5).text_color(ink.dim).child(`+${row.badges.length - shown.length}`)))
-      .child(div().flex_1().min_w(80).truncate().text_color(on || row.here ? ink.foreground : row.parents.length > 1 ? ink.dim : ink.muted).child(row.subject))
-      .when(row.isMine, (el) => el.child(svg(`${OWN}/up.svg`).size(11).flex_none().text_color(ink.come)))
-      .when(roomy, (el) => el.child(div().flex_none().font_family(font).text_size(10.5).text_color(ink.dim).child(row.short)).child(div().flex_none().w(96).truncate().text_size(11).text_color(ink.dim).child(row.author)))
-      .child(div().flex_none().w(26).flex().justify_end().text_size(11).text_color(ink.dim).child(agoOf(row.at, now)));
-  }
-  return el;
+  if (row.kind === "work") return el.child(div().flex_1().min_w(0).truncate().text_color(on ? ink.foreground : ink.muted).child("Uncommitted changes")).child(small(ink, work));
+  const tone = toneOf(ink, row.line.tone);
+  const shown = row.badges.slice(0, roomy ? 4 : 2);
+  return el.children(shown.map((badge) => pill(ink, badge, tone)))
+    .when(row.badges.length > shown.length, (el) => el.child(div().flex_none().text_size(10.5).text_color(ink.dim).child(`+${row.badges.length - shown.length}`)))
+    .child(div().flex_1().min_w(80).truncate().text_color(on || row.here ? ink.foreground : row.parents.length > 1 ? ink.dim : ink.muted).child(row.subject))
+    .when(row.isMine, (el) => el.child(svg(`${OWN}/up.svg`).size(11).flex_none().text_color(ink.come)))
+    .when(roomy, (el) => el.child(div().flex_none().font_family(font).text_size(10.5).text_color(ink.dim).child(row.short)).child(div().flex_none().w(96).truncate().text_size(11).text_color(ink.dim).child(row.author)))
+    .child(div().flex_none().w(26).flex().justify_end().text_size(11).text_color(ink.dim).child(agoOf(row.at, now)));
 };
 
 export const history = (ink, { rows, list, acts, ...look }) => div().id("history").relative().flex_none().bg(ink.background)
@@ -79,40 +75,53 @@ export const history = (ink, { rows, list, acts, ...look }) => div().id("history
 
 export const remoteKeys = (ink, { push, behind, upstream, going, tight, acts }) => {
   if (push === null) return [];
-  const many = (n) => `${n} commit${n === 1 ? "" : "s"}`;
   const remote = seen(push.remote);
   const there = `${remote}/${seen(push.to)}`;
   const from = seen(upstream ?? "");
   const isDue = push.isFirst || push.commits > 0;
   const once = (act) => (cx, e) => { if (!(e?.click_count > 1)) acts[act](cx); };
-  const words = (at, busy, idle, n) => (tight ? (going === at ? "…" : n ? String(n) : null) : going === at ? busy : idle);
+  const words = (busy, idle, n) => {
+    if (going === busy) return tight ? "…" : `${busy}…`;
+    if (tight) return n ? String(n) : null;
+    return idle;
+  };
   return [
-    button(ink, "fetch", { icon: "fetch", label: words("Fetching", "Fetching…", null), quiet: true, tip: `Ask ${remote} what is new. No file here changes.` }, once("fetch")),
-    push.isFirst ? null : button(ink, "pull", { icon: "down", label: words("Pulling", "Pulling…", behind ? `Pull ${behind}` : "Pull", behind), on: behind > 0, quiet: true, tone: behind ? ink.foreground : ink.dim, tip: behind ? `Bring in ${many(behind)} of ${from}` : `Bring in what is new on ${from}` }, once("pull")),
+    button(ink, "fetch", { icon: "fetch", label: words("Fetching", null), quiet: true, tip: `Ask ${remote} what is new. No file here changes.` }, once("fetch")),
+    push.isFirst ? null : button(ink, "pull", { icon: "down", label: words("Pulling", behind ? `Pull ${behind}` : "Pull", behind), on: behind > 0, quiet: true, tone: behind ? ink.foreground : ink.dim, tip: behind ? `Bring in ${plural(behind, "commit")} of ${from}` : `Bring in what is new on ${from}` }, once("pull")),
     button(isDue ? { ...ink, raised: ink.solid, hover: ink.solid } : ink, "push", {
-      icon: "up", label: words("Pushing", "Pushing…", push.isFirst ? "Publish" : push.commits ? `Push ${push.commits}` : "Push", push.commits),
+      icon: "up", label: words("Pushing", push.isFirst ? "Publish" : push.commits ? `Push ${push.commits}` : "Push", push.commits),
       quiet: !isDue, tone: isDue ? ink.solid_foreground : ink.dim,
-      tip: push.isFirst ? `Put this branch on ${remote}, as ${there}` : push.commits ? `Send ${many(push.commits)} to ${there}` : `${there} has every commit of this branch`,
+      tip: push.isFirst ? `Put this branch on ${remote}, as ${there}` : push.commits ? `Send ${plural(push.commits, "commit")} to ${there}` : `${there} has every commit of this branch`,
     }, once("push")),
   ].filter(Boolean);
 };
 
 export const branchList = (ink, { heads, far, current, name, filter, width, height, now, acts }) => {
-  const row = (id, on, icon, press, ...inside) => h_flex().id(id).h(28).flex_none().px(8).gap(8).items_center().rounded(6).text_size(12.5).cursor_pointer()
-    .when(on, (el) => el.bg(ink.selected)).hover((s) => s.bg(ink.hover)).on_click((_e, cx) => press(cx))
-    .child(svg(icon).size(12).flex_none().text_color(ink.dim)).children(inside);
-  const word = (text) => div().flex_1().min_w(0).truncate().text_color(ink.foreground).child(text);
-  const small = (text, color = ink.dim) => div().flex_none().text_size(11).text_color(color).child(text);
-  const title = (text) => div().h(22).px(8).pt(6).flex_none().text_size(10.5).text_color(ink.dim).child(text);
   const first = heads.find((one) => one.name !== current)?.name ?? far[0]?.name;
-  const lit = (one) => filter.text !== "" && one === first;
+  const isLit = (one) => filter.text !== "" && one.name === first;
+  const headRow = (one) => popupRow(ink, `branch-${one.name}`, {
+    on: isLit(one) || (filter.text === "" && one.name === current),
+    icon: `${ICONS}/${one.name === current ? "check" : "git-branch"}.svg`,
+    title: nameOf(one.name),
+    notes: [
+      one.ahead > 0 && small(ink, `↑${one.ahead}`, ink.come),
+      one.behind > 0 && small(ink, `↓${one.behind}`),
+      one.gone && small(ink, "gone from the remote"),
+      !one.upstream && small(ink, "only here"),
+      small(ink, agoOf(one.at, now)),
+    ].filter(Boolean),
+  }, (cx) => acts.goTo(one, cx));
+  const farRow = (one) => popupRow(ink, `branch-${one.name}`, {
+    on: isLit(one), icon: `${OWN}/cloud.svg`, title: nameOf(one.branch), notes: [small(ink, nameOf(one.remote)), small(ink, agoOf(one.at, now))],
+  }, (cx) => acts.goTo(one, cx));
+  const newRow = () => popupRow(ink, "branch-new", {
+    on: first === undefined, icon: `${ICONS}/plus.svg`, title: `New branch ${nameOf(name)}`, notes: [small(ink, `from ${current === null ? "here" : nameOf(current)}`)],
+  }, (cx) => acts.branchOff(name, cx));
   return popup(ink, "branches", acts).top(34).left(10).w(Math.min(460, width - 20)).max_h(height - 20)
-    .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(ink.border).child(svg(`${ICONS}/search.svg`).size(13).flex_none().text_color(ink.dim)).child(filter.box))
+    .child(popupSearch(ink, filter.box))
     .child(v_flex().id("branches-list").flex_1().min_h(0).p(5).overflow_y_scroll()
-      .children(heads.slice(0, 200).map((one) => row(`branch-${one.name}`, lit(one.name) || (filter.text === "" && one.name === current), `${ICONS}/${one.name === current ? "check" : "git-branch"}.svg`, (cx) => acts.goTo(one, cx),
-        word(nameOf(one.name)), ...(one.ahead ? [small(`↑${one.ahead}`, ink.come)] : []), ...(one.behind ? [small(`↓${one.behind}`)] : []), ...(one.gone ? [small("gone from the remote")] : one.upstream ? [] : [small("only here")]), small(agoOf(one.at, now)))))
-      .when(far.length > 0, (el) => el.child(title("Only on the remote"))
-        .children(far.slice(0, 200).map((one) => row(`branch-${one.name}`, lit(one.name), `${OWN}/cloud.svg`, (cx) => acts.goTo(one, cx), word(nameOf(one.branch)), small(nameOf(one.remote)), small(agoOf(one.at, now))))))
-      .when(name !== null, (el) => el.child(row("branch-new", first === undefined, `${ICONS}/plus.svg`, (cx) => acts.branchOff(name, cx), word(`New branch ${nameOf(name)}`), small(`from ${current === null ? "here" : nameOf(current)}`))))
+      .children(heads.slice(0, 200).map(headRow))
+      .when(far.length > 0, (el) => el.child(div().h(22).px(8).pt(6).flex_none().text_size(10.5).text_color(ink.dim).child("Only on the remote")).children(far.slice(0, 200).map(farRow)))
+      .when(name !== null, (el) => el.child(newRow()))
       .when(!heads.length && !far.length && name === null, (el) => el.child(div().p(8).text_size(12).text_color(ink.dim).child("No branch by that name, and none can have it"))));
 };

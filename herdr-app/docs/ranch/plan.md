@@ -280,6 +280,8 @@ Task 121's build approved the same day, in the words "Approve, commit and push",
 Checkpoint P1's test step run 2026-12-31 on `bd46f0d`, approved the same day in the word "Approve": 183 cases run with no failure, the checkpoint's greps, the comment check and the load check hold, and check 54 was read at three widths in the scratch Herdr (spec decisions log).
 Checkpoint P1's review step run 2027-01-01, approved the same day: three fresh reviewers, of the code, of the security and of the tests, in three rounds, the most that the rule allows, found five points critical and 27 required, each fixed as a class, tests first, and older than the phase for the most part; no fresh reviewer has read the fixes of the last reader's findings (spec decisions log).
 On the final bytes 322 cases run with no failure, 300 of 302 breaks are red and the two others change nothing that can be seen, and the checkpoint's greps, the comment check and `herdr-app check` hold; the fixes are in the working tree, and so in the owner's running Herdr, with no error in `herdr-app status`.
+Checkpoint P1's simplify step run 2027-01-01 on `9646012`, approved the same day in the words "Approve, commit": the files of the page say once what they said twice, and the page does what it did, but that "Open in IDE" and `e` ask for no frame any more and that a press held down as the page turns to another scope is let go of, where the next move of the mouse threw (spec decisions log).
+On the final bytes 327 cases run with no failure, and the checkpoint's greps, the comment check and `herdr-app check` hold; the change is live, with no error in `herdr-app status`.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -5014,7 +5016,7 @@ Done when each of these holds:
 
 - [x] Test
 - [x] Review
-- [ ] Simplify
+- [x] Simplify
 - [ ] Ship
 
 - [ ] **Task 122: What git is told for the four acts** (M)

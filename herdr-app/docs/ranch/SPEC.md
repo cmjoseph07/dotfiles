@@ -7814,6 +7814,41 @@ With one look (2026-12-28 amendment), landing with its ship:
     Of 302 breaks made for the lines that this review wrote 300 are red, and the two others change nothing that can be seen; 54 older ones are red too.
     In random repos the code from before the review and the final one show the same rows and lines in 303 reads with 2891 files, and leave the same bytes after 155 discards; and in 1362 looks at a mark each content of a file had its own.
     Random clicks, keys and changes from outside, 3467 of them, threw nothing, left no frame undrawn and ended with the page that a fresh one shows.
+- 2027-01-01 (Checkpoint P1's simplify step): run on `9646012` and approved the same day, in the words "Approve, commit", with three commits on `main`: the refactor with this log, the mend of the press that is held down, and the tests.
+  Seven files of `mods/changes-review` change, and the page does what it did but for two things.
+  "Open in IDE" and `e` ask for no frame any more, as nothing on the page changes by them, which the review had named for this step.
+  A line's number, or the bar at the right, that is held down while the page turns to another scope is let go of.
+  Before, the next move of the mouse threw, as it asked a page that was gone.
+  That fault is older than this step, its reviewer found it for the line's number, and its mend is a commit of its own.
+  What was written twice or more stands once: how a list with a box opens, what is kept for each tab, a word and its plural, whether a file is folded, the head of a file, the row and the search line of a popup, what counts as a commit's id, which remote a name belongs to, the shape of a file, and the way a script of the shell is run.
+  What was hard to follow is taken apart.
+  The rows of the list of branches are three short functions, and the list that is open is drawn by `shownList` and not within `render`.
+  The words of Fetch, Pull and Push and a row of History leave early where one case stood within the other.
+  The sums of `missing` are told by name and not by their place, and `changes` asks once whether it reads a commit, where it asked six times in two ways.
+  Three names that stood for two things in one place stand for one: `seen` in `main.js`, and `onDisk` and `run` in `git.js`.
+  Three bare numbers that Task 121 left without their comment have a name: `DOUBLE_ENTER`, `MOST_IGNORED` and `MOST_COMMAND`.
+  The row of a branch asks no more whether one that is gone from its remote has an upstream, as git says "gone" only of a branch that has one.
+  - Of the tests, two could fail or stand still with nothing wrong in the page, and both are mended.
+    A run could stand still for ever: Node's `execFileSync` with a large `input` now and then leaves its end of the pipe open on this Mac, so git waits for more.
+    Of 2100 such calls 25 hung by a pipe and none by a file, which is how `git.test.js` hands the text over now.
+    The case that a change waits four times as long as the last read took failed in 4 of 19 whole runs: it did not wait for the read that it held for 100 ms, and so it timed the page's first one, which took 77 to 80 ms here where the case needs more than 75.
+  - Five cases are new, each for lines that this step changed and no case held: the press held down as the page turns, the file and line handed to the IDE, the press that folds every file, the rows of the list of branches, and a large change that became another one since it was read.
+    All but the first pass on the code of `9646012` too, and the first fails there.
+  - A fresh reviewer, by `code-review-and-quality`, found nothing critical or required, and each of its nine points is done.
+  - Held against `9646012`, the page draws, stores, says and runs the same in 63 states with every handler and key of each, 3127 looks, but for the frame that is no longer asked for.
+    The old and the new `git.js` gave the same results by the same command lines and left the same bytes in 3068 steps in eleven repos, and in 655 of them again on the final bytes.
+    The reviewer's own 15200 random steps on real repos showed no other difference.
+    Each of 57 breaks of the changed lines is seen by one of these checks or by the cases, and each of 25 by the new and the mended cases alone.
+  - On the final bytes, which are live: 327 cases run with no failure, and the checkpoint's greps, the comment check and `herdr-app check` hold.
+    No scratch Herdr ran, as it stands in the owner's Dock, so what is drawn was compared by the calls to Herdr's kit and not by pictures.
+  - Known and left.
+    The page measures two boxes that are as large as each other, the other thing that the review had named for this step.
+    The box of the files is there on Changes alone, so a resize of History lays out no file.
+    With one box it did, at about 11 ms for each 1000 lines in Herdr, so about 70 ms at 6000 lines and 200 to 240 at 20000 for each step of a drag, and the change was taken back for that.
+    `changes` in `git.js` stays one function of some 50 lines, as the rests between its parts keep a turn of script short.
+    What Tasks 122 to 128 write anew is left to them.
+    `readStatus`, `spotOf`, `inOrder` and `linesOf` are handed out by their files and used by no other, and Task 126 tests two of them.
+    A large change that became another one since it was read is told as too large by "Show it", as before.
 
 ## Open questions
 

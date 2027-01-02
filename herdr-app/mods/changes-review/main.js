@@ -4,7 +4,7 @@ import { agents, checking, exec, home, nextCommand, notify, panes, props, readTe
 import { repoOf } from "./git.js";
 import { fits, grown, roomIn, seen } from "./diff.js";
 import { branchesBy, historyOf, isBranchName, pushOf } from "./history.js";
-import { HEIGHT, codeAt, commitWords, emptyWords, entryOf, inOneLine, isFolded, isUncovered, keepPlace, keyOf, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
+import { HEIGHT, codeAt, commitWords, emptyWords, entryOf, inOneLine, isFolded, isUncovered, keepPlace, keyOf, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, plural, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
 import { branchList, history, remoteKeys } from "./panel.js";
 import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
 
@@ -14,9 +14,15 @@ const LEFT = 8;
 const RIGHT = 16;
 const COMMITS = 400;
 const LONGEST_READ = 360000;
+const DOUBLE_ENTER = 500;
+const MOST_IGNORED = 5000;
 
 const stored = (key, none) => { try { return JSON.parse(localStorage.getItem(key)) ?? none; } catch { return none; } };
 const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const storeForOpenTabs = (key, values) => {
+  const tabs = new Set(spaces().flatMap((space) => space.tabs.map((tab) => tab.id)));
+  store(key, Object.fromEntries(Object.entries(values).filter(([tab]) => tabs.has(tab))));
+};
 const shared = (key, none) => {
   let text = null;
   let value = none;
@@ -26,11 +32,9 @@ const shared = (key, none) => {
     return value;
   };
 };
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const told = (error) => String(error?.message ?? error ?? "Herdr has no memory left for its mods. Close a page that shows very much.").trim().slice(0, 2000).split(/\r\n?|\n/).map(seen).join("\n") || "It failed.";
 
 const shownTab = () => spaces().find((space) => space.active)?.tabs.find((tab) => tab.active)?.id ?? null;
-const tabIds = () => new Set(spaces().flatMap((space) => space.tabs.map((tab) => tab.id)));
 const pagesIn = (tab) => panes().filter((pane) => pane.mod === NAME && pane.tab === tab);
 const shownPane = () => { const pages = pagesIn(shownTab()); return pages.length === 1 ? pages[0] : null; };
 
@@ -83,7 +87,7 @@ export default class Changes extends View {
     this.box.on("submit", (e, cx) => { if (e.secondary) this.say(cx); });
     this.box.on("change", (_e, cx) => { this.jot(); this.showBox(cx); });
     this.message = InputState.new({ placeholder: "Commit message" });
-    this.message.on("submit", (_e, cx) => { if (Date.now() - this.reclaimedAt > 500) this.commit(cx); });
+    this.message.on("submit", (_e, cx) => { if (Date.now() - this.reclaimedAt > DOUBLE_ENTER) this.commit(cx); });
     this.message.on("change", (_e, cx) => { this.jot(); cx.notify(); });
     this.filter = InputState.new({ placeholder: "Go to file" });
     this.filter.on("change", (_e, cx) => cx.notify());
@@ -188,8 +192,7 @@ export default class Changes extends View {
     this.restored = true;
     const i = rowAt(this.page, this.top);
     const place = { scope: this.scope, key: this.page.rows[i]?.key ?? null, into: this.top - this.page.tops[i], folded: this.folded, writing: this.writing, text: this.writing ? this.box.value() : "", message: this.message.value() };
-    const tabs = tabIds();
-    store("places", Object.fromEntries(Object.entries({ ...places, [this.tab]: place }).filter(([tab]) => tabs.has(tab))));
+    storeForOpenTabs("places", { ...places, [this.tab]: place });
   }
   restore(cx) {
     if (this.restored || !this.isOnly()) return;
@@ -218,7 +221,7 @@ export default class Changes extends View {
       if (!git.length) {
         if (!work.length) continue;
         if (work.length <= 100 && await this.repo.ignored(work).catch(() => false)) {
-          if (known.size > 5000) known.clear();
+          if (known.size > MOST_IGNORED) known.clear();
           for (const path of work) known.add(path);
           continue;
         }
@@ -334,13 +337,14 @@ export default class Changes extends View {
     cx.notify();
   }
 
+  isFolded(file) { return isFolded(file, { folded: this.folded, viewed: this.marks() }); }
   fold(file, cx) {
-    this.folded = { ...this.folded, [keyOf(file)]: !isFolded(file, { folded: this.folded, viewed: this.marks() }) };
+    this.folded = { ...this.folded, [keyOf(file)]: !this.isFolded(file) };
     this.lay();
     cx.notify();
   }
   foldAll(cx) {
-    const all = this.files().every((file) => isFolded(file, { folded: this.folded, viewed: this.marks() }));
+    const all = this.files().every((file) => this.isFolded(file));
     this.folded = Object.fromEntries(this.files().map((file) => [keyOf(file), !all]));
     this.lay();
     cx.notify();
@@ -370,8 +374,7 @@ export default class Changes extends View {
   show(view, cx) {
     if ((view === "history") === this.isHistory()) return;
     const { [this.tab]: _top, ...views } = this.views();
-    const tabs = tabIds();
-    store("views", Object.fromEntries(Object.entries(view === "history" ? { ...views, [this.tab]: this.dir } : views).filter(([tab]) => tabs.has(tab))));
+    storeForOpenTabs("views", view === "history" ? { ...views, [this.tab]: this.dir } : views);
     this.open = null;
     this.hold();
     cx.notify();
@@ -383,12 +386,6 @@ export default class Changes extends View {
     this.setScope(key === "work" ? { kind: "work" } : { kind: "commit", id: key }, cx);
   }
 
-  showBranches(cx) {
-    this.open = this.open === "branches" ? null : "branches";
-    this.branch.set_value("");
-    if (this.open) this.branch.focus();
-    cx.notify();
-  }
   takeBranch(cx) {
     const text = this.branch.value().trim();
     const { heads, far } = branchesBy(this.past, text);
@@ -520,13 +517,12 @@ export default class Changes extends View {
     this.more(file, ({ between }) => this.repo.text(file, between), (now, text) => grown(now, i, (text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), MORE, kind === "tail"), cx);
   }
 
-  openFile(file, at, cx) {
+  openFile(file) {
     const tab = shownTab();
-    const row = at ?? this.hunkRow();
+    const row = this.hunkRow();
     const line = row && keyOf(row.file) === keyOf(file) ? row.hunk.now : file.hunks[0]?.now;
     globalThis[Symbol.for("ranch.open")] = JSON.stringify({ path: `${this.dir}/${file.path}`, line: Math.max(1, line ?? 1), column: null, tab, terminal: "", folder: this.dir });
     run("tabs-nvim.open");
-    cx.notify();
   }
 
   pick_(row) { return { key: keyOf(row.file), path: row.file.path, side: row.line.kind === "-" ? "-" : "+", anchor: row.line.kind === "-" ? row.line.old : row.line.now, i: row.i }; }
@@ -685,7 +681,7 @@ export default class Changes extends View {
         "]": () => this.step(1, cx), "[": () => this.step(-1, cx), right: () => this.step(1, cx), left: () => this.step(-1, cx),
         n: () => this.stepHunk(shift ? -1 : 1, cx), p: () => this.stepHunk(-1, cx),
         v: () => this.viewAndNext(cx), x: () => file && this.fold(file, cx), enter: () => file && this.fold(file, cx),
-        e: () => file && file.status !== "D" && this.openFile(file, null, cx),
+        e: () => file && file.status !== "D" && this.openFile(file),
         s: () => file && this.scope.kind === "work" && this.stage(file, cx),
         c: () => { const row = hunk(); if (row) this.sayHunk(row, cx); },
         f: () => this.showFiles(cx), "/": () => this.showFiles(cx),
@@ -713,12 +709,14 @@ export default class Changes extends View {
     cx.notify();
   }
 
-  showFiles(cx) {
-    this.open = this.open === "files" ? null : "files";
-    this.filter.set_value("");
-    if (this.open) this.filter.focus();
+  toggleList(list, box, cx) {
+    this.open = this.open === list ? null : list;
+    box.set_value("");
+    if (this.open) box.focus();
     cx.notify();
   }
+  showFiles(cx) { this.toggleList("files", this.filter, cx); }
+  showBranches(cx) { this.toggleList("branches", this.branch, cx); }
   showScopes(cx) {
     this.open = this.open === "scope" ? null : "scope";
     this.hold();
@@ -754,6 +752,7 @@ export default class Changes extends View {
     this.move((y / Math.max(1, this.room() - height)) * (this.page.total - this.room()), cx);
   }
 
+  head(ink, file, pinned) { return fileHead(ink, { file, folded: this.isFolded(file), view: viewOfFile(file, this.marks()), own: this.scope.kind === "work", pinned, narrow: this.isNarrow(), acts: this }); }
   row(ink, font, i, t) {
     const row = this.page.rows[i];
     const { size, wide, gutter, width, high } = this.look;
@@ -761,13 +760,13 @@ export default class Changes extends View {
     const look = { row, size, high, wide, gutter, font, own, acts: this };
     const drawn = () => {
       if (row.kind === "top") return overview(ink, { ...this.got.facts, scope: this.scope, base: this.base, commit: this.commit_(), commits: this.commits, words: this.scopeWords(), now: Date.now() / 1000, go: (file, cx) => this.go(file, cx), pickCommit: (id, cx) => this.setScope({ kind: "commit", id }, cx) });
-      if (row.kind === "file") return fileHead(ink, { file: row.file, folded: isFolded(row.file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(row.file, this.marks()), own, pinned: false, narrow: this.isNarrow(), acts: this });
+      if (row.kind === "file") return this.head(ink, row.file, false);
       if (row.kind === "gap") return gap(ink, { ...look, here: this.atHunk === row.key });
       if (row.kind === "tail") return tail(ink, look);
       if (row.kind === "note") return note(ink, look);
       if (row.kind === "comment") return comment(ink, look);
       if (row.kind === "write") return this.writing && write(ink, { ...look, box: Textarea.new(this.box), place: this.writing, editing: Boolean(this.writing.id) });
-      if (row.kind === "end") return isFolded(row.file, { folded: this.folded, viewed: this.marks() }) ? null : div().w_full().h(HEIGHT.end - HEIGHT.space).rounded_b(7).bg(ink.surface).border_l(1).border_r(1).border_b(1).border_color(ink.border);
+      if (row.kind === "end") return this.isFolded(row.file) ? null : div().w_full().h(HEIGHT.end - HEIGHT.space).rounded_b(7).bg(ink.surface).border_l(1).border_r(1).border_b(1).border_color(ink.border);
       const { picked, writing } = this;
       const range = picked ?? (writing?.lost ? null : writing);
       const n = range && range.path === row.file.path ? (range.side === "-" ? (row.line.kind === "-" ? row.line.old : null) : row.line.now) : null;
@@ -793,8 +792,7 @@ export default class Changes extends View {
       const { file } = rows[at];
       const next = heads[heads.indexOf(at) + 1];
       const under = (next === undefined ? this.page.total : tops[next]) - HEIGHT.end - this.top;
-      if (under > 0) out.push(div().absolute().left(0).top(Math.min(0, under - HEIGHT.file)).w(this.size.width - RIGHT + 2).h(HEIGHT.file).pl(LEFT).pr(2).bg(ink.background).child(
-        fileHead(ink, { file, folded: isFolded(file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(file, this.marks()), own: this.scope.kind === "work", pinned: true, narrow: this.isNarrow(), acts: this })));
+      if (under > 0) out.push(div().absolute().left(0).top(Math.min(0, under - HEIGHT.file)).w(this.size.width - RIGHT + 2).h(HEIGHT.file).pl(LEFT).pr(2).bg(ink.background).child(this.head(ink, file, true)));
     }
     const thumb = this.thumbOf();
     if (thumb.needed) out.push(div().id("thumb").absolute().right(3).top(thumb.top).w(8).h(thumb.height).rounded(4).bg(this.thumb ? ink.muted : `${ink.muted}66`).hover((s) => s.bg(ink.muted))
@@ -826,16 +824,16 @@ export default class Changes extends View {
   second(ink, tight) {
     const files = this.files();
     const marks = this.marks();
-    const seen = files.filter((file) => viewOfFile(file, marks) === "viewed").length;
+    const viewed = files.filter((file) => viewOfFile(file, marks) === "viewed").length;
     const bar = h_flex().h(30).flex_none().px(10).pb(6).gap(tight ? 5 : 8).items_center()
       .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), room: Math.max(90, this.whole.width * 0.3), on: this.open === "scope", tip: "What to look at: what is not committed, the branch, or one commit", down: (e, cx) => this.pressOpener(e, cx) }, (cx) => this.showScopes(cx)));
     if (!files.length) return bar;
     return bar.child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /", down: (e, cx) => this.pressOpener(e, cx) }, (cx) => this.showFiles(cx)))
       .child(tight ? div().flex_1() : strip(ink, { files, most: this.whole.width, viewed: (file) => viewOfFile(file, marks), here: this.current(), acts: this }))
-      .child(h_flex().id("seen").flex_none().h(22).px(6).gap(6).items_center().rounded(5).cursor_pointer().text_size(11.5).text_color(seen === files.length ? ink.come : ink.muted)
+      .child(h_flex().id("seen").flex_none().h(22).px(6).gap(6).items_center().rounded(5).cursor_pointer().text_size(11.5).text_color(viewed === files.length ? ink.come : ink.muted)
         .hover((s) => s.bg(ink.hover)).tooltip("Go to the next file that is not viewed. v marks one and goes on.").on_mouse_down("left", stop).on_click((_e, cx) => this.nextLeft(cx))
-        .when(seen === files.length, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(12)))
-        .child(`${seen}/${files.length}${tight ? "" : " viewed"}`))
+        .when(viewed === files.length, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(12)))
+        .child(`${viewed}/${files.length}${tight ? "" : " viewed"}`))
       .when(this.scope.kind === "work", (el) => el.child(files.every((file) => file.staged && !file.unstaged)
         ? button(ink, "unstage-all", { label: "Unstage all", quiet: true }, (cx) => this.stageAll(false, cx))
         : button(ink, "stage-all", { label: "Stage all", quiet: true }, (cx) => this.stageAll(true, cx))))
@@ -889,6 +887,20 @@ export default class Changes extends View {
     return history(ink, { rows, list: this.rowsList, acts: this, width, lit: this.scopeKey(), roomy: this.whole.width >= 640, work: this.uncommitted ? plural(this.uncommitted, "file") : "none", now: Date.now() / 1000, font: settings().font_family ?? "monospace" }).w_full().h(this.whole.height);
   }
 
+  shownList(ink) {
+    const { width, height } = this.whole;
+    const now = Date.now() / 1000;
+    if (this.open === "files") {
+      const marks = this.marks();
+      return div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: Input.new(this.filter), acts: this, width, height }));
+    }
+    if (this.open === "scope") return div().absolute().left(0).top(32).child(menu(ink, { lit: this.lit, list: this.list, base: this.base, commits: this.commits, now, width, height, pick: (scope, cx) => this.setScope(scope, cx), acts: this }));
+    const text = this.branch.value().trim();
+    const { heads, far } = branchesBy(this.past, text);
+    const isNew = isBranchName(text) && !this.past.heads.some(({ name }) => name === text);
+    return branchList(ink, { heads, far, current: this.status.branch, name: isNew ? text : null, filter: { text, box: Input.new(this.branch) }, width, height, now, acts: this });
+  }
+
   render(cx) {
     const ink = inks(theme());
     this.tab = shownTab();
@@ -903,7 +915,6 @@ export default class Changes extends View {
     const size = this.size_();
     if (this.isLookOld()) cx.spawn(async (cx) => { await cx.sleep(0); if (!this.isLookOld()) return; this.lay(); cx.notify(); });
     const files = this.files();
-    const marks = this.marks();
     this.colorsUnread = false;
     const body = isPast ? [] : [...(files.length ? [] : [this.empty(ink)]), ...(this.page && (files.length || this.writing) ? this.body(ink) : [])];
     if (this.colorsUnread) cx.spawn(async (cx) => { await cx.sleep(0); cx.notify(); });
@@ -934,13 +945,6 @@ export default class Changes extends View {
         })
         .children(body)))
       .child(this.footer(ink, isPast))
-      .when(this.open === "files", (el) => el.child(div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: div().flex_1().text_size(12.5).child(Input.new(this.filter)), acts: this, width: this.whole.width, height: this.whole.height }))))
-      .when(this.open === "scope", (el) => el.child(div().absolute().left(0).top(32).child(menu(ink, { lit: this.lit, list: this.list, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.whole.width, height: this.whole.height, pick: (scope, cx) => this.setScope(scope, cx), acts: this }))))
-      .when(this.open === "branches", (el) => {
-        const text = this.branch.value().trim();
-        const { heads, far } = branchesBy(this.past, text);
-        const isNew = isBranchName(text) && !this.past.heads.some(({ name }) => name === text);
-        return el.child(branchList(ink, { heads, far, current: this.status.branch, name: isNew ? text : null, filter: { text, box: div().flex_1().text_size(12.5).child(Input.new(this.branch)) }, width: this.whole.width, height: this.whole.height, now: Date.now() / 1000, acts: this }));
-      });
+      .when(this.open !== null, (el) => el.child(this.shownList(ink)));
   }
 }
