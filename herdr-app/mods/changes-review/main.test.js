@@ -1509,6 +1509,25 @@ test("a read that comes between a press on a line's number and its release leave
   assert.deepEqual([p.row("l:b.txt:+5") !== undefined, p.has("write")], [true, true]);
 });
 
+test("a line's number or the bar at the right that is held down as the page turns to another scope is let go of", async () => {
+  const r = setup({ "a.txt": lines(90) });
+  r.write("a.txt", lines(90, Object.fromEntries(Array.from({ length: 60 }, (_, i) => [i + 5, `new ${i}`]))));
+  const commit = { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
+  const at = { local_position: { x: 1, y: 60 } };
+  for (const hold of [(p) => p.find("no-l:a.txt:-5").on.on_mouse_down(at, cx), (p) => p.find("thumb").on.on_mouse_down(at, cx)]) {
+    const p = await open();
+    await p.scope({ kind: "work" });
+    hold(p);
+    p.page.setScope(commit, cx);
+    const { on_window_mouse_move, on_mouse_up } = p.find("body").on;
+    on_window_mouse_move({ ...at, pressed_button: "left" }, cx);
+    on_mouse_up({}, cx);
+    await p.rest();
+    assert.deepEqual([p.has("write"), p.page.scope], [false, commit]);
+    quit(p);
+  }
+});
+
 test("where a read brings other lines of the pressed file, or none, the release opens nothing, and the next press on a line's number does", async () => {
   const r = setup({ "a.txt": lines(20) });
   const pressed = lines(20, { 15: "fifteen" });

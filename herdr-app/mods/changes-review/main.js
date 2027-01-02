@@ -447,7 +447,7 @@ export default class Changes extends View {
     this.turnTo(scope, cx);
   }
   turnTo(scope, cx) {
-    Object.assign(this, { scope, got: null, page: null, top: 0, left: null, here: null, atHunk: null, folded: {} });
+    Object.assign(this, { scope, got: null, page: null, top: 0, left: null, here: null, atHunk: null, picked: null, thumb: null, folded: {} });
     cx.notify();
     cx.spawn((cx) => this.read(cx));
   }
