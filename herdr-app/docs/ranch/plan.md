@@ -284,6 +284,9 @@ Checkpoint P1's simplify step run 2027-01-01 on `9646012`, approved the same day
 On the final bytes 327 cases run with no failure, and the checkpoint's greps, the comment check and `herdr-app check` hold; the change is live, with no error in `herdr-app status`.
 Checkpoint P1's ship step run 2027-01-02 on `35731ef`, approved the same day in the words "Approve, commit and push", with its commits and its push: each done line holds, and the decision is go; three fresh reviewers, of the code, of the security and of the tests, in three rounds, the most that the rule allows, found two points critical, one high and 18 required, each fixed as a class, tests first; no fresh reviewer has read the fixes of the last round's findings (spec decisions log).
 On the final bytes 364 cases run with no failure, each of 106 breaks is red, and the checkpoint's greps, the comment check and `herdr-app check` hold; the fixes are live, with no error in `herdr-app status`.
+Task 122's sketch approved 2027-01-02, at the stop before its code, in the word "Approve", with `--` before a name in the place of the refusal of a name that begins with a dash.
+Task 122 built the same day: each of the four is told what this plan names, and what git refused is read by how git ended; 382 cases run with no failure, each of 38 breaks is red, and the sketch's own rule for a remote's words was replaced, as it let a hook's line hide git's reason (its Built lines).
+Task 122's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -750,6 +753,9 @@ From the 2026-12-31 amendment, History:
   - A repo whose `core.hooksPath` a tool pointed into its own tree, as husky does, runs at a pull the hook that the pull has just brought.
   The flags of the spec hold against the keys the owner has, `pull.rebase` and `rebase.autoStash`: a pull of a branch that parted is refused, with no rebase and no stash.
   The command lines stand whole under "Lines the spec leaves to this plan".
+  From Task 122's build, 2027-01-02: by the owner's answer the page refuses no name, and git gets `--` before the name of a branch of the repo's own that is gone to and before the remote of a push.
+  git 2.54.0 then went to the branch `--force-create=main` and left `main` where it stood, and pushed to a remote named `--receive-pack=...` with no canary written; the source of git 2.43, which Ubuntu 24.04 has, takes `--` off in both programs in the same way.
+  Which words are git's is told by how git ended, its code and its standard output, and no remote writes either (Task 122's Built lines).
 - **A commit for each task.**
   Task 119's carries the two documents as the plan step left them, Task 120's the trial with the two tabs, and each later one its own files with its box.
   Each is on `main` and pushed at its approval, and a checkpoint commits what its fixes and its simplify step change.
@@ -2256,6 +2262,15 @@ Tried 2026-12-31 at the plan step, each line through that `/bin/sh` on a clone o
 The fetch brought a commit that `other/` had pushed and left the branch one behind, the pull said `Fast-forward`, the push sent a commit made there, `away` was made and followed `origin/away`, and a new branch had no upstream until its first push gave it `origin/fresh`.
 `switch --no-guess` of a name that is no branch of the repo's own ended with `fatal: invalid reference`, which is what that switch is for.
 The page gives git no `$name` and no `$remote` that begins with a dash.
+From Task 122's build, 2027-01-02: it does, after `--`, and three of the seven lines have it:
+
+```sh
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit push -- "$remote" "refs/heads/$branch:refs/heads/$there"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit push --set-upstream -- "$remote" "refs/heads/$branch:refs/heads/$branch"
+git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit switch --no-guess -- "$name"
+```
+
+The three `-c` stand in the program that `/bin/sh` is given, before its `"$@"`, so no act can leave them out.
 The fetch, the pull, the push and the new branch were tried once more with `-c safe.bareRepository=explicit`, which came from the plan's fresh reader: each ran as before against a remote in a folder, and in a folder laid out as a bare repo git then said `fatal: cannot use bare repository`.
 
 The comment check: it names each line of a file of the phase that begins a comment or holds one after code.
@@ -5021,7 +5036,7 @@ Done when each of these holds:
 - [x] Simplify
 - [x] Ship
 
-- [ ] **Task 122: What git is told for the four acts** (M)
+- [x] **Task 122: What git is told for the four acts** (M)
   - Description: By "What git is told for the four acts" of Architecture decisions, and first of the acts, as it is the one part of the phase that a repo somebody else wrote can turn against the owner.
     `turn` in `git.js` gives each of the command lines its words as "Lines the spec leaves to this plan" has them, whole.
     A rule in `history.js` says which names git may be given: a branch of the repo's own and a remote whose name begins with a dash are not, and the page says so in the red line.
@@ -5044,6 +5059,24 @@ Done when each of these holds:
   - Verify: `node --test herdr-app/mods/changes-review/git.test.js herdr-app/mods/changes-review/history.test.js`; the page's tests; the load check; each break in a copy of its own.
   - Dependencies: Task 121.
   - Files: `mods/changes-review/git.js`, `history.js`, `git.test.js`, `history.test.js`, `main.test.js`.
+  - Built 2027-01-02: the seven command lines run as "Lines the spec leaves to this plan" has them, three of them with `--`, and the page reads what git refused by how git ended.
+    The sketch was tried first, on git 2.54.0 and OpenSSH 10.5, on scratch repos with a home of nobody, no config of git's but the repo's and a proxy that leads nowhere.
+    An `ext::` address was tried as a remote's address, as its address for a push, by `insteadOf`, by `vcs` and as a branch's remote: git ran the canary in each where it was told nothing, and refused each in its own words where it was told.
+    `fd::0` was waited on without an end where git was told nothing, and refused within 301 ms where it was told.
+    A remote that speaks git's protocol itself fooled the page in 10 of 14 ways, where Checkpoint P1's ship knew of three: an error packet at the start, in the pack and in the report; a line of refs and an object format that are none; a word in the place of an acknowledgement; the third band, in the pack and in the report; the reason of a refused push; and the word on the unpacking.
+    The sketch's rule closed the ten and went live, and it was wrong: a line that a hook or a sign-in helper begins with `fatal:` hid git's own reason, in five refusals on real git that had read right before (spec decisions log).
+    What took its place the same day goes by git's code and its standard output, which were the same over a folder and over HTTP, by git's own `http-backend`: a push has its refusals where git ended with 1, the first line of them telling; a pull has its two where git ended with 128 or said "Updating", the last line telling; a going to a branch has the files in the way; and a fetch has none.
+    Against it stood the 14 ways of such a remote in 19 runs, a host of ssh that writes git's sentences in 36 runs, real ssh in 14 runs of 10 kinds, over a pipe to a server of the probe's own, 15 runs over HTTP, and 20 real refusals: no sentence of the page was told that git had not earned, but for what the spec's "Known and left" names.
+    Of the 20 real refusals 18 read as before, and two say more: a remote that cannot write to its disk gives that reason, and a changed file and a new one in the way of a branch are counted together, where a pull names the last of git's two lists.
+    A tag that a fetch leaves as it is, as the remote has moved it, read "From" and the address, and now has git's own line.
+    18 cases more, 10 in `git.test.js`, 6 in `history.test.js` and 2 in `main.test.js`; 382 run with no failure, and each of 38 breaks, in a copy of its own, is red in the case that holds it.
+    The case of very many words asks a pull now, as no fetch names a file in the way, and the older cases of `history.test.js` say which act it was and how it ended.
+    Otherwise than the acceptance has it, by the owner's answer: the branch `--force-create=main` is gone to, for the name it is, and `main` stands where it stood.
+    The case of the escape and the mark of direction stands in `main.test.js`, as the red line is what draws them by the rule, and it is red with the rule taken out.
+    The stand-in that writes down each call is git's own trace, `GIT_TRACE2`, so it has every git that the page's scripts start.
+    One case more than asked: that git is told at each of the four that it may ask nothing at a terminal, which only the spec's `grep` held.
+    The change went live in five files, and `herdr-app status` named no error before it or after it.
+    Not tried: the git of the PC, which was read in its source alone, and a real remote.
 
 - [ ] **Task 123: Going to a branch** (M)
   - Description: The list of branches as the spec's "The list of branches" has it, on either tab, with what the trial lacks.
@@ -5054,6 +5087,7 @@ Done when each of these holds:
     From Checkpoint P1, 2027-01-01: of git's words the page keeps the last 100000 letters, so where git names more than some 2500 files the line before them is gone, and the red line is the path of one of them alone: this task gives it its words back.
     The cases of a click on the branch that is checked out and of a second press while a going runs end in the page having the keyboard: with the line for it taken out, every case passes today.
     From that checkpoint's ship, 2027-01-02: at the left edge of an open list, slivers of the letters under it show, as the list stands 2 px to the right of them.
+    From Task 122's build, 2027-01-02: where the repo's `post-checkout` hook fails, git has gone to the branch and ends with 1, and the red line says "Switched to branch" and its name as if that were the fault; this task takes such a going for done and tells what the hook said.
   - Acceptance:
     - Cases of `git.test.js` on a scratch repo, each red by a break of its command line: to a branch of the repo's own, to one of a remote, which is made here and follows it, and to a new one, each by the command line of the spec with what Task 122 gave it; and with a changed file in the way git's refusal, the file's name in the page's words, and the branch, the index and the file as before.
     - Cases of the page, red first where the trial lacks it: the list by a click and by Enter, for each line of the rule; up, down and Escape; what is typed narrows it; 200 of each kind at most; "gone from the remote" and "only here"; "New branch" for a name that is no branch yet; the dim buttons, and no second going while one runs; a click on the branch that is checked out closes the list.
@@ -5072,6 +5106,7 @@ Done when each of these holds:
     From Checkpoint P1, 2027-01-01, two that the review left for this task.
     A pull that ends while a read is under way says "Nothing new", though it brought something, as the page asks for no second read then: its case holds a read open.
     A tag named as the upstream is, such as `origin/main`, makes git write the upstream another way, and Push then reads "Publish": the upstream is matched by its whole name.
+    From Task 122's build, 2027-01-02: where the outer git of a pull is ended by itself, the git that it started goes on and holds the output open, seen on an `fd::0` address; whether Herdr ends the two at its limit is for this task to show.
   - Acceptance:
     - Cases of `git.test.js` on a scratch repo whose remote is a folder beside it, each red by a break of its command line: a fetch that brings a commit and forgets a branch that is gone there, with no branch of the repo's own and no file moved; a pull that moves the branch forward; a push; a first push, which makes the branch there and its upstream here; and each refusal with its words and nothing moved: a branch that parted from its upstream, also under the keys the owner has, `pull.rebase` and `rebase.autoStash`, with a changed file that is neither put away nor lost; a remote that is ahead; and a remote that asks who one is, by the stand-in.
     - Cases of the page, red first where the trial lacks it: "Pull n", "Push n", the dim "Push", "Publish" and no Pull for a branch with no upstream, and none of the three with no remote or no branch checked out; one act at a time, for each pair of the three; the dim buttons while a pull runs; the two toasts of Pull and the two of Push; the tooltip; and the limit of ten minutes handed to `exec`, with the page's words where `exec` rejects for it.
@@ -5092,6 +5127,7 @@ Done when each of these holds:
 - Nothing is forced, and git never asks at a terminal: `grep -nE -e '--force|\+refs/' herdr-app/mods/changes-review/git.js` prints nothing, and `grep -n 'GIT_TERMINAL_PROMPT=0' herdr-app/mods/changes-review/git.js` names the line of the program that all four run through.
 - Nothing fetches, pulls, pushes or goes to a branch without a press, one act of the network runs at a time, and the buttons are dim while a pull or a going runs: `node --test herdr-app/mods/changes-review/main.test.js` passes.
 - At a press git is told what this plan names: an `ext::` address is refused, a name that begins with a dash is not handed on, a new branch follows nothing, and what a remote says is drawn as it is seen: the cases of Task 122, in the same two files.
+  From Task 122's build, 2027-01-02: such a name is handed on after `--` and taken for a name, and the case of what a remote says stands in `main.test.js`.
 
 - [ ] Test
 - [ ] Review

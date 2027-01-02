@@ -2694,3 +2694,49 @@ test("a pull ends with its toast and no red line, whether it brought something o
     far.git("commit", "-q", "--allow-empty", "-m", "second");
   }
 });
+
+test("what a hook of the remote writes to color its words or to turn them around is drawn as signs in the red line and in its tip", async () => {
+  const from = setup({ "a.txt": lines(9) });
+  from.git("branch", "side");
+  from.write(".git/hooks/pre-receive", "#!/bin/sh\nprintf '\\033[31mnot on a \\342\\200\\256friday\\n'\nexit 1\n");
+  chmodSync(join(from.root, ".git/hooks/pre-receive"), 0o755);
+  const root = join(folder("review-signs-"), "repo");
+  execFileSync("git", ["clone", "-q", "-b", "side", from.root, root], { env });
+  execFileSync("git", ["commit", "-q", "--allow-empty", "-m", "ahead"], { cwd: root, env });
+  host.props = { dir: root };
+  const p = await open();
+  await p.press("push");
+  const said = [...wordsIn(p, "trouble"), p.find("trouble").tip];
+  assert.deepEqual([said.length, said.every((text) => text.includes("␛[31mnot on a ␦friday")), said.some((text) => /[\x1b\u202e]/.test(text))], [2, true, false]);
+});
+
+test("nothing that the page does by itself, on either tab, asks a remote or goes to a branch, also where the remote is ahead", async () => {
+  const far = setup({ "a.txt": lines(9) });
+  const r = setup({ "x.txt": "x\n" });
+  r.git("remote", "add", "origin", far.root);
+  r.git("fetch", "-q");
+  r.git("switch", "-qc", "work", "--track", "origin/main");
+  far.git("commit", "-q", "--allow-empty", "-m", "second");
+  const log = join(folder("review-log-"), "git");
+  const asked = () => [...readFileSync(log, "utf8").matchAll(/^cmd_name (\S+)/gm)].map(([, name]) => name);
+  const acts = () => asked().filter((name) => ["fetch", "pull", "push", "switch", "checkout", "ls-remote"].includes(name));
+  Object.assign(env, { GIT_TRACE2: log, GIT_TRACE2_BRIEF: "1" });
+  try {
+    const p = await open();
+    for (const tab of ["tab-changes", "tab-history"]) {
+      await p.press(tab);
+      for (let read = 0; read < 4; read++) {
+        const before = asked().length;
+        await p.read();
+        assert.deepEqual([asked().length > before, acts(), p.says("Pull 1")], [true, [], false]);
+      }
+    }
+    await p.press("fetch");
+    await until(() => !p.page.doing);
+    await p.rest();
+    assert.deepEqual([acts().includes("fetch"), p.says("Pull 1")], [true, true]);
+  } finally {
+    delete env.GIT_TRACE2;
+    delete env.GIT_TRACE2_BRIEF;
+  }
+});

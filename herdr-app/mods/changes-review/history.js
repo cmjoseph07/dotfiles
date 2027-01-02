@@ -1,4 +1,4 @@
-import { seen } from "./diff.js";
+import { seen, unended } from "./diff.js";
 
 export const isCommitId = (text) => /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(text);
 
@@ -155,19 +155,40 @@ export const pushOf = ({ remotes, heads }, { branch, upstream, ahead }) => {
   return { branch, remote: remotes.includes("origin") ? "origin" : remotes[0], to: branch, isFirst: true, commits: null };
 };
 
-const REJECTED = /(?:^|\n) ! \[rejected\] [^\n]*\((?:fetch first|non-fast-forward)\)(?:\n|$)/;
-const REFUSED = /(?:^|\n) ! \[remote rejected\] +[^ \n]+ -> [^ \n]+ \(([^\n]+)\)(?:\n|$)/;
+const BOX = /^@ +(WARNING: .+!) +@$/;
+const BEHIND = /^ ! \[rejected\] [^]*\((?:fetch first|non-fast-forward)\)$/;
+const REFUSED = /^(?: ! \[remote rejected\] +[^ ]+ -> [^ ]+ \(([^]*?)\)?|error: remote unpack failed: ([^]*))$/;
+const OVERWRITES = /^error: .+ would be overwritten by (?:checkout|merge):$/;
+const PARTED = "fatal: Not possible to fast-forward, aborting.";
+const UNHEARD = "fatal: Could not read from remote repository.";
 
-export const complaintOf = (said, { branch, upstream }) => {
-  const lines = said.split("\n").filter((line) => line && !line.startsWith("remote:"));
-  const own = lines.join("\n");
-  if (REJECTED.test(own)) return `${upstream ?? "The remote"} has commits that are not here yet. Pull first.`;
-  const refusal = REFUSED.exec(own);
-  if (refusal) return `The remote refused it: ${seen(refusal[1])}.\n${said}`;
-  if (/Not possible to fast-forward|Need to specify how to reconcile divergent/i.test(own)) return `${branch} and ${upstream} have each gone on since they parted, so a pull needs a merge or a rebase.`;
-  const over = /would be overwritten by (?:checkout|merge):\n((?:\t[^\n]*\n?)+)/.exec(own);
-  if (over) { const files = over[1].trim().split(/\n\t/); return `${seen(files[0])}${files.length > 1 ? ` and ${files.length - 1} more` : ""} would be written over. Commit or discard what is changed there first.`; }
-  if (/could not read (Username|Password)|terminal prompts disabled|Permission denied \(publickey/i.test(own)) return `The remote asks who you are, and a page cannot answer. Do it once in a terminal, then here.\n${said}`;
-  const words = lines.map((line) => line.trim()).filter((line) => line && !line.startsWith("hint:"));
-  return (words.find((line) => line.startsWith("ssh:")) ?? words.find((line) => /^(fatal|error):/.test(line)) ?? words[0] ?? "").replace(/^(fatal|error): /, "") || said.trim();
+const verdictAt = ({ act, code, stdout }, lines) => {
+  const isStopped = (line) => line === PARTED || OVERWRITES.test(line);
+  if (act === "switch") return lines.findIndex(isStopped);
+  if (act === "push" && code === 1) return lines.findIndex((line) => line.startsWith(" ! [") || REFUSED.test(line));
+  if (act === "pull" && (code === 128 || /^Updating /m.test(stdout))) return lines.findLastIndex(isStopped);
+  return -1;
+};
+
+export const complaintOf = (ended, { branch, upstream }) => {
+  const said = `${ended.stderr}\n${ended.stdout}`;
+  const heard = said.split("\n").map(unended).filter((line) => line && !line.startsWith("remote:"));
+  const warning = heard.map((line) => BOX.exec(line)?.[1]).find(Boolean);
+  if (warning) return `${warning}\n${heard.filter((line) => !line.startsWith("@")).join("\n")}`;
+  const at = verdictAt(ended, heard);
+  const verdict = heard[at] ?? "";
+  if (BEHIND.test(verdict)) return `${upstream ?? "The remote"} has commits that are not here yet. Pull first.`;
+  const refusal = REFUSED.exec(verdict);
+  if (refusal) return `The remote refused it: ${seen(refusal[1] ?? refusal[2])}.\n${said}`;
+  if (verdict === PARTED) return `${branch} and ${upstream} have each gone on since they parted, so a pull needs a merge or a rebase.`;
+  const files = OVERWRITES.test(verdict) ? heard.slice(at + 1).filter((line) => line.startsWith("\t")) : [];
+  if (files.length) return `${seen(files[0].slice(1))}${files.length > 1 ? ` and ${files.length - 1} more` : ""} would be written over. Commit or discard what is changed there first.`;
+  const end = heard.findIndex((line) => line.startsWith("fatal: "));
+  const lines = end < 0 ? heard : heard.slice(0, end + 1);
+  const isUnheard = heard[end] === UNHEARD;
+  if (isUnheard && lines.includes("Host key verification failed.")) return `ssh does not know this host yet, and a page cannot answer. Do it once in a terminal, then here.\n${said}`;
+  if (heard.some((line) => /^fatal: could not read (?:Username|Password) /.test(line)) || (isUnheard && lines.some((line) => /: Permission denied \([^()]+\)\.$/.test(line)))) return `The remote asks who you are, and a page cannot answer. Do it once in a terminal, then here.\n${said}`;
+  const words = lines.map((line) => line.trim()).filter((line) => !line.startsWith("hint:"));
+  const first = (...starts) => words.find((line) => starts.some((start) => line.startsWith(start)));
+  return (first("ssh:") ?? first("fatal:", "error:") ?? first("! [")?.replace(/ +/g, " ") ?? words[0] ?? "").replace(/^(fatal|error): /, "") || said.trim();
 };

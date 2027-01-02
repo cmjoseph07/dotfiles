@@ -2066,6 +2066,13 @@ From the plan step of 2026-12-31, by the owner's answer at the plan's approval: 
 A branch of the repo's own and a remote whose name begins with a dash are not handed to git, and the page says so.
 What git says is drawn by the rule for a character that draws as nothing.
 A host that ssh does not know yet has words of its own, and where ssh says that a host's identification has changed the red line says that first, in ssh's own words, and nothing of a terminal (plan, "What git is told for the four acts" and Open question 62).
+From Task 122's build, 2027-01-02, by the owner's answer at the stop before its code: a name that begins with a dash is not refused after all.
+git gets `--` before the name of a branch of the repo's own that is gone to and before the remote of a push, and so takes each for the name it is.
+For a host that ssh does not know yet the page says "ssh does not know this host yet, and a page cannot answer. Do it once in a terminal, then here.", with what git said.
+Where the key of a host has changed or was revoked, ssh's warning stands first and then the rest of its words, without the frame around them.
+What git refused is read by how git ended and never by the order of its lines, as a remote, a hook and a sign-in helper can each write a line that reads as git's.
+A push that was refused ends with 1 and one that died with 128; a pull whose fetch died ends with 1 and has no "Updating" on its standard output; and a fetch has none of these refusals.
+Where the remote cannot write a push to its disk the page gives that reason, and no longer "unpacker error"; and the files in the way of a branch are counted from both lists that git writes, the changed ones and the new ones.
 
 #### What goes from the trial
 
@@ -2095,6 +2102,12 @@ A host that ssh does not know yet has words of its own, and where ssh says that 
   - A remote whose config maps its branches onto the repo's own moves and deletes them at a fetch, and `push.followTags` sends tags with a push.
   - A filter runs at a pull and at a going to a branch, `core.worktree` names where a switch writes, and a `core.hooksPath` that points into the tree runs at a pull the hook that the pull brought.
   - `GIT_ALLOW_PROTOCOL` or `GIT_DIR` in Herdr's own environment beats what git is told.
+- From Task 122's build, 2027-01-02, what the words of a remote can still do:
+  - A host of ssh writes beside git and not through it, so where a push is refused anyway it can choose whether the page says "Pull first." or that the remote refused it, and it can call up ssh's warning and the two sentences that send the owner to a terminal.
+  - A server of `http://` or `https://` that breaks a push off ends it with 1, as a refusal does, so it can have the page say "Pull first.".
+  - Any remote can call up the sentence that it asks who the owner is, as it can in truth by asking.
+  - A server that breaks a fetch or a pull off can have a line of its own told in the place of git's general words; no file is named then, and nothing is said to be done.
+  - A remote whose name begins with `--upload-pack=` runs a program at a fetch, as `git fetch --all` hands the name on to a git of its own; only a `.git/config` that somebody else wrote has such a name, and it may name a program anyway.
 
 ### A tree somebody else wrote
 
@@ -7946,6 +7959,15 @@ With one look (2026-12-28 amendment), landing with its ship:
     Nothing under `~/.config` was changed by any of them, by the checksum and the time of every tracked file and of `keys.json` after each.
   - The scratch Herdr of the phase, its core and the repos of History are removed, and no process of it runs.
   - The owner approved the step the same day, in the words "Approve, commit and push", and answered the plan's Open question 64 as proposed: while a comment is half written the list of what can be looked at refuses a press, with the words that a row of History has for it.
+- 2027-01-02 (build, History, Task 122, the stop before its code): approved in the word "Approve".
+  The sketch had been tried in a scratch copy, on git 2.54.0 and OpenSSH 10.5, with no file of the live page changed.
+  The stop named that the seven command lines of the plan hold; that `--` before a name takes the place of the page's refusal of one that begins with a dash; that a remote has more ways to pass its words off as git's than the three that were known; the words for ssh; and that an ssh host's own words stay open.
+- 2027-01-02 (build, History, Task 122): the sketch's rule for a remote's words was wrong, and another has its place.
+  By it git's first line that begins with `fatal:` told the reason, so such a line of a hook or of a sign-in helper, written before git's own, hid what git had refused.
+  On real git five refusals that had read right then read wrong, "Pull first." among them.
+  No probe and no case of the sketch had such a line.
+  It was found by reading the new rule against the old one, when the first form was live already, and the rule that goes by how git ended took its place the same day.
+  The new rule also closes what the stop had named as open for a pull: an ssh host's words no longer choose there which refusal is read, nor which file is named.
 
 ## Open questions
 

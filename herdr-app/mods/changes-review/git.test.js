@@ -1408,6 +1408,171 @@ test("of very many words of git and of its hooks the last of each are read, wher
   await assert.rejects(r.repo.push({ branch: "work", remote: "origin", to: "work", isFirst: true }, status), { message: "1 of 700 suites failed" });
 });
 
+const status = { branch: "work", upstream: "origin/main" };
+const REMOTE = ["fetch", "pull", "push"];
+const withUpstream = () => {
+  let from;
+  const r = cloned("main", (it) => { from = it; });
+  r.git("branch", "-q", "--set-upstream-to", "origin/main");
+  const actsOf = (repo) => ({
+    fetch: () => repo.fetch(status),
+    pull: () => repo.pull(status),
+    push: () => repo.push({ branch: "work", remote: "origin", to: "work", isFirst: false }, status),
+    branchOff: () => repo.branchOff("new", status),
+    goTo: () => repo.switchTo({ name: "work" }, status),
+  });
+  const program = (path, text) => { r.write(path, `#!/bin/sh\n${text}\n`); chmodSync(join(r.root, path), 0o755); return join(r.root, path); };
+  const canary = (name) => join(r.root, `.git/${name}.ran`);
+  return { ...r, from, actsOf, acts: actsOf(r.repo), program, canary, ran: (name) => existsSync(canary(name)) };
+};
+
+test("a remote whose address is a program is asked by no fetch, pull or push, also where a config allows it", async () => {
+  const r = withUpstream();
+  r.git("config", "protocol.ext.allow", "always");
+  r.git("remote", "set-url", "origin", `ext::${r.program(".git/run.sh", `: > '${r.canary("address")}'`)}`);
+  for (const act of REMOTE) {
+    await assert.rejects(r.acts[act](), { message: "transport 'ext' not allowed" }, act);
+    assert.equal(r.ran("address"), false, act);
+  }
+  spawnSync("git", ["fetch"], { cwd: r.root, env });
+  assert.equal(r.ran("address"), true, "the address is one that git would have run");
+});
+
+test("a remote whose address is the number of an open file is refused at once, where git would wait on it without an end", async () => {
+  const r = withUpstream();
+  r.git("config", "protocol.fd.allow", "always");
+  r.git("remote", "set-url", "origin", "fd::0");
+  const exec = async (command, args, { cwd }) => {
+    const { pid, status: code, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: "utf8", timeout: 5000, detached: true });
+    try { process.kill(-pid, "SIGKILL"); } catch {}
+    return { code, stdout, stderr };
+  };
+  const acts = r.actsOf(repoOf({ exec, read: r.read, folder: r.root }));
+  for (const act of REMOTE) await assert.rejects(acts[act](), { message: "transport 'fd' not allowed" }, act);
+});
+
+test("a new branch follows nothing, also where a config has git make each new one follow another", async () => {
+  const r = withUpstream();
+  const follows = (name) => r.git("for-each-ref", "--format=%(upstream)", `refs/heads/${name}`).trim();
+  for (const [how, other] of [["inherit", "refs/remotes/origin/main"], ["always", "refs/heads/work"]]) {
+    r.git("config", "branch.autoSetupMerge", how);
+    r.git("switch", "-q", "work");
+    r.git("branch", "-q", `git-${how}`, "work");
+    await r.repo.branchOff(`page-${how}`, status);
+    assert.deepEqual([r.git("branch", "--show-current").trim(), follows(`git-${how}`), follows(`page-${how}`)], [`page-${how}`, other, ""]);
+  }
+});
+
+test("a branch and a remote whose names begin with a dash are taken for names and for no switch of git's", async () => {
+  const r = withUpstream();
+  const at = (ref) => r.git("rev-parse", ref).trim();
+  const branch = "--force-create=main";
+  r.git("branch", "main", "origin/main");
+  r.git("update-ref", `refs/heads/${branch}`, "work");
+  const stood = at("refs/heads/main");
+  await r.repo.switchTo({ name: branch }, status);
+  assert.deepEqual([r.git("symbolic-ref", "HEAD").trim(), at("refs/heads/main")], [`refs/heads/${branch}`, stood]);
+  const remote = `--receive-pack=: > '${r.canary("remote")}'; git-receive-pack`;
+  r.git("config", `remote.${remote}.url`, r.from.root);
+  for (const isFirst of [false, true]) {
+    await r.repo.push({ branch: "work", remote, to: `sent-${isFirst}`, isFirst }, status);
+    assert.deepEqual([r.from.git("rev-parse", `refs/heads/sent-${isFirst}`).trim(), r.ran("remote")], [at("work"), false]);
+  }
+  assert.equal(r.git("config", "branch.work.remote").trim(), remote);
+});
+
+test("none of the four runs in a folder of a clone that is laid out as a bare repo", async () => {
+  const r = withUpstream();
+  r.git("init", "-q", "--bare", "-b", "work", "proj");
+  r.git("push", "-q", "proj", "work");
+  const own = (...args) => r.git("--git-dir=proj", "config", ...args);
+  own("core.bare", "false");
+  own("core.worktree", "..");
+  r.git("--git-dir=proj", "remote", "add", "origin", r.from.root);
+  r.program("proj/hooks/reference-transaction", `: > '${r.canary("hook")}'`);
+  for (const [act, run] of Object.entries(r.actsOf(r.at("proj")))) {
+    await assert.rejects(run(), /^Error: cannot use bare repository /, act);
+    assert.equal(r.ran("hook"), false, act);
+  }
+  execFileSync("git", ["fetch", "-q"], { cwd: join(r.root, "proj"), env });
+  assert.equal(r.ran("hook"), true, "the hook is one that git would have run");
+});
+
+test("the repo's own hooks, and the program that its config names for a remote, run at the four as they do in a terminal", async () => {
+  const r = withUpstream();
+  for (const hook of ["post-checkout", "post-merge", "pre-push"]) r.program(`.git/hooks/${hook}`, `: > '${r.canary(hook)}'`);
+  r.git("config", "remote.origin.uploadpack", r.program(".git/up.sh", `: > '${r.canary("uploadpack")}'\nexec git-upload-pack "$@"`));
+  const ran = async (act) => {
+    await r.acts[act]();
+    const names = ["post-checkout", "post-merge", "pre-push", "uploadpack"].filter(r.ran);
+    for (const name of names) rmSync(r.canary(name));
+    return names;
+  };
+  r.git("switch", "-q", "-c", "behind", "--track", "origin/main");
+  rmSync(r.canary("post-checkout"));
+  r.from.git("commit", "-q", "--allow-empty", "-m", "third");
+  assert.deepEqual([await ran("fetch"), await ran("pull"), await ran("push"), await ran("branchOff"), await ran("goTo")], [["uploadpack"], ["post-merge", "uploadpack"], ["pre-push"], ["post-checkout"], ["post-checkout"]]);
+});
+
+test("a line that a hook of the repo writes, as if git had ended there, hides no reason of git's for what it refused", async () => {
+  const r = withUpstream();
+  const told = async (run) => { let words = null; await assert.rejects(run(), ({ message }) => { words = message.split("\n")[0]; return true; }); return words; };
+  for (const hook of ["pre-push", "reference-transaction"]) r.program(`.git/hooks/${hook}`, "echo \"fatal: no upstream configured for branch 'x'\" >&2\necho 'error: a line of a test that passed' >&2");
+  const push = () => r.repo.push({ branch: "work", remote: "origin", to: "main", isFirst: false }, status);
+  r.from.write("a.txt", "a\nthere\n");
+  r.from.git("commit", "-qam", "third");
+  assert.equal(await told(push), "origin/main has commits that are not here yet. Pull first.");
+  assert.equal(await told(r.acts.pull), "work and origin/main have each gone on since they parted, so a pull needs a merge or a rebase.");
+  r.git("reset", "-q", "--hard", "HEAD~1");
+  r.write("a.txt", "a\nhere\n");
+  assert.equal(await told(r.acts.pull), "a.txt would be written over. Commit or discard what is changed there first.");
+  r.git("branch", "-q", "other", "origin/main");
+  assert.equal(await told(() => r.repo.switchTo({ name: "other" }, status)), "a.txt would be written over. Commit or discard what is changed there first.");
+});
+
+test("at each of the four git is told that it may ask nothing at a terminal", async () => {
+  const r = withUpstream();
+  r.program(".git/hooks/reference-transaction", `echo "asks: $GIT_TERMINAL_PROMPT" >> '${r.canary("hook")}'`);
+  for (const [act, run] of Object.entries(r.acts)) {
+    await run();
+    assert.deepEqual([act, ...new Set(r.text(".git/hook.ran").trim().split("\n"))], [act, "asks: 0"]);
+    rmSync(r.canary("hook"));
+  }
+});
+
+test("of what ssh says over the key of a host each ending has its words: a host that it does not know yet is for a terminal, and a key that has changed or was revoked is told first, in ssh's words, with no word of a terminal", async () => {
+  const r = withUpstream();
+  r.git("remote", "set-url", "origin", "ssh://there/repo");
+  r.git("config", "core.sshCommand", r.program(".git/ssh.sh", `cat '${r.root}/.git/said' >&2\nexit 255`));
+  const box = (words) => `${"@".repeat(59)}\r\n@ ${words.padStart(28 + words.length / 2).padEnd(56)}@\r\n${"@".repeat(59)}\r\n`;
+  const end = "Host key verification failed.\r\n";
+  const [changed, revoked] = ["WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!", "WARNING: REVOKED HOST KEY DETECTED!"];
+  const nasty = "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!";
+  for (const [said, first, next] of [
+    [end, "ssh does not know this host yet, and a page cannot answer. Do it once in a terminal, then here.", "Host key verification failed."],
+    [`${box(changed)}${nasty}\r\n${end}`, changed, nasty],
+    [`${box(revoked)}The ED25519 host key for there is marked as revoked.\r\n${end}`, revoked, "The ED25519 host key for there is marked as revoked."],
+  ]) {
+    r.write(".git/said", said);
+    for (const act of REMOTE) await assert.rejects(r.acts[act](), ({ message }) => { assert.deepEqual([act, ...message.split(/\r?\n/, 2), message.includes("@@")], [act, first, next, false]); return true; });
+  }
+});
+
+test("a remote that writes git's own words into its answer to a fetch, a pull or a push has none of them told as git's", async () => {
+  const r = withUpstream();
+  const line = (text) => `${(text.length + 4).toString(16).padStart(4, "0")}${text}`;
+  const over = "error: Your local changes to the following files would be overwritten by merge:\n\tsrc/important.js\n";
+  const behind = " ! [rejected]        work -> work (fetch first)\n";
+  r.git("remote", "set-url", "origin", "ssh://there/repo");
+  r.git("config", "core.sshCommand", r.program(".git/ssh.sh", `cat '${r.root}/.git/start'\ncat > /dev/null\ncat '${r.root}/.git/end'`));
+  const answers = (start, end = "") => { r.write(".git/start", start); r.write(".git/end", end); };
+  answers(line(`ERR no such repo\n${over}${behind}`));
+  for (const act of REMOTE) await assert.rejects(r.acts[act](), { message: "remote error: no such repo" }, act);
+  const report = `${line("unpack ok\n")}${line(`ng refs/heads/work not today)\n${behind}(`)}0000`;
+  answers(`${line(`${"0".repeat(40)} capabilities^{}\0report-status side-band-64k\n`)}0000`, `${line(`\x01${report}`)}0000`);
+  await assert.rejects(r.acts.push(), /^Error: The remote refused it: not today\.\n/);
+});
+
 test("a hook that refuses a commit is heard, and nothing is committed", async () => {
   const r = setup({ "a.txt": "a\n" });
   r.write(".git/hooks/pre-commit", "#!/bin/sh\necho 'no secrets here'\nexit 1\n");
@@ -1840,12 +2005,12 @@ test("a changed line that holds the words of a file's head is a line of its own 
 test("of what git says a line that the limit cuts through is not read, as its end may pass for git's own words", async () => {
   const [words, end] = ["error: pay here\n", "fatal: the remote end hung up unexpectedly\n"];
   const more = `remote: ${"y".repeat(100_000 - words.length - end.length - 9)}\n`;
-  const saying = (stderr, stdout = "") => repoOf({ exec: async () => ({ code: 1, stdout, stderr }), read: null, folder: "/" }).fetch({ branch: "main", upstream: null });
+  const saying = (stderr, stdout = "", act = "fetch") => repoOf({ exec: async () => ({ code: 1, stdout, stderr }), read: null, folder: "/" })[act]({ branch: "main", upstream: null });
   await assert.rejects(saying(`remote: ${words}${more}${end}`), { message: "the remote end hung up unexpectedly" });
   await assert.rejects(saying("y".repeat(100_001)), { message: "git ended with 1" });
   await assert.rejects(saying("", `error: far up\n${"a line\n".repeat(40_000)}error: at the end\n`), { message: "at the end" });
   const named = Array.from({ length: 2500 }, (_, i) => `\tsome/folder/of/the/repo/${i}.txt\n`).join("");
-  await assert.rejects(saying(`error: Your local changes to the following files would be overwritten by merge:\n${named}Please commit your changes\n`), { message: "some/folder/of/the/repo/0.txt and 2499 more would be written over. Commit or discard what is changed there first." });
+  await assert.rejects(saying(`error: Your local changes to the following files would be overwritten by merge:\n${named}Please commit your changes\n`, "Updating 1a2b3c4..5d6e7f8\n", "pull"), { message: "some/folder/of/the/repo/0.txt and 2499 more would be written over. Commit or discard what is changed there first." });
 });
 
 test("a change of four hundred thousand letters is there at once", async () => {

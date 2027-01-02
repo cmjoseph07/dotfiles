@@ -372,16 +372,16 @@ mkdir -p "$(dirname -- "$path")"; mv -- "$1" "$path"; rmdir -- "$(dirname -- "$1
     return ask(["log", "-1", "--format=%h"]);
   };
 
-  const ASKS_NOTHING = 'export GIT_TERMINAL_PROMPT=0; exec git "$@"';
+  const GUARDED = 'export GIT_TERMINAL_PROMPT=0; exec git -c protocol.ext.allow=never -c protocol.fd.allow=never -c safe.bareRepository=explicit "$@"';
   const turn = async (args, status) => {
-    const { code, stdout, stderr } = await shell(ASKS_NOTHING, args, MOST_TIME);
-    if (code !== 0) throw new Error(complaintOf(`${endOf(stderr)}\n${endOf(stdout)}`, status) || `git ended with ${code}`);
+    const { code, stdout, stderr } = await shell(GUARDED, args, MOST_TIME);
+    if (code !== 0) throw new Error(complaintOf({ act: args[0], code, stdout: endOf(stdout), stderr: endOf(stderr) }, status) || `git ended with ${code}`);
   };
   const fetch = (status) => turn(["fetch", "--all", "--prune"], status);
   const pull = (status) => turn(["pull", "--no-rebase", "--no-autostash", "--ff-only"], status);
-  const push = ({ branch, remote, to, isFirst }, status) => turn(["push", ...(isFirst ? ["--set-upstream"] : []), remote, `refs/heads/${branch}:refs/heads/${to}`], status);
-  const switchTo = ({ name, remote, branch }, status) => turn(remote ? ["switch", "-c", branch, "--track", `refs/remotes/${name}`] : ["switch", "--no-guess", name], status);
-  const branchOff = (name, status) => turn(["switch", "-c", name], status);
+  const push = ({ branch, remote, to, isFirst }, status) => turn(["push", ...(isFirst ? ["--set-upstream"] : []), "--", remote, `refs/heads/${branch}:refs/heads/${to}`], status);
+  const switchTo = ({ name, remote, branch }, status) => turn(remote ? ["switch", "-c", branch, "--track", `refs/remotes/${name}`] : ["switch", "--no-guess", "--", name], status);
+  const branchOff = (name, status) => turn(["switch", "-c", name, "--no-track"], status);
 
   return { fetch, pull, push, switchTo, branchOff, get root() { return root; }, changes, whole, text, stage, unstage, takeOut, putBack, ignored, commit };
 };
