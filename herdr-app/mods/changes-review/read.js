@@ -1,12 +1,14 @@
-export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
-export const SHAPE = ["--no-color", "--full-index", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", "--submodule=short", "--ignore-submodules=dirty", "--diff-algorithm=histogram", "-M"];
+export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false", "-c", "safe.bareRepository=explicit", "-c", "core.quotePath=false"];
+export const SHAPE = ["--no-color", "--full-index", "--no-abbrev", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", "--submodule=short", "--ignore-submodules=dirty", "--diff-algorithm=histogram", "-M"];
 export const STATUS = ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=dirty"];
 export const PATCH = ["-U3", "--inter-hunk-context=0"];
 
 export const MOST_NEW = 400;
 export const MOST_LINES = 3000;
-export const BUDGET = 40000;
-const MOST = { all: 8000000, status: 3000000, refs: 500000, history: 500000, commits: 2000000, picked: 200000, patch: 6000000, text: 262144 };
+export const MOST_LETTERS = 500000;
+export const ROOM = { lines: 60000, letters: 3000000 };
+export const KEPT = { lines: 20000, letters: 1000000 };
+const MOST = { all: 8000000, status: 3000000, refs: 500000, history: 500000, commits: 2000000, picked: 200000, leftOut: 100000, patch: 6000000, text: 262144 };
 
 const COMMIT = "--format=%H%x00%h%x00%s%x00%ct%x00%an%x00%b";
 
@@ -75,13 +77,14 @@ fail() { printf '\\0%s!' "$mark"; exit; }
   printf %s "$from"; part
 
   { large=$({ git diff ${SHAPE.join(" ")} --raw --numstat -z "$from" \${to:+"$to"} -- || fail; } | tee /dev/fd/3 | LC_ALL=C tr '\\0' '\\n' | LC_ALL=C awk -F '\\t' '
-    names { names--; if (isLarge) print ":(top,exclude,literal)" $0; next }
+    function leaveOut(path) { if ((said += length(path) + 24) < ${MOST.leftOut}) print ":(top,exclude,literal)" path }
+    names { names--; if (isLarge) leaveOut($0); next }
     /^[0-9]+\\t[0-9]+\\t/ {
-      isLarge = ($1 + $2 > ${MOST_LINES} || sum + $1 + $2 > ${BUDGET})
+      isLarge = ($1 + $2 > ${MOST_LINES} || sum + $1 + $2 > ${ROOM.lines - KEPT.lines})
       if (!isLarge) sum += $1 + $2
       path = substr($0, length($1 $2) + 3)
       if (path == "") names = 2
-      else if (isLarge) print ":(top,exclude,literal)" path
+      else if (isLarge) leaveOut(path)
     }'); } 3>&1
   part
   { set -f; IFS=$nl; says diff ${[...SHAPE, ...PATCH].join(" ")} "$from" \${to:+"$to"} -- ':(top)' $large && printf .; } | head -c ${MOST.patch}
@@ -101,7 +104,8 @@ const textsIn = (part, mark) => {
 };
 
 const isAll = (part, most) => 3 * part.length < most;
-const wholeIn = (part) => (/(^|\n)\.$/.test(part) ? part.slice(0, -1) : part.slice(0, part.lastIndexOf("\ndiff --git ") + 1));
+export const isLossless = (text) => !text.includes("\ufffd");
+const wholeIn = (part) => (`\n${part.slice(-2)}`.endsWith("\n.") ? part.slice(0, -1) : part.slice(0, part.lastIndexOf("\ndiff --git ") + 1));
 
 export const readAll = async (exec, folder, scope, depth = 0) => {
   const mark = unguessableRoot();
@@ -115,9 +119,9 @@ export const readAll = async (exec, folder, scope, depth = 0) => {
   const given = new Map(texts);
   const textOf = (path) => {
     const text = given.get(path);
-    if (text === undefined || path.includes("\ufffd")) return undefined;
-    if (text.includes("\0")) return null;
-    return isAll(text, MOST.text) && !text.includes("\ufffd") ? text : undefined;
+    if (text?.includes("\0")) return null;
+    if (text !== undefined && isAll(text, MOST.text) && isLossless(text)) return text;
+    return isLossless(path) ? undefined : null;
   };
   return { top, status: isAll(status, MOST.status) ? status : undefined, base, remotes, refs, history, commits, picked, from, counts: ended > 9 ? counts : undefined, patch: wholeIn(patch), textOf };
 };

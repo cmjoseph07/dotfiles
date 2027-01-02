@@ -50,6 +50,13 @@ test("a hunk's colors read in pieces are those read at once, and none is read pa
   }
 });
 
+test("a line of very many quotes that are escaped is read at once, and what stands after a quote alone has its color", () => {
+  const started = performance.now();
+  const { spans } = colorsOf(`const text = "${'\\"a\\" '.repeat(20_000)}'b' 7`, "js");
+  assert.ok(performance.now() - started < 1000);
+  assert.deepEqual([spans[0], spans.slice(-2).map(([a, b, kind]) => [b - a, kind])], [[0, 5, "word"], [[3, "text"], [1, "number"]]]);
+});
+
 test("the spans of a line are in order and apart, whatever it holds", () => {
   const letters = "ab_$ 12\"'`/*#-[]<>\\().@é🤠";
   let seed = 7;

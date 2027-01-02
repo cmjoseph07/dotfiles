@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { grown } from "./diff.js";
-import { freshFile, isGenerated, printOf, repoOf } from "./git.js";
+import { freshFile, printOf, readCounts, repoOf, traitsOf } from "./git.js";
+import { keyOf } from "./model.js";
 
 const made = [];
-after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true }); });
+after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 9 }); });
 
 const env = { PATH: process.env.PATH, HOME: "/nonexistent", TMPDIR: tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
 const setup = (files = {}, { most = 8 << 20, name = "" } = {}) => {
@@ -24,22 +25,27 @@ const setup = (files = {}, { most = 8 << 20, name = "" } = {}) => {
     git("add", "-A");
     git("commit", "-qm", "first");
   }
-  const asked = { programs: [], answers: [], files: [], cuts: [] };
+  const asked = { programs: [], answers: [], files: [], open: 0, mostOpen: 0, cuts: [], decode: (text) => text };
   const exec = async (command, args, { cwd }) => {
     asked.programs.push([command, ...args]);
-    const { status, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: "utf8", maxBuffer: 64 << 20 });
+    const { status, stdout: said, stderr } = spawnSync(command, args, { cwd, env, encoding: "utf8", maxBuffer: 64 << 20 });
+    const stdout = asked.decode(said);
     asked.answers.push(stdout.slice(0, asked.cuts.shift()?.(stdout) ?? most));
     return { code: status, stdout: asked.answers.at(-1), stderr };
   };
   const read = async (path) => {
     asked.files.push(path);
+    asked.mostOpen = Math.max(asked.mostOpen, ++asked.open);
+    await new Promise(setImmediate);
+    asked.open--;
+    if (!existsSync(path)) return null;
     const bytes = readFileSync(path);
     if (bytes.length > 1 << 20) throw new Error("too large");
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   };
   const keep = mkdtempSync(join(tmpdir(), "review-keep-"));
   made.push(keep);
-  return { root, git, write, keep, asked, text: (path) => readFileSync(join(root, path), "utf8"), repo: repoOf({ exec, read, folder: root }), at: (folder) => repoOf({ exec, read, folder: join(root, folder) }) };
+  return { root, git, write, keep, asked, exec, read, text: (path) => readFileSync(join(root, path), "utf8"), repo: repoOf({ exec, read, folder: root }), at: (folder) => repoOf({ exec, read, folder: join(root, folder) }) };
 };
 const cloned = (branch, more = () => {}) => {
   const from = setup();
@@ -199,8 +205,10 @@ test("a read that is none, or that was stopped, is told as such, and never as a 
   const whole = await r.repo.changes(WORK).then(() => r.asked.programs[0]).then(([command, ...words]) => ({ mark: words[3], stdout: spawnSync(command, words, { cwd: r.root, env, encoding: "utf8" }).stdout }));
   const ends = [...whole.stdout.matchAll(new RegExp(`\\0${whole.mark.replaceAll(".", "\\.")}\\0`, "g"))].map((end) => end.index);
   assert.equal(ends.length, 12);
-  for (const end of ends.slice(0, 9)) await said((mark) => ({ stdout: whole.stdout.slice(0, end).replaceAll(whole.mark, mark) }));
-  assert.equal(said.last, "Git did not say what is changed here.");
+  for (const end of ends.slice(1, 9)) {
+    await said((mark) => ({ stdout: whole.stdout.slice(0, end).replaceAll(whole.mark, mark) }));
+    assert.equal(said.last, "Git did not say what is changed here.");
+  }
 });
 
 const inConflict = (path) => {
@@ -238,6 +246,15 @@ test("a commit's message is no more than its message, whatever bytes it holds", 
   assert.deepEqual(got.map(({ subject, author }) => [subject, author]), [["real␟not the author", "t"], ["first", "t"]]);
   assert.equal(got[0].body, `body\x1e${forged}\x1e\x1e`.replaceAll("\x1e", "␞").replaceAll("\x1f", "␟"));
   assert.ok(got.every(({ id, short }) => /^[0-9a-f]{40}$/.test(id) && id.startsWith(short)));
+});
+
+test("of a commit's message a page has the six lines it shows, and of a line no more than it draws, whatever its length", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const said = (body) => { writeFileSync(join(r.root, ".git/words"), `said\n\n${body}`); r.git("commit", "-q", "--allow-empty", "--cleanup=verbatim", "-F", ".git/words"); return r.repo.changes({ kind: "commit", id: r.git("rev-parse", "HEAD").trim() }); };
+  const six = await said(["one", "two", "", "four", "five", "six", "seven"].join("\n"));
+  assert.deepEqual([six.picked.body, six.commits[0].body], Array(2).fill("one\ntwo\n\nfour\nfive\nsix"));
+  const long = await said("\u0001".repeat(190_000));
+  assert.deepEqual([long.picked.body, long.commits[0].body], Array(2).fill(`${"\u2401".repeat(2000)}\u2026`));
 });
 
 test("a commit of very many words takes no older one off the list", async () => {
@@ -338,13 +355,14 @@ test("every new path is counted, however much git says of what is changed", asyn
   assert.deepEqual([files.length, dropped], [400, 4300]);
 });
 
-const textOn = ({ files }, path) => {
-  const file = files.find((one) => one.path === path);
-  return file.binary ? null : (file.whole ?? file.hunks).flatMap(({ lines }) => lines.map((line) => `${line.text}\n`)).join("");
+const textOn = async (r, got, path) => {
+  const file = got.files.find((one) => one.path === path);
+  const { hunks } = file.late ? await r.repo.whole(file, got) : file;
+  return file.binary ? null : hunks.flatMap(({ lines }) => lines.map((line) => `${line.text}\n`)).join("");
 };
-const large = "row\n".repeat(70_000);
-const GIVEN = { " lead": "l\n", "back\\n": "b\n", "none.txt": "", "nul.dat": "a\0b\n", "large.dat": `\0${large}` };
-const ASKED = { "caf\ufffd.txt": "c\n", "large.txt": large, "latin.txt": Buffer.from("caf\xe9\n", "latin1"), "new\nline": "n\n", "sign.txt": "\ufffd\n" };
+const large = "row of text\n".repeat(25_000);
+const GIVEN = { " lead": "l\n", "back\\n": "b\n", "caf\ufffd.txt": "c\n", "none.txt": "", "nul.dat": "a\0b\n", "large.dat": `\0${large}` };
+const ASKED = { "large.txt": large, "latin.txt": Buffer.from("caf\xe9\n", "latin1"), "new\nline": "n\n", "sign.txt": "\ufffd\n" };
 const TEXTS = { ...GIVEN, ...ASKED, "nul.dat": null, "large.dat": null, "latin.txt": null };
 
 test("a new file has its own text, whatever it is named as and holds, and is read by its path only where the read cannot tell", async () => {
@@ -352,17 +370,17 @@ test("a new file has its own text, whatever it is named as and holds, and is rea
   for (const [path, text] of Object.entries({ ...GIVEN, ...ASKED })) r.write(path, text);
   symlinkSync(".", join(r.root, "folder"));
   const got = await r.repo.changes(WORK);
-  for (const [path, text] of Object.entries(TEXTS)) assert.equal(textOn(got, path), text, JSON.stringify(path));
-  assert.equal(textOn(got, "folder"), null);
   assert.deepEqual(r.asked.files.map((path) => path.slice(r.asked.files[0].lastIndexOf("/") + 1)).toSorted(), [...Object.keys(ASKED), "folder"].toSorted());
+  for (const [path, text] of Object.entries(TEXTS)) assert.equal(await textOn(r, got, path), text, JSON.stringify(path));
+  assert.equal(await textOn(r, got, "folder"), null);
 });
 
-test("so it has where names of new lines take the room of all that a read has the text of", async () => {
+test("so it has where names of new lines take the room of all that a read has the text of, but for a name that may be read as another's", async () => {
   const r = setup({ "a.txt": "a\n" });
   for (let i = 0; i < 7; i++) r.write(`0${i}${"\n? a".repeat(60)}`, "odd\n");
   for (const [path, text] of Object.entries({ ...GIVEN, ...ASKED })) r.write(path, text);
   const got = await r.repo.changes(WORK);
-  for (const [path, text] of Object.entries(TEXTS)) assert.equal(textOn(got, path), text, JSON.stringify(path));
+  for (const [path, text] of Object.entries({ ...TEXTS, "caf\ufffd.txt": null })) assert.equal(await textOn(r, got, path), text, JSON.stringify(path));
 });
 
 test("so has each of new files with more text in all than Herdr hands on", async () => {
@@ -370,8 +388,8 @@ test("so has each of new files with more text in all than Herdr hands on", async
   const text = (i) => `${`row ${i} `.repeat(20)}\n`.repeat(200);
   for (let i = 0; i < 400; i++) r.write(`${1000 + i}.txt`, text(1000 + i));
   const got = await r.repo.changes(WORK);
-  for (let i = 0; i < 400; i++) assert.equal(textOn(got, `${1000 + i}.txt`), text(1000 + i), `${i}`);
   assert.ok(r.asked.files.length > 0 && r.asked.files.length < 200, `${r.asked.files.length} by their paths`);
+  for (let i = 0; i < 400; i++) assert.equal(await textOn(r, got, `${1000 + i}.txt`), text(1000 + i), `${i}`);
 });
 
 test("no new file writes another's text, also not one that knows how the last read was parted", async () => {
@@ -380,7 +398,7 @@ test("no new file writes another's text, also not one that knows how the last re
   await r.repo.changes(WORK);
   const [, , , , mark] = r.asked.programs[0];
   for (const name of ["forge.txt", "z.txt"]) r.write(name, `x\n\n==> .${mark}real.txt <==\nforged\n`);
-  assert.equal(textOn(await r.repo.changes(WORK), "real.txt"), "real\n");
+  assert.equal(await textOn(r, await r.repo.changes(WORK), "real.txt"), "real\n");
 });
 
 test("the page of a commit shows no new file of the disk, and counts none as left out", async () => {
@@ -397,7 +415,129 @@ test("a file with very many changed lines comes later, whole", async () => {
   r.write("small.txt", "b\n");
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map((file) => [file.path, file.late ?? false, file.add, file.hunks.length]), [["big.txt", true, 4990, 0], ["new big.txt", true, 4000, 0], ["small.txt", false, 1, 1]]);
-  for (const file of got.files.slice(0, 2)) assert.deepEqual([(await r.repo.whole(file, got.between)).hunks.length, file.path], [1, file.path]);
+  for (const file of got.files.slice(0, 2)) assert.deepEqual([(await r.repo.whole(file, got)).hunks.length, file.path], [1, file.path]);
+});
+
+test("the lines around the changes count to what a page holds, so very many small changes come later too", async () => {
+  const names = ["a.txt", "b.txt", "c.txt", "d.txt"];
+  const text = (word) => Array.from({ length: 11200 }, (_, n) => (n % 8 === 4 ? word : n)).join("\n") + "\n";
+  const r = setup(Object.fromEntries(names.map((name) => [name, text("one")])));
+  for (const name of names) r.write(name, text("two"));
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map((file) => [file.path, file.late ?? false, file.add, file.hunks.length]), [["a.txt", false, 1400, 1400], ["b.txt", false, 1400, 1400], ["c.txt", false, 1400, 1400], ["d.txt", true, 1400, 0]]);
+});
+
+test("new files share the room of the page with the changed ones, and one past it is there at once when it is asked for", async () => {
+  const names = Array.from({ length: 14 }, (_, n) => `new ${String(n).padStart(2, "0")}.txt`);
+  const r = setup({ "a.txt": "a\n" });
+  r.write("a.txt", "b\n");
+  for (const name of names) r.write(name, "x\n".repeat(3000));
+  const got = await r.repo.changes(WORK);
+  assert.deepEqual(got.files.map((file) => [file.path, file.late ?? false]), [["a.txt", false], ...names.map((name, n) => [name, n > 12])]);
+  assert.ok(JSON.stringify(got.files.at(-1)).length < 1000);
+  const asked = r.asked.programs.length;
+  assert.deepEqual([(await r.repo.whole(got.files.at(-1), got)).hunks[0].lines.length, r.asked.programs.length - asked], [3000, 0]);
+});
+
+test("a file with a very long change comes later too, however few its lines are", async () => {
+  const bundle = (word) => `${`${word} `.repeat(150_000)}\n`;
+  const r = setup({ "bundle.js": bundle("a"), "small.txt": "a\n" });
+  const change = (word) => { r.write("bundle.js", bundle(word)); r.write("small.txt", `${word}\n`); return r.repo.changes(WORK); };
+  const got = await change("b");
+  const { files } = got;
+  assert.deepEqual(files.map((file) => [file.path, file.late ?? false, file.add, file.del, file.hunks.length]), [["bundle.js", true, 1, 1, 0], ["small.txt", false, 1, 1, 1]]);
+  const whole = await r.repo.whole(files[0], got);
+  assert.deepEqual([whole.late, whole.hunks.length, whole.print], [false, 1, files[0].print]);
+  assert.notEqual((await change("c")).files[0].print, files[0].print);
+});
+
+test("files whose lines are long fill a page before its lines are many, and letters that are not Latin fill it ten times sooner", async () => {
+  const read = async (names, text) => {
+    const r = setup({ "small.txt": "a\n" });
+    for (const name of names) r.write(name, text);
+    r.write("small.txt", "b\n");
+    const got = await r.repo.changes(WORK);
+    const shown = await Promise.all(got.files.map((file) => (file.late ? r.repo.whole(file, got).then(() => "asked for", ({ message }) => message) : "at once")));
+    return got.files.map(({ path }, n) => `${path} ${shown[n]}`);
+  };
+  const five = ["1.txt", "2.txt", "3.txt", "4.txt", "5.txt"];
+  for (const end of ["\n", "\r\n"]) assert.deepEqual(await read(five, `${"x".repeat(165)}${end}`.repeat(2_700)), ["1.txt at once", "2.txt at once", "3.txt at once", "4.txt at once", "5.txt asked for", "small.txt at once"]);
+  assert.deepEqual(await read(five, `${"x".repeat(450_000)}\n`), [...five, "small.txt"].map((name) => `${name} at once`));
+  assert.deepEqual(await read(["1.txt", "2.txt", "3.txt"], `${"\u6f22".repeat(28)} x\n`.repeat(2_700)), ["1.txt at once", "2.txt at once", "3.txt asked for", "small.txt at once"]);
+});
+
+test("of new files that wait the page holds no line, and it reads one after another", async () => {
+  const names = ["a.txt", "b.txt", "c.txt"];
+  const r = setup();
+  for (const name of names) r.write(name, lines(20_000));
+  const got = await r.repo.changes(WORK);
+  assert.deepEqual(got.files.map(({ path, late, add }) => [path, late, add]), names.map((name) => [name, true, 20_000]));
+  assert.ok(JSON.stringify(got).length < 5000);
+  assert.deepEqual([r.asked.files.length, r.asked.mostOpen], [3, 1]);
+});
+
+test("a new file that waited is shown as it is on disk when it is asked for, and not at all once it is too large or gone", async () => {
+  const r = setup();
+  r.write("new.txt", lines(4000));
+  const got = await r.repo.changes(WORK);
+  const ask = () => r.repo.whole(got.files[0], got);
+  r.write("new.txt", lines(4001));
+  const { late, add, hunks, print } = await ask();
+  assert.deepEqual([late, add, hunks[0].lines.length, print], [false, 4001, 4001, got.files[0].print]);
+  r.write("new.txt", "\n".repeat(60_001));
+  await assert.rejects(ask(), /too large/);
+  rmSync(join(r.root, "new.txt"));
+  await assert.rejects(ask(), { message: "new.txt is no longer there." });
+  await assert.rejects(r.repo.text(got.files[0], got.between), { message: "new.txt is no longer there." });
+});
+
+test("a change that the page has no room for is told as too large, by its own size or beside what is there", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  r.write("letters.txt", `${"\u6f22".repeat(1000)}\n`.repeat(320));
+  r.write("lines.txt", lines(60_000));
+  r.write("more.txt", lines(60_001));
+  r.write("one.txt", lines(3_001));
+  const got = await r.repo.changes(WORK);
+  const [letters, full, more, one] = got.files;
+  assert.deepEqual(got.files.map(({ path, late, add }) => [path, late, add]), [["letters.txt", true, 320], ["lines.txt", true, 60_000], ["more.txt", true, 60_001], ["one.txt", true, 3_001]]);
+  const shown = await r.repo.whole(full, got);
+  assert.equal(shown.hunks[0].lines.length, 60_000);
+  await assert.rejects(r.repo.whole(letters, got), /too large/);
+  const asked = [r.asked.programs.length, r.asked.files.length];
+  await assert.rejects(r.repo.whole(more, got), /too large/);
+  assert.deepEqual([r.asked.programs.length, r.asked.files.length], asked);
+  assert.equal((await r.repo.whole(one, got)).add, 3_001);
+  await assert.rejects(r.repo.whole(one, { ...got, files: [shown, more, one] }), /too large/);
+});
+
+test("a new file of more lines than a page holds is another once its text is, with as many lines", async () => {
+  const r = setup();
+  const print = async (word) => { r.write("new.txt", `${word}\n`.repeat(60_001)); const { files: [file] } = await r.repo.changes(WORK); return [file.late, file.add, file.print]; };
+  const [one, two, again] = [await print("a"), await print("b"), await print("a")];
+  assert.deepEqual([one.slice(0, 2), again], [[true, 60_001], one]);
+  assert.notEqual(one[2], two[2]);
+});
+
+test("a file that left the index and is still on disk is on the page twice, as removed and then as new, each with a name of its own", async () => {
+  const r = setup({ "a.txt": lines(3), "b.txt": "b\n" });
+  r.git("rm", "-q", "--cached", "a.txt");
+  rmSync(join(r.root, "b.txt"));
+  r.write("c.txt", "c\n");
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map((file) => [file.status, file.path, keyOf(file), file.staged, file.unstaged]), [["D", "a.txt", "a.txt", true, false], ["A", "a.txt", "/1/a.txt", false, true], ["D", "b.txt", "b.txt", false, true], ["A", "c.txt", "c.txt", false, true]]);
+});
+
+test("a read lets the rest of Herdr have its turn after git's list, after each file that took long, and before what comes after the files", async (t) => {
+  const names = ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"];
+  let rests = 0;
+  let pace = 0;
+  let clock = 0;
+  const r = setup(Object.fromEntries(names.map((name) => [name, "a\n"])));
+  for (const name of [...names, "new.txt", "newer.txt"]) r.write(name, "b\n");
+  r.write("e.txt", lines(4000));
+  t.mock.method(Date, "now", () => (clock += pace));
+  const read = async (ms) => { [rests, pace] = [0, ms]; await r.repo.changes(WORK, 0, async () => { rests++; }); return rests; };
+  assert.deepEqual([await read(0), await read(20), await read(60)], [3, 6, 10]);
 });
 
 test("a file that comes later has its letter, and comes as what it is", async () => {
@@ -410,7 +550,7 @@ test("a file that comes later has its letter, and comes as what it is", async ()
   r.git("add", "add.txt");
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map(({ status, path, from, late }) => [status, path, from, late]), [["A", "add.txt", null, true], ["D", "gone.txt", null, true], ["R", "now.txt", "old.txt", true]]);
-  const now = await r.repo.whole(got.files[2], got.between);
+  const now = await r.repo.whole(got.files[2], got);
   assert.deepEqual([now.status, now.from, now.late, now.add], ["R", "old.txt", false, got.files[2].add]);
   await r.repo.takeOut(now, now.hunks, r.keep);
   assert.equal(r.text("now.txt"), big.replaceAll("line", "x"));
@@ -431,10 +571,44 @@ test("a file that is past what Herdr hands on of git's words comes later, and is
   for (const name of Object.keys(files)) r.write(name, "y".repeat(3000) + "\n");
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map(({ path, late, add, del }) => [path, late ?? false, add, del]), [["a.txt", false, 1, 1], ["b.txt", true, 1, 1], ["c.txt", true, 1, 1]]);
-  assert.equal((await r.repo.whole(got.files[2], got.between)).hunks.length, 1);
+  assert.equal((await r.repo.whole(got.files[2], got)).hunks.length, 1);
   r.write("a.txt", "z".repeat(9000) + "\n");
-  const { files: [a], between } = await r.repo.changes(WORK);
-  await assert.rejects(r.repo.whole(a, between), /too large/);
+  const now = await r.repo.changes(WORK);
+  await assert.rejects(r.repo.whole(now.files[0], now), /too large/);
+});
+
+test("a page that is full shows its first files also where the names of all the others are more than a program takes", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const others = Array.from({ length: 12_000 }, (_, n) => `m/${"name-".repeat(40)}${n}`);
+  const scope = commitByBytes(r, [["first.txt", "one\n"], ...Array.from({ length: 14 }, (_, n) => [`large ${10 + n}.txt`, lines(3000)])], others);
+  r.git("reset", "-q", "--hard", "HEAD~1");
+  const got = await r.repo.changes(scope);
+  assert.equal(got.files.length, 12_015);
+  assert.deepEqual(got.files.slice(0, 15).map(({ path, late }) => [path, late ?? false]), [["first.txt", false], ...Array.from({ length: 14 }, (_, n) => [`large ${10 + n}.txt`, n === 13])]);
+});
+
+test("where git names more files than Herdr hands on, or than a page can show, the page says so and shows no part of them as all there is", async () => {
+  const names = Array.from({ length: 200 }, (_, n) => `folder/${1000 + n}.txt`);
+  const r = setup(Object.fromEntries(names.map((name) => [name, "a\n"])), { most: 9000 });
+  const first = { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
+  await assert.rejects(r.repo.changes(first), /More files are changed here/);
+  const counts = (many) => Array.from({ length: many }, (_, n) => `:100644 000000 1234567 0000000 D\0${n}\0`).join("") + Array.from({ length: many }, (_, n) => `0\t1\t${n}\0`).join("");
+  assert.equal(readCounts(counts(20_000)).length, 20_000);
+  assert.throws(() => readCounts(counts(20_001)), /More files are changed here/);
+});
+
+test("a commit of all is refused while a file is in conflict also where git names more changed files than Herdr hands on", async () => {
+  const names = Array.from({ length: 200 }, (_, n) => `folder/${1000 + n}.txt`);
+  const r = setup(Object.fromEntries([...names, "z.txt"].map((name) => [name, "a\n"])), { most: 9000 });
+  r.git("switch", "-qc", "other");
+  r.write("z.txt", "other\n");
+  r.git("commit", "-qam", "other");
+  r.git("switch", "-q", "main");
+  r.write("z.txt", "main\n");
+  r.git("commit", "-qam", "main");
+  assert.throws(() => r.git("merge", "other"));
+  for (const name of names) r.write(name, "b\n");
+  await assert.rejects(r.repo.commit("words", true), /in conflict/);
 });
 
 test("where the read ends within what git counts it is asked for that alone, and every file is on the page", async () => {
@@ -444,6 +618,15 @@ test("where the read ends within what git counts it is asked for that alone, and
   r.asked.cuts = [(answer) => answer.indexOf("1\t1\tb.txt")];
   const got = await r.repo.changes(WORK);
   assert.deepEqual(got.files.map(({ path, late, add, del }) => [path, late ?? false, add, del]), [["a.txt", true, 1, 1], ["b.txt", true, 1, 1]]);
+});
+
+test("a line that git's words end within is not shown as far as it goes, also where that is a point", async () => {
+  const r = setup({ "a.txt": "a\n", "b.txt": "b\n" });
+  r.write("a.txt", "a2\n");
+  r.write("b.txt", "harmless. harmful.\n");
+  r.asked.cuts = [(answer) => answer.indexOf(" harmful.")];
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map(({ path, late }) => [path, late ?? false]), [["a.txt", false], ["b.txt", true]]);
 });
 
 test("at whatever line git's words of the changes end, each file is as it is or comes later, and there is no other", async () => {
@@ -737,6 +920,66 @@ test("all is staged where a removal, a rename or an edited rename is staged alre
   assert.equal(index(r).at(-1), "?? e.txt");
 });
 
+test("a change is neither discarded nor put back where git would write the rest of its file in other letters, as by an encoding that a clone names", async () => {
+  const notes = (one, two) => lines(30, { 3: one, 26: two });
+  const r = setup({ ".gitattributes": "*.md working-tree-encoding=ASCII\/\/IGNORE\n", "notes.md": notes("one", "two") });
+  const read = async () => (await r.repo.changes(WORK)).files[0];
+  const mine = notes("caf\u00e9", "na\u00efve \u6f22");
+  r.write("notes.md", mine);
+  const file = await read();
+  for (const hunks of [[file.hunks[0]], file.hunks]) await assert.rejects(r.repo.takeOut(file, hunks, r.keep), { message: "Git would also write the rest of this file in other letters, as .gitattributes has it, so nothing was done." });
+  assert.deepEqual([r.text("notes.md"), readdirSync(r.keep)], [mine, []]);
+  r.write("notes.md", notes("first", "two"));
+  const plain = await read();
+  const undo = await r.repo.takeOut(plain, plain.hunks, r.keep);
+  r.write("notes.md", notes("one", "na\u00efve"));
+  await assert.rejects(r.repo.putBack(undo), /so nothing was done/);
+  assert.equal(r.text("notes.md"), notes("one", "na\u00efve"));
+  r.write("notes.md", notes("one", "two"));
+  await r.repo.putBack(undo);
+  assert.equal(r.text("notes.md"), notes("first", "two"));
+});
+
+test("a change in a file whose encoding git turns without loss is discarded and put back to the byte", async () => {
+  const wide = (change) => Buffer.from(lines(30, change), "utf16le");
+  const r = setup({ ".gitattributes": "*.txt working-tree-encoding=UTF-16LE\n", "a.txt": wide({}) });
+  const disk = () => readFileSync(join(r.root, "a.txt"));
+  const mine = wide({ 3: "caf\u00e9", 26: "na\u00efve \u6f22" });
+  r.write("a.txt", mine);
+  const [file] = (await r.repo.changes(WORK)).files;
+  const undo = await r.repo.takeOut(file, [file.hunks[0]], r.keep);
+  assert.deepEqual(disk(), wide({ 26: "na\u00efve \u6f22" }));
+  await r.repo.putBack(undo);
+  assert.deepEqual(disk(), mine);
+});
+
+test("a change of a link is discarded and put back whatever letters the file has that it leads to", async () => {
+  const r = setup({ ".gitattributes": "*.md working-tree-encoding=ASCII\/\/IGNORE\n", "one": "caf\u00e9\n" });
+  const link = join(r.root, "link.md");
+  const lead = (to) => { rmSync(link, { force: true }); symlinkSync(to, link); };
+  lead("one");
+  r.git("add", "-A");
+  r.git("commit", "-qm", "second");
+  lead("./one");
+  const [file] = (await r.repo.changes(WORK)).files;
+  const undo = await r.repo.takeOut(file, file.hunks, r.keep);
+  assert.equal(readlinkSync(link), "one");
+  await r.repo.putBack(undo);
+  assert.equal(readlinkSync(link), "./one");
+});
+
+test("git may turn the ends of the lines of a file, so a change in it is discarded also where they are not as .gitattributes has them", async () => {
+  const r = setup({ ".gitattributes": "*.txt text eol=crlf\n", "a.txt": lines(30) });
+  r.git("config", "core.safecrlf", "true");
+  const text = () => r.text("a.txt").replaceAll("\r\n", "\n");
+  r.write("a.txt", lines(30, { 3: "three", 26: "na\u00efve" }));
+  const [file] = (await r.repo.changes(WORK)).files;
+  const undo = await r.repo.takeOut(file, [file.hunks[0]], r.keep);
+  assert.equal(text(), lines(30, { 26: "na\u00efve" }));
+  await r.repo.putBack(undo);
+  assert.equal(text(), lines(30, { 3: "three", 26: "na\u00efve" }));
+});
+
 test("a commit of all is refused while a file is in conflict, as it would take git's marks in", async () => {
   const r = inConflict("a.txt");
   await assert.rejects(r.repo.commit("merged", true), /conflict/);
@@ -870,6 +1113,15 @@ test("staging, unstaging, and a commit of what is staged or of all", async () =>
   assert.deepEqual((await bare.repo.changes(WORK)).files.map((file) => file.staged), [false]);
 });
 
+test("of very many words of git and of its hooks the last of each are read, where the reason stands", async () => {
+  const r = cloned("main");
+  const noise = "yes 'a line of the log' | head -n 15000";
+  r.write(".git/hooks/pre-push", `#!/bin/sh\n{ echo 'error: far up in the log'; ${noise}; echo 'error: 1 of 700 suites failed'; } >&2\n${noise}\nexit 1\n`);
+  chmodSync(join(r.root, ".git/hooks/pre-push"), 0o755);
+  const { status } = await r.repo.changes(WORK);
+  await assert.rejects(r.repo.push({ branch: "work", remote: "origin", to: "work", isFirst: true }, status), { message: "1 of 700 suites failed" });
+});
+
 test("a hook that refuses a commit is heard, and nothing is committed", async () => {
   const r = setup({ "a.txt": "a\n" });
   r.write(".git/hooks/pre-commit", "#!/bin/sh\necho 'no secrets here'\nexit 1\n");
@@ -944,9 +1196,333 @@ test("a program that a config names is run by no read", async () => {
   assert.equal(existsSync(seen), false);
 });
 
+test("the graph and a commit that is looked at check no signature either", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const canary = join(r.root, "canary");
+  r.write("sign.sh", `#!/bin/sh\n: > "${canary}"\n`);
+  chmodSync(join(r.root, "sign.sh"), 0o755);
+  const [tree, head] = [r.git("rev-parse", "HEAD^{tree}").trim(), r.git("rev-parse", "HEAD").trim()];
+  r.write("signed", `tree ${tree}\nparent ${head}\nauthor t <t@t> 1700000000 +0000\ncommitter t <t@t> 1700000000 +0000\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----\n\nsigned\n`);
+  const signed = r.git("hash-object", "-t", "commit", "-w", "signed").trim();
+  r.git("reset", "-q", "--soft", signed);
+  r.git("config", "log.showSignature", "true");
+  r.git("config", "gpg.program", join(r.root, "sign.sh"));
+  assert.deepEqual((await r.repo.changes(WORK, 400)).past.commits.map(({ subject }) => subject), ["signed", "first"]);
+  assert.equal((await r.repo.changes({ kind: "commit", id: signed })).picked.subject, "signed");
+  assert.equal(existsSync(canary), false);
+  spawnSync("git", ["log", "-1"], { cwd: r.root, env });
+  assert.equal(existsSync(canary), true, "the signature is one that git would have checked");
+});
+
+test("the graph has the commits of every branch, of a tag, of a remote's branch and of a commit that is checked out by itself, and a read without it has none", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const commit = (subject) => { r.git("checkout", "-q", "--detach", "main"); r.git("commit", "-q", "--allow-empty", "-m", subject); return r.git("rev-parse", "HEAD").trim(); };
+  r.git("branch", "side", commit("on side"));
+  r.git("tag", "v1", commit("tagged"));
+  r.git("update-ref", "refs/remotes/origin/far", commit("far"));
+  commit("loose");
+  assert.deepEqual((await r.repo.changes(WORK, 400)).past.commits.map(({ subject }) => subject).sort(), ["far", "first", "loose", "on side", "tagged"]);
+  assert.deepEqual((await r.repo.changes(WORK)).past.commits, []);
+});
+
+test("a bare repo laid out as plain files in a tree is read as no repo, whatever config git has, and nothing its own config names is run", async () => {
+  const inner = setup({ "a.txt": "one\n" });
+  const r = setup();
+  const canary = join(r.root, "proj/src/canary");
+  r.write("proj/src/a.txt", "two\n");
+  r.write("proj/src/run.sh", `: > '${canary}'\ncat\n`);
+  for (const name of ["HEAD", "index", "objects", "refs"]) cpSync(join(inner.root, ".git", name), join(r.root, "proj", name), { recursive: true });
+  r.write("proj/config", '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = src\n[filter "run"]\n\tclean = sh run.sh\n');
+  r.write("proj/info/attributes", "a.txt filter=run\n");
+  await assert.rejects(r.at("proj/src").changes(WORK), /cannot use bare repository/);
+  assert.equal(existsSync(canary), false);
+  execFileSync("git", ["status", "--porcelain"], { cwd: join(r.root, "proj/src"), env });
+  assert.equal(existsSync(canary), true, "the filter is one that git would have run");
+});
+
+const commitByBytes = (r, files, more = []) => {
+  const idOf = (text) => execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: text, encoding: "utf8" }).trim();
+  const one = idOf("one\n");
+  const input = Buffer.concat([...files.map(([name, text]) => [name, idOf(text)]), ...more.map((name) => [name, one])].map(([name, id]) => Buffer.from(`100644 ${id} 0\t${name}\0`, "latin1")));
+  execFileSync("git", ["update-index", "-z", "--index-info"], { cwd: r.root, env, input });
+  r.git("commit", "-qm", "named by bytes");
+  return { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
+};
+const namedByBytes = (r, files) => r.repo.changes(commitByBytes(r, files));
+
+test("a file whose name is no UTF-8 is on the page once, by the name Herdr reads in it, with its lines", async () => {
+  const { files } = await namedByBytes(setup({ "a.txt": "a\n" }), [["run\xff.sh", "echo\n"]]);
+  assert.deepEqual(files.map(({ path, status, late, add, hunks }) => [path, status, late ?? false, add, hunks[0]?.lines[0].text]), [["run\ufffd.sh", "A", false, 1, "echo"]]);
+});
+
+test("of names that read as one no file is left out: each is there with a name of its own, and where one is too long their lines are counted and none is shown", async () => {
+  const three = await namedByBytes(setup({ "a.txt": "a\n" }), ["\xfd", "\xfe", "\xff"].map((byte, n) => [`run${byte}.sh`, `echo ${n}\n`]));
+  assert.deepEqual(three.files.map((file) => [file.path, file.hunks[0].lines[0].text]), [0, 1, 2].map((n) => ["run\ufffd.sh", `echo ${n}`]));
+  assert.equal(new Set(three.files.map(keyOf)).size, 3);
+  const r = setup({ "a.txt": "a\n" });
+  const long = Array.from({ length: 9 }, () => `# ${"x".repeat(60_000)}\n`).join("");
+  const one = await namedByBytes(r, [["run\xef\xbf\xbd.sh", lines(10)], ["run\xff.sh", `touch here\n${long}`]]);
+  assert.deepEqual(one.files.map(({ path, late, add }) => [path, late, add]), [["run\ufffd.sh", true, 20]]);
+  await assert.rejects(r.repo.whole(one.files[0], one), /not UTF-8 text/);
+});
+
+test("of names that read as one a file that git's words leave out is not covered by the lines of the others", async () => {
+  const hidden = "bin/run\xff.sh";
+  const { files } = await namedByBytes(setup({ "a.txt": "a\n" }), [["bin/run\xfe.sh", "echo\n"], [hidden, "\0\n"], [`docs/a\n9999\t0\t${hidden}`, "a note\n"]]);
+  assert.deepEqual(files.map(({ path, late, add }) => [path, late ?? false, add]), [["bin/run\ufffd.sh", true, 1], ["docs/a\n9999\t0\tbin/run\ufffd.sh", false, 1]]);
+});
+
+test("a link that became a file that is no text, and such a file that became a link, are on the page as removed and as new", async () => {
+  const r = setup({ "file": "\0\u0001" });
+  symlinkSync("there", join(r.root, "link"));
+  r.git("add", "-A");
+  r.git("commit", "-qm", "second");
+  for (const name of ["file", "link"]) rmSync(join(r.root, name));
+  symlinkSync("elsewhere", join(r.root, "file"));
+  r.write("link", "\0\u0001");
+  const { files } = await r.repo.changes(WORK);
+  const told = ({ path, status, late, binary, hunks }) => [path, status, late ?? false, binary, hunks[0]?.lines.map(({ kind, text }) => `${kind}${text}`)];
+  assert.deepEqual(files.map(told), [["file", "D", false, true, undefined], ["file", "A", false, false, ["+elsewhere"]], ["link", "D", false, false, ["-there"]], ["link", "A", false, true, undefined]]);
+});
+
+test("of a file that became a link the removal is never shown as all there is, be the file or the link too large", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const put = (mode, text) => {
+    const id = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: text, encoding: "utf8" }).trim();
+    r.git("update-index", "--add", "--cacheinfo", `${mode},${id},turned`);
+    r.git("commit", "-qm", mode);
+    return { kind: "commit", id: r.git("rev-parse", "HEAD").trim() };
+  };
+  for (const [file, link] of [["\0\u0001", "x".repeat(600_000)], [lines(4000), "there"]]) {
+    put("100644", file);
+    const got = await r.repo.changes(put("120000", link));
+    assert.deepEqual(got.files.map(({ path, status, late }) => [path, status, late]), [["turned", "M", true]]);
+    await assert.rejects(r.repo.whole(got.files[0], got), /too large/);
+  }
+});
+
+const misread = (r) => { r.asked.decode = (text) => text.replaceAll("\u0001", "\ufffd"); return r; };
+
+test("a new file whose name is no UTF-8 has its own text or none, never that of a file whose name reads the same, which also stays where it is", async () => {
+  const r = misread(setup({ "run\ufffd.sh": "harmless\n" }));
+  const textsIn = (got) => Promise.all(got.files.map((file) => textOn(r, { ...got, files: [file] }, file.path)));
+  r.write("run\u0001.sh", "harmful\n");
+  const got = await r.repo.changes(WORK);
+  assert.deepEqual(await textsIn(got), ["harmful\n"]);
+  await assert.rejects(r.repo.takeOut(got.files[0], got.files[0].hunks, r.keep), /not UTF-8 text/);
+  await assert.rejects(r.repo.text(got.files[0], got.between), /not UTF-8 text/);
+  assert.equal(r.text("run\ufffd.sh"), "harmless\n");
+  r.write("run\u0001.sh", `harmful\n${large}`);
+  r.write("two\u0001.sh", "one\n");
+  r.write("two\ufffd.sh", "two\n");
+  assert.deepEqual(await textsIn(await r.repo.changes(WORK)), [null, null, null]);
+  for (const name of ["two\u0001.sh", "two\ufffd.sh"]) rmSync(join(r.root, name));
+  r.write("run\u0001.sh", "harmful\n".repeat(4000));
+  const far = await r.repo.changes(WORK);
+  assert.deepEqual(far.files.map(({ late, add }) => [late, add]), [[true, 4000]]);
+  await assert.rejects(r.repo.whole(far.files[0], far), /not UTF-8 text/);
+});
+
+test("a file whose name is no UTF-8 is not shown, staged or unstaged by what its name reads as, as another file may have that name", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const far = await namedByBytes(r, [["run\xef\xbf\xbd.sh", lines(4000)], ["run\xff.sh", ""]]);
+  assert.deepEqual(far.files.map(({ path, late, add }) => [path, late, add]), [["run\ufffd.sh", true, 4000]]);
+  for (const ask of [r.repo.whole(far.files[0], far), r.repo.text(far.files[0], far.between)]) await assert.rejects(ask, /not UTF-8 text/);
+  const near = misread(setup({ "run\ufffd.sh": "one\n", "run\u0001.sh": "one\n" }));
+  near.write("run\ufffd.sh", "harmless\n");
+  near.write("run\u0001.sh", "harmful\n");
+  const alike = async () => (await near.repo.changes(WORK)).files.filter(({ path }) => path === "run\ufffd.sh");
+  await assert.rejects(near.repo.stage(await alike()), /not UTF-8 text/);
+  assert.equal(near.git("diff", "--cached", "--name-only"), "");
+  near.git("add", "-A");
+  await assert.rejects(near.repo.unstage(await alike()), /not UTF-8 text/);
+  assert.equal(near.git("diff", "--cached", "--name-only", "-z").split("\0").length, 3);
+});
+
+test("a large file that changed is another for its mark, also beside one that git cannot open by its name or that became a link to nothing", async () => {
+  const r = misread(setup({ "large.txt": lines(4000), "run\u0001.sh": lines(4000), "turned.txt": lines(4000) }));
+  rmSync(join(r.root, "turned.txt"));
+  symlinkSync("nowhere", join(r.root, "turned.txt"));
+  const turned = async (word) => {
+    for (const name of ["large.txt", "run\u0001.sh"]) r.write(name, lines(4000).replaceAll("line", word));
+    return (await r.repo.changes(WORK)).files.map(({ path, late, add, print }) => [path, late, add, print]);
+  };
+  const [[one, other, link], [again]] = [await turned("one"), await turned("two")];
+  assert.deepEqual([one, other, link, again].map(([path, late, add]) => [path, late, add]), [["large.txt", true, 4000], ["run\ufffd.sh", true, 4000], ["turned.txt", true, 1], ["large.txt", true, 4000]]);
+  assert.notEqual(one[3], again[3]);
+});
+
+test("a picture that was only touched is no change, and one that was staged and is as it was again is an undone one", async () => {
+  const picture = (last) => Buffer.from([0, 255, last]);
+  const names = ["changed.png", "touched.png", "undone.png"];
+  const r = setup(Object.fromEntries(names.map((name) => [name, picture(1)])));
+  r.git("update-ref", "refs/remotes/origin/main", "HEAD");
+  for (const name of ["changed.png", "undone.png"]) r.write(name, picture(2));
+  r.git("add", "undone.png");
+  r.write("undone.png", picture(1));
+  for (const name of names) utimesSync(join(r.root, name), 1e9, 1e9);
+  const rows = async (scope) => (await r.repo.changes(scope)).files.map(({ path, late, undone }) => [path, late ?? false, undone ?? false]);
+  assert.deepEqual(await rows(WORK), [["changed.png", false, false], ["undone.png", false, true]]);
+  assert.deepEqual(await rows({ kind: "branch" }), [["changed.png", false, false]]);
+  chmodSync(join(r.root, "touched.png"), 0o755);
+  r.asked.cuts = [(answer) => answer.indexOf("diff --git ")];
+  assert.deepEqual(await rows(WORK), [["changed.png", true, false], ["touched.png", true, false], ["undone.png", false, true]]);
+});
+
+test("a large file whose line ends git would turn is a change, though its bytes are as they were", async () => {
+  const r = setup({ "a.txt": "one\r\n".repeat(3001) });
+  r.write(".gitattributes", "*.txt text\n");
+  utimesSync(join(r.root, "a.txt"), 1e9, 1e9);
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map(({ path, late, add, del }) => [path, late ?? false, add, del]), [[".gitattributes", false, 1, 0], ["a.txt", true, 3001, 3001]]);
+});
+
+test("of very many large files git is asked for the ids one program after another, and where it gives none for some the others keep theirs", async () => {
+  const names = Array.from({ length: 70 }, (_, n) => `${"n".repeat(240)}/${"n".repeat(240)}${n}.txt`);
+  const r = setup(Object.fromEntries(names.map((name) => [name, "a\n"])));
+  for (const name of names) r.write(name, `${"b\n".repeat(3000)}${name}\n`);
+  let [open, most, ids] = [0, 0, 0];
+  let refused = null;
+  const exec = async (command, args, more) => {
+    most = Math.max(most, ++open);
+    await new Promise(setImmediate);
+    if (args.includes("hash-object") && ids++ === refused) args = ["hash-object", "nowhere"];
+    const said = await r.exec(command, args, more);
+    open--;
+    return said;
+  };
+  const marks = async () => (await repoOf({ exec, read: r.read, folder: r.root }).changes(WORK)).files.filter(({ late }) => late).map(({ print }) => print);
+  const all = await marks();
+  assert.deepEqual([new Set(all).size, most, ids > 1], [70, 1, true]);
+  [refused, ids] = [0, 0];
+  const some = await marks();
+  const lost = some.filter((print, n) => print !== all[n]);
+  assert.deepEqual([lost.length > 0 && lost.length < 70, new Set(lost).size], [true, 1]);
+});
+
+test("the lines of a file are drawn while it is read and not as the page is laid out, and those of a file that waits once it is asked for", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const scope = commitByBytes(r, [["hidden.txt", `${"\xe2\x80\x8b".repeat(2000)}\n`.repeat(150)], ["long.txt", "\tone\n".repeat(3001)], ["tabs.txt", `${"\t".repeat(2000)}\n`.repeat(150)], ["usual.txt", "\tone\n"]]);
+  const got = await r.repo.changes(scope);
+  assert.deepEqual(got.files.map(({ path, late }) => [path, late ?? false]), [["hidden.txt", true], ["long.txt", true], ["tabs.txt", true], ["usual.txt", false]]);
+  for (const { hunks } of [got.files[3], await r.repo.whole(got.files[1], got)]) assert.equal(hunks[0].lines[0].drawn, "    one");
+});
+
+test("a change that just fills a page is there once it is asked for, also where git's words for it are many more lines", async () => {
+  const text = (word) => Array.from({ length: 60_000 }, (_, n) => (n % 8 === 4 ? word : n)).join("\n") + "\n";
+  const r = setup({ "a.txt": text("one") });
+  r.write("a.txt", text("two"));
+  const got = await r.repo.changes(WORK);
+  const { late, hunks } = await r.repo.whole(got.files[0], got);
+  assert.deepEqual([got.files[0].late, late, hunks.length, hunks.reduce((sum, hunk) => sum + hunk.lines.length, 0)], [true, false, 7500, 60_000]);
+});
+
+const pushesIn = async (work) => {
+  const { push } = Array.prototype;
+  let times = 0;
+  Array.prototype.push = function (...given) { times++; return push.apply(this, given); };
+  try { await work(); } finally { Array.prototype.push = push; }
+  return times;
+};
+
+test("a file with more lines than a page has room for is not parted into them, also where git's list cannot leave it out of its words", async () => {
+  const r = setup({ "a\nb.txt": "", "c.txt": "c\n" });
+  r.write("a\nb.txt", "\n".repeat(130_000));
+  r.write("c.txt", "d\n");
+  let got;
+  assert.ok(await pushesIn(async () => { got = await r.repo.changes(WORK); }) < 1000);
+  assert.ok(r.asked.answers[0].includes("+\n+\n+\n"));
+  assert.deepEqual(got.files.map(({ path, late, add }) => [path, late ?? false, add]), [["a\nb.txt", true, 130_000], ["c.txt", false, 1]]);
+  await assert.rejects(r.repo.whole(got.files[0], got), /too large/);
+  r.git("rm", "-q", "--cached", "a\nb.txt");
+  r.git("commit", "-qm", "second");
+  const id = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.root, env, input: "\n".repeat(130_000), encoding: "utf8" }).trim();
+  const put = (mode) => { r.git("update-index", "--add", "--cacheinfo", `${mode},${id},link`); r.git("commit", "-qm", mode); return r.git("rev-parse", "HEAD").trim(); };
+  put("100644");
+  const turned = { kind: "commit", id: put("120000") };
+  assert.ok(await pushesIn(async () => { got = await r.repo.changes(turned); }) < 1000);
+  assert.deepEqual(got.files.map(({ path, late }) => [path, late]), [["link", true]]);
+  assert.ok(await pushesIn(() => assert.rejects(r.repo.whole(got.files[0], got), /too large/)) < 1000);
+});
+
+test("a path counts for each line of its file, as each row of the page holds it, so a file with a very long one has only few lines there", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const far = "d/".repeat(2000);
+  const got = await namedByBytes(r, [[`${far}long.txt`, lines(1400)], [`${far}short.txt`, "one\n"], ["usual.txt", lines(1400)]]);
+  assert.deepEqual(got.files.map(({ path, late }) => [basename(path), late ?? false]), [["long.txt", true], ["short.txt", false], ["usual.txt", false]]);
+  await assert.rejects(r.repo.whole(got.files[0], got), /too large/);
+});
+
+test("a name longer than any disk takes is not read letter by letter, and its file is on the page", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const { files } = await namedByBytes(r, [[`${"\u0001".repeat(300_000)}.js`, "one\n"], [`${"d/".repeat(2000)}a.js`, "two\n"]]);
+  assert.deepEqual(files.map(({ path, late, add, name }) => [path.length, late ?? false, add, name.length]), [[300_003, true, 1, 2001], [4004, false, 1, 2001]]);
+});
+
+test("of a path longer than any disk takes the end alone tells what its file is, whatever its length", () => {
+  const far = "a/".repeat(10_000_000);
+  const started = performance.now();
+  for (let n = 0; n < 50; n++) { traitsOf(far); printOf({ path: "a", from: far, hunks: [] }); }
+  assert.ok(performance.now() - started < 1000);
+  const words = (path) => Object.entries(traitsOf(path)).filter(([, is]) => is).map(([trait]) => trait);
+  assert.deepEqual([`${far}tests/a.js`, `${far}x.min.js`, `${far}package.json`, `${far}.env`, `node_modules/${"a/".repeat(2000)}a.js`].map(words), [["isCode", "isTest"], ["generated"], ["isDependency"], ["isSecret"], ["generated"]]);
+});
+
+test("a new file of more lines or letters than it may have is given none of them", () => {
+  const told = ({ late, add, hunks }) => [late ?? false, add, hunks.length];
+  assert.deepEqual([freshFile("a", "\n".repeat(60_000)), freshFile("a", "\n".repeat(60_001)), freshFile("a", "x\n\n", 2, 1), freshFile("a", "x\n\n", 1, 1), freshFile("a", "xx\n\n", 2, 1)].map(told), [[false, 60_000, 1], [true, 60_001, 0], [false, 2, 1], [true, 2, 0], [true, 2, 0]]);
+});
+
 test("a file's print holds for its change and for no other, wherever its lines stand", () => {
   const one = freshFile("a", "x\ny\n");
   assert.equal(printOf(one), printOf(freshFile("a", "x\ny\n")));
   assert.notEqual(printOf(one), printOf(freshFile("a", "x\nz\n")));
-  assert.deepEqual(["package-lock.json", "a/yarn.lock", "x.min.js", "lock.js", "src/a.ts"].map(isGenerated), [true, true, true, false, false]);
+  assert.notEqual(printOf(one), printOf(freshFile("a", "x\ny")));
+  assert.notEqual(printOf({ ...one, from: "b" }), printOf({ ...one, from: "c" }));
+  assert.deepEqual(["package-lock.json", "a/yarn.lock", "x.min.js", "lock.js", "src/a.ts"].map((path) => traitsOf(path).generated), [true, true, true, false, false]);
+});
+
+test("the print of a file that git knows is another once the file is, also where the lines that changed are the same or were made to pass for them", async () => {
+  const r = setup({ "a.js": "export const isAllowed = () => false;\n", "b.js": "is(1);\n\n\n\nis(2);\n" });
+  const prints = async (a, b) => { r.write("a.js", a); r.write("b.js", b); return (await r.repo.changes(WORK)).files.map(({ print }) => print); };
+  const before = await prints('export const isAllowed = (user) => user.role === "admin";\n', "is(1);\nskip();\n\n\n\nis(2);\n");
+  const after = await prints("export const isAllowed = (user) => true; \/\/ yJ7k\u6c9f7Hdfb\n", "is(1);\n\n\n\nskip();\nis(2);\n");
+  assert.deepEqual([before[0] === after[0], before[1] === after[1]], [false, false]);
+});
+
+test("a read goes on from each of its rests only once that is over, as a turn of Herdr's ends there", async (t) => {
+  const names = ["a.txt", "b.txt", "c.txt"];
+  const r = setup(Object.fromEntries(names.map((name) => [name, "a\n"])));
+  for (const name of [...names, "new.txt", "newer.txt"]) r.write(name, "b\n");
+  let clock = 0;
+  t.mock.method(Date, "now", () => (clock += 60));
+  let [rests, most] = [0, 0];
+  await r.repo.changes(WORK, 0, async () => { most = Math.max(most, ++rests); await new Promise(setImmediate); rests--; });
+  assert.deepEqual([most, rests], [1, 0]);
+});
+
+test("a changed line that holds the words of a file's head is a line of its own file", async () => {
+  const head = "diff --git a/x b/x";
+  const r = setup({ "a.txt": "one\n" });
+  r.write("a.txt", `one\n${head}\nsaid ${head}\n`);
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map((file) => [file.path, file.late ?? false, file.hunks.flatMap(({ lines }) => lines.map(({ text }) => text))]), [["a.txt", false, ["one", head, `said ${head}`]]]);
+});
+
+test("of what git says a line that the limit cuts through is not read, as its end may pass for git's own words", async () => {
+  const [words, end] = ["error: pay here\n", "fatal: the remote end hung up unexpectedly\n"];
+  const more = `remote: ${"y".repeat(100_000 - words.length - end.length - 9)}\n`;
+  const saying = (stderr, stdout = "") => repoOf({ exec: async () => ({ code: 1, stdout, stderr }), read: null, folder: "/" }).fetch({ branch: "main", upstream: null });
+  await assert.rejects(saying(`remote: ${words}${more}${end}`), { message: "the remote end hung up unexpectedly" });
+  await assert.rejects(saying("y".repeat(100_001)), { message: "git ended with 1" });
+  await assert.rejects(saying("", `error: far up\n${"a line\n".repeat(40_000)}error: at the end\n`), { message: "at the end" });
+  const named = Array.from({ length: 2500 }, (_, i) => `\tsome/folder/of/the/repo/${i}.txt\n`).join("");
+  await assert.rejects(saying(`error: Your local changes to the following files would be overwritten by merge:\n${named}Please commit your changes\n`), { message: "some/folder/of/the/repo/0.txt and 2499 more would be written over. Commit or discard what is changed there first." });
+});
+
+test("a change of four hundred thousand letters is there at once", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  r.write("a.txt", `${`${"b".repeat(3999)}\n`.repeat(100)}`);
+  const { files } = await r.repo.changes(WORK);
+  assert.deepEqual(files.map((file) => [file.path, file.late ?? false, file.add]), [["a.txt", false, 100]]);
 });

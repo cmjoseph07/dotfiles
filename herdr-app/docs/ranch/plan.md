@@ -277,6 +277,9 @@ Task 120 built 2026-12-31: the page has the two tabs and draws the files or the 
 Task 120's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
 Task 121 built 2026-12-31: no file of the phase has a comment, 281 lines of them gone and three names changed for it; 183 cases run with no failure, and the comment check has a second form, as one line it named is a line of a shell script (its Built lines).
 Task 121's build approved the same day, in the words "Approve, commit and push", with its commit and its push.
+Checkpoint P1's test step run 2026-12-31 on `bd46f0d`, approved the same day in the word "Approve": 183 cases run with no failure, the checkpoint's greps, the comment check and the load check hold, and check 54 was read at three widths in the scratch Herdr (spec decisions log).
+Checkpoint P1's review step run 2027-01-01, approved the same day: three fresh reviewers, of the code, of the security and of the tests, in three rounds, the most that the rule allows, found five points critical and 27 required, each fixed as a class, tests first, and older than the phase for the most part; no fresh reviewer has read the fixes of the last reader's findings (spec decisions log).
+On the final bytes 322 cases run with no failure, 300 of 302 breaks are red and the two others change nothing that can be seen, and the checkpoint's greps, the comment check and `herdr-app check` hold; the fixes are in the working tree, and so in the owner's running Herdr, with no error in `herdr-app status`.
 Task list target: this file (the project keeps spec, plan and tasks together under `herdr-app/docs/ranch/`, not in `tasks/`).
 
 ## Overview
@@ -2274,6 +2277,22 @@ done) | grep -v 'Thing.make("text", 12); // why' | grep -vF '*) from=$head ;;'
 ```
 
 Tried that day in `/bin/bash` and in `zsh -f`: on the working tree it prints nothing and ends with 1, and on a copy with three comments put in, one on a line of its own, one after code and one line that begins with a star, it names the three and ends with 0.
+From Checkpoint P1, 2027-01-01: the review changed `diff.js`, `model.js` and `tokens.js`, so they and their tests lost their comments, as Task 121 has it, 101 lines, and no file of the mod has one.
+The words of each are in `bd46f0d`.
+The check reads every file of the folder from here on.
+Three files have `//` or `/*` in the made-up code that they color or read, so of those it names the lines that begin with a comment alone; in `git.test.js` such code has its slashes escaped:
+
+```sh
+(cd herdr-app/mods/changes-review && for f in *.js; do
+  case $f in
+    tokens.js|tokens.test.js|diff.test.js) shape='^[[:space:]]*(//|/\*|\*)' ;;
+    *) shape='(^|[^:"'\''`\\])//|/\*|^[[:space:]]*\*' ;;
+  esac
+  grep -nE "$shape" "$f" /dev/null
+done) | grep -v 'Thing.make("text", 12); // why' | grep -vF '*) from=$head ;;'
+```
+
+Tried that day in `/bin/bash` and in `/bin/zsh`: it prints nothing and ends with 1, and on the files as they were before it names the 101 lines.
 
 ## Task list
 
@@ -4993,8 +5012,8 @@ Done when each of these holds:
 - No file of the phase has a comment: the comment check prints nothing.
 - The page loads: `herdr-app check herdr-app/mods/changes-review` passes, and `herdr-app status` lists no error.
 
-- [ ] Test
-- [ ] Review
+- [x] Test
+- [x] Review
 - [ ] Simplify
 - [ ] Ship
 
@@ -5007,6 +5026,10 @@ Done when each of these holds:
     The cases stand on scratch repos whose config and hooks are as somebody else might have written them, each route with a canary; a case first holds the sign that its route was walked, and only then that the canary is not there.
     Nothing of the four runs without a press: a stand-in for git that writes down each call has none of the four through four reads on each tab, on a repo whose remote is ahead.
     `history.test.js` begins here, with the cases of the rule for a name and of the words.
+    From Checkpoint P1, 2027-01-01: `history.test.js` is there since that checkpoint's review, with seven cases: the seven lines of the graph, the words of a refusal, and where a push goes.
+    `complaintOf` leaves the lines of the remote out by the `remote: ` before them since then, and its patterns begin and end where git's own line does, so that a remote's sentence is not taken for git's and a long line costs no time; a word that is added here keeps to that.
+    An ssh host's own words come with no `remote: ` before them and read as git's, which the sketch of this task has to say something of.
+    The reads are handed `safe.bareRepository=explicit` by `READ` in `read.js`; the four acts still are not, until this task.
   - Acceptance:
     - Cases of `git.test.js`, each red first: with a config that allows it, a remote at an `ext::` address is refused at a fetch, a pull and a push, by git's own words, and its canary is not there; one at `fd::0` is refused within five seconds; a new branch has no upstream under `branch.autoSetupMerge=inherit`; a branch `--force-create=main` is not gone to, and `main` stands where it stood; and a push to a folder whose `pre-receive` writes an escape and a mark of direction is refused in words that hold neither as it came; none of the four runs in a folder laid out as a bare repo, by git's own refusal; and of ssh's two endings over a host's key each has its words, the one for an identification that has changed with no word of a terminal.
     - One case holds what runs by the owner's answer, so that nobody takes it away unasked: the canaries of `post-checkout`, `post-merge` and `pre-push`, and of the program a config names as a remote's `uploadpack`, are written.
@@ -5021,6 +5044,8 @@ Done when each of these holds:
     While the going runs the row says "Going to" or "Making" with the name, and the buttons that stage, commit and discard, Pull and the chip itself are dim and take no press, by "Two things run one at a time each" of Architecture decisions.
     Afterwards the page looks at what is not committed, and "Undo" is no longer offered.
     Where a changed file is in the way the red line names it, and nothing moved.
+    From Checkpoint P1, 2027-01-01: of git's words the page keeps the last 100000 letters, so where git names more than some 2500 files the line before them is gone, and the red line is the path of one of them alone: this task gives it its words back.
+    The cases of a click on the branch that is checked out and of a second press while a going runs end in the page having the keyboard: with the line for it taken out, every case passes today.
   - Acceptance:
     - Cases of `git.test.js` on a scratch repo, each red by a break of its command line: to a branch of the repo's own, to one of a remote, which is made here and follows it, and to a new one, each by the command line of the spec with what Task 122 gave it; and with a changed file in the way git's refusal, the file's name in the page's words, and the branch, the index and the file as before.
     - Cases of the page, red first where the trial lacks it: the list by a click and by Enter, for each line of the rule; up, down and Escape; what is typed narrows it; 200 of each kind at most; "gone from the remote" and "only here"; "New branch" for a name that is no branch yet; the dim buttons, and no second going while one runs; a click on the branch that is checked out closes the list.
@@ -5036,6 +5061,9 @@ Done when each of these holds:
     The tooltip of Fetch says that it asks every remote and that no branch and no file here moves.
     One that takes longer than its ten minutes is ended, and the red line says so.
     Under 420 px Pull and Push show their icon and their count alone.
+    From Checkpoint P1, 2027-01-01, two that the review left for this task.
+    A pull that ends while a read is under way says "Nothing new", though it brought something, as the page asks for no second read then: its case holds a read open.
+    A tag named as the upstream is, such as `origin/main`, makes git write the upstream another way, and Push then reads "Publish": the upstream is matched by its whole name.
   - Acceptance:
     - Cases of `git.test.js` on a scratch repo whose remote is a folder beside it, each red by a break of its command line: a fetch that brings a commit and forgets a branch that is gone there, with no branch of the repo's own and no file moved; a pull that moves the branch forward; a push; a first push, which makes the branch there and its upstream here; and each refusal with its words and nothing moved: a branch that parted from its upstream, also under the keys the owner has, `pull.rebase` and `rebase.autoStash`, with a changed file that is neither put away nor lost; a remote that is ahead; and a remote that asks who one is, by the stand-in.
     - Cases of the page, red first where the trial lacks it: "Pull n", "Push n", the dim "Push", "Publish" and no Pull for a branch with no upstream, and none of the three with no remote or no branch checked out; one act at a time, for each pair of the three; the dim buttons while a pull runs; the two toasts of Pull and the two of Push; the tooltip; and the limit of ten minutes handed to `exec`, with the page's words where `exec` rejects for it.
@@ -5084,6 +5112,8 @@ Done when each of these holds:
     The refs and the commits each end in a mark of their own, so a cut at a line's end is told as one within a line is.
     A read that was cut at its limit of bytes drops its half line, is drawn from what is whole, and says so (Open question 60).
     While Changes is shown no commit of the graph is read; the graph is read with the next read once History is shown, and after each act of the page.
+    From Checkpoint P1, 2027-01-01: the rule past seven lines has its two cases in `history.test.js`.
+    `panel.js` loads the kit, so a plain test cannot load it: what it draws of the graph is held in `main.test.js`, whose stand-ins keep each line with its color and its dashes.
   - Acceptance:
     - The cases of the graph pass on the trial's rule, and each line of `inOrder`, `linesOf`, `badgesOf` and of the rule for the arrow, broken alone in a copy, turns one of them red; a line that no case can hold goes.
     - Cases, each red first: the last row for 405 commits and none for 400; the refs and the commits each cut within a line, with nothing of the half line drawn and the words that say so; and the read's call for the commits made on History and not on Changes, by the calls a stand-in wrote down.

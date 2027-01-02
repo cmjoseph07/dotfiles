@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, test } from "node:test";
+import { runInThisContext } from "node:vm";
 
 const MODULES = {
   herdr: ["agents", "checking", "exec", "home", "nextCommand", "notify", "panes", "props", "readTextFile", "run", "settings", "spaces", "theme", "watchFolder", "window"],
@@ -14,6 +15,11 @@ const MODULES = {
 const standIns = Object.fromEntries(Object.entries(MODULES).map(([module, names]) => [module, `data:text/javascript,${encodeURIComponent(names.map((name) => `export const ${name} = globalThis.standIn.${name};`).join("\n"))}`]));
 registerHooks({ resolve: (specifier, context, next) => (Object.hasOwn(standIns, specifier) ? { url: standIns[specifier], shortCircuit: true } : next(specifier, context)) });
 
+const forOneCall = (fn) => (e, cx) => {
+  let isLive = true;
+  const own = cx && new Proxy(cx, { get: (all, name) => { assert.ok(isLive, `a context is good for its own call alone: ${String(name)}`); return all[name]; } });
+  try { return fn(e, own); } finally { isLive = false; }
+};
 const element = (box = null) => {
   const own = { id: null, tip: null, box, inside: [], on: {}, top: null, h: null, bg: null, text_color: null, border_color: null, follows: null };
   const el = new Proxy({}, {
@@ -27,7 +33,7 @@ const element = (box = null) => {
         else if (name === "child") own.inside.push(given[0]);
         else if (name === "children") own.inside.push(...given[0]);
         else if (name === "when") { if (given[0]) given[1](el); }
-        else if (name.startsWith("on_")) own.on[name] = given.at(-1);
+        else if (name.startsWith("on_")) { assert.ok(!host.isRow, "the kit takes no handler inside a row of a list"); own.on[name] = forOneCall(given.at(-1)); }
         return el;
       };
     },
@@ -39,12 +45,17 @@ class Box {
   static new() { return new this(); }
   value() { return this.text; }
   set_value(text) { this.text = text; }
-  on(name, fn) { this.told[name] = fn; }
+  on(name, fn) { this.told[name] = forOneCall(fn); }
   focus() { give(this); }
 }
 const drawnBox = { new: (box) => element(box) };
 
 const host = { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], props: null, storage: new Map(), toasts: [], calls: [], hold: null, busy: 0, active: true, over: [], keyboard: null, theme: null, watches: [] };
+const stores = new Map();
+Object.defineProperty(host, "storage", {
+  get: () => { const key = JSON.stringify(host.props); if (!stores.has(key)) stores.set(key, new Map()); return stores.get(key); },
+  set: (store) => { stores.set(JSON.stringify(host.props), store); },
+});
 const give = (to) => {
   const had = host.keyboard;
   if (had === to) return;
@@ -61,32 +72,54 @@ globalThis.standIn = {
   View: class {}, div: element, svg: element, h_flex: element, v_flex: element, Input: drawnBox, Textarea: drawnBox, InputState: Box, TextareaState: Box,
   agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: () => {},
   panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: (dir) => new Promise((tell) => { host.watches.push({ dir, tell }); }),
-  settings: () => ({ zoom: 1, font_size: 13 }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
+  settings: () => ({ zoom: 1, font_size: host.letters }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
   ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
-  v_virtual_list: (id, many, _size, keyOf, draw) => { const el = element(); el.id(id); draw({ start: 0, end: many }).forEach((row, i) => { const key = keyOf(i); el.child(row.id(key).on_click((_e, cx) => el.own.on.on_item_click(key, cx))); }); return el; },
+  v_virtual_list: (id, many, _size, keyOf, draw) => {
+    const el = element();
+    const middle = Math.ceil(many / 2);
+    for (const [start, end] of [[0, middle], [middle, many]]) {
+      host.isRow = true;
+      let rows;
+      try { rows = draw({ start, end }); } finally { host.isRow = false; }
+      rows.forEach((row, i) => { const key = keyOf(start + i); el.child(row.id(key).on_click((_e, cx) => el.own.on.on_item_click(key, cx))); });
+    }
+    return el.id(id);
+  },
   VirtualListScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; }, offset: () => ({ x: 0, y: 0 }), viewport_size: () => ({ width: 700, height: 208 }) }) },
   Scrollbar: { vertical: element },
-  PathBuilder: { stroke: () => new Proxy({}, { get: (_, name, pen) => (name === "build" ? () => "a line" : () => pen) }) },
+  PathBuilder: {
+    stroke: () => {
+      const path = { isDashed: false, steps: [] };
+      const pen = new Proxy({}, { get: (_, name) => (...given) => { if (name === "build") return path; if (name === "dash_array") path.isDashed = true; else path.steps.push([name, ...given]); return pen; } });
+      return pen;
+    },
+  },
   readTextFile: async (path) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); } catch (error) { if (error.code === "ENOENT") return null; throw error; } },
   exec: async (command, args, options) => { host.calls.push([command, ...args].join(" ")); await host.hold?.(command, args); return command === "hc" ? { code: 0, stdout: "", stderr: "" } : command === "herdr-app" ? { code: 0, stdout: JSON.stringify({ layout: "Ranch", overlays: host.over, errors: [] }), stderr: "" } : runs(command, args, options); },
 };
-globalThis.window = { paint_path: () => element() };
+globalThis.window = { paint_path: (line, tone) => { const el = element(); Object.assign(el.own, { line, tone }); return el; } };
 const { default: Changes } = await import("./main.js");
 const { fileHead, inks } = await import("./parts.js");
 
 const made = [];
-after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true }); });
+after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 9 }); });
 const folder = (name) => { const at = realpathSync(mkdtempSync(join(tmpdir(), name))); made.push(at); return at; };
 const wait = (ms = 0) => new Promise((done) => setTimeout(done, ms));
+const endedInLayout = (page, work) => {
+  page.overviewHeight = () => { for (;;); };
+  globalThis.turn = work;
+  assert.throws(() => runInThisContext("turn()", { timeout: 50 }), { code: "ERR_SCRIPT_EXECUTION_TIMEOUT" });
+  delete page.overviewHeight;
+};
 
 const cx = {
-  notify: () => { cx.told = true; }, told: false, stop_propagation: () => {}, spawn: (fn) => { fn(cx); }, sleep: () => wait(), focus_handle: () => { const keys = { focus: () => give(keys), is_focused: () => host.keyboard === keys }; return keys; }, write_to_clipboard: () => {},
+  notify: () => { assert.ok(!cx.isDrawing, "Herdr is told nothing while it draws"); cx.told = true; cx.times++; }, told: false, times: 0, isDrawing: false, stop_propagation: () => {}, spawn: (fn) => { fn(cx); }, sleep: async () => { host.busy++; await wait(); host.busy--; }, focus_handle: () => { const keys = { focus: () => give(keys), is_focused: () => host.keyboard === keys }; return keys; }, write_to_clipboard: () => {},
   timer: { every: (ms, fn) => { cx.ticks.push({ ms, fn }); } }, ticks: [],
 };
 
 const setup = (files) => {
   const root = folder("review-page-");
-  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], home: folder("review-home-"), props: { dir: root } });
+  Object.assign(host, { shown: "t1", tabs: ["t1", "t2"], panes: [], agents: [], storage: new Map(), toasts: [], calls: [], hold: null, active: true, over: [], keyboard: null, theme: { selected: "lit" }, watches: [], letters: 13, home: folder("review-home-"), props: { dir: root } });
   const git = (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
   git("init", "-q", "-b", "main");
@@ -107,12 +140,17 @@ const open = async (tab = "t1") => {
   const p = {
     page, ticks: cx.ticks,
     draw: () => {
-      const drawn = page.render(cx);
-      if ([page.box, page.message, page.filter].includes(host.keyboard) && ![...all(drawn)].some((el) => el?.box === host.keyboard)) give(null);
-      return drawn;
+      const live = JSON.stringify([host.shown, host.tabs, host.panes, host.agents, host.theme, host.props, host.letters]);
+      if (!p.drawn || p.times !== cx.times || p.live !== live) {
+        Object.assign(p, { times: cx.times, live });
+        cx.isDrawing = true;
+        try { p.drawn = forOneCall((_e, cx) => page.render(cx))(null, cx); } finally { cx.isDrawing = false; }
+      }
+      if ([page.box, page.message, page.filter, page.branch].includes(host.keyboard) && ![...all(p.drawn)].some((el) => el?.box === host.keyboard)) give(null);
+      return p.drawn;
     },
-    rest: async () => { for (let calm = 0; calm < 3; calm = host.busy ? 0 : calm + 1) { p.draw(); await wait(5); } return p; },
-    show: () => { host.shown = tab; return p.rest(); },
+    rest: async () => { for (let calm = 0; calm < 3; calm = host.busy || cx.times !== p.times ? 0 : calm + 1) { p.draw(); await wait(5); } const shown = p.looks(); assert.equal(p.anew(), shown, "Herdr is told of all that is to be drawn anew"); return p; },
+    show: () => { host.shown = tab; p.drawn = null; return p.rest(); },
     read: async () => { page.read(cx); return p.rest(); },
     find: (id) => [...all(p.draw())].find((el) => el?.id === id) ?? null,
     has: (id) => p.find(id) !== null,
@@ -121,7 +159,13 @@ const open = async (tab = "t1") => {
     texts: () => [...all(p.draw())].filter((el) => typeof el === "string"),
     says: (words) => p.texts().some((text) => text.includes(words)),
     click: (id, times = 1) => { const el = p.find(id); assert.ok(el, `${id} is on the page`); el.on.on_click({ click_count: times }, cx); },
-    press: async (id) => { p.click(id); return p.rest(); },
+    press: async (id) => {
+      const before = p.looks();
+      cx.told = false;
+      p.click(id);
+      assert.ok(cx.told || p.anew() === before, `Herdr is told to draw what a press of ${id} changes`);
+      return p.rest();
+    },
     row: (key) => page.page.rows.find((row) => row.key === key),
     write: (key, words) => { page.pick(p.row(key), {}, cx); page.endPick(cx); p.type(words); },
     press_: (key, held = {}) => {
@@ -140,12 +184,13 @@ const open = async (tab = "t1") => {
     enter: () => { host.keyboard.told.submit({}, cx); return p.rest(); },
     erase: () => { host.keyboard.text = ""; host.keyboard.told.change?.({}, cx); },
     looks: () => JSON.stringify([...all(p.draw())].map((el) => (el?.on ? [el.id, el.bg] : el))),
+    anew: () => { p.drawn = null; return p.looks(); },
     keys: async (...names) => {
       for (const name of names) {
         const before = p.looks();
         cx.told = false;
         const rest = p.key(name);
-        assert.ok(cx.told || p.looks() === before, `Herdr is told to draw what ${name} changes`);
+        assert.ok(cx.told || p.anew() === before, `Herdr is told to draw what ${name} changes`);
         await rest;
       }
       return p;
@@ -171,7 +216,8 @@ const open = async (tab = "t1") => {
     scope: (scope) => { page.setScope(scope, cx); return p.rest(); },
     close: () => { page.close(); host.panes.splice(host.panes.indexOf(pane), 1); },
   };
-  while (!page.got && !page.trouble) await wait(5);
+  p.draw();
+  for (let tries = 0; tries < 4000 && !page.got && !page.trouble; tries++) await wait(5);
   return p.rest();
 };
 const quit = (...pages) => {
@@ -182,6 +228,9 @@ const quit = (...pages) => {
 };
 const asks = () => host.calls.filter((call) => call === "herdr-app status").length;
 const lines = (n, change = {}) => Array.from({ length: n }, (_, i) => change[i + 1] ?? `line ${i + 1}`).join("\n") + "\n";
+const until = async (is) => { for (let tries = 0; tries < 300 && !is(); tries++) await wait(10); assert.ok(is()); };
+const held = (word) => { let go = () => {}; host.hold = async (_command, args) => { if (args.includes(word)) await new Promise((done) => { go = done; }); }; return () => { host.hold = null; go(); }; };
+const bare = () => { const far = folder("review-far-"); execFileSync("git", ["init", "-q", "--bare", "-b", "main", far], { env }); return far; };
 
 test("the pages of one folder in two tabs keep each other's comments and marks", async () => {
   const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
@@ -274,14 +323,14 @@ test("what is half written in the two boxes is there after Herdr was quit, for e
   }
 });
 
-test("a page with words in a box is after a quit as it stood at the last letter: its folds, its place and the comment that was being changed", async () => {
+test("a page with words in a box is after a quit as it stood at the last letter: its folds, the comment that was being changed and its place, until it is moved", async () => {
   const r = setup({ "a.txt": lines(200), "b.txt": lines(9) });
   r.write("a.txt", lines(200).replaceAll("line", "row"));
   r.write("b.txt", lines(9, { 5: "five" }));
   const p = await open();
   p.write("l:a.txt:+99", "why");
   await p.press("write-yes");
-  p.page.fold(p.page.file("b.txt"), cx);
+  p.page.fold(p.page.byKey().get("b.txt"), cx);
   const [{ id }] = p.page.unsent();
   await p.press(`say-${id}-edit`);
   p.type(" this");
@@ -289,6 +338,10 @@ test("a page with words in a box is after a quit as it stood at the last letter:
   quit(p);
   const again = await open();
   assert.deepEqual([top > 0, again.page.top, again.row("l:b.txt:+5")], [true, top, undefined]);
+  await again.wheel(300);
+  r.write("b.txt", lines(9, { 5: "six" }));
+  await again.read();
+  assert.equal(again.page.top, top + 300);
   await again.press("write-yes");
   assert.deepEqual(again.page.unsent().map((one) => [one.id, one.text]), [[id, "why this"]]);
 });
@@ -387,7 +440,7 @@ test("a page left at a commit that is no more can be turned to what there is", a
   one.close();
   for (const key of ["scope", "places"]) host.storage.set(key, host.storage.get(key).replace(/[0-9a-f]{40}/, "0".repeat(40)));
   const again = await open();
-  assert.equal(again.says("Git could not read this folder"), true);
+  assert.equal(again.says("This folder could not be read"), true);
   await again.scope({ kind: "work" });
   assert.deepEqual([again.says("Uncommitted"), again.has("head-a.txt")], [true, true]);
 });
@@ -401,6 +454,258 @@ test("a page that is out of sight reads nothing, also where another tab's page i
   for (const { fn } of one.ticks) fn(cx);
   await wait(50);
   assert.deepEqual(host.calls, []);
+});
+
+test("a page that was read beside another one has back what was left in its tab once the other one is closed", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const first = await open();
+  first.write("l:a.txt:+5", "half a word");
+  quit(first);
+  const other = { mod: "changes-review", tab: "t1", focused: false };
+  host.panes.push(other);
+  const again = await open();
+  assert.equal(again.has("write-no"), false);
+  host.panes.splice(host.panes.indexOf(other), 1);
+  await again.rest();
+  assert.deepEqual([again.has("write-no"), again.page.box.value()], [true, "half a word"]);
+});
+
+test("the width of a letter is measured as it is drawn, and the lines are broken anew by it", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "word ".repeat(12) }));
+  const p = await open();
+  const parts = () => p.row("l:a.txt:+5").starts.length;
+  const before = parts();
+  cx.told = false;
+  p.find("letters").on.on_size_change({ width: 1600, height: 20 }, cx);
+  assert.deepEqual([before, parts(), cx.told], [1, 2, true]);
+  await p.rest();
+});
+
+test("a page that turns to the scope it was left at has one read at a time", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const one = await open("t1");
+  await one.scope({ kind: "commit", id: r.git("rev-parse", "HEAD").trim() });
+  one.close();
+  await (await open("t2")).scope({ kind: "work" });
+  let beside = 0;
+  host.hold = (command) => { if (command === "/bin/sh") beside = Math.max(beside, host.busy); };
+  host.shown = "t1";
+  host.panes.push({ mod: "changes-review", tab: "t1", focused: false });
+  const again = new Changes();
+  again.init(null, cx);
+  again.render(cx);
+  await until(() => { again.read(cx); return again.scope.kind === "commit" && again.got; });
+  assert.deepEqual([beside, again.files().map(({ path }) => path)], [0, ["a.txt"]]);
+});
+
+test("a change that comes while a page reads is on the page once its tab is shown again, where the tab was left before the read had ended", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open("t1");
+  const { repo } = p.page;
+  const { changes } = repo;
+  let go;
+  repo.changes = async (...given) => { const got = await changes(...given); await new Promise((done) => { go = done; }); return got; };
+  p.page.read(cx);
+  await until(() => go);
+  repo.changes = changes;
+  host.shown = "t2";
+  r.write("a.txt", lines(9, { 5: "five" }));
+  host.watches.at(-1).tell([`${r.root}/a.txt`]);
+  await until(() => p.page.stale);
+  go();
+  await until(() => !p.page.reading);
+  await p.show();
+  assert.equal(p.says("five"), true);
+});
+
+test("a read that Herdr ended is given up once no git of it can still run, and the page follows its folder again", async (t) => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const change = async (word) => { r.write("a.txt", lines(9, { 5: word })); host.watches.at(-1).tell([`${r.root}/a.txt`]); await wait(50); await p.rest(); return p.says(word); };
+  host.hold = (command) => (command === "/bin/sh" ? never : null);
+  const ended = await change("lost");
+  host.hold = null;
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: now + 330_000 });
+  const soon = await change("five");
+  t.mock.timers.setTime(now + 400_000);
+  assert.deepEqual([ended, soon, await change("six")], [false, false, true]);
+});
+
+test("a layout that Herdr ended is made with the next read, though the files are as they were", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  r.write("a.txt", lines(9, { 5: "six" }));
+  const got = await p.page.repo.changes(p.page.scope);
+  await p.page.complete(got, cx);
+  cx.told = false;
+  endedInLayout(p.page, () => p.page.take(got, false, cx));
+  assert.equal(cx.told, false);
+  await p.page.read(cx);
+  assert.equal(cx.told, true);
+  await p.rest();
+  assert.equal(p.says("six"), true);
+});
+
+test("a layout beside the frames that Herdr ended is made with the next frame", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const [one, two] = [await open("t1"), await open("t2")];
+  await two.press("head-a.txt-view");
+  endedInLayout(one.page, () => one.page.lay());
+  await one.show();
+  assert.deepEqual([one.says("1/1 viewed"), one.row("l:a.txt:+5")], [true, undefined]);
+});
+
+test("a press whose layout Herdr ended is drawn as the page was, and laid out by the next frame", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  p.write("l:a.txt:+5", "why five?");
+  await p.rest();
+  const ended = async (press) => { endedInLayout(p.page, press); cx.notify(); await p.rest(); };
+  await ended(() => p.page.cancel(cx));
+  assert.deepEqual([p.says("five"), p.row("w")], [true, undefined]);
+  await ended(() => p.page.fold(p.page.files()[0], cx));
+  assert.deepEqual([p.has("head-a.txt"), p.row("l:a.txt:+5")], [true, undefined]);
+});
+
+test("what another page of the folder marked is laid out beside the frames, once, as a frame has no time for a large page", async (t) => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const [one, two] = [await open("t1"), await open("t2")];
+  await two.press("head-a.txt-view");
+  const { page: before } = one.page;
+  const lays = t.mock.method(one.page, "lay");
+  for (let frame = 0; frame < 2; frame++) { one.drawn = null; one.draw(); }
+  assert.equal(one.page.page, before);
+  cx.told = false;
+  await wait(20);
+  assert.equal(cx.told, true);
+  await one.show();
+  assert.deepEqual([one.says("1/1 viewed"), one.row("l:a.txt:+5"), lays.mock.callCount()], [true, undefined, 1]);
+});
+
+test("a page's read lets Herdr have its turn on the way, by the sleep of the read's own context", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  let slept = 0;
+  await p.page.read({ ...cx, sleep: async () => { slept++; } });
+  assert.equal(slept >= 5, true, `${slept} times`);
+});
+
+test("a change waits four times as long as the last read took, so a large repo is not read without end", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  host.hold = () => wait(100);
+  await p.read();
+  host.hold = null;
+  const slept = new Promise((tell) => { p.page.watch({ ...cx, sleep: async (ms) => { tell(ms); } }); });
+  host.watches.at(-1).tell([join(r.root, "a.txt")]);
+  const ms = await slept;
+  assert.equal(ms > 300, true, `${ms} ms`);
+  await p.rest();
+});
+
+test("with more files than the page is wide the strip has a piece for each that can be seen, and the page counts them all", async () => {
+  const names = Array.from({ length: 800 }, (_, i) => `${i}.txt`);
+  const r = setup(Object.fromEntries(names.map((name) => [name, "a\n"])));
+  for (const name of names) r.write(name, "b\n");
+  const p = await open();
+  assert.deepEqual([p.says("800 files"), [...all(p.find("strip"))].filter((el) => el?.id?.startsWith("strip-")).length], [true, 700]);
+});
+
+test("more lines at the end of a file go to its last one, and then there is nothing more to ask for", async () => {
+  const r = setup({ "a.txt": lines(30) });
+  r.write("a.txt", lines(30, { 10: "ten" }));
+  const p = await open();
+  await p.press("tail-t:a.txt");
+  const shown = p.page.page.rows.filter(({ kind }) => kind === "line").map(({ line }) => line.text);
+  assert.deepEqual([shown.at(-1), p.has("tail-t:a.txt")], ["line 30", false]);
+});
+
+test("what was discarded is named as the page shows it, and so is what has changed since it was read", async () => {
+  const name = "a\n\u202eb.txt";
+  const r = setup({ [name]: lines(20) });
+  r.write(name, lines(20, { 5: "five" }));
+  const p = await open();
+  r.write(name, lines(20, { 6: "six" }));
+  await p.press(`head-${name}-drop`);
+  assert.deepEqual([p.says("a␊␦b.txt has changed since it was read, so nothing was discarded."), r.text(name)], [true, lines(20, { 6: "six" })]);
+  await p.press(`head-${name}-drop`);
+  assert.deepEqual([p.says("Discarded the changes in a␊␦b.txt"), r.text(name)], [true, lines(20)]);
+});
+
+test("the second click of a double click on Fetch, Pull and Push asks git for nothing more", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  r.git("remote", "add", "origin", bare());
+  r.git("push", "-q", "-u", "origin", "main");
+  const p = await open();
+  for (const id of ["fetch", "pull", "push"]) {
+    if (id === "push") { r.git("commit", "-q", "--allow-empty", "-m", "second"); await p.read(); }
+    await p.press(id);
+    await until(() => !p.page.doing);
+    await p.rest();
+    p.click(id, 2);
+    await p.rest();
+    assert.deepEqual([id, host.calls.filter((call) => call.includes(` sh ${id} `)).length], [id, 1]);
+  }
+});
+
+test("the first file stands right under what its commit says, be that nothing, a line or more than the page shows", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const p = await open();
+  const tops = [];
+  for (const body of ["", "one", "one\ntwo\nthree", lines(9)]) {
+    r.write("a.txt", `${body}\n`);
+    r.git("commit", "-qam", `said\n\n${body}`);
+    await p.scope({ kind: "commit", id: r.git("rev-parse", "HEAD").trim() });
+    tops.push(p.page.page.tops[p.page.page.heads[0]]);
+  }
+  assert.deepEqual(tops.map((top) => top - tops[0]), [0, 23, 57, 108]);
+});
+
+test("a file's name is made one that can be seen as the file is read, and by no frame", async () => {
+  const r = setup({ "a.txt": "a\n", "package.json": "{}\n" });
+  r.write("package.json", "{ }\n");
+  const p = await open();
+  p.page.files()[0].name = "as it was read";
+  cx.notify();
+  const tips = [...all(p.draw())].map((el) => el?.tip).filter((tip) => tip?.startsWith("as it was read"));
+  assert.deepEqual([p.says("as it was read"), tips], [true, ["as it was read  +1 −1", "as it was read"]]);
+});
+
+test("nothing that a page holds can call it back, as Herdr never lets go of two that hold each other, and so of no page that was closed", async () => {
+  const r = setup({ "a.js": "const one = 1;\n" });
+  r.write("a.js", "const two = 2;\n");
+  const p = await open();
+  await p.press("tab-history");
+  await p.press("tab-changes");
+  const met = new Set();
+  const functionsIn = (held) => {
+    if (typeof held === "function") return [String(held)];
+    if (!held || typeof held !== "object" || held instanceof Box || met.has(held)) return [];
+    met.add(held);
+    return (held instanceof Map ? [...held.values()] : Object.values(held)).flatMap(functionsIn);
+  };
+  const functions = functionsIn(p.page);
+  assert.ok(functions.length > 10 && met.size > 20);
+  assert.deepEqual(functions.filter((text) => text.includes("=>") && /\bthis[.,)[]/.test(text)), []);
+});
+
+test("what stands out in all the files is found as they are read, and by no frame", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
+  for (const name of ["a.txt", "b.txt"]) r.write(name, lines(9, { 5: "five" }));
+  const p = await open();
+  p.find("body").on.on_size_change({ width: 700, height: 100 }, cx);
+  let asked = 0;
+  Object.defineProperty(p.page.files()[1], "status", { get: () => { asked++; return "M"; } });
+  cx.notify();
+  assert.deepEqual([p.says("2 changed"), p.has("head-b.txt"), asked], [true, false, 0]);
 });
 
 test("a page has its keys again once what was open over it is closed, and asks Herdr for that only while it has none", async () => {
@@ -699,7 +1004,7 @@ test("the list has the keys also where a box had them, and where git cannot read
   p.close();
   for (const key of ["scope", "places"]) host.storage.set(key, host.storage.get(key).replace(/[0-9a-f]{40}/, "0".repeat(40)));
   const again = await (await open()).take();
-  assert.equal(again.says("Git could not read this folder"), true);
+  assert.equal(again.says("This folder could not be read"), true);
   await again.press("scope");
   await again.keys("down", "enter");
   assert.deepEqual([again.has("scopes"), again.has("head-a.txt")], [false, true]);
@@ -811,6 +1116,33 @@ test("a large file that was opened stays open as it changes, and shows its text 
   await p.press("head-big.txt-view");
   p.close();
   assert.equal((await open()).says("1/1 viewed"), true);
+});
+
+test("a large change that the page has no room for is not shown and is told so, and the page goes on", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  for (const name of ["big.txt", "other.txt"]) r.write(name, lines(35_000));
+  const p = await open();
+  const show = async (name) => { await p.press(`strip-${name}`); await p.press(`head-${name}`); await p.press(`late-n:${name}`); return [Boolean(p.row(`l:${name}:+35000`)), p.find("trouble")?.tip ?? null]; };
+  assert.deepEqual([await show("big.txt"), await show("other.txt")], [[true, null], [false, "This change is too large to show here."]]);
+  r.write("a.txt", lines(9, { 5: "five" }));
+  await p.read();
+  assert.equal(p.row("l:a.txt:+5")?.line.text, "five");
+});
+
+test("a large change that was opened is closed again once the page has no room for it beside the rest", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const names = ["big.txt", "other.txt"];
+  for (const name of names) r.write(name, lines(25_000));
+  const p = await open();
+  for (const name of names) { await p.press(`strip-${name}`); await p.press(`head-${name}`); await p.press(`late-n:${name}`); }
+  const shown = () => names.filter((name) => p.row(`l:${name}:+1`));
+  assert.deepEqual(shown(), names);
+  r.write("other.txt", lines(40_000));
+  await p.read();
+  assert.deepEqual([shown(), p.row("n:big.txt").text], [["other.txt"], "A large change, not read yet."]);
+  for (let n = 10; n < 24; n++) r.write(`${n}.txt`, lines(2_900));
+  await p.read();
+  assert.deepEqual([shown(), p.row("n:other.txt").text], [[], "A large change, not read yet."]);
 });
 
 test("a double click discards one change, and so does a second click before the page has read again", async () => {
@@ -969,7 +1301,7 @@ test("the letter of a file says by its color what happened to it", async () => {
   const p = await open();
   const letter = (el) => words(el)[0];
   assert.deepEqual(inBoth(() => ["came", "gone", "changed", "moved"].map((name) => letter(p.find(`head-${name}.txt`)))), [["A", "ansi4"], ["D", "ansi1"], ["M", "ansi3"], ["R", "ansi2"]]);
-  const copied = { ...p.page.file("moved.txt"), path: "copied.txt", status: "C" };
+  const copied = { ...p.page.byKey().get("moved.txt"), path: "copied.txt", status: "C" };
   assert.deepEqual(inBoth(() => letter(fileHead(inks(host.theme), { file: copied, folded: false, view: "new", own: true, pinned: false, narrow: false, acts: {} }))), ["C", "ansi2"]);
 });
 
@@ -1162,4 +1494,774 @@ test("a click on a row of History shows Changes with that commit", async () => {
   await p.press("tab-history");
   await p.press(second);
   assert.deepEqual([p.has("history-rows"), p.page.scopeLabel().replace(/^[0-9a-f]+  /, ""), p.has("head-a.txt"), p.has("head-b.txt"), p.has("commit")], [false, "step 2", true, false, false]);
+});
+
+const wordsIn = (p, id) => [...all(p.find(id))].filter((el) => typeof el === "string");
+
+test("a read that comes between a press on a line's number and its release leaves the comment to be written, also where another file changed", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  p.page.pick(p.row("l:a.txt:+5"), {}, cx);
+  r.write("b.txt", lines(9, { 5: "five" }));
+  await p.read();
+  p.page.endPick(cx);
+  assert.deepEqual([p.row("l:b.txt:+5") !== undefined, p.has("write")], [true, true]);
+});
+
+test("where a read brings other lines of the pressed file, or none, the release opens nothing, and the next press on a line's number does", async () => {
+  const r = setup({ "a.txt": lines(20) });
+  const pressed = lines(20, { 15: "fifteen" });
+  r.write("a.txt", pressed);
+  const p = await open();
+  for (const then of [`over it\n${pressed}`, lines(20)]) {
+    p.page.pick(p.row("l:a.txt:+15"), {}, cx);
+    r.write("a.txt", then);
+    await p.read();
+    p.page.endPick(cx);
+    assert.equal(p.has("write"), false);
+    r.write("a.txt", pressed);
+    await p.read();
+  }
+  p.page.pick(p.row("l:a.txt:+15"), {}, cx);
+  p.page.endPick(cx);
+  assert.equal(p.has("write"), true);
+});
+
+test("words of a program that end with a return are drawn in the red line and in its tip without one", async () => {
+  const from = setup({ "a.txt": lines(9) });
+  from.git("branch", "side");
+  from.write(".git/hooks/pre-receive", "#!/bin/sh\nprintf 'not on a friday\\r\\n'\nexit 1\n");
+  chmodSync(join(from.root, ".git/hooks/pre-receive"), 0o755);
+  const root = join(folder("review-return-"), "repo");
+  execFileSync("git", ["clone", "-q", "-b", "side", from.root, root], { env });
+  execFileSync("git", ["commit", "-q", "--allow-empty", "-m", "ahead"], { cwd: root, env });
+  host.props = { dir: root };
+  const p = await open();
+  await p.press("push");
+  const said = [...wordsIn(p, "trouble"), p.find("trouble").tip];
+  assert.deepEqual([said.every((text) => text.includes("The remote refused it: pre-receive hook declined.") && text.includes("not on a friday")), said.some((text) => /[\r␍]/.test(text))], [true, false]);
+});
+
+test("the tips of Pull and Push have a long name whole", async () => {
+  const from = setup({ "a.txt": lines(9) });
+  const long = `dependabot/npm_and_yarn/${"a".repeat(60)}/8.18.2`;
+  from.git("branch", long);
+  const root = join(folder("review-long-"), "repo");
+  execFileSync("git", ["clone", "-q", "-b", long, from.root, root], { env });
+  host.props = { dir: root };
+  const p = await open();
+  assert.deepEqual([p.find("pull").tip, p.find("push").tip], [`Bring in what is new on origin/${long}`, `origin/${long} has every commit of this branch`]);
+});
+
+test("on a commit older than the last 40 a read leaves its words on the page, and the line of a comment that is being written lit", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.git("commit", "-qam", "the old one", "-m", "its body line");
+  const old = r.git("rev-parse", "HEAD").trim();
+  for (let n = 0; n < 45; n++) r.git("commit", "-q", "--allow-empty", "-m", `later ${n}`);
+  host.theme = { ...host.theme, accent: "#accent" };
+  const p = await open();
+  await p.press("tab-history");
+  await p.press(old);
+  p.write("l:a.txt:+5", "half");
+  await p.read();
+  p.find("body").on.on_window_mouse_move({ pressed_button: null, local_position: { x: 0, y: 0 } }, cx);
+  p.find("body").on.on_mouse_up({}, cx);
+  assert.deepEqual([[...all(p.draw())].filter((el) => el?.bg === "#accent38").length, p.says("its body line"), p.page.box.value()], [1, true, "half"]);
+});
+
+test("a read on Changes that finds the branch gone from its remote has the row of the tabs drawn anew, with Publish and no Pull", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const far = bare();
+  r.git("remote", "add", "origin", far);
+  r.git("push", "-q", "-u", "origin", "main");
+  r.git("switch", "-q", "-c", "feat");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.git("commit", "-qam", "on feat");
+  r.git("push", "-q", "-u", "origin", "feat");
+  const p = await open();
+  assert.deepEqual([p.says("Publish"), p.has("pull")], [false, true]);
+  execFileSync("git", ["--git-dir", far, "branch", "-q", "-D", "feat"], { env });
+  r.git("fetch", "-q", "--all", "--prune");
+  cx.told = false;
+  await p.page.read(cx);
+  assert.deepEqual([cx.told, p.says("Publish"), p.has("pull")], [true, true, false]);
+});
+
+test("a press in one tab of Herdr leaves what the page of another shows, and a tab that is gone is kept no longer than to the next press", async () => {
+  setup({ "a.txt": lines(9) });
+  const onHistory = async (p) => (await p.show()).has("history-rows");
+  const one = await open("t1");
+  const two = await open("t2");
+  for (const p of [one, two]) { await p.show(); await p.press("tab-history"); }
+  assert.deepEqual([await onHistory(one), await onHistory(two)], [true, true]);
+  await one.show();
+  await one.press("tab-changes");
+  assert.deepEqual([await onHistory(one), await onHistory(two)], [false, true]);
+  two.close();
+  host.tabs = ["t1"];
+  await one.show();
+  await one.press("tab-history");
+  assert.deepEqual(Object.keys(JSON.parse(host.storage.get("views"))), ["t1"]);
+});
+
+test("the tab that is shown is lit, and what is looked at only while its list is open", async () => {
+  setup({ "a.txt": lines(9) });
+  const p = await open();
+  const lit = () => ["tab-changes", "tab-history", "scope"].filter((id) => p.find(id)?.bg === "lit");
+  assert.deepEqual(lit(), ["tab-changes"]);
+  await p.press("scope");
+  assert.deepEqual(lit(), ["tab-changes", "scope"]);
+  await p.press("tab-history");
+  assert.deepEqual(lit(), ["tab-history"]);
+});
+
+test("under the graph stands no bar of Changes, also with a change to put back and a comment that was not sent", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.write("b.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const bars = () => ["scope", "undo", "copy", "commit"].filter(p.has);
+  p.write("l:a.txt:+5", "why");
+  await p.press("write-yes");
+  await p.press("head-b.txt-drop");
+  assert.deepEqual(bars(), ["scope", "undo", "copy", "commit"]);
+  await p.press("tab-history");
+  assert.deepEqual(bars(), []);
+  await p.press("tab-changes");
+  assert.deepEqual(bars(), ["scope", "undo", "copy", "commit"]);
+});
+
+test("a press of a tab closes the list that is open, and the page has the keys, also where a box had them", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await (await open()).take();
+  await p.press("scope");
+  assert.equal(p.has("scopes"), true);
+  await p.press("tab-history");
+  assert.deepEqual([p.has("scopes"), p.has_keys()], [false, true]);
+  await p.press("tab-changes");
+  p.page.message.focus();
+  await p.press("tab-history");
+  await p.tick();
+  assert.equal(p.has_keys(), true);
+});
+
+test("the list of branches opens over the graph too, its box keeps the keyboard, and a second press of the chip closes it and gives the page its keys", async () => {
+  setup({ "a.txt": lines(9) });
+  const p = await (await open()).take();
+  for (const tab of ["tab-changes", "tab-history"]) {
+    await p.press(tab);
+    await p.press("branch");
+    await p.tick();
+    assert.deepEqual([p.has("branches"), p.has("branch-main"), host.keyboard === p.page.branch], [true, true, true]);
+    await p.press("branch");
+    await p.tick();
+    assert.deepEqual([p.has("branches"), p.has_keys()], [false, true]);
+  }
+  assert.equal(p.has("history-rows"), true);
+});
+
+test("the chip says so where a commit is checked out by itself, and a page with no folder has no row of tabs", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.git("checkout", "-q", "--detach");
+  const p = await open();
+  assert.deepEqual(wordsIn(p, "branch"), ["no branch"]);
+  p.close();
+  host.props = null;
+  const page = new Changes();
+  page.init(null, cx);
+  const drawn = [...all(page.render(cx))];
+  assert.deepEqual([drawn.includes("No folder"), drawn.some((el) => el?.id === "tab-changes")], [true, false]);
+});
+
+test("a commit that is made while History is shown is in the graph after the next read, also one that a fetch brought, and one that is made while Changes is shown at the press of History", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const commit = (subject) => { r.git("commit", "-q", "--allow-empty", "-m", subject); return r.git("rev-parse", "HEAD").trim(); };
+  const p = await open();
+  await p.press("tab-history");
+  const second = commit("second");
+  await p.read();
+  assert.equal(p.has(second), true);
+  const far = r.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "far").trim();
+  r.git("update-ref", "refs/remotes/origin/far", far);
+  await p.read();
+  assert.equal(p.has(far), true);
+  await p.press("tab-changes");
+  const third = commit("third");
+  await p.press("tab-history");
+  assert.equal(p.has(third), true);
+});
+
+test("the mark of the branch that is checked out is the filled one, also after a switch to another at the same commit", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.git("branch", "side");
+  const p = await open();
+  await p.press("tab-history");
+  const filled = () => ["main", "side"].filter((name) => [...all(p.find("history-rows"))].find((el) => el?.inside?.some((one) => own(one)?.inside?.[0] === name)).bg !== "#00000000");
+  assert.deepEqual(filled(), ["main"]);
+  r.git("switch", "-q", "side");
+  await p.read();
+  assert.deepEqual(filled(), ["side"]);
+});
+
+test("the first row of History counts the files that are not committed, and is drawn anew as one is changed, also while a commit is looked at", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const head = r.git("rev-parse", "HEAD").trim();
+  const p = await open();
+  await p.press("tab-history");
+  assert.deepEqual(wordsIn(p, "work"), ["Uncommitted changes", "none"]);
+  await p.press(head);
+  await p.press("tab-history");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.write("new.txt", "n\n");
+  cx.told = false;
+  await p.page.read(cx);
+  assert.deepEqual([cx.told, wordsIn(p, "work")], [true, ["Uncommitted changes", "2 files"]]);
+});
+
+test("a name that turns the text around it is drawn as one that is seen: the repo's folder, a remote and its branch in the tips and in the toasts, a new branch in the list, git's words in the red line, and a folder that is no repo", async () => {
+  const from = setup({ "a.txt": lines(9) });
+  const odd = "tr\u202eunk";
+  from.git("branch", odd);
+  const root = join(folder("review-odd-"), "re\u202epo");
+  execFileSync("git", ["clone", "-q", "-o", "or\u202eigin", "-b", odd, from.root, root], { env });
+  const commit = (at, text) => { writeFileSync(join(at, "a.txt"), text); execFileSync("git", ["commit", "-qam", text.trim()], { cwd: at, env }); };
+  commit(root, "ahead\n");
+  host.props = { dir: root };
+  const p = await open();
+  const turned = (page) => [...page.texts(), ...[...all(page.draw())].map((el) => el?.tip).filter(Boolean), ...host.toasts.map((toast) => toast.title)].filter((text) => text.includes("\u202e"));
+  assert.deepEqual([turned(p), p.says("re␦po"), ...["fetch", "pull", "push"].map((id) => p.find(id).tip)], [[], true, "Ask or␦igin what is new. No file here changes.", "Bring in what is new on or␦igin/tr␦unk", "Send 1 commit to or␦igin/tr␦unk"]);
+  await p.press("tab-history");
+  assert.deepEqual(turned(p), []);
+  await p.press("push");
+  assert.deepEqual([turned(p), host.toasts.map((toast) => toast.title)], [[], ["Pushed 1 commit to or␦igin/tr␦unk"]]);
+  from.git("switch", "-q", odd);
+  commit(from.root, "there\n");
+  from.git("switch", "-q", "main");
+  commit(root, "here\n");
+  await p.read();
+  await p.press("push");
+  assert.deepEqual([turned(p), p.find("trouble").tip], [[], "or␦igin/tr␦unk has commits that are not here yet. Pull first."]);
+  await p.press("branch");
+  p.page.branch.focus();
+  p.type("ne\u202ew");
+  assert.deepEqual([turned(p), p.says("New branch ne␦w")], [[], true]);
+  await p.press("branch-new");
+  await p.press("push");
+  assert.deepEqual([turned(p), host.toasts.at(-1).title], [[], "ne␦w is on or␦igin now"]);
+  p.close();
+  const nowhere = join(folder("review-odd-"), "no\u202ewhere");
+  mkdirSync(nowhere);
+  host.props = { dir: nowhere };
+  const outside = await open();
+  assert.deepEqual([turned(outside), outside.says("Not a git repository"), outside.says("no␦where")], [[], true, true]);
+});
+
+test("a look at History leaves Changes as it was: the lines in view, what is folded, a comment half written and a commit message", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(200) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.write("b.txt", lines(200).replaceAll("line", "row"));
+  const p = await (await open()).take();
+  await p.keys("x");
+  p.page.message.focus();
+  p.type("half a message");
+  p.write("l:b.txt:+30", "half a comment");
+  await p.wheel(900);
+  const state = () => [p.texts(), p.row("l:a.txt:+5"), p.page.message.value(), p.page.box.value()];
+  const before = state();
+  assert.deepEqual(before.slice(1), [undefined, "half a message", "half a comment"]);
+  await p.press("tab-history");
+  await p.press("tab-changes");
+  assert.deepEqual(state(), before);
+});
+
+test("a click on a row of History is refused while a comment is half written, and the comment stays", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  p.write("l:a.txt:+5", "half a comment");
+  await p.press("tab-history");
+  await p.press(r.git("rev-parse", "HEAD").trim());
+  assert.deepEqual([p.has("history-rows"), p.says("A comment is half written. Add it or cancel it first.")], [true, true]);
+  await p.press("tab-changes");
+  assert.deepEqual([p.has("write"), p.page.box.value()], [true, "half a comment"]);
+});
+
+test("what is typed into the box of the list of branches is the box's alone on either tab, and Escape closes the list and gives the page its keys", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await (await open()).take();
+  for (const tab of ["tab-changes", "tab-history"]) {
+    await p.press(tab);
+    await p.press("branch");
+    p.type("sxvc fix");
+    await p.rest();
+    assert.deepEqual([p.page.branch.value(), r.git("status", "--porcelain"), p.has("write")], ["sxvc fix", " M a.txt\n", false]);
+    await p.key("escape");
+    assert.deepEqual([p.has("branches"), p.has_keys()], [false, true]);
+  }
+  await p.press("tab-changes");
+  assert.deepEqual([p.says("0/1 viewed"), Boolean(p.row("l:a.txt:+5"))], [true, true]);
+});
+
+test("each row of History has the words of its own commit", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  for (const n of [2, 3, 4]) r.git("commit", "-q", "--allow-empty", "-m", `step ${n}`);
+  const p = await open();
+  await p.press("tab-history");
+  const rows = r.git("log", "--format=%H %s").trim().split("\n").map((row) => [row.slice(0, 40), row.slice(41)]);
+  assert.deepEqual(rows.filter(([id, subject]) => !wordsIn(p, id).includes(subject)), []);
+});
+
+test("the line from what is not committed to the commit that is checked out is dashed, and every other is whole", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  for (const n of [2, 3]) r.git("commit", "-q", "--allow-empty", "-m", `step ${n}`);
+  const p = await open();
+  await p.press("tab-history");
+  const dashed = (id) => [...all(p.find(id))].filter((el) => el?.line).map((el) => el.line.isDashed);
+  assert.deepEqual(["work", ...r.git("log", "--format=%H").trim().split("\n")].map(dashed), [[true], [true, false], [false, false], [false]]);
+});
+
+test("History of a repo with no commit has the row of what is not committed alone, and no line from it", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.git("update-ref", "-d", "HEAD");
+  const p = await open();
+  await p.press("tab-history");
+  assert.deepEqual([p.find("history-rows").inside.map((row) => own(row).id), [...all(p.find("work"))].filter((el) => el?.line).length], [["work"], 0]);
+});
+
+test("a tag that is an object of its own marks its commit, and the HEAD of a remote marks none", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const first = r.git("rev-parse", "HEAD").trim();
+  r.git("remote", "add", "origin", bare());
+  r.git("update-ref", "refs/remotes/origin/main", first);
+  r.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  r.git("tag", "-a", "v1", "-m", "v1");
+  r.git("commit", "-q", "--allow-empty", "-m", "second");
+  const p = await open();
+  await p.press("tab-history");
+  assert.deepEqual(wordsIn(p, first).slice(0, 2), ["origin/main", "v1"]);
+});
+
+test("History says that it reads until it has its first row", async () => {
+  setup({ "a.txt": lines(9) });
+  const p = await open();
+  const go = held("400");
+  p.click("tab-history");
+  assert.deepEqual([p.says("Reading…"), p.has("history-rows")], [true, false]);
+  await wait(20);
+  go();
+  await until(() => p.has("history-rows"));
+  assert.equal(p.says("Reading…"), false);
+});
+
+test("the first bar says what is done to the files while it runs, and no more once it is done", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const go = held("add");
+  p.click("stage-all");
+  assert.equal(p.says("Staging…"), true);
+  await wait(20);
+  go();
+  await until(() => !p.says("Staging…"));
+  assert.equal(r.git("status", "--porcelain"), "M  a.txt\n");
+});
+
+test("Pull takes no press while files are staged, and takes one after", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": "b\n" });
+  r.git("remote", "add", "origin", bare());
+  r.write("b.txt", "theirs\n");
+  r.git("commit", "-qam", "theirs");
+  r.git("push", "-q", "-u", "origin", "main");
+  r.git("reset", "-q", "--hard", "HEAD~1");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const go = held("add");
+  p.click("stage-all");
+  await p.rest();
+  p.click("pull");
+  go();
+  await until(() => !p.says("Staging…"));
+  await p.rest();
+  assert.deepEqual([r.git("status", "--porcelain"), p.says("Pulling…"), r.text("b.txt")], ["M  a.txt\n", false, "b\n"]);
+  p.click("pull");
+  await until(() => host.toasts.length);
+  assert.deepEqual([r.text("b.txt"), host.toasts.map(({ title }) => title)], ["theirs\n", ["Pulled from origin/main"]]);
+});
+
+test("the second bar has what is looked at alone where nothing is changed, and under 420 px no squares and no word beside the count", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const bar = () => ["scope", "files", "strip", "seen", "stage-all", "fold-all"].filter((id) => p.has(id));
+  assert.deepEqual(bar(), ["scope"]);
+  r.write("a.txt", lines(9, { 5: "five" }));
+  await p.read();
+  assert.deepEqual([bar(), wordsIn(p, "seen")], [["scope", "files", "strip", "seen", "stage-all", "fold-all"], ["0/1 viewed"]]);
+  p.find("rooms").on.on_size_change({ width: 419, height: 700 }, cx);
+  await p.rest();
+  assert.deepEqual([bar(), wordsIn(p, "seen")], [["scope", "files", "seen", "stage-all", "fold-all"], ["0/1"]]);
+});
+
+test("a line far down a long change gets its colors with no further press, and then the page asks for no more draws", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => (now += 0.01));
+  const r = setup({ "a.js": "const a = 1;\n" });
+  r.write("a.js", `const a = 1;\n${Array.from({ length: 1400 }, (_, i) => `const b = ${i};`).join("\n")}\n`);
+  const p = await (await open()).take();
+  [host.theme] = THEMES;
+  await p.key("end");
+  await until(() => code(p, "l:a.js:+1401")[3]?.[1] === "ansi2");
+  await wait(20);
+  cx.told = false;
+  p.draw();
+  await wait(20);
+  assert.equal(cx.told, false);
+});
+
+test("a page opened below the top of its repo is on History again after a quit", async () => {
+  const r = setup({ "sub/a.txt": lines(9) });
+  host.props = { dir: join(r.root, "sub") };
+  const p = await open();
+  await p.press("tab-history");
+  quit(p);
+  assert.equal((await (await open()).show()).has("history-rows"), true);
+});
+
+test("once the page takes what a read brought, no mark keeps the next read off, as Herdr may end the layout", async (t) => {
+  setup({ "a.txt": lines(9) });
+  const p = await open();
+  const marks = [];
+  t.mock.method(p.page, "take", () => { marks.push(p.page.reading); });
+  await p.read();
+  assert.deepEqual(marks, [null]);
+});
+const outOfTheIndex = (files) => {
+  const r = setup({ "a.txt": lines(9), "b.txt": files, "c.txt": lines(9) });
+  for (const name of ["a.txt", "c.txt"]) r.write(name, lines(9, { 5: "five" }));
+  r.git("rm", "-q", "--cached", "b.txt");
+  return r;
+};
+const lineOf = (p, side, n) => p.page.page.rows.find(({ kind, file, line }) => kind === "line" && file.path === "b.txt" && line.kind === side && (side === "-" ? line.old : line.now) === n).key;
+
+test("a comment on a file that left the index and is still on disk stands at its line alone, and the page goes on with it", async () => {
+  const r = outOfTheIndex(lines(4));
+  const p = await open();
+  const at = (kind) => p.page.page.rows.filter((row) => row.kind === kind).map((row) => `${row.file.status} ${row.file.path}`);
+  for (const [side, entry] of [["+", "A b.txt"], ["-", "D b.txt"]]) {
+    p.write(lineOf(p, side, 2), `on ${side}`);
+    assert.deepEqual(at("write"), [entry]);
+    await p.press("write-yes");
+  }
+  assert.deepEqual(at("comment"), ["D b.txt", "A b.txt"]);
+  r.write("a.txt", lines(9, { 5: "six" }));
+  await p.read();
+  const placed = () => p.page.unsent().map(({ side, from, code }) => [side, from, code]);
+  assert.deepEqual([p.says("six"), placed()], [true, [["+", 2, ["line 2"]], ["-", 2, ["line 2"]]]]);
+  r.write("b.txt", `new\n${lines(4)}`);
+  await p.read();
+  assert.deepEqual(placed(), [["+", 3, ["line 2"]], ["-", 2, ["line 2"]]]);
+});
+
+test("the keys, the strip and the marks tell the removed file and the new one of the same path apart", async () => {
+  const r = outOfTheIndex(lines(40));
+  const p = await (await open()).take();
+  const now = () => { const { status, path } = p.page.current(); return `${status} ${path}`; };
+  const walk = async (key, times) => { const seen = []; for (let n = 0; n < times; n++) { await p.keys(key); seen.push(now()); } return seen; };
+  const pieces = () => [...all(p.find("strip"))].filter((el) => el?.id?.startsWith("strip-"));
+  for (const height of [5000, 200]) {
+    p.find("body").on.on_size_change({ width: 700, height }, cx);
+    assert.deepEqual(await walk("]", 3), ["D b.txt", "A b.txt", "M c.txt"]);
+    assert.deepEqual(await walk("[", 3), ["A b.txt", "D b.txt", "M a.txt"]);
+  }
+  assert.equal(new Set(pieces().map(({ id }) => id)).size, 4);
+  await p.press(pieces()[2].id);
+  assert.deepEqual([now(), p.page.page.rows[p.page.page.tops.indexOf(p.page.top)].file.status], ["A b.txt", "A"]);
+  await p.press("seen");
+  assert.equal(now(), "M c.txt");
+  await p.keys("g", "v", "v", "v", "v");
+  assert.equal(p.says("4/4 viewed"), true);
+  r.write("a.txt", lines(9, { 5: "six" }));
+  await p.read();
+  assert.equal(p.says("3/4 viewed"), true);
+});
+
+test("of a large removed file and a large new one of the same path each is shown where that is asked for", async () => {
+  outOfTheIndex(lines(3200));
+  const p = await open();
+  const late = () => [...all(p.draw())].filter((el) => el?.id?.startsWith("late-"));
+  for (const head of [...all(p.draw())].filter((el) => /^head-(\/1\/)?b\.txt$/.test(el?.id ?? "")).map(({ id }) => id)) await p.press(head);
+  const entries = () => p.page.files().filter(({ path }) => path === "b.txt").map(({ status, late }) => [status, late]);
+  assert.equal(late().length, 2);
+  await p.press(late()[1].id);
+  assert.deepEqual(entries(), [["D", true], ["A", false]]);
+  await p.press(late()[0].id);
+  await p.read();
+  assert.deepEqual(entries(), [["D", false], ["A", false]]);
+});
+
+test("a page is there as it was left, with the words half written in it, also where another tab looks at something else and both show the same", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.git("switch", "-qc", "side");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const one = await open("t1");
+  one.page.message.focus();
+  one.type("half");
+  const two = await open("t2");
+  await two.scope({ kind: "branch" });
+  assert.equal(two.has("head-a.txt"), true);
+  quit(one, two);
+  const again = await open("t1");
+  assert.deepEqual([again.page.scopeLabel(), again.has("head-a.txt"), again.page.message.value()], ["Uncommitted", true, "half"]);
+});
+
+test("what is written while a page's tab is out of sight is read once the tab is shown again, and not before", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const one = await open("t1");
+  const [watch] = host.watches;
+  await open("t2");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  host.calls = [];
+  watch.tell([`${r.root}/a.txt`]);
+  await wait(50);
+  while (host.busy) await wait(5);
+  assert.deepEqual(host.calls.filter((call) => call.startsWith("/bin/sh")), []);
+  await one.show();
+  assert.equal(one.says("five"), true);
+});
+
+test("what is written while a read runs is there once that read has ended", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  let go;
+  const resting = new Promise((rests) => { p.page.read({ ...cx, sleep: () => new Promise((done) => { go = done; rests(); }) }); });
+  await resting;
+  r.write("a.txt", lines(9, { 5: "five" }));
+  p.page.read(cx);
+  const ends = setInterval(() => go(), 1);
+  await p.rest();
+  clearInterval(ends);
+  assert.equal(p.says("five"), true);
+});
+
+test("where the mods of Herdr have no memory left the red line says so, as an engine without any can give no reason", async () => {
+  setup({ "a.txt": "a\n" });
+  const p = await open();
+  host.hold = () => Promise.reject(null);
+  await p.read();
+  assert.equal(p.find("trouble").tip, "Herdr has no memory left for its mods. Close a page that shows very much.");
+  host.hold = null;
+  await p.read();
+  assert.equal(p.has("trouble"), false);
+});
+
+test("what git could not do is off the red line once it can, though the files are as they were", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const move = (from, to) => renameSync(join(r.root, from), join(r.root, to));
+  move(".git", "git");
+  await p.read();
+  assert.equal(p.has("trouble"), true);
+  move("git", ".git");
+  await p.read();
+  assert.equal(p.has("trouble"), false);
+});
+
+test("what a terminal does to a file is on the page after the next read, also where the change in it is as it was", async () => {
+  const r = setup({ "a.txt": lines(9), "both.txt": "one\n" });
+  r.git("switch", "-q", "-c", "other");
+  r.write("both.txt", "two\n");
+  r.git("commit", "-qam", "two");
+  r.git("switch", "-q", "main");
+  r.write("both.txt", "three\n");
+  r.git("commit", "-qam", "three");
+  assert.throws(() => r.git("merge", "-q", "other"));
+  const p = await open();
+  assert.equal(p.says("conflict"), true);
+  r.git("reset", "-q");
+  await p.read();
+  assert.equal(p.says("conflict"), false);
+  r.git("checkout", "-q", "both.txt");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.git("add", "a.txt");
+  r.write("a.txt", lines(9, { 5: "five", 7: "seven" }));
+  r.write("new.txt", "new\n");
+  await p.read();
+  assert.deepEqual([p.says("partly staged"), p.says("Commit 1 staged"), p.says("new.txt")], [true, true, true]);
+  r.git("add", "a.txt");
+  await p.read();
+  assert.deepEqual([p.says("partly staged"), p.says("staged")], [false, true]);
+  r.write("a.txt", lines(9, { 5: "five", 7: "seven", 8: "eight" }));
+  await p.read();
+  assert.equal(p.says("partly staged"), true);
+  r.git("reset", "-q");
+  await p.read();
+  assert.deepEqual([p.says("partly staged"), p.says("Commit all 2")], [false, true]);
+  renameSync(join(r.root, "new.txt"), join(r.root, "late.txt"));
+  await p.read();
+  assert.deepEqual([p.says("new.txt"), p.says("late.txt")], [false, true]);
+});
+
+test("the branch that a terminal has gone to is the one of the page after the next read, also where it stands at the same commit", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  for (const name of ["early", "later"]) r.git("switch", "-q", "-c", name);
+  const p = await open();
+  assert.deepEqual([p.says("early"), p.says("later")], [false, true]);
+  r.git("switch", "-q", "early");
+  await p.read();
+  assert.deepEqual([p.says("early"), p.says("later")], [true, false]);
+});
+
+test("a branch is counted from where its base stands now, also where a terminal has moved nothing but that", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  r.git("switch", "-q", "-c", "work");
+  r.write("a.txt", "b\n");
+  r.git("commit", "-qam", "b");
+  const p = await open();
+  await p.press("scope");
+  assert.equal(p.says("1 commit and what is not committed"), true);
+  r.git("branch", "-q", "-f", "main");
+  await p.read();
+  assert.equal(p.says("0 commits and what is not committed"), true);
+});
+
+test("a commit that a terminal made is in the list of commits after the next read, also where no file is changed", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  const p = await open();
+  await p.press("scope");
+  assert.equal(p.says("words of a terminal"), false);
+  r.git("commit", "-q", "--allow-empty", "-m", "words of a terminal");
+  await p.read();
+  assert.equal(p.says("words of a terminal"), true);
+});
+
+test("of more new files than a page reads the rest is counted anew with each read", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  for (let i = 0; i < 401; i++) r.write(`new/${1000 + i}.txt`, "n\n");
+  const p = await open();
+  assert.equal(p.says("Commit all 401"), true);
+  r.write("new/2000.txt", "n\n");
+  await p.read();
+  assert.equal(p.says("Commit all 402"), true);
+});
+
+test("a renamed file is staged by its button also once a terminal has staged that its old name is gone", async () => {
+  const r = setup({ "old.txt": lines(30) });
+  renameSync(join(r.root, "old.txt"), join(r.root, "new.txt"));
+  r.git("add", "new.txt");
+  r.write("new.txt", lines(30, { 5: "five" }));
+  const p = await open();
+  r.git("add", "old.txt");
+  await p.read();
+  await p.press("head-new.txt-stage");
+  assert.deepEqual([p.has("trouble"), r.git("status", "--porcelain")], [false, "R  old.txt -> new.txt\n"]);
+});
+
+test("a read that finds all as it was has nothing drawn anew", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const before = cx.times;
+  await p.read();
+  assert.equal(cx.times, before);
+});
+
+test("a page is laid out anew for letters of another size", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  const before = p.row("l:a.txt:+5").h;
+  host.letters = 26;
+  await p.rest();
+  assert.ok(p.row("l:a.txt:+5").h > 1.5 * before);
+});
+
+test("each letter of a message, step to a file, line that is picked, comment that is deleted and bar that is put away is drawn at once", async () => {
+  const r = setup({ "a.txt": lines(90), "b.txt": lines(90) });
+  for (const name of ["a.txt", "b.txt"]) r.write(name, lines(90, { 5: "five", 6: "six", 80: "eighty" }));
+  const p = await (await open()).take();
+  [host.theme] = THEMES;
+  await p.rest();
+  const isDrawn = (what, work) => { const before = p.looks(); cx.told = false; work(); assert.deepEqual([what, p.anew() !== before, cx.told], [what, true, true]); };
+  const [body, local] = [p.find("body").on, (key) => ({ local_position: { x: 9, y: p.page.page.tops[p.page.page.rows.indexOf(p.row(key))] - p.page.top + 2 } })];
+  isDrawn("pick", () => p.page.pick(p.row("l:a.txt:+5"), {}, cx));
+  isDrawn("drag", () => body.on_window_mouse_move({ pressed_button: "left", ...local("l:a.txt:+6") }, cx));
+  p.page.endPick(cx);
+  p.type("why");
+  await p.press("write-yes");
+  const [{ id }] = p.page.comments();
+  await p.press(`say-${id}-drop`);
+  assert.equal(p.says("why"), false);
+  isDrawn("thumb", () => p.find("thumb").on.on_mouse_down({ local_position: { x: 1, y: 3 } }, cx));
+  isDrawn("thumb let go", () => body.on_mouse_up({}, cx));
+  isDrawn("thumb again", () => p.find("thumb").on.on_mouse_down({ local_position: { x: 1, y: 3 } }, cx));
+  isDrawn("thumb let go elsewhere", () => body.on_window_mouse_move({ pressed_button: null, ...local("l:a.txt:+6") }, cx));
+  p.page.message.focus();
+  isDrawn("message", () => p.type("x"));
+  p.page.hold();
+  isDrawn("step", () => p.press_("]"));
+  await p.press("gap-g:b.txt:0-drop");
+  await p.press("undo-x");
+  assert.equal(p.has("undo"), false);
+});
+
+test("where the page can go no further, the file that was gone to stays the one that the keys work on", async () => {
+  const names = ["a.txt", "b.txt", "c.txt"];
+  const r = setup(Object.fromEntries(names.map((name) => [name, lines(3)])));
+  for (const name of names) r.write(name, lines(3, { 2: "two" }));
+  const p = await (await open()).take();
+  for (const [from, go, name] of [["c.txt", () => p.key("pagedown"), "c.txt"], ["b.txt", () => p.wheel(200), "b.txt"], ["a.txt", () => p.key("n"), "b.txt"]]) {
+    await p.press(`strip-${from}`);
+    await go();
+    await p.key("s");
+    assert.equal(r.git("diff", "--cached", "--name-only"), `${name}\n`);
+    await p.key("s");
+  }
+});
+
+test("the key to the next change goes on from where the page is, be it moved by a key or by the wheel", async () => {
+  const r = setup({ "a.txt": lines(3), "b.txt": lines(900) });
+  r.write("a.txt", lines(3, { 2: "two" }));
+  r.write("b.txt", lines(900, Object.fromEntries(Array.from({ length: 12 }, (_, n) => [n * 70 + 20, "changed"]))));
+  const p = await (await open()).take();
+  const { heads, tops, total } = p.page.page;
+  const end = total - p.page.room();
+  for (const go of [() => p.key("end"), () => p.wheel(end)]) {
+    for (const key of ["home", "n", "n"]) await p.key(key);
+    await go();
+    assert.equal(p.page.top, end);
+    await p.key("p");
+    assert.ok(p.page.top > end - p.page.room() && p.page.top < end);
+  }
+  await p.key("[");
+  assert.equal(p.page.top, tops[heads[1]]);
+});
+
+test("a commit that is refused again says so again, and the page no longer says that it commits", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.write(".git/hooks/pre-commit", "#!/bin/sh\necho 'no numbers in words'\nexit 1\n");
+  chmodSync(join(r.root, ".git/hooks/pre-commit"), 0o755);
+  const p = await open();
+  p.page.message.set_value("five");
+  for (let times = 0; times < 2; times++) await p.press("commit");
+  assert.deepEqual([p.says("no numbers in words"), p.says("Committing…")], [true, false]);
+});
+
+test("a pull ends with its toast and no red line, whether it brought something or not", async () => {
+  const far = setup({ "a.txt": lines(9) });
+  const r = setup({ "x.txt": "x\n" });
+  r.git("remote", "add", "origin", far.root);
+  r.git("fetch", "-q");
+  r.git("switch", "-qc", "work", "--track", "origin/main");
+  const p = await open();
+  for (const title of ["Nothing new on origin/main", "Pulled from origin/main"]) {
+    await p.press("pull");
+    await until(() => !p.page.doing);
+    await p.rest();
+    assert.deepEqual([host.toasts.at(-1)?.title, p.has("trouble")], [title, false]);
+    far.git("commit", "-q", "--allow-empty", "-m", "second");
+  }
 });

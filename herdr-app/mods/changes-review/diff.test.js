@@ -1,11 +1,10 @@
-// Real patches of the machine's git, read back. node --test herdr-app/mods/changes-review/
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { drawn, grown, hiddenBefore, markHunk, patchOf, readPatch, unquote, wordMarks } from "./diff.js";
+import { drawn, grown, hiddenBefore, marksOf, pairLines, patchOf, readPatch, unquote, wordMarks } from "./diff.js";
 
 const made = [];
 after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true }); });
@@ -66,13 +65,22 @@ test("a line that looks like a head of git's is a line", () => {
   assert.deepEqual(files[0].hunks[0].lines.map((l) => l.kind + l.text), ["--- drop", "+++ x", "+diff --git a/b b/b", "+@@ -1 +1 @@", " select 1"]);
 });
 
+test("a change is read whatever line stands over it, also one with a return or a line end of another kind within", () => {
+  for (const over of ["one\rtwo", "one\u2028two", "one\u2029two"]) {
+    const text = (word) => `${over}\n${numbered(12, { 9: word }).replaceAll("line", "  line")}`;
+    const r = repo({ "a.txt": text("  one") });
+    r.write("a.txt", text("  two"));
+    const [file] = r.diff();
+    assert.deepEqual([file.hunks.length, file.add, file.del, file.hunks[0].about], [1, 1, 1, over]);
+  }
+});
+
 test("a name with a space, a quote, a tab, an accent or an emoji is read as it is", () => {
   const names = ["a b.txt", 'q"uote.txt', "t\tab.txt", "naïve.txt", "🤠.txt", "back\\slash.txt", " b/c.txt"];
   const r = repo(Object.fromEntries(names.map((name) => [name, "x\n"])));
   for (const name of names) r.write(name, "y\n");
   assert.deepEqual(r.diff().map((file) => file.path).sort(), [...names].sort());
   assert.equal(unquote('"\\303\\251\\n"'), "é\n");
-  // Nothing but the head line has the name of one that is no text.
   const none = repo({ 'q" x.bin': "\0a", 'a\\" b/c d.bin': "\0a" });
   for (const name of ['q" x.bin', 'a\\" b/c d.bin']) none.write(name, "\0b");
   assert.deepEqual(none.diff().map((file) => file.path).sort(), ['a\\" b/c d.bin', 'q" x.bin']);
@@ -111,8 +119,28 @@ test("the words that differ are marked, and none where little is alike", () => {
 });
 
 test("a block of lines put in the place of another is marked line by line", () => {
-  const hunk = markHunk({ lines: [{ kind: "-", text: "a = 1" }, { kind: "-", text: "b = 1" }, { kind: "+", text: "a = 2" }, { kind: " ", text: "c" }] });
-  assert.deepEqual(hunk.lines.map((line) => line.marks), [[[4, 5]], undefined, [[4, 5]], undefined]);
+  const hunk = pairLines({ lines: [{ kind: "-", text: "a = 10" }, { kind: "-", text: "b = 1" }, { kind: "+", text: "a = 2" }, { kind: " ", text: "c" }] });
+  assert.deepEqual(hunk.lines.map(marksOf), [[[4, 6]], [], [[4, 5]], []]);
+});
+
+test("a line is compared as its marks are asked for, once, and not as a change is read", () => {
+  const { lines: [line] } = pairLines({ lines: [{ kind: "-", text: "a = 1" }, { kind: "+", text: "a = 2" }] });
+  assert.equal(line.marks, undefined);
+  assert.equal(marksOf(line), marksOf(line));
+});
+
+test("two lines that differ in very many words have no marks, and two as long that differ in fewer have theirs", () => {
+  const line = (side, n) => `${"same ".repeat(90)}${Array.from({ length: n }, (_, i) => `${side}${i}`).join(" ")}`;
+  const marks = (n) => wordMarks(line("a", n), line("b", n)).after.length > 0;
+  assert.deepEqual([marks(95), marks(105)], [true, false]);
+});
+
+test("of a very long line the start alone is looked at, whatever its length", () => {
+  const line = "a b ".repeat(5_000_000);
+  const started = performance.now();
+  for (let n = 0; n < 300; n++) drawn(line);
+  assert.ok(performance.now() - started < 1000);
+  assert.deepEqual([drawn(line), drawn(`${"x".repeat(2000)}\r`), drawn(`\u202e${"x".repeat(2000)}`)], [`${"a b ".repeat(500)}…`, "x".repeat(2000), `␦${"x".repeat(1999)}…`]);
 });
 
 test("a character that would draw as nothing, or turn the text around, is drawn as one that is seen", () => {
@@ -125,7 +153,6 @@ test("a character that would draw as nothing, or turn the text around, is drawn 
 test("each character of that kind is seen where it is the only one of its line", () => {
   const between = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCharCode(from + i));
   const hidden = [...between(0, 8), ...between(10, 31), ...between(127, 159), "\u061c", "\u200e", "\u200f", ...between(0x202a, 0x202e), ...between(0x2066, 0x2069),
-    // What a font draws as nothing, or as a new line: soft hyphen, joiners, fillers, selectors and tag letters.
     "\u00ad", "\u034f", "\u115f", "\u180e", ...between(0x200b, 0x200d), "\u2028", "\u2029", ...between(0x2060, 0x2064), "\u3164", ...between(0xfe00, 0xfe0f), "\ufeff", "\uffa0", "\ufff9", "\u{e0001}", "\u{e0061}", "\u{e007f}", "\u{e0100}"];
   for (const letter of hidden) assert.match(drawn(`a${letter}b`), /^a[\u2400-\u2426]b$/, letter.codePointAt(0).toString(16));
   assert.equal(drawn("👩\u200d run 👩\ufe0f\ufe0f"), "👩␦ run 👩\ufe0f␦");
@@ -134,7 +161,14 @@ test("each character of that kind is seen where it is the only one of its line",
 test("a tab is filled to its next stop, and a line without end is cut", () => {
   assert.equal(drawn("\ta\tb"), "    a   b");
   assert.equal(drawn("abcd\te"), "abcd    e");
+  assert.equal(drawn("a\t"), "a   ");
   assert.equal(drawn("x".repeat(5000)).length, 2001);
+});
+
+test("a line with a tab is filled at once, however many letters stand after the last one", () => {
+  const started = performance.now();
+  for (let n = 0; n < 3000; n++) drawn(`\t${"x".repeat(1900)}`);
+  assert.ok(performance.now() - started < 1000);
 });
 
 test("lines between hunks are shown with their numbers on both sides, and the patch still holds", () => {
@@ -155,4 +189,14 @@ test("lines between hunks are shown with their numbers on both sides, and the pa
   assert.deepEqual([more.hunks[1].lines.at(-1), more.hunks[1].last], [{ kind: " ", old: 60, now: 61, text: "line 60" }, true]);
   r.git(["apply", "-R", "-"], patchOf(more, [more.hunks[0]]));
   assert.equal(r.read("a.txt"), numbered(60, { 50: "fifty" }));
+});
+
+test("in a block of lines put in the place of another the first is compared with the first and the second with the second", () => {
+  const { lines } = pairLines({ lines: [{ kind: "-", text: "a = 10" }, { kind: "-", text: "b = 1" }, { kind: "+", text: "a = 2" }, { kind: "+", text: "b = 3" }] });
+  assert.deepEqual(lines.map(marksOf), [[[4, 6]], [[4, 5]], [[4, 5]], [[4, 5]]]);
+});
+
+test("the words that differ are marked where they are drawn, also after a tab", () => {
+  const { lines } = pairLines({ lines: [{ kind: "-", text: "\ta = 1" }, { kind: "+", text: "\ta = 2" }] });
+  assert.deepEqual(lines.map((line) => marksOf(line).map(([from, to]) => drawn(line.text).slice(from, to))), [["1"], ["2"]]);
 });

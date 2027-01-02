@@ -2,9 +2,9 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle, Textarea, TextareaState, VirtualListScrollHandle } from "gpui-base";
 import { agents, checking, exec, home, nextCommand, notify, panes, props, readTextFile, run, settings, spaces, theme, watchFolder, window } from "herdr";
 import { repoOf } from "./git.js";
-import { grown, seen } from "./diff.js";
+import { fits, grown, roomIn, seen } from "./diff.js";
 import { branchesBy, historyOf, isBranchName, pushOf } from "./history.js";
-import { HEIGHT, codeAt, commitWords, emptyWords, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
+import { HEIGHT, codeAt, commitWords, emptyWords, entryOf, inOneLine, isFolded, isUncovered, keepPlace, keyOf, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
 import { branchList, history, remoteKeys } from "./panel.js";
 import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
 
@@ -13,6 +13,7 @@ const MORE = 20;
 const LEFT = 8;
 const RIGHT = 16;
 const COMMITS = 400;
+const LONGEST_READ = 360000;
 
 const stored = (key, none) => { try { return JSON.parse(localStorage.getItem(key)) ?? none; } catch { return none; } };
 const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -26,7 +27,7 @@ const shared = (key, none) => {
   };
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const told = (error) => String(error?.message ?? error).trim().slice(0, 2000) || "It failed.";
+const told = (error) => String(error?.message ?? error ?? "Herdr has no memory left for its mods. Close a page that shows very much.").trim().slice(0, 2000).split(/\r\n?|\n/).map(seen).join("\n") || "It failed.";
 
 const shownTab = () => spaces().find((space) => space.active)?.tabs.find((tab) => tab.active)?.id ?? null;
 const tabIds = () => new Set(spaces().flatMap((space) => space.tabs.map((tab) => tab.id)));
@@ -45,6 +46,7 @@ export default class Changes extends View {
     this.got = null;
     this.base = null;
     this.commits = [];
+    this.scopeCommit = null;
     this.folded = {};
     this.viewed = shared("viewed", {});
     this.comments = shared("comments", []);
@@ -65,6 +67,7 @@ export default class Changes extends View {
     this.log = { rows: [], width: 1, face: null };
     this.rowsList = VirtualListScrollHandle.new();
     this.whole = { width: 700, height: 760 };
+    this.reading = null;
     this.going = null;
     this.undos = [];
     this.trouble = null;
@@ -95,8 +98,6 @@ export default class Changes extends View {
       this[name].on("blur", () => { if (this.typing === name) this.typing = null; });
     }
     this.reclaimedAt = 0;
-    this.acts = Object.fromEntries(["fold", "stage", "discard", "view", "grow", "late", "pick", "sayHunk", "say", "unsay", "edit", "cancel", "go", "pressOut", "pressOpener", "lookAt", "fetch", "pull", "push", "goTo", "branchOff"].map((name) => [name, (...args) => this[name](...args)]));
-    this.acts.open = (file, at, cx) => this.openFile(file, at, cx);
     if (checking() || !this.dir) return;
     cx.spawn(async (cx) => {
       for (;;) {
@@ -115,53 +116,62 @@ export default class Changes extends View {
 
   async read(cx) {
     if (!this.repo) return;
-    if (this.reading) { this.again = true; return; }
-    this.reading = true;
     const started = Date.now();
+    if (started - this.reading < LONGEST_READ) { this.again = true; return; }
+    this.reading = started;
+    this.stale = false;
     try {
       const { scope } = this;
       const depth = this.isHistory() ? COMMITS : 0;
-      const got = await this.repo.changes(scope, depth);
+      const got = await this.repo.changes(scope, depth, () => cx.sleep(0));
       if (this.dir !== this.repo.root) { this.dir = this.repo.root; cx.spawn((cx) => this.watch(cx)); }
-      await this.readOpened(got);
+      await this.complete(got, cx);
+      this.reading = null;
       if (scope === this.scope) this.take(got, depth > 0, cx);
     } catch (error) {
+      this.reading = null;
       if (this.trouble !== told(error)) { this.trouble = told(error); cx.notify(); }
-    } finally {
-      this.reading = false;
-      this.took = Date.now() - started;
-      this.stale = false;
     }
+    this.took = Date.now() - started;
     if (this.again) { this.again = false; await this.read(cx); }
   }
 
-  async readOpened(got) {
-    const old = this.byPath();
-    got.files = await Promise.all(got.files.map((file) => {
-      file.sign = JSON.stringify([file.print, got.between.from, file.hunks.map((hunk) => [hunk.old, hunk.now])]);
-      const before = old.get(file.path);
-      return file.late && before?.late === false && before.sign !== file.sign ? this.repo.whole(file, got.between).catch(() => file) : file;
-    }));
+  async complete(got, cx) {
+    const old = this.byKey();
+    for (const file of got.files) file.sign = JSON.stringify([file.print, got.between.from, file.hunks.map((hunk) => [hunk.old, hunk.now])]);
+    for (const [i, file] of got.files.entries()) {
+      const before = old.get(keyOf(file));
+      if (file.late && before?.size && before.sign !== file.sign) got.files[i] = await this.repo.whole(file, got).catch(() => file);
+    }
+    await cx.sleep(0);
+    got.facts = overviewOf(got.files, got.dropped);
+    await cx.sleep(0);
   }
 
   take(got, hasGraph, cx) {
     const { base, commits, picked, past, status } = got;
-    const old = this.byPath();
+    const old = this.byKey();
     const turned = JSON.stringify([status.head, status.branch, status.upstream]);
-    if (hasGraph && (past !== this.past || turned !== this.log.face)) { this.log = { ...historyOf(past, status), face: turned }; this.face = null; }
-    Object.assign(this, { past, status, picked, uncommitted: new Set([...status.staged, ...status.unstaged, ...status.conflicts, ...status.fresh]).size });
-    got.files = got.files.map((file) => { const before = old.get(file.path); return before?.sign === file.sign ? standing(before, file) : file; });
-    const face = JSON.stringify([got.files.map((file) => [file.path, file.sign, file.staged, file.unstaged, file.conflict]), got.dropped, got.status.branch, got.status.upstream, got.status.ahead, got.status.behind, base, commits]);
-    if (face === this.face && !this.trouble) return;
-    this.face = face;
+    const uncommitted = new Set([...status.staged, ...status.unstaged, ...status.conflicts, ...status.fresh]).size;
+    if (hasGraph && (past !== this.past || turned !== this.log.face)) { this.log = { ...historyOf(past, status), face: turned }; cx.notify(); }
+    if (past !== this.past || uncommitted !== this.uncommitted) cx.notify();
+    Object.assign(this, { past, status, scopeCommit: picked, uncommitted });
+    for (const [i, file] of got.files.entries()) {
+      const before = old.get(keyOf(file));
+      if (before?.sign === file.sign && (!before.size || fits(before.size, roomIn(got)))) got.files[i] = standing(before, file);
+    }
+    const face = [...got.files.map((file) => [file.path, file.sign, file.staged, file.unstaged, file.left, file.conflict].join("\0")), JSON.stringify([got.dropped, status.branch, status.upstream, status.ahead, status.behind, base, commits])].join("\0");
+    if (face === this.got?.face && !this.trouble) return;
     this.trouble = null;
     Object.assign(this, { got, base, commits });
     this.setComments((all) => all.map((one) => (one.scope === this.scopeKey() ? settle([one], got.files)[0] : one)));
     if (this.writing) [this.writing] = settle([this.writing], got.files);
-    const files = this.byPath();
-    if (this.scope.kind === "work") this.setMarks((marks) => Object.fromEntries(Object.entries(marks).filter(([path]) => files.has(path))));
+    const files = this.byKey();
+    if (this.picked && files.get(this.picked.key)?.sign !== old.get(this.picked.key)?.sign) this.picked = null;
+    if (this.scope.kind === "work") this.setMarks((marks) => Object.fromEntries(Object.entries(marks).filter(([key]) => files.has(key))));
     this.lay();
     this.restore(cx);
+    got.face = face;
     cx.notify();
   }
 
@@ -214,7 +224,7 @@ export default class Changes extends View {
         }
       }
       await cx.sleep(Math.max(150, Math.min(10000, 4 * (this.took ?? 0))));
-      if (this.isShown()) await this.read(cx); else this.stale = true;
+      if (this.isShown()) cx.spawn((cx) => this.read(cx)); else this.stale = true;
     }
   }
 
@@ -227,8 +237,7 @@ export default class Changes extends View {
   mine() { return this.comments().filter((one) => one.scope === this.scopeKey()); }
   setComments(change) { store("comments", change(this.comments())); }
   files() { return this.got?.files ?? []; }
-  file(path) { return this.files().find((file) => file.path === path); }
-  byPath() { return new Map(this.files().map((file) => [file.path, file])); }
+  byKey() { return new Map(this.files().map((file) => [keyOf(file), file])); }
 
   size_() { return Math.max(11, (settings().font_size ?? 13) - 1.5); }
   measures() {
@@ -241,24 +250,26 @@ export default class Changes extends View {
     return { size, wide, gutter, width, high, columns: Math.max(20, Math.floor((width - gutter - 18 - 6) / wide)) };
   }
 
+  laidOut() { return { files: this.files(), folded: this.folded, writing: this.writing, viewed: this.viewed(), comments: this.comments() }; }
+  isLookOld() { return Boolean(this.page) && (this.size_() !== this.look.size || Object.entries(this.laidOut()).some(([name, now]) => this.look[name] !== now)); }
   lay() {
     const before = this.page;
-    const look = this.measures();
-    this.look = { ...look, viewed: this.viewed(), comments: this.comments() };
+    const look = { ...this.measures(), ...this.laidOut() };
     this.page = layoutOf(this.files(), {
       folded: this.folded, viewed: this.marks(), comments: this.mine(), writing: this.writing,
       columns: look.columns, line: look.high, noteColumns: Math.max(20, Math.floor((look.width - look.gutter - 34) / (12 * 0.6))),
       top: this.files().length ? this.overviewHeight() : 0,
     });
+    this.look = look;
     this.top = this.clamp((this.left && leftAt(this.page, this.left)) ?? keepPlace(before, this.page, this.top));
   }
 
   overviewHeight() {
     const { kind } = this.scope;
-    if (kind === "commit") { const body = this.commit_()?.body; return 66 + 20 + (body ? 6 + 17 * Math.min(6, body.split("\n").length) : 0); }
+    if (kind === "commit") { const body = this.commit_()?.body; return 66 + 20 + (body ? 6 + 17 * body.split("\n").length : 0); }
     return 66 + (kind === "branch" && this.base?.commits ? 6 + 20 * Math.min(4, this.base.commits) : 0);
   }
-  commit_() { return this.commits.find((one) => one.id === this.scope.id) ?? (this.picked?.id === this.scope.id ? this.picked : this.log.rows.find((row) => row.key === this.scope.id)); }
+  commit_() { return this.commits.find((one) => one.id === this.scope.id) ?? (this.scopeCommit?.id === this.scope.id ? this.scopeCommit : this.log.rows.find((row) => row.key === this.scope.id)); }
 
   isNoRepo() { return !this.got && Boolean(this.trouble?.includes("not a git repository")); }
   isNarrow() { return this.size.width < 520; }
@@ -266,14 +277,14 @@ export default class Changes extends View {
   clamp(top) { return Math.max(0, Math.min(top, (this.page?.total ?? 0) - this.room())); }
   move(top, cx) {
     const next = this.clamp(top);
-    this.here = null;
-    this.left = null;
-    if (next !== this.top) { this.top = next; cx.notify(); }
+    if (next === this.top) return;
+    Object.assign(this, { top: next, here: null, left: null, atHunk: null });
+    cx.notify();
   }
 
   at() {
     const { heads, tops, rows } = this.page;
-    if (this.here !== null) { const head = heads.find((head) => rows[head].file.path === this.here); if (head !== undefined) return head; }
+    if (this.here !== null) { const head = heads.find((head) => keyOf(rows[head].file) === this.here); if (head !== undefined) return head; }
     return heads.findLast((head) => tops[head] <= this.top + 2) ?? heads[0];
   }
   current() { return this.page?.heads.length ? this.page.rows[this.at()].file : null; }
@@ -293,11 +304,11 @@ export default class Changes extends View {
   go(file, cx) {
     this.open = null;
     this.atHunk = null;
-    const head = this.page.heads.find((head) => this.page.rows[head].file.path === file.path);
+    const head = this.page.heads.find((head) => keyOf(this.page.rows[head].file) === keyOf(file));
     if (head === undefined) return;
     this.left = null;
     this.top = this.clamp(this.page.tops[head]);
-    this.here = file.path;
+    this.here = keyOf(file);
     this.hold();
     cx.notify();
   }
@@ -316,25 +327,28 @@ export default class Changes extends View {
     const at = now ? hunks.indexOf(rows.indexOf(now)) : -1;
     const next = hunks[Math.max(0, Math.min(hunks.length - 1, at + by))];
     if (next === undefined) return;
+    const { file, key } = rows[next];
     this.move(tops[next] - HEIGHT.file, cx);
-    this.atHunk = rows[next].key;
+    this.atHunk = key;
+    if (this.current() !== file) this.here = keyOf(file);
     cx.notify();
   }
 
   fold(file, cx) {
-    this.folded = { ...this.folded, [file.path]: !isFolded(file, { folded: this.folded, viewed: this.marks() }) };
+    this.folded = { ...this.folded, [keyOf(file)]: !isFolded(file, { folded: this.folded, viewed: this.marks() }) };
     this.lay();
     cx.notify();
   }
   foldAll(cx) {
     const all = this.files().every((file) => isFolded(file, { folded: this.folded, viewed: this.marks() }));
-    this.folded = Object.fromEntries(this.files().map((file) => [file.path, !all]));
+    this.folded = Object.fromEntries(this.files().map((file) => [keyOf(file), !all]));
     this.lay();
     cx.notify();
   }
   view(file, cx, on = viewOfFile(file, this.marks()) !== "viewed") {
-    this.setMarks(({ [file.path]: _old, ...rest }) => (on ? { ...rest, [file.path]: file.print } : rest));
-    const { [file.path]: _fold, ...folded } = this.folded;
+    const key = keyOf(file);
+    this.setMarks(({ [key]: _old, ...rest }) => (on ? { ...rest, [key]: file.print } : rest));
+    const { [key]: _fold, ...folded } = this.folded;
     this.folded = folded;
     this.lay();
     cx.notify();
@@ -343,11 +357,12 @@ export default class Changes extends View {
     const file = this.current();
     if (!file) return;
     this.view(file, cx, true);
-    const next = nextToView(this.files(), this.marks(), file.path);
+    const next = nextToView(this.files(), this.marks(), keyOf(file));
     if (next) this.go(next, cx);
   }
   nextLeft(cx) {
-    const next = nextToView(this.files(), this.marks(), this.current()?.path);
+    const file = this.current();
+    const next = nextToView(this.files(), this.marks(), file && keyOf(file));
     if (next) this.go(next, cx);
   }
 
@@ -411,14 +426,14 @@ export default class Changes extends View {
     if (!to || !(to.isFirst || to.commits)) return;
     this.talk("Pushing", async (status) => {
       await this.repo.push(to, status);
-      notify({ title: to.isFirst ? `${nameOf(to.branch)} is on ${to.remote} now` : `Pushed ${plural(to.commits, "commit")} to ${to.remote}/${nameOf(to.to)}`, level: "success" });
+      notify({ title: to.isFirst ? `${nameOf(to.branch)} is on ${nameOf(to.remote)} now` : `Pushed ${plural(to.commits, "commit")} to ${nameOf(to.remote)}/${nameOf(to.to)}`, level: "success" });
     }, cx);
   }
   pull(cx) {
     const { upstream, head } = this.status;
     if (!upstream || this.doing) return;
     this.going = "Pulling";
-    this.act("Pulling", async () => {
+    this.act("Pulling", async (cx) => {
       try { await this.repo.pull(this.status); } finally { this.going = null; }
       await this.read(cx);
       notify(this.status.head === head ? { title: `Nothing new on ${nameOf(upstream)}`, level: "info" } : { title: `Pulled from ${nameOf(upstream)}`, level: "success" });
@@ -435,7 +450,7 @@ export default class Changes extends View {
     this.turnTo(scope, cx);
   }
   turnTo(scope, cx) {
-    Object.assign(this, { scope, got: null, page: null, face: null, top: 0, left: null, here: null, atHunk: null, folded: {} });
+    Object.assign(this, { scope, got: null, page: null, top: 0, left: null, here: null, atHunk: null, folded: {} });
     cx.notify();
     cx.spawn((cx) => this.read(cx));
   }
@@ -458,7 +473,7 @@ export default class Changes extends View {
     if (e?.click_count > 1) return;
     this.act("Discarding", async () => {
       const saved = await this.repo.takeOut(file, hunk ? [hunk] : file.hunks, `${home()}/.cache/herdr-ranch-discarded`);
-      const name = seen(file.path);
+      const { name } = file;
       this.undos.push({ saved, text: hunk ? `Discarded a change in ${name}` : `Discarded ${file.fresh ? "" : "the changes in "}${name}` });
     }, cx);
   }
@@ -484,11 +499,12 @@ export default class Changes extends View {
   }
 
   more(file, read, change, cx) {
-    const { between } = this.got;
+    const { got } = this;
     cx.spawn(async (cx) => {
       try {
-        const more = await read(between);
-        const now = this.file(file.path);
+        const more = await read(got);
+        await cx.sleep(0);
+        const now = this.byKey().get(keyOf(file));
         if (more === null || now?.sign !== file.sign) return;
         const next = change(now, more);
         this.got.files = this.files().map((one) => (one === now ? next : one));
@@ -498,23 +514,22 @@ export default class Changes extends View {
     });
   }
   late(file, cx) {
-    this.folded = { ...this.folded, [file.path]: false };
-    this.more(file, (between) => this.repo.whole(file, between), (now, full) => standing(full, now), cx);
+    this.more(file, (got) => this.repo.whole(file, got), (now, full) => standing(full, now), cx);
   }
   grow({ file, i, kind }, cx) {
-    this.more(file, (between) => this.repo.text(file, between), (now, text) => grown(now, i, text.replace(/\n$/, "").split("\n"), MORE, kind === "tail"), cx);
+    this.more(file, ({ between }) => this.repo.text(file, between), (now, text) => grown(now, i, (text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), MORE, kind === "tail"), cx);
   }
 
   openFile(file, at, cx) {
     const tab = shownTab();
     const row = at ?? this.hunkRow();
-    const line = row?.file.path === file.path ? row.hunk.now : file.hunks[0]?.now;
+    const line = row && keyOf(row.file) === keyOf(file) ? row.hunk.now : file.hunks[0]?.now;
     globalThis[Symbol.for("ranch.open")] = JSON.stringify({ path: `${this.dir}/${file.path}`, line: Math.max(1, line ?? 1), column: null, tab, terminal: "", folder: this.dir });
     run("tabs-nvim.open");
     cx.notify();
   }
 
-  pick_(row) { return { path: row.file.path, side: row.line.kind === "-" ? "-" : "+", anchor: row.line.kind === "-" ? row.line.old : row.line.now, i: row.i }; }
+  pick_(row) { return { key: keyOf(row.file), path: row.file.path, side: row.line.kind === "-" ? "-" : "+", anchor: row.line.kind === "-" ? row.line.old : row.line.now, i: row.i }; }
   pick(row, _e, cx) {
     const from = this.pick_(row);
     this.picked = { ...from, from: from.anchor, to: from.anchor };
@@ -527,7 +542,7 @@ export default class Changes extends View {
     const y = e.local_position.y / settings().zoom + this.top;
     const row = this.page.rows[rowAt(this.page, y)];
     const { picked } = this;
-    if (row?.kind !== "line" || row.file.path !== picked.path || row.i !== picked.i) return;
+    if (row?.kind !== "line" || keyOf(row.file) !== picked.key || row.i !== picked.i) return;
     const n = picked.side === "-" ? (row.line.kind === "-" ? row.line.old : null) : row.line.now;
     if (n === null) return;
     const [from, to] = [Math.min(picked.anchor, n), Math.max(picked.anchor, n)];
@@ -546,7 +561,7 @@ export default class Changes extends View {
     this.startWriting({ path: row.file.path, side, from: numbers[0], to: numbers.at(-1) }, cx);
   }
   startWriting(place, cx, text = "") {
-    this.writing = { ...place, code: codeAt(this.file(place.path), place.side, place.from, place.to) };
+    this.writing = { ...place, code: codeAt(entryOf(this.files(), place), place.side, place.from, place.to) };
     this.box.set_value(text);
     this.jot();
     this.lay();
@@ -567,7 +582,7 @@ export default class Changes extends View {
     const text = this.box.value().trim();
     const { writing } = this;
     if (!writing || !text) return;
-    if (!this.file(writing.path)) { this.refused = `${seen(writing.path)} is no longer on the page, so nothing can be said on it.`; cx.notify(); return; }
+    if (!entryOf(this.files(), writing)) { this.refused = `${seen(writing.path)} is no longer on the page, so nothing can be said on it.`; cx.notify(); return; }
     const { id = Date.now().toString(36), ...place } = writing;
     this.writing = null;
     this.setComments((all) => [...all.filter((one) => one.id !== id), { lost: false, ...place, id, scope: this.scopeKey(), text, sent: false }]);
@@ -742,17 +757,16 @@ export default class Changes extends View {
   row(ink, font, i, t) {
     const row = this.page.rows[i];
     const { size, wide, gutter, width, high } = this.look;
-    const { acts } = this;
     const own = this.scope.kind === "work";
-    const look = { row, size, high, wide, gutter, font, own, acts };
+    const look = { row, size, high, wide, gutter, font, own, acts: this };
     const drawn = () => {
-      if (row.kind === "top") return overview(ink, { ...overviewOf(this.files(), this.got.dropped), scope: this.scope, base: this.base, commit: this.commit_(), commits: this.commits, words: this.scopeWords(), now: Date.now() / 1000, go: (path, cx) => this.go({ path }, cx), pickCommit: (id, cx) => this.setScope({ kind: "commit", id }, cx) });
-      if (row.kind === "file") return fileHead(ink, { file: row.file, folded: isFolded(row.file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(row.file, this.marks()), own, pinned: false, narrow: this.isNarrow(), acts });
+      if (row.kind === "top") return overview(ink, { ...this.got.facts, scope: this.scope, base: this.base, commit: this.commit_(), commits: this.commits, words: this.scopeWords(), now: Date.now() / 1000, go: (file, cx) => this.go(file, cx), pickCommit: (id, cx) => this.setScope({ kind: "commit", id }, cx) });
+      if (row.kind === "file") return fileHead(ink, { file: row.file, folded: isFolded(row.file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(row.file, this.marks()), own, pinned: false, narrow: this.isNarrow(), acts: this });
       if (row.kind === "gap") return gap(ink, { ...look, here: this.atHunk === row.key });
       if (row.kind === "tail") return tail(ink, look);
       if (row.kind === "note") return note(ink, look);
       if (row.kind === "comment") return comment(ink, look);
-      if (row.kind === "write") return write(ink, { ...look, box: Textarea.new(this.box), place: this.writing, editing: Boolean(this.writing?.id) });
+      if (row.kind === "write") return this.writing && write(ink, { ...look, box: Textarea.new(this.box), place: this.writing, editing: Boolean(this.writing.id) });
       if (row.kind === "end") return isFolded(row.file, { folded: this.folded, viewed: this.marks() }) ? null : div().w_full().h(HEIGHT.end - HEIGHT.space).rounded_b(7).bg(ink.surface).border_l(1).border_r(1).border_b(1).border_color(ink.border);
       const { picked, writing } = this;
       const range = picked ?? (writing?.lost ? null : writing);
@@ -771,18 +785,16 @@ export default class Changes extends View {
     while (end < rows.length && tops[end] < this.top + this.room()) end++;
     this.colorsUnread = !readColors(rows.slice(first, end));
     const font = settings().font_family ?? "monospace";
-    for (let i = first; i < end; i++) {
-      const el = this.row(ink, font, i, tops[i] - this.top);
-      if (el) out.push(el);
-    }
-    if (write !== null && (write < first || write >= end)) out.push(this.row(ink, font, write, tops[write] - this.top));
+    const place = (i) => { const el = this.row(ink, font, i, tops[i] - this.top); if (el) out.push(el); };
+    for (let i = first; i < end; i++) place(i);
+    if (write !== null && (write < first || write >= end)) place(write);
     const at = heads.findLast((head) => tops[head] < this.top);
     if (at !== undefined) {
       const { file } = rows[at];
       const next = heads[heads.indexOf(at) + 1];
       const under = (next === undefined ? this.page.total : tops[next]) - HEIGHT.end - this.top;
       if (under > 0) out.push(div().absolute().left(0).top(Math.min(0, under - HEIGHT.file)).w(this.size.width - RIGHT + 2).h(HEIGHT.file).pl(LEFT).pr(2).bg(ink.background).child(
-        fileHead(ink, { file, folded: isFolded(file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(file, this.marks()), own: this.scope.kind === "work", pinned: true, narrow: this.isNarrow(), acts: this.acts })));
+        fileHead(ink, { file, folded: isFolded(file, { folded: this.folded, viewed: this.marks() }), view: viewOfFile(file, this.marks()), own: this.scope.kind === "work", pinned: true, narrow: this.isNarrow(), acts: this })));
     }
     const thumb = this.thumbOf();
     if (thumb.needed) out.push(div().id("thumb").absolute().right(3).top(thumb.top).w(8).h(thumb.height).rounded(4).bg(this.thumb ? ink.muted : `${ink.muted}66`).hover((s) => s.bg(ink.muted))
@@ -799,14 +811,14 @@ export default class Changes extends View {
   header(ink, isPast) {
     const { status, past } = this;
     const tight = this.whole.width < 420;
-    const repo = this.dir.slice(this.dir.lastIndexOf("/") + 1);
+    const repo = seen(this.dir.slice(this.dir.lastIndexOf("/") + 1));
     const tab = (view, label) => button(ink, `tab-${view}`, { label, on: isPast === (view === "history"), quiet: true }, (cx) => this.show(view, cx));
     const first = h_flex().h(36).flex_none().px(10).gap(6).items_center()
       .child(tab("changes", "Changes")).child(tab("history", "History"))
-      .when(status !== null, (el) => el.child(button(ink, "branch", { icon: `${ICONS}/git-branch.svg`, label: status.branch === null ? "no branch" : nameOf(status.branch), room: 200, more: true, on: this.open === "branches", tip: "Go to another branch, or make one", down: this.acts.pressOpener }, (cx) => this.showBranches(cx)).flex_shrink(1).min_w(0).overflow_hidden()))
+      .when(status !== null, (el) => el.child(button(ink, "branch", { icon: `${ICONS}/git-branch.svg`, label: status.branch === null ? "no branch" : nameOf(status.branch), room: 200, more: true, on: this.open === "branches", tip: "Go to another branch, or make one", down: (e, cx) => this.pressOpener(e, cx) }, (cx) => this.showBranches(cx)).flex_shrink(1).min_w(0).overflow_hidden()))
       .child(tight ? div().flex_1() : whereItFits(div().px(2).text_size(11.5).text_color(ink.dim).child(repo)))
       .when(Boolean(this.doing) && this.going !== "Pulling", (el) => el.child(div().flex_none().text_size(11.5).text_color(ink.muted).child(`${this.doing}…`)))
-      .when(past !== null, (el) => el.children(remoteKeys(ink, { push: pushOf(past, status), behind: status.behind, upstream: status.upstream, going: this.going, tight, acts: this.acts })));
+      .when(past !== null, (el) => el.children(remoteKeys(ink, { push: pushOf(past, status), behind: status.behind, upstream: status.upstream, going: this.going, tight, acts: this })));
     const bars = v_flex().flex_none().bg(ink.surface).border_b(1).border_color(ink.border).child(first);
     return isPast ? bars : bars.child(this.second(ink, tight));
   }
@@ -816,10 +828,10 @@ export default class Changes extends View {
     const marks = this.marks();
     const seen = files.filter((file) => viewOfFile(file, marks) === "viewed").length;
     const bar = h_flex().h(30).flex_none().px(10).pb(6).gap(tight ? 5 : 8).items_center()
-      .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), room: Math.max(90, this.whole.width * 0.3), on: this.open === "scope", tip: "What to look at: what is not committed, the branch, or one commit", down: this.acts.pressOpener }, (cx) => this.showScopes(cx)));
+      .child(button(ink, "scope", { icon: `${ICONS}/git-compare.svg`, label: this.scopeLabel(), room: Math.max(90, this.whole.width * 0.3), on: this.open === "scope", tip: "What to look at: what is not committed, the branch, or one commit", down: (e, cx) => this.pressOpener(e, cx) }, (cx) => this.showScopes(cx)));
     if (!files.length) return bar;
-    return bar.child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /", down: this.acts.pressOpener }, (cx) => this.showFiles(cx)))
-      .child(tight ? div().flex_1() : strip(ink, { files, viewed: (file) => viewOfFile(file, marks), here: this.current(), acts: this.acts }))
+    return bar.child(button(ink, "files", { icon: `${ICONS}/search.svg`, label: plural(files.length, "file"), on: this.open === "files", tip: "Go to a file  /", down: (e, cx) => this.pressOpener(e, cx) }, (cx) => this.showFiles(cx)))
+      .child(tight ? div().flex_1() : strip(ink, { files, most: this.whole.width, viewed: (file) => viewOfFile(file, marks), here: this.current(), acts: this }))
       .child(h_flex().id("seen").flex_none().h(22).px(6).gap(6).items_center().rounded(5).cursor_pointer().text_size(11.5).text_color(seen === files.length ? ink.come : ink.muted)
         .hover((s) => s.bg(ink.hover)).tooltip("Go to the next file that is not viewed. v marks one and goes on.").on_mouse_down("left", stop).on_click((_e, cx) => this.nextLeft(cx))
         .when(seen === files.length, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(12)))
@@ -835,7 +847,7 @@ export default class Changes extends View {
     const bar = () => h_flex().h(38).flex_none().px(10).gap(8).items_center().bg(ink.surface).border_t(1).border_color(ink.border).text_size(12).text_color(ink.muted);
     const undo = this.scope.kind === "work" ? this.undos.at(-1) : undefined;
     const trouble = this.refused ?? (this.isNoRepo() ? null : this.trouble);
-    if (trouble) bars.push(bar().child(div().flex_1().min_w(0).truncate().text_color(ink.gone).id("trouble").tooltip(trouble).child(trouble.split(/\s*\n\s*/).join("  ")))
+    if (trouble) bars.push(bar().child(div().flex_1().min_w(0).truncate().text_color(ink.gone).id("trouble").tooltip(trouble).child(inOneLine(trouble)))
       .child(button(ink, "trouble-x", { icon: `${ICONS}/x.svg`, quiet: true }, (cx) => { this.refused = null; this.trouble = null; cx.notify(); })));
     if (isPast) return v_flex().flex_none().children(bars);
     if (undo) bars.push(bar().child(div().flex_1().min_w(0).truncate().child(undo.text)).child(button(ink, "undo", { icon: "undo", label: "Undo", on: true }, (cx) => this.putBack(cx))).child(button(ink, "undo-x", { icon: `${ICONS}/x.svg`, quiet: true }, (cx) => { this.undos = []; cx.notify(); })));
@@ -860,7 +872,7 @@ export default class Changes extends View {
 
   empty(ink) {
     if (!this.dir) return said(ink, "No folder", "Open this pane from the Changes button.");
-    if (!this.got) return this.trouble ? said(ink, this.isNoRepo() ? "Not a git repository" : "Git could not read this folder", this.dir) : said(ink, "Reading…", "");
+    if (!this.got) return this.trouble ? said(ink, this.isNoRepo() ? "Not a git repository" : "This folder could not be read", seen(this.dir)) : said(ink, "Reading…", "");
     const { commits, got: { dropped } } = this;
     return v_flex().size_full().items_center().justify_center().gap(6)
       .when(!dropped, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(22).text_color(ink.come)))
@@ -874,7 +886,7 @@ export default class Changes extends View {
     const { rows, width } = this.log;
     if (!this.got) return this.empty(ink);
     if (!rows.length) return said(ink, "Reading…", "");
-    return history(ink, { rows, list: this.rowsList, acts: this.acts, width, lit: this.scopeKey(), roomy: this.whole.width >= 640, work: this.uncommitted ? plural(this.uncommitted, "file") : "none", now: Date.now() / 1000, font: settings().font_family ?? "monospace" }).w_full().h(this.whole.height);
+    return history(ink, { rows, list: this.rowsList, acts: this, width, lit: this.scopeKey(), roomy: this.whole.width >= 640, work: this.uncommitted ? plural(this.uncommitted, "file") : "none", now: Date.now() / 1000, font: settings().font_family ?? "monospace" }).w_full().h(this.whole.height);
   }
 
   render(cx) {
@@ -889,7 +901,7 @@ export default class Changes extends View {
     this.focused = focused;
     const zoom = settings().zoom;
     const size = this.size_();
-    if (this.page && (size !== this.look.size || this.look.viewed !== this.viewed() || this.look.comments !== this.comments())) this.lay();
+    if (this.isLookOld()) cx.spawn(async (cx) => { await cx.sleep(0); if (!this.isLookOld()) return; this.lay(); cx.notify(); });
     const files = this.files();
     const marks = this.marks();
     this.colorsUnread = false;
@@ -912,7 +924,7 @@ export default class Changes extends View {
         .on_mouse_down("left", (_e, cx) => { this.hold(); this.shut(cx); })
         .on_mouse_up("left", (_e, cx) => { if (this.thumb) { this.thumb = null; cx.notify(); } this.endPick(cx); })
         .on_window_mouse_move((e, cx) => this.drag(e, cx))
-        .on_scroll_wheel((e, cx) => { if (this.page && !this.open) { this.atHunk = null; this.move(this.top - e.delta.y, cx); } })
+        .on_scroll_wheel((e, cx) => { if (this.page && !this.open) this.move(this.top - e.delta.y, cx); })
         .on_size_change(({ width, height }, cx) => {
           const next = { width: width / zoom, height: height / zoom };
           if (next.width === this.size.width && next.height === this.size.height) return;
@@ -922,13 +934,13 @@ export default class Changes extends View {
         })
         .children(body)))
       .child(this.footer(ink, isPast))
-      .when(this.open === "files", (el) => el.child(div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: div().flex_1().text_size(12.5).child(Input.new(this.filter)), acts: this.acts, width: this.whole.width, height: this.whole.height }))))
-      .when(this.open === "scope", (el) => el.child(div().absolute().left(0).top(32).child(menu(ink, { lit: this.lit, list: this.list, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.whole.width, height: this.whole.height, pick: (scope, cx) => this.setScope(scope, cx), close: this.acts.pressOut }))))
+      .when(this.open === "files", (el) => el.child(div().absolute().left(0).top(62).child(fileList(ink, { files: this.found(), viewed: (file) => viewOfFile(file, marks), here: this.current(), filter: div().flex_1().text_size(12.5).child(Input.new(this.filter)), acts: this, width: this.whole.width, height: this.whole.height }))))
+      .when(this.open === "scope", (el) => el.child(div().absolute().left(0).top(32).child(menu(ink, { lit: this.lit, list: this.list, base: this.base, commits: this.commits, now: Date.now() / 1000, width: this.whole.width, height: this.whole.height, pick: (scope, cx) => this.setScope(scope, cx), acts: this }))))
       .when(this.open === "branches", (el) => {
         const text = this.branch.value().trim();
         const { heads, far } = branchesBy(this.past, text);
         const isNew = isBranchName(text) && !this.past.heads.some(({ name }) => name === text);
-        return el.child(branchList(ink, { heads, far, current: this.status.branch, name: isNew ? text : null, filter: { text, box: div().flex_1().text_size(12.5).child(Input.new(this.branch)) }, width: this.whole.width, height: this.whole.height, now: Date.now() / 1000, acts: this.acts }));
+        return el.child(branchList(ink, { heads, far, current: this.status.branch, name: isNew ? text : null, filter: { text, box: div().flex_1().text_size(12.5).child(Input.new(this.branch)) }, width: this.whole.width, height: this.whole.height, now: Date.now() / 1000, acts: this }));
       });
   }
 }

@@ -1,6 +1,3 @@
-// The colors of code: a small reader of words, strings, numbers and comments, enough to read a diff by.
-// No herdr or gpui-kit import, so Node can test it.
-
 import { drawnOf } from "./diff.js";
 
 const words = (text) => new Set(text.split(" "));
@@ -8,8 +5,6 @@ const words = (text) => new Set(text.split(" "));
 const C_LIKE = "if else for while do switch case default break continue return struct enum union const static void sizeof typedef extern goto volatile inline";
 const JS = "import from export default const let var function return if else for while do switch case break continue new class extends super this async await yield of in typeof instanceof throw try catch finally delete void static get set null undefined true false interface type enum implements declare readonly as namespace abstract private public protected satisfies keyof infer";
 
-// `line`: what starts a comment to the line's end. `block`: what starts and ends one over lines. `strings`: the
-// quotes of a string; one in `long` may run over lines.
 const LANGUAGES = {
   js: { keys: words(JS), line: ["//"], block: ["/*", "*/"], strings: "\"'`", long: "`" },
   lua: { keys: words("and break do else elseif end false for function goto if in local nil not or repeat return then true until while self"), line: ["--"], block: ["--[[", "]]"], strings: "\"'", long: "" },
@@ -33,7 +28,6 @@ const ENDINGS = new Map(Object.entries({
 }).flatMap(([language, endings]) => endings.split(" ").map((ending) => [ending, language])));
 const NAMES = new Map([["Dockerfile", "sh"], ["Makefile", "sh"], [".gitignore", "data"], [".gitconfig", "data"], [".zshrc", "sh"], [".bashrc", "sh"], ["Gemfile", "data"]]);
 
-/** The language of a file by its name, or null for one with no colors. */
 export const languageOf = (path) => {
   const name = path.slice(path.lastIndexOf("/") + 1);
   return NAMES.get(name) ?? ENDINGS.get(/\.([^.]+)$/.exec(name)?.[1].toLowerCase()) ?? null;
@@ -44,16 +38,14 @@ const PLAIN_WORD = /[\p{L}_$][\p{L}\p{N}_$]*/uy;
 const NUMBER = /(?:0[xXbBoO][\da-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)/y;
 const NOTHING = { at: null };
 
-/** One line's colors as [start, end, kind], in order and apart, with what stands between them uncolored, and the state
- *  the next line starts in: a comment or a string that is still open. The kinds: word, text, note, number, call, type. */
 export const colorsOf = (text, language, state = NOTHING) => {
   const rules = LANGUAGES[language];
   if (!rules) return { spans: [], state: NOTHING };
   const spans = [];
   const push = (start, end, kind) => { if (end > start) spans.push([start, end, kind]); };
+  const lone = new Set();
   let open = state.at;
   let i = 0;
-  // Goes on to the end of a comment or a string that is open, and says whether it ended in this line.
   const close = (start, end, kind, escapes) => {
     let at = i;
     for (;;) {
@@ -79,14 +71,13 @@ export const colorsOf = (text, language, state = NOTHING) => {
       if (!close(start, rules.block[1], "note", false)) open = { end: rules.block[1], kind: "note" };
       continue;
     }
-    // In a shell and in data a # inside a word is a letter of it.
     if (rules.line.some((mark) => text.startsWith(mark, i)) && (c !== "#" || i === 0 || /\s/.test(text[i - 1]))) { push(i, text.length, "note"); i = text.length; break; }
-    if (rules.strings.includes(c)) {
+    if (rules.strings.includes(c) && !lone.has(c)) {
       const start = i++;
       if (close(start, c, "text", true)) continue;
       if (rules.long.includes(c)) { open = { end: c, kind: "text" }; continue; }
-      // A quote alone in its line is an apostrophe, or a line that is cut: the rest is read as code.
       spans.pop();
+      lone.add(c);
       i = start + 1;
       continue;
     }
@@ -110,9 +101,6 @@ export const colorsOf = (text, language, state = NOTHING) => {
   return { spans, state: open ? { at: open } : NOTHING };
 };
 
-/** The colors of a hunk's lines, by their drawn text: `spans` has those of the lines read, from the first one on, and
- *  `read` goes on until it has `to` of them. The two sides are read apart, so a comment that one side opens colors that
- *  side alone. */
 export const colorHunk = (lines, language) => {
   const spans = [];
   let before = NOTHING;

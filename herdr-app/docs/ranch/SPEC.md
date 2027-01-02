@@ -1758,11 +1758,22 @@ A large repo is given a rest of four times its last read, up to ten seconds, and
 From 2026-12-30 one read is one program, which answers with the status, the base, the last commits, the patch and the texts of the new files, where it was ten, one after the other (Windows; decisions log).
 The files that wait for "Show it" are left out of that patch, and one program more tells whether they changed since they were viewed.
 Herdr hands on the first 8 MiB of an answer and says nothing of the rest, so each part has a limit below that: a file past it waits for "Show it" too, and a status or counts that are longer are asked for once more by themselves.
+From Checkpoint P1, 2027-01-01: Herdr ends one turn of a mod's script after half a second and one frame after 50 ms, by the clock on the wall, with nothing thrown and no `finally` run (decisions log).
+So a read takes git's patch apart one file at a time and lets Herdr have its turn once 50 ms have gone, the words that differ and the colors are found as a line is first drawn, and a page is called shown only once it is laid out.
+A read that Herdr ended keeps the next ones off for six minutes, the longest that its programs can take, and is then given up.
 
 A file is folded at first when it is viewed, when a program writes it, as a lock file or one under `vendor/`, and when more than 1500 of its lines changed.
 One with more than 3000, or past 40000 of all, is not read until "Show it" is pressed.
+From Checkpoint P1, 2027-01-01: the 40000 are all lines that a read shows by itself, those around a change and those of new files among them, where they were the changed lines of files that git knows alone.
+It shows two million letters at most, and a file with more than 500000 in its lines waits for "Show it" too.
+With what "Show it" opens a page has room for 60000 lines and three million letters; past that it says "This change is too large to show here.", and a change that was opened is closed again where a later read leaves no room for it.
+A letter of a line that is not plain Latin counts as ten, as Herdr takes that much longer to lay it out, a tab as ten too, and a path of more than 200 letters counts once for each line of its file.
+Of a file that waits the page holds no line, and a new one is read again by "Show it" and shown as it is then.
 A file that is no text says so.
+From Checkpoint P1, 2027-01-01: a name in a repo can hold a byte that is no UTF-8, Herdr reads it with one and the same sign in that byte's place, and two such names can read alike.
+So no such file stands for another one: a new one says "Not text" where its text did not come by its own bytes or another new file reads the same, and "Show it", "Show more lines", staging, unstaging and discarding refuse it and say why.
 Past 400 files git does not know the rest are not read, and the page says how many (not built in the trial).
+From Checkpoint P1, 2027-01-01: past 20000 changed files that git knows, or where their list is longer than the 8 MiB that Herdr hands on, the page shows none of them and says "More files are changed here than this page can show.", where it had shown the first ones as if they were all.
 From the plan step of 2026-12-26: it counts every such file that is not on the page, a repo inside the repo among them, right after the new files that are (plan, Open question 51).
 Built 2026-12-27 at Task 99: "14 new not shown", and a page with nothing else to show says that in the place of "Everything is committed".
 
@@ -1770,6 +1781,8 @@ Built 2026-12-27 at Task 99: "14 new not shown", and a page with nothing else to
 
 The box of a file, or `v`, marks it viewed: it folds, and `v` goes to the next one that is not.
 The mark is for the change as it was then: a file that changed again is open and says "changed since viewed".
+From Checkpoint P1, 2027-01-01: it holds git's own id of the file, for one that git knows and for each that waits for "Show it", so a change that only moves a line, or that was made to look the same, counts too.
+The marks from before that day have no such id, so each of them on a file that git knows is gone once.
 A mark is kept across a close of the pane and a restart, for the last thirty things that were looked at.
 
 #### Comments
@@ -1790,6 +1803,7 @@ From 2026-12-28: that box keeps the keyboard where the page is scrolled away fro
 These are on "Uncommitted" alone, and each is an act of the owner's: nothing on the page stages, commits, discards or sends by itself.
 
 - A file, or all of them, is staged and unstaged by its button, `s` for the file in view.
+  From Checkpoint P1, 2027-01-01: that is the file that was gone to last, also by `n` and `p`, until the page is moved; a key or a turn of the wheel that cannot move it on leaves it so.
 - The commit box, one line, commits by Enter or its button, which says what it will do: "Commit n staged" where something is staged, and "Commit all N" where nothing is, which takes every change of the repo, the new files among them.
   From the plan step of 2026-12-26: N counts the new files the page left out too, as the commit takes them; "Stage all" stages those on the page.
   git's own hooks run, and what git says when it refuses is shown.
@@ -1806,6 +1820,7 @@ These are on "Uncommitted" alone, and each is an act of the owner's: nothing on 
   Of changes that are alike in one file the one that was pressed goes, and a second click of a double one does nothing.
   A file in conflict, one not read yet, and one git knows that has no lines to show, as a picture, have no such button.
   From Checkpoint M, 2026-12-27: nor has a hunk of a file in conflict, and a file that is not UTF-8 is refused with words that say so.
+  From Checkpoint P1, 2027-01-01: git writes the whole file for a discard and for its "Undo", so where the repo's `.gitattributes` has it write other letters than the file has, neither is done, and the red line says so; the ends of its lines git may turn.
 
 There is no push, no branch, no stash and no rebase: those are lazygit's, by `<leader>gg` in Neovim, or the terminal's.
 From the 2026-12-31 amendment there is a push, a pull and a going to a branch, each by a press (History, a second tab of the page); a stash, a rebase and a merge stay lazygit's or the terminal's.
@@ -1854,6 +1869,9 @@ The property of the next section holds here too: looking at the changes of such 
 
 - git is called with its external diffs, its text conversions and its file monitor off, whatever a config names, and a read writes nothing under `.git`.
 - In an embedded bare repo git refuses by `safe.bareRepository`, and the page says that git could not read the folder.
+  From Checkpoint P1, 2027-01-01: a page with nothing to show yet says "This folder could not be read" for every such reason, and its red line has the words.
+  From Checkpoint P1, 2027-01-01: each git that the page starts to read is told so by the page itself, where it was the key in `git/config` alone: on a computer without that key a page opened for a folder inside such a repo ran the repo's own clean filter, with no press.
+  The four acts of History are told it at Task 122.
 - A file is drawn as text, by a reader of colors that is the mod's own.
 - A character that draws as nothing, or that turns the text around it, is drawn as one that is seen, in the code and in a file's name, and goes to an agent as it is drawn: so what is sent is what was read.
   The return that ends a line of a Windows file is left out of both.
@@ -1938,6 +1956,7 @@ Each row is 26 px.
 - The lines: a commit's first parent stays in its line, and each other parent takes a free one.
   A line that ended is free again.
   Past seven lines the rest are drawn on the last.
+  From Checkpoint P1, 2027-01-01: a row holds no more than seven lines either, as one commit with 11000 parents had put 318653 on one screen.
   Each new line takes the next of six of the terminal's colors, in turn.
 - The dots: a ring where `HEAD` is, a hollow one for a merge and for "Uncommitted changes", a full one for any other.
   The line from "Uncommitted changes" to `HEAD` is dashed.
@@ -2905,6 +2924,7 @@ From the 2026-12-26 amendment, each in a scratch Herdr, on a home and a core ses
 - **42.** A drag along three line numbers opens the box under them, words typed there trigger no key of the page, and `cmd-enter` keeps the comment.
 - **43.** A file and then all of them are staged and unstaged; words typed in the commit box and Enter commit what the button said, and the page's keys work after it.
 - **44.** A new file and a hunk are discarded and put back, each as it was to the byte.
+  From Checkpoint P1, 2027-01-01: the ends of lines aside, where the repo or git's config has git turn them.
 - **45.** "Send to" gives a real agent the comments as one message, and they say "Sent".
 - **46.** "Open in IDE" opens the file at its line in the page's place, and Changes then shows the page where it was left.
 - **47.** A file written from outside is on the page within two seconds, with what was in view still there.
@@ -7690,6 +7710,110 @@ With one look (2026-12-28 amendment), landing with its ship:
   The stop named what the press and `wide/` showed, the two things that were otherwise than the task has them, and that the commit carries the two documents of the amendment.
   It also named a finding of the lint that is no line of the task: the amendment has two headings that are the second of their name, "What the trial lacks" and "Known and left", so the spec has 2 of MD024.
   The owner's answer to it, the plan's Open question 63: Task 129 gives the two headings of History a name of their own, each with a dated line under it.
+- 2026-12-31 (Checkpoint P1's test step): run on `bd46f0d`, with no line of code changed, and approved the same day in the word "Approve".
+  The page's tests run 183 with no failure, 59 of them in `main.test.js`, 68 in `git.test.js`, 36 in `model.test.js`, 13 in `diff.test.js` and 7 in `tokens.test.js`, and the checkpoint's count line ends with 0.
+  The `grep` for `dock|WIDE|isWide` prints nothing, the comment check prints nothing and ends with 1, the load check passes on the live folder, `herdr-app status` lists no error, and no `*.error` file is there.
+  Of the spec's Commands: the three switches of a read are named on lines 1 and 2 of `read.js`, `GIT_TERMINAL_PROMPT=0` on line 260 of `git.js`, and the `grep` for a forced push prints nothing.
+  `node --test herdr-app/mods/changes-review/history.test.js` is not run, as that file begins at Task 122.
+  Check 54 ran in the scratch Herdr on `here/`, by real clicks, with three files changed for the look and put back after it, in panes of 1623, 807 and 420 px.
+  At each width History draws the graph over the whole pane and no file, and Changes has the changes back with the same lines in view.
+  At each width the shot of Changes after the look differs from the one before it in 4885 pixels, all of them the shade of the tab under the pointer.
+  The scratch Herdr holds the same bytes of the mod as the commit, by `diff -rq`, and the front of the screen stayed the owner's at every click.
+  The tab and the terminal of the check are closed and `here/` is as it was; the tests left the repo and the temp folder as they were, and the check's helpers are in `$TMPDIR/phasen-work/p1test`.
+  The scratch Herdr and the repos of History stay up for this checkpoint's ship, which removes them.
+  The tick and this entry are not committed at this stop: the checkpoint's next commit carries them, as at Checkpoint O.
+
+- 2027-01-01 (Checkpoint P1's review): three fresh reviewers, of the code, of the security and of the tests, each on a copy of its own, read `7666eeb..bd46f0d`, the trial of 2026-12-30 among it, which nobody had reviewed, and after each round of fixes new ones read what those had changed: three rounds, as many as the rule allows.
+  Approved the same day as it stands, in the words "Approve, commit", with one commit of its 17 files on `main`, not pushed.
+  The first reader of the tests stopped at a usage limit with no report.
+  A second one read the same commits while round 2 ran, so round 2 had two readers, of the code and of the security.
+  The first reader of the security in round 3 stalled at 12:24 with no report and was stopped at 14:40, so the builder ran its probes again, mended what they showed, and a fresh reader read that.
+  - Round 1, two critical and 13 required on 14 points.
+    Critical, and from the trial: a read wrote the commit that is looked at into the field that holds the lines a person is picking, so a read between the press and the release dropped the comment's box, and on a commit the next move of the pointer threw.
+    Fixed: that commit has a field of its own, `scopeCommit`.
+    Critical on a computer whose git config lacks `safe.bareRepository`, and older than the phase: a page opened for a folder inside a bare repo that lies as plain files in a clone ran that repo's clean filter, with no press.
+    Fixed: every git of a read is handed the key.
+    Required: names of branches and remotes, and git's own words, were drawn as they came in the tips, a toast, the red line and the empty page; the graph held a line for each parent that it waited for, with no limit, and drew 318653 on one screen for a commit with 11000 parents; the words of a refusal were read by patterns whose time grows with the square of a line's length, 5.8 seconds for 80000 letters; and after a read that brought only another count of files, a branch or a remote, Herdr was not told to draw.
+    Fixed: each is drawn by `seen` or `nameOf`, a row holds seven lines at most, each pattern begins and ends where git's own line does, and the page tells Herdr of each of the three.
+    Required in the tests, eight: the stand-ins drew the page unasked and let through what the kit throws on, so no case could tell of a page that is not told to draw; and nothing held that a look at History leaves Changes as it was, that a second tab of Herdr keeps its own tab of the page, that the red line stands alone under the graph, that the graph checks no signature, that it follows a change of branches alone, and that the box for a branch loses the keyboard when it is not drawn.
+    Fixed: the stand-ins are as strict as the kit and Herdr, and each has its case.
+    Of 118 breaks that had stayed green, 48 were gaps in the tests; 41 of those are red since, and seven can be seen in a shot alone.
+  - Round 2, five required on four points, all but one brought by the fixes of round 1.
+    The lines that are picked outlived a read and were not fitted to what it brought, so the box opened under another line, or threw where the file was gone.
+    Git's words were cut to their last 20000 letters: the reason of a refusal could be in the part that was dropped, and a remote could send a line so long that the cut took its `remote: ` away, and its own sentence stood in the red line as git's.
+    ssh ends a line with a return and a new line, and the return was drawn as a sign.
+    And, older than the phase: a read compared each pair of changed lines word by word with no limit, 7.8 seconds of Node's time without its compiler for 700 lines of a fresh clone.
+    Fixed: lines that are picked are let go where their file changed, git's words are kept from the start of a whole line on and at 100000 letters, as the worst answer of 250000 took Herdr 470 of the 500 ms that end a turn; a return ends a line, and the last one is the next point.
+  - The time of one turn, mended as a class.
+    The scratch Herdr showed what it does with a script that takes long: it ends a turn of it after 500 ms and a frame after 50, by the clock on the wall, with nothing thrown, no `catch` and no `finally`.
+    Its engine takes 10 to 45 times Node's time for the work of this page.
+    So repos were made that a person could clone and open, with very many changes, very large files or very many files.
+    On the code of round 1 the page stood at "Reading...", or at an old state, for good on six of them, and on a seventh a frame was cut and the page drew nothing new.
+    Since then a read takes the patch apart one file at a time and rests once 50 ms have gone, the words that differ are marked as a line is first drawn, and only where a pair of lines needs 40000 compares or fewer, colors are read for 3 ms of a frame, and a quote that no other one ends is looked for once in a line.
+    The 40000 lines of a page count the unchanged lines around a change and those of new files too, a file of more than 500000 letters waits for "Show it", and the strip draws one piece for the files that would be narrower than it can show.
+    A read says that it is over, and a page that it is shown, as their last step, so what Herdr ended is made again by the next read or frame, and a read that it ended is given up after six minutes.
+    In the scratch Herdr, with the code of that hour, the longest turn of a read took 39 to 161 ms of its 500 on the large repos, a frame of few but large files 2 to 14 ms of its 50, and the fullest page left 195 MiB of the engine's 256 free, 246 once it was closed.
+    What was changed after the scratch Herdr was gone was measured without it: by `herdr-app check`, whose engine is about three times slower than the app's, and by Node without its compiler, which is about four times faster and had 76 ms as the longest turn on thirteen large repos.
+  - Round 3, three critical and nine required: one and five by the readers of the code and of the tests, and two and four by the last reader of the security.
+    Critical, found by two of the three and brought by a fix of round 2: a page that turned back to the branch or the commit that it had been left at stood at "Reading..." for good where that one held the same files as what it had read first, and the words half written in it were gone.
+    Fixed: what was shown is kept with the answer that it was read from, so a page with nothing on it never passes for one that shows it already.
+    Required, and brought by those fixes too: each Pull ended in "cx is no longer valid" in the red line, as a read now rests by the `cx` that it is given and Pull gave it that of the press, which was used up.
+    Fixed: Pull gives it the one of its own work.
+    Required, and older than the phase: a path that was taken out of the index and is still on disk is two files, one removed and one new, and so is a file that became a link in a commit; the two had one name on the page, so a read threw, the box of a comment stood there twice, the keys and "Show it" met the first alone, and the button said "Commit 2 staged" for one.
+    Fixed: each of the two has a name of its own in all that the page keeps or looks up.
+    Required, and older too: the facts in the page's top row were counted in each frame, and with 12000 changed files Herdr cut that frame.
+    Fixed: they are counted once, with the read.
+    Required in the tests, two, and brought by the fixes as well: the check after each press and each key compared a drawing with itself, so it could no longer fail; and no case told of a rest that a read does not wait for.
+    Fixed: both checks draw the page anew, and the rest has its case.
+    Shown by the probes that the builder ran again, and for the most part older than the phase: each page that was closed stayed in the memory of all mods with 11 to 14 MiB, two files whose names have a byte that is no UTF-8 passed for each other, and very long lines, names, texts of commits and parts of a patch were read or drawn whole.
+    Fixed: a page lets go of all it holds once it is closed, a name that came by other bytes stands for no file, and each such text is cut before it is looked at.
+    Critical, by the fresh reader, and older than the phase: in a clone whose `.gitattributes` has git write a file in other letters, a discard took what those letters cannot hold out of the rest of the file, and "Undo" did not bring it back.
+    Fixed: before a discard and before its "Undo" git writes the whole file to a pipe, and where a letter would be another one nothing is done and the red line says why.
+    Critical, and older too: a new file that waits for "Show it" was kept whole, so a clone of 120 KB made a page of 501 MiB, where all mods of Herdr share 256.
+    Fixed: of a file that waits the page holds no line, the new files are read one after another, and "Show it" reads the file again and shows it as it is then.
+    Required, and brought by the mends before it: three names made for it kept a changed file of a commit off the page with no word.
+    Fixed: the page counts for each name the files that git lists by it.
+    Required, and older, three.
+    A change could be made on purpose, in 8 seconds of one core, to have the mark of another, and a line that only moved had it by itself, so a file stayed "Viewed" after a pull that had changed it, and an open page went on showing the text from before.
+    Fixed: the mark of a file that git knows, and of each that waits, holds git's own id of it.
+    Of two files whose names read alike, "Stage" took the other one: each act refuses such a name.
+    Where git's list of files was longer than the 8 MiB that Herdr hands on, the page showed the first 38214 of 60001 as if they were all: it says "More files are changed here than this page can show." and shows none.
+    Found by the builder while these were checked, by a measure, by random acts on the page and by random repos, and older than the phase, five more; each is mended, tests first.
+    A line with a tab took time by the square of the letters after its last tab, about 40 ms in Herdr for 2000 of them, so a dozen such lines ended the read.
+    At the end of a page a key or the wheel that could not move it on let go of the file that had been gone to, while the strip went on marking it, so `s` staged the file at the page's top; and `n` went on from the hunk that it had gone to last, wherever a key had moved the page since.
+    The width of a letter that is not plain Latin was asked of two patterns each time, up to ten times as slow as the table of widths that the page has now.
+    A picture that was only touched stood there as a change that waits, as git lists such a file where its index is left as it is, and a read of the page writes nothing: git's own id of the file settles it.
+    And the mark of a small new file did not tell whether its last line ends.
+    Of what was not required, this is fixed too.
+    "Show it" had no limit of its own, so a page has room for 60000 lines and three million letters since then, of which a read by itself takes 40000 and two million; past it the page says "This change is too large to show here.", a change that was opened is closed again where a later read leaves no room for it, and a letter of a line that is not plain Latin counts as ten, as Herdr takes that much longer to lay it out.
+    A change that came while a read was on, in a tab that was left meanwhile, is read once the tab is back.
+    The head of a change, a name of a branch and a line of a remote are each read up to git's own line end, so a lone return or one of the two other line ends of Unicode within them hides nothing and passes nothing off as git's.
+    No sentence of a remote is taken for git's, whatever it says, as its lines are left out by the `remote: ` before them.
+    A file is weighed before its lines are drawn, where 500000 tabs or letters that draw as nothing took a whole turn, and a tab counts as ten letters.
+    A page shows no more than 20000 changed files, git's two lists of them are read in two turns, and the files to leave out of the patch are named to git up to 100000 letters, as past about a million no file of the page showed its text.
+    Three cases passed with the very fault that they are there for, and are mended.
+  - Left, as none of it is required.
+    For Task 124: "Nothing new" after a pull that ended while a read ran, and "Publish" in the place of "Push" where a tag is named as the upstream is.
+    For Task 122: an ssh host's own words reach git's with no `remote: ` before them, so they read as git's.
+    Of the read: the tags are read on Changes too, as the plan has it, and cost up to 80 ms for 3300 of them; the marks of branches are looked up one by one, 141 ms in Herdr for the 2200 of a repo's own that a read can bring; a comment on a shown change of 50000 lines takes 24 ms more; a read that Herdr ended in its middle keeps the next ones off for six minutes; "Show more lines" in a file of more than a million lines was not tried; and a remote's promisor fetch runs where a tag names an object that is missing, by a real `.git/config` alone.
+    Of a frame: with 1000 changed files and more it takes 24 to 37 ms of its 50, most of that for the strip, and near the 20000 that a page can show a word typed into the list of files may cost the frame.
+    Of a layout: on a very busy computer a page near its room may be laid out by a later read alone.
+    Of the memory: four or five pages that are each as full as a page can be may fill the engine that all mods share.
+    Of "Show it": a large file that became a link, or a link that became one, cannot be shown by it; two of them with a read between may pass the page's room by one file; and a new text file of more than 1 MiB is called "Not text", as Herdr reads no more than that, which is older than the phase.
+    Of the mark "Viewed": that of a small new file holds no id of git's, as it would cost one more program in each read, so a file made for it on purpose could pass; that of a new file that is no text stands whatever the file becomes; and a very large file whose name is no UTF-8 keeps it where it changes by as many lines as before.
+    Of names: this Mac's git composes each accent in a path that it is given, so of a file that a repo tracks by a decomposed name "Stage" adds a second name and a discard says that it has changed; a switch for all paths would break the common case, files named in git composed and on the disk decomposed, and none of the 4836 names in 16 repos on this Mac is such a one.
+    A comment on one of two files whose names read alike quotes the line of the other, and a file that became a link of the same text says "A large change, not read yet.".
+    Of a discard: git may still turn the ends of a file's lines as the repo's `.gitattributes` has it, and no letter is lost by that.
+    Of the look: a tab within a name is drawn as nothing, the page measures one box twice, and `openFile` asks for a frame that nothing needs, which two are for the simplify step.
+    Two findings do not hold in Herdr, as each page has a store of its own there: that a commit looked at in one repo opens another repo's page on it, and that History in a second repo forgets the first one's tab.
+    Nothing of this was tried on Windows or in WSL.
+  - What the reviewers did otherwise than they were told: the reader of the security in round 2 started the real `ssh` four times for a host that does not exist, which reached no host, and listed the folder of the live mod once, and the last one started `herdr-app check` four times by a copy of its own of the script that it was given for it.
+    The scratch Herdr of this step stood in the owner's Dock for hours without a word to them, and they quit it from there at 15:34.
+    Nothing under `~/.config` was changed by any of them, by the checksum and the time of every tracked file and of `keys.json` after each.
+  - On the final bytes: 322 cases run with no failure, where the test step had 183, and the checkpoint's greps, the comment check and `herdr-app check` hold.
+    Of 302 breaks made for the lines that this review wrote 300 are red, and the two others change nothing that can be seen; 54 older ones are red too.
+    In random repos the code from before the review and the final one show the same rows and lines in 303 reads with 2891 files, and leave the same bytes after 155 discards; and in 1362 looks at a mark each content of a file had its own.
+    Random clicks, keys and changes from outside, 3467 of them, threw nothing, left no frame undrawn and ended with the page that a fresh one shows.
 
 ## Open questions
 

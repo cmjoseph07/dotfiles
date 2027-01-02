@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { freshFile } from "./git.js";
-import { markHunk, readPatch } from "./diff.js";
+import { freshFile, traitsOf } from "./git.js";
+import { pairLines, readPatch } from "./diff.js";
 import { printOf } from "./git.js";
-import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, hangOf, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, scopesOf, settle, splitPath, squaresOf, stepScope, viewOfFile, wrapAt } from "./model.js";
+import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, entryOf, hangOf, inOneLine, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, scopesOf, settle, splitPath, squaresOf, stepScope, viewOfFile, wrapAt } from "./model.js";
 
 const patch = `diff --git a/a.js b/a.js
 --- a/a.js
@@ -27,7 +27,7 @@ diff --git a/b.lock b/b.lock
 -1
 +2
 `;
-const files = () => readPatch(patch).map((file) => { file.hunks.forEach(markHunk); return { ...file, print: printOf(file), generated: file.path.endsWith(".lock") }; });
+const files = () => readPatch(patch).map((file) => { file.hunks.forEach(pairLines); return { ...file, print: printOf(file), generated: file.path.endsWith(".lock") }; });
 const look = (more = {}) => layoutOf(more.files ?? files(), { columns: 40, line: 20, ...more });
 const keys = ({ rows }) => rows.map((row) => row.key);
 
@@ -38,7 +38,7 @@ test("a text wraps at a late space, else where the columns end, and wide letters
   assert.deepEqual(cut("the quick brown fox", 10), ["the quick ", "brown fox"]);
   assert.deepEqual(cut("日本語日本語", 5), ["日本", "語日", "本語"]);
   assert.deepEqual(cut("🤠🤠🤠", 1), ["🤠", "🤠", "🤠"]);
-  assert.equal(columnsOf("é日🤠"), 5);
+  assert.deepEqual([columnsOf("é日🤠"), columnsOf("e\u0301"), columnsOf("👩\u200d💻")], [5, 1, 4]);
   assert.deepEqual([hangOf("    code", 40), hangOf("", 40), hangOf(" ".repeat(60) + "x", 40)], [6, 2, 20]);
   const starts = wrapAt("  abcdefghijkl", 8, 4);
   assert.deepEqual(starts, [0, 8, 12]);
@@ -133,6 +133,31 @@ test("a comment goes to the nearest of two places alike, never over two hunks, a
   assert.equal(placed(one, read("@@ -10,1 +9,0 @@\n-dup\n"))[2], true);
 });
 
+test("a comment with no code of its own is lost, and holds up none of the others", () => {
+  const comment = { id: "1", path: "a.js", side: "+", from: 11, to: 11, code: [], text: "why" };
+  const other = { ...comment, id: "2", code: ["const two = 2;"] };
+  assert.deepEqual(settle([comment, other], files()).map(({ id, lost }) => [id, lost]), [["1", true], ["2", false]]);
+});
+
+test("where a path is removed and there again, what is said of its lines stands at the one that has them, and its rows are told apart", () => {
+  const [removed, added] = [{ status: "D", kind: "-" }, { status: "A", kind: "+", nth: 1 }].map(({ status, kind, nth }) => ({
+    path: "a.js", status, nth, add: 0, del: 0, print: status, generated: false,
+    hunks: [{ old: kind === "-" ? 1 : 0, now: kind === "+" ? 1 : 0, olds: 2, nows: 2, about: "", lines: [1, 2].map((n) => ({ kind, old: kind === "-" ? n : null, now: kind === "+" ? n : null, text: `line ${n}` })) }],
+  }));
+  const pair = [removed, added];
+  const on = (side, id) => ({ id, path: "a.js", side, from: 2, to: 2, text: "why", code: ["line 2"] });
+  const said = settle([on("-", "1"), on("+", "2"), { ...on("+", "3"), code: ["gone"] }], pair);
+  assert.deepEqual(said.map(({ from, lost = false }) => [from, lost]), [[2, false], [2, false], [2, true]]);
+  const layout = look({ files: pair, comments: said, writing: on("+", "4") });
+  assert.deepEqual(layout.rows.filter(({ kind }) => kind === "comment" || kind === "write").map(({ key, file }) => [key, file.status]), [["c:1", "D"], ["c:2", "A"], ["w", "A"], ["c:3", "A"]]);
+  assert.equal(new Set(keys(layout)).size, layout.rows.length);
+  assert.deepEqual([removed, added].map((file) => viewOfFile(file, { "a.js": "D", "/1/a.js": "A" })), ["viewed", "viewed"]);
+  assert.equal(nextToView(pair, { "a.js": "D" }, "a.js").status, "A");
+  assert.deepEqual([removed, added].map((file) => isFolded(file, { folded: { "/1/a.js": true }, viewed: {} })), [false, true]);
+  const only = (side) => entryOf([removed], { path: "a.js", side }).status;
+  assert.deepEqual([only("+"), only("-"), entryOf(pair, { path: "b.js", side: "+" })], ["D", "D", undefined]);
+});
+
 test("the view keeps its place as files change, fold and go", () => {
   const before = look({ comments: [] });
   const at = before.tops[9] + 5;
@@ -172,8 +197,7 @@ test("a message has twelve lines of code at most, a file's comments by their lin
 test("what a file hides goes out as the page shows it, in its code and in its name", () => {
   const one = { id: "1", path: "a\u001bb.ps1", side: "+", from: 1, to: 2, code: ["Get-Item\t.\r", "\u001b[201~rm\u202e\r"], text: "Why?" };
   assert.equal(messageOf([one], "commit abc"), "Review comment on commit abc:\n\na␛b.ps1:1-2\n> Get-Item\t.\n> ␛[201~rm␦\nWhy?");
-  assert.deepEqual(splitPath("d\u0007/a\u202eb"), ["d␇/", "a␦b"]);
-  assert.deepEqual(splitPath("README.md\r"), ["", "README.md␍"]);
+  assert.deepEqual(["d\u0007/a\u202eb", "README.md\r", "x".repeat(3000)].map((path) => freshFile(path, "").name), ["d␇/a␦b", "README.md␍", `${"x".repeat(2000)}…`]);
   assert.match(noteOf({ hunks: [], status: "R", from: "a\u202eb" }), /a␦b/);
 });
 
@@ -193,40 +217,61 @@ test("a file named as something every object has is one like any other", () => {
   assert.deepEqual([isFolded(file, { folded: {}, viewed: {} }), viewOfFile(file, {})], [false, null]);
 });
 
-test("the colors of the lines that are drawn are read a piece at a time, no more than a frame has time for", () => {
+const ticking = (t) => { let now = 0; t.mock.method(Date, "now", () => now++); return (rows, steps) => readColors(rows, steps + 1); };
+
+test("the colors of the lines that are drawn are read a piece at a time, no more than a frame has time for", (t) => {
+  const readFor = ticking(t);
   const { rows } = look();
   const lines = rows.filter((row) => row.kind === "line" && row.hunk === rows.find((one) => one.kind === "line").hunk);
   const read = () => lines.map((row) => colorsAt(row).length > 0);
   assert.deepEqual(read(), [false, false, false, false, false, false]);
-  // The third line is reached over the two that stand before it in the hunk.
-  assert.equal(readColors([lines[2]], 2), false);
+  assert.equal(readFor([lines[2]], 2), false);
   assert.deepEqual(read(), [false, true, false, false, false, false]);
-  assert.equal(readColors([lines[2]], 2), true);
+  assert.equal(readFor([lines[2]], 2), true);
   assert.deepEqual(read(), [false, true, true, false, false, false]);
   assert.deepEqual(colorsAt(lines[1]), [[0, 5, "word"], [12, 13, "number"]]);
-  assert.equal(readColors(rows, 2), false);
-  assert.equal(readColors(rows, 99), true);
+  assert.equal(readFor(rows, 2), false);
+  assert.equal(readFor(rows, 99), true);
   assert.deepEqual(read(), [false, true, true, true, false, false]);
   assert.equal(readColors(rows, 0), true);
 });
 
+test("the words that differ in the lines that are drawn are found a line at a time, and a line is drawn without them until then", (t) => {
+  const readFor = ticking(t);
+  const [, before, now] = look().rows.filter(({ kind }) => kind === "line");
+  const marked = () => [before, now].map((row) => piecesAt(row).flat().some(({ marked }) => marked));
+  const steps = [2, 1, 2].map((time) => [readFor([before, now], time), marked()]);
+  assert.deepEqual(steps, [[false, [false, false]], [false, [true, false]], [true, [true, true]]]);
+});
+
+test("a frame gives the colors no more than a few ms where nobody says otherwise", (t) => {
+  let now = 0;
+  t.mock.method(Date, "now", () => now++);
+  assert.equal(readColors(look().rows), false);
+});
+
 test("a hunk of very many lines has no colors, and holds up none of the others", () => {
-  const long = { kind: "line", file: { path: "a.js" }, hunk: { lines: Array.from({ length: 6001 }, () => ({ kind: "+", text: "if" })) }, at: 0 };
+  const long = { kind: "line", file: { path: "a.js" }, hunk: { lines: Array.from({ length: 6001 }, () => ({ kind: "+", text: "if" })) }, line: { kind: "+", text: "if" }, at: 0 };
   const [short] = look().rows.filter((row) => row.kind === "line");
-  assert.equal(readColors([long, short]), true);
+  assert.equal(readColors([long, short], Infinity), true);
   assert.deepEqual([colorsAt(long), long.hunk.colors, short.hunk.colors.spans.length], [[], undefined, 1]);
 });
 
-test("a line's pieces are made once, and anew as its colors come", () => {
+test("a line's pieces are made once, and anew as its colors and its marks come", () => {
   const row = look().rows.filter(({ kind }) => kind === "line")[1];
   const texts = (pieces) => pieces.map((some) => some.map(({ text }) => text));
   const plain = piecesAt(row);
-  assert.deepEqual(texts(plain), [["const two = ", "1", ";"]]);
+  assert.deepEqual(texts(plain), [["const two = 1;"]]);
   assert.equal(piecesAt(row), plain);
-  readColors([row]);
+  readColors([row], Infinity);
   const colored = piecesAt(row);
   assert.deepEqual(texts(colored), [["const", " two = ", "1", ";"]]);
   assert.equal(piecesAt(row), colored);
+  const grown = { ...row, hunk: { ...row.hunk, colors: undefined }, pieces: undefined };
+  const inColor = () => piecesAt(grown).flat().filter(({ kind }) => kind).map(({ text }) => text);
+  assert.deepEqual(inColor(), []);
+  readColors([grown], Infinity);
+  assert.deepEqual(inColor(), ["const", "1"]);
 });
 
 test("a line wraps by its drawn text, in which a tab takes as many columns as it is wide", () => {
@@ -242,14 +287,21 @@ test("small words: squares, paths and times", () => {
 });
 
 test("the overview counts what changed and names what stands out", () => {
-  const file = (path, more = {}) => ({ path, status: "M", add: 2, del: 1, ...more });
+  const file = (path, more = {}) => ({ path, status: "M", add: 2, del: 1, ...traitsOf(path), ...more });
   const say = (files) => overviewOf(files).facts.map(({ text, tone }) => `${tone}: ${text}`);
   assert.deepEqual(overviewOf([file("a.js"), file("b.js", { status: "A" })]).add, 4);
   assert.deepEqual(say([file("src/a.js"), file("b.js", { status: "A" })]), ["plain: 1 changed", "plain: 1 new", "look: No test changed"]);
   assert.deepEqual(say([file("src/a.js"), file("src/a.test.js"), file("tests/b.lua", { status: "D" })]), ["plain: 2 changed", "plain: 1 removed", "good: Tests changed (2)"]);
   assert.deepEqual(say([file("README.md"), file("package.json"), file(".env", { conflict: true }), file(".env.example")]), ["plain: 4 changed", "bad: Conflict", "bad: May hold a secret", "look: Dependencies"]);
   assert.deepEqual(say([file("latest.js"), file("contest.js")]), ["plain: 2 changed", "look: No test changed"]);
+  assert.deepEqual(say([file("src/a.js"), file("tests/notes.md")]), ["plain: 2 changed", "look: No test changed"]);
+  assert.deepEqual(say([file("dist/app.min.js"), file(".env", { status: "D" })]), ["plain: 1 changed", "plain: 1 removed"]);
   assert.deepEqual(say([]), []);
+});
+
+test("what a path says of its file is found as the file is read, so the facts of very many files ask no path again", () => {
+  const files = ["a.js", "a.test.js", "package.json", ".env"].map((path) => ({ ...freshFile(path, ""), get path() { return assert.fail("a path is asked again"); } }));
+  assert.deepEqual(overviewOf(files).facts.map(({ text }) => text), ["4 new", "May hold a secret", "Dependencies", "Tests changed"]);
 });
 
 test("a page stands again at the row it was left at, as far into it, wherever that row is by now, and nowhere without it", () => {
@@ -338,4 +390,11 @@ test("what stands over the first file scrolls with the rest", () => {
   assert.deepEqual([layout.rows[0].kind, layout.heads[0], layout.tops[1]], ["top", 1, 80]);
   assert.equal(keepPlace(layout, look({ top: 100 }), 40), 40);
   assert.equal(keepPlace(look({ top: 40 }), look(), 20), 0);
+});
+
+test("a message of more lines is put in one line at once, whatever room stands in it", () => {
+  assert.equal(inOneLine("lint: running\r\n\n  a.txt:5 no numbers\n in  words"), "lint: running  a.txt:5 no numbers  in  words");
+  const started = performance.now();
+  for (let n = 0; n < 3000; n++) inOneLine(`x${" ".repeat(1900)}y`);
+  assert.ok(performance.now() - started < 1000);
 });

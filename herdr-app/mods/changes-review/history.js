@@ -21,7 +21,7 @@ const readRefs = (out, remotes) => {
     const [ref, own, peeled, upstream, track, at, symref] = row.split("\0");
     const id = peeled || own;
     if (symref !== "" || !COMMIT.test(id)) continue;
-    const [, kind, name] = ref.match(/^refs\/(heads|remotes|tags)\/(.+)$/) ?? [];
+    const [, kind, name] = ref.match(/^refs\/(heads|remotes|tags)\/(.+)$/s) ?? [];
     if (kind === "tags") tags.push({ name, id, at: Number(at) });
     else if (kind === "heads") heads.push({ name, id, at: Number(at), upstream: upstream.replace(/^refs\/remotes\//, "") || null, gone: track === "gone", ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0), behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0) });
     else if (kind === "remotes") {
@@ -66,19 +66,20 @@ const reach = (byId, id) => {
   return found;
 };
 
+const MOST_LANES = 7;
+const LAST = MOST_LANES - 1;
+
 export const linesOf = (rows) => {
   const lanes = [];
+  const crowd = new Map();
   let tones = 0;
   let width = 1;
-  const free = () => { const at = lanes.indexOf(null); return at < 0 ? lanes.push(null) - 1 : at; };
-  const waits = (id) => lanes.findIndex((lane) => lane?.id === id);
-  const lines = rows.map(({ id, parents = [], loose = false }) => {
-    const line = { at: null, tone: 0, into: [], past: [], out: [] };
-    if (id !== undefined) {
-      const known = waits(id);
-      line.at = known < 0 ? free() : known;
-      line.tone = known < 0 ? tones++ : lanes[known].tone;
-    }
+  const free = () => { const at = lanes.indexOf(null); return at >= 0 ? at : lanes.length < LAST ? lanes.push(null) - 1 : LAST; };
+  const waits = (id) => { const at = lanes.findIndex((lane) => lane?.id === id); return at < 0 && crowd.has(id) ? LAST : at; };
+  const waiting = (at, id) => (at < LAST ? lanes[at] : crowd.get(id));
+  const lines = rows.map(({ id, parents, loose = false }) => {
+    const known = waits(id);
+    const line = { at: known < 0 ? free() : known, tone: known < 0 ? tones++ : waiting(known, id).tone, into: [], past: [], out: [] };
     lanes.forEach((lane, at) => {
       if (!lane) return;
       const { tone } = lane;
@@ -86,15 +87,18 @@ export const linesOf = (rows) => {
       line.into.push({ at, tone, loose: lane.loose });
       lanes[at] = null;
     });
+    if (crowd.has(id)) { line.into.push({ at: LAST, tone: crowd.get(id).tone, loose: crowd.get(id).loose }); crowd.delete(id); }
+    if (crowd.size) { const [first] = crowd.values(); line.past.push({ at: LAST, tone: first.tone, loose: first.loose }); }
     parents.forEach((parent, n) => {
       let at = waits(parent);
       if (at < 0 || (n === 0 && at > line.at)) {
         at = n === 0 ? line.at : free();
-        lanes[at] = { id: parent, tone: n === 0 ? line.tone : tones++, loose };
+        const lane = { id: parent, tone: n === 0 ? line.tone : tones++, loose };
+        if (at < LAST) lanes[at] = lane; else crowd.set(parent, lane);
       }
-      line.out.push({ at, tone: n === 0 ? line.tone : lanes[at].tone, loose });
+      if (!line.out.some((one) => one.at === at)) line.out.push({ at, tone: n === 0 ? line.tone : waiting(at, parent).tone, loose });
     });
-    width = Math.max(width, lanes.length, (line.at ?? 0) + 1);
+    width = Math.max(width, crowd.size ? MOST_LANES : lanes.length, line.at + 1);
     while (lanes.length && lanes.at(-1) === null) lanes.pop();
     return line;
   });
@@ -148,14 +152,19 @@ export const pushOf = ({ remotes, heads }, { branch, upstream, ahead }) => {
   return own ? { branch, remote: remotes.includes("origin") ? "origin" : remotes[0], to: branch, isFirst: true, commits: null } : null;
 };
 
+const REJECTED = /(?:^|\n) ! \[rejected\] [^\n]*\((?:fetch first|non-fast-forward)\)(?:\n|$)/;
+const REFUSED = /(?:^|\n) ! \[remote rejected\] +[^ \n]+ -> [^ \n]+ \(([^\n]+)\)(?:\n|$)/;
+
 export const complaintOf = (said, { branch, upstream }) => {
-  if (/\[rejected\].*\((fetch first|non-fast-forward)\)/.test(said)) return `${upstream ?? "The remote"} has commits that are not here yet. Pull first.`;
-  const refusal = /!\s+\[remote rejected\].*\((.+)\)/.exec(said);
+  const lines = said.split("\n").filter((line) => line && !line.startsWith("remote:"));
+  const own = lines.join("\n");
+  if (REJECTED.test(own)) return `${upstream ?? "The remote"} has commits that are not here yet. Pull first.`;
+  const refusal = REFUSED.exec(own);
   if (refusal) return `The remote refused it: ${seen(refusal[1])}.\n${said}`;
-  if (/Not possible to fast-forward|Need to specify how to reconcile divergent/i.test(said)) return `${branch} and ${upstream} have each gone on since they parted, so a pull needs a merge or a rebase.`;
-  const over = /would be overwritten by (?:checkout|merge):\n((?:\t.*\n?)+)/.exec(said);
+  if (/Not possible to fast-forward|Need to specify how to reconcile divergent/i.test(own)) return `${branch} and ${upstream} have each gone on since they parted, so a pull needs a merge or a rebase.`;
+  const over = /would be overwritten by (?:checkout|merge):\n((?:\t[^\n]*\n?)+)/.exec(own);
   if (over) { const files = over[1].trim().split(/\n\t/); return `${seen(files[0])}${files.length > 1 ? ` and ${files.length - 1} more` : ""} would be written over. Commit or discard what is changed there first.`; }
-  if (/could not read (Username|Password)|terminal prompts disabled|Permission denied \(publickey/i.test(said)) return `The remote asks who you are, and a page cannot answer. Do it once in a terminal, then here.\n${said}`;
-  const lines = said.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("hint:"));
-  return (lines.find((line) => line.startsWith("ssh:")) ?? lines.find((line) => /^(fatal|error):/.test(line)) ?? lines[0] ?? "").replace(/^(fatal|error): /, "") || said.trim();
+  if (/could not read (Username|Password)|terminal prompts disabled|Permission denied \(publickey/i.test(own)) return `The remote asks who you are, and a page cannot answer. Do it once in a terminal, then here.\n${said}`;
+  const words = lines.map((line) => line.trim()).filter((line) => line && !line.startsWith("hint:"));
+  return (words.find((line) => line.startsWith("ssh:")) ?? words.find((line) => /^(fatal|error):/.test(line)) ?? words[0] ?? "").replace(/^(fatal|error): /, "") || said.trim();
 };
