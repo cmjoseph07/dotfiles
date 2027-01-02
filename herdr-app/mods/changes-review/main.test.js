@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -40,9 +40,10 @@ const element = (box = null) => {
   });
   return el;
 };
+const kept = (one) => { assert.ok(!cx.isDrawing, "nothing that is kept is made while the page is drawn"); return one; };
 class Box {
   constructor() { this.text = ""; this.told = {}; }
-  static new() { return new this(); }
+  static new() { return kept(new this()); }
   value() { return this.text; }
   set_value(text) { this.text = text; }
   on(name, fn) { this.told[name] = forOneCall(fn); }
@@ -73,7 +74,7 @@ globalThis.standIn = {
   agents: () => host.agents, checking: () => false, home: () => host.home, nextCommand: () => never, notify: (toast) => { host.toasts.push(toast); }, props: () => host.props, run: (name) => { host.ran.push([name, JSON.parse(globalThis[Symbol.for("ranch.open")])]); },
   panes: () => host.panes, spaces: () => [{ active: true, tabs: host.tabs.map((id) => ({ id, active: id === host.shown })) }], watchFolder: (dir) => new Promise((tell) => { host.watches.push({ dir, tell }); }),
   settings: () => ({ zoom: 1, font_size: host.letters }), theme: () => host.theme, window: () => ({ active: host.active, visible: true }),
-  ScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; } }) },
+  ScrollHandle: { new: () => kept({ at: null, scroll_to_item(i) { this.at = i; } }) },
   v_virtual_list: (id, many, _size, keyOf, draw) => {
     const el = element();
     const middle = Math.ceil(many / 2);
@@ -85,7 +86,7 @@ globalThis.standIn = {
     }
     return el.id(id);
   },
-  VirtualListScrollHandle: { new: () => ({ at: null, scroll_to_item(i) { this.at = i; }, offset: () => ({ x: 0, y: 0 }), viewport_size: () => ({ width: 700, height: 208 }) }) },
+  VirtualListScrollHandle: { new: () => kept({ at: null, scroll_to_item(i) { this.at = i; }, offset: () => ({ x: 0, y: 0 }), viewport_size: () => ({ width: 700, height: 208 }) }) },
   Scrollbar: { vertical: element },
   PathBuilder: {
     stroke: () => {
@@ -912,7 +913,7 @@ test("a commit that ends once the person is elsewhere leaves the keyboard there,
     let go;
     host.hold = async (_command, args) => { if (args.includes("commit")) await new Promise((done) => { go = done; }); };
     p.page.message.told.submit({}, cx);
-    while (!go) await wait(5);
+    await until(() => go);
     gone();
     host.hold = null;
     go();
@@ -1165,6 +1166,361 @@ test("a large change that was opened is closed again once the page has no room f
   assert.deepEqual([shown(), p.row("n:other.txt").text], [[], "A large change, not read yet."]);
 });
 
+test("a new file that was viewed is so still once it is staged and once it is unstaged, and no more once its text is another", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("new.txt", lines(5));
+  const p = await open();
+  const view = () => ["0/1 viewed", "1/1 viewed", "changed since viewed"].filter((words) => p.says(words));
+  for (const [first, then] of [["?? new.txt\n", "A  new.txt\n"], ["A  new.txt\n", "?? new.txt\n"]]) {
+    assert.deepEqual([view(), r.git("status", "--porcelain")], [["0/1 viewed"], first]);
+    await p.press("head-new.txt-view");
+    await p.press("head-new.txt-stage");
+    assert.deepEqual([view(), r.git("status", "--porcelain")], [["1/1 viewed"], then]);
+    await p.press("head-new.txt-view");
+  }
+  await p.press("head-new.txt-view");
+  r.write("new.txt", lines(5, { 3: "three" }));
+  await p.press("stage-all");
+  assert.deepEqual(view(), ["0/1 viewed", "changed since viewed"]);
+});
+
+test("a picture that was viewed is open again once another is staged in its place, be it staged or not as it was viewed", async () => {
+  for (const isStaged of [false, true]) {
+    const r = setup({ "a.txt": "a\n" });
+    r.write("a.png", "\0one");
+    if (isStaged) r.git("add", "-A");
+    const p = await open();
+    await p.press("head-a.png-view");
+    assert.equal(p.says("1/1 viewed"), true);
+    r.write("a.png", "\0two");
+    r.git("add", "-A");
+    await p.read();
+    assert.deepEqual([p.says("0/1 viewed"), p.says("changed since viewed")], [true, true]);
+    p.close();
+  }
+});
+
+test("the mark of a new file goes along as the file is staged and unstaged while the page is open, and a commit that is looked at takes no room among the marks", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("new.txt", lines(5));
+  const p = await open();
+  await p.press("head-new.txt-view");
+  const mark = () => p.page.marks()["new.txt"];
+  const first = mark();
+  r.git("add", "-A");
+  await p.read();
+  const staged = mark();
+  assert.deepEqual([staged.length > first.length, staged, p.says("1/1 viewed")], [true, p.page.files()[0].print, true]);
+  r.git("reset", "-q");
+  await p.read();
+  assert.deepEqual([mark(), p.says("1/1 viewed")], [first, true]);
+  await p.scope({ kind: "commit", id: r.git("rev-parse", "HEAD").trim() });
+  assert.deepEqual(Object.keys(JSON.parse(host.storage.get("viewed"))), ["work"]);
+  await p.scope({ kind: "work" });
+  p.close();
+  r.git("add", "-A");
+  const later = await open();
+  assert.deepEqual([later.says("1/1 viewed"), later.says("changed since viewed")], [false, true]);
+});
+
+test("the keys go on from what is in sight once the file that was gone to has left the page or its sight", async () => {
+  const files = { "a.txt": lines(9, { 5: "five" }), "long.txt": lines(400, Object.fromEntries(Array.from({ length: 20 }, (_, n) => [n * 20 + 5, "new"]))), "x.txt": lines(9, { 5: "five" }), "y.txt": lines(9, { 5: "five" }) };
+  for (const [key, leaves, at] of [
+    ["c", "the page", "long.txt:345"], ["n", "the page", "g:long.txt:18"], ["p", "the page", "g:long.txt:16"], ["[", "the page", "long.txt"],
+    ["c", "its sight", "a.txt:5"], ["n", "its sight", "g:long.txt:0"], ["]", "its sight", "long.txt"],
+  ]) {
+    const r = setup({ "a.txt": lines(9), "long.txt": lines(400), "x.txt": lines(9), "y.txt": lines(9) });
+    for (const [name, text] of Object.entries(files)) r.write(name, text);
+    const p = await (await open()).take();
+    if (leaves === "the page") {
+      for (const one of ["end", "]", "]"]) await p.key(one);
+      await p.press("head-y.txt-drop");
+    } else {
+      for (const one of ["]", "v"]) await p.key(one);
+      await p.press("head-long.txt");
+    }
+    await p.take();
+    await p.key(key);
+    const { writing, atHunk } = p.page;
+    assert.equal(writing ? `${writing.path}:${writing.from}` : atHunk ?? p.page.current().path, at, `${key} after the file left ${leaves}`);
+    p.close();
+  }
+});
+
+test("the keys act on the file that was gone to, by a change of it too, as the page gets shorter, and on none that is out of sight", async () => {
+  const tall = (many) => lines(60, { 30: Array.from({ length: many }, (_, n) => `new ${n}`).join("\n") });
+  const commentOnNext = async (p) => { await p.key("c"); p.type("why"); await p.press("write-yes"); };
+  for (const [files, keys, act, key, at] of [
+    [{ "a.txt": 30, "b.txt": 30, "c.txt": 30, "d.txt": 30 }, ["n", "n", "n"], (p) => p.key("x"), "v", "d.txt"],
+    [{ "a.txt": 8, "b.txt": 8, "c.txt": 8, "d.txt": 60 }, ["n", "n"], (p) => p.press("head-d.txt-drop"), "v", "c.txt"],
+    [{ "a.txt": 80, "b.png": 0, "c.txt": 80, "d.txt": 80 }, ["]"], commentOnNext, "v", "c.txt"],
+    [{ "a.txt": 80, "b.png": 0, "c.txt": 80, "d.txt": 80 }, ["]"], commentOnNext, "s", "c.txt"],
+    [{ "a.txt": 8, "b.txt": 80, "c.txt": 8 }, ["]", "n"], () => {}, "[", "b.txt"],
+  ]) {
+    const r = setup(Object.fromEntries(Object.keys(files).map((name) => [name, name.endsWith(".png") ? "\0one" : lines(60)])));
+    for (const [name, many] of Object.entries(files)) r.write(name, name.endsWith(".png") ? "\0two" : tall(many));
+    const p = await (await open()).take();
+    for (const one of keys) await p.key(one);
+    await act(p);
+    await p.take();
+    await p.key(key);
+    const on = { v: () => Object.keys(p.page.marks()), s: () => p.page.files().filter(({ staged }) => staged).map(({ path }) => path), "[": () => [p.page.current().path] }[key]();
+    assert.deepEqual([keys.join(" "), key, on], [keys.join(" "), key, [at]]);
+    p.close();
+  }
+});
+
+test("the keys to a change go on from within a comment that is taller than the page", async () => {
+  for (const [key, at] of [["n", "g:c.txt:0"], ["p", "g:b.txt:1"]]) {
+    const names = ["a.txt", "b.txt", "c.txt"];
+    const r = setup(Object.fromEntries(names.map((name) => [name, lines(60)])));
+    for (const name of names) r.write(name, lines(60, { 5: "five", 30: "x" }));
+    const p = await (await open()).take();
+    p.write("l:b.txt:+30", "why");
+    p.page.box.set_value(Array.from({ length: 80 }, (_, n) => `word ${n}`).join("\n"));
+    await p.press("write-yes");
+    await p.take();
+    p.page.move(p.page.page.tops[p.page.page.rows.findIndex(({ kind }) => kind === "comment")] + 300, cx);
+    await p.rest();
+    await p.key(key);
+    assert.equal(p.page.atHunk, at);
+    p.close();
+  }
+});
+
+test("on the branch the mark of a new file takes git's id too, and the one of a file that is no longer among its changes is kept", async () => {
+  const r = setup({ "a.txt": "a\n" });
+  r.git("switch", "-qc", "work");
+  for (const name of ["one.txt", "two.txt"]) r.write(name, lines(5));
+  const p = await open();
+  await p.scope({ kind: "branch" });
+  for (const name of ["one.txt", "two.txt"]) await p.press(`head-${name}-view`);
+  const before = p.page.marks();
+  r.git("add", "-A");
+  r.git("rm", "-qf", "two.txt");
+  await p.read();
+  const [one] = p.page.files();
+  assert.deepEqual([p.page.files().length, one.print.length > before["one.txt"].length, p.page.marks()], [1, true, { "one.txt": one.print, "two.txt": before["two.txt"] }]);
+});
+
+test("a large new file goes whole as it is discarded, and comes back, also where it was staged or unstaged since it was read or shown", async () => {
+  const text = lines(3500);
+  for (const steps of [["head-new.txt", "late-n:new.txt", "head-new.txt-stage"], ["head-new.txt-stage", "head-new.txt-stage"], ["head-new.txt-stage", "head-new.txt-stage", "head-new.txt", "late-n:new.txt"]]) {
+    for (const isStaged of [false, true]) {
+      const r = setup({ "a.txt": lines(9) });
+      r.write("new.txt", text);
+      if (isStaged) r.git("add", "-A");
+      const p = await open();
+      for (const id of steps) await p.press(id);
+      assert.deepEqual([p.has("trouble"), Boolean(p.row("l:new.txt:+3500"))], [false, steps.includes("late-n:new.txt")]);
+      if (!p.has("head-new.txt-drop")) for (const id of ["head-new.txt", "late-n:new.txt"]) await p.press(id);
+      await p.press("head-new.txt-drop");
+      assert.deepEqual([p.has("trouble"), existsSync(join(r.root, "new.txt")), r.git("status", "--porcelain")], [false, false, ""]);
+      await p.press("undo");
+      assert.deepEqual([p.has("trouble"), r.text("new.txt")], [false, text]);
+      p.close();
+    }
+  }
+});
+
+test("a new file that a terminal made one that runs since it was read comes back as one", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("run.sh", "exit 0\n");
+  r.git("add", "-A");
+  const p = await open();
+  r.git("update-index", "--chmod=+x", "run.sh");
+  chmodSync(join(r.root, "run.sh"), 0o755);
+  await p.read();
+  await p.press("head-run.sh-drop");
+  await p.press("undo");
+  assert.deepEqual([p.has("trouble"), statSync(join(r.root, "run.sh")).mode & 0o100, r.git("ls-files", "-s").split(/\s/).includes("100755")], [false, 0o100, true]);
+});
+
+test("the keys to a change and to a comment go on from the file that was gone to, also where the page cannot move to it", async () => {
+  const changed = (names, text) => Object.fromEntries(names.map((name) => [name, name.endsWith(".png") ? `\0${text}` : lines(9, { 5: text })]));
+  const pictures = Array.from({ length: 30 }, (_, n) => `b${n + 10}.png`);
+  for (const [names, keys, at] of [
+    [["a.txt", "b.txt", "c.txt"], ["]", "]", "c"], "c.txt"],
+    [["a.txt", "b.txt", "c.txt"], ["]", "c"], "b.txt"],
+    [["a.txt", "b.txt", "c.txt"], ["]", "]", "p"], "b.txt"],
+    [["a.txt", "b.txt", "c.txt"], ["]", "n"], "c.txt"],
+    [["a.txt", "b.png", "c.txt", "d.txt"], ["]", "n"], "c.txt"],
+    [["a.txt", "b.png", "c.txt", "d.txt"], ["]", "n", "n"], "d.txt"],
+    [["a.txt", "b.txt", "c.png", "d.txt"], ["]", "]", "p"], "b.txt"],
+    [["a.txt", "b.png", "c.txt", "d.txt"], ["]", "c"], "c.txt"],
+    [["a.txt", ...pictures, "z.txt"], ["]", "]", "]", "n"], "z.txt"],
+    [["a.txt", ...pictures, "z.txt"], ["]", "]", "]", "p"], "a.txt"],
+    [[...pictures, "z.txt"], ["]", "]", "p"], "b12.png"],
+  ]) {
+    const r = setup(changed(names, "one"));
+    for (const [name, text] of Object.entries(changed(names, "two"))) r.write(name, text);
+    const p = await (await open()).take();
+    for (const key of keys) await p.key(key);
+    assert.deepEqual([keys.join(" "), p.page.writing?.path ?? p.page.current().path], [keys.join(" "), at]);
+    p.close();
+  }
+});
+
+test("the keys to a change go to the only one of a page, and leave a page with none in sight and none further on where it is", async () => {
+  const pictures = Array.from({ length: 30 }, (_, n) => `b${n + 10}.png`);
+  for (const key of ["n", "p"]) {
+    const r = setup({ "a.txt": lines(9) });
+    r.write("a.txt", lines(9, { 5: "five" }));
+    const p = await (await open()).take();
+    await p.key(key);
+    assert.equal(p.page.atHunk, "g:a.txt:0");
+    p.close();
+    const other = setup(Object.fromEntries(pictures.map((name) => [name, "\0one"])));
+    for (const name of pictures) other.write(name, "\0two");
+    const q = await (await open()).take();
+    for (const step of ["]", "]", "]"]) await q.key(step);
+    const { top } = q.page;
+    assert.ok(top > 0);
+    await q.key(key);
+    assert.deepEqual([q.page.top, q.page.atHunk, q.page.current().path], [top, null, "b13.png"]);
+    q.close();
+  }
+});
+
+test("a read that ends once the page has turned to another thing takes nothing, so no mark of that one is lost", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": "b\n" });
+  r.write("b.txt", "c\n");
+  r.git("commit", "-qam", "second");
+  r.write("a.txt", lines(9, { 5: "five" }));
+  const p = await open();
+  await p.press("head-a.txt-view");
+  await p.scope({ kind: "commit", id: r.git("rev-parse", "HEAD").trim() });
+  const go = held("commit");
+  p.page.read(cx);
+  await wait(20);
+  p.page.setScope({ kind: "work" }, cx);
+  go();
+  await until(() => p.has("head-a.txt"));
+  await p.rest();
+  assert.deepEqual([p.says("1/1 viewed"), p.has("head-b.txt")], [true, false]);
+});
+
+test("a press of History while a read of Changes runs waits for a read of its own, and until then the graph is as it was", async () => {
+  for (const wasShown of [true, false]) {
+    const r = setup({ "a.txt": lines(9) });
+    const first = r.git("rev-parse", "HEAD").trim();
+    const p = await open();
+    if (wasShown) for (const id of ["tab-history", "tab-changes"]) await p.press(id);
+    const ends = [];
+    host.hold = async (command) => { if (command === "/bin/sh") await new Promise((end) => ends.push(end)); };
+    p.page.read(cx);
+    await until(() => ends.length === 1);
+    p.click("tab-history");
+    for (const _ of [1, 2]) {
+      assert.deepEqual([p.has(first), p.has("work"), p.says("Reading…")], [wasShown, wasShown, !wasShown]);
+      const many = ends.length;
+      ends.at(-1)();
+      if (many === 1) await until(() => ends.length === 2);
+      else host.hold = null;
+    }
+    await p.rest();
+    assert.deepEqual([p.has(first), p.says("Reading…")], [true, false]);
+  }
+});
+
+test("what a terminal does in the repo is on both tabs by the watch of its folder, and git's locks start no read", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const reads = async (...paths) => { const before = host.calls.length; host.watches.at(-1).tell(paths.map((path) => `${r.root}/.git/${path}`)); await wait(50); await p.rest(); return host.calls.length > before; };
+  r.write("a.txt", lines(9, { 5: "five" }));
+  r.git("add", "-A");
+  assert.deepEqual([await reads("index"), p.says("Commit 1 staged")], [true, true]);
+  await p.press("tab-history");
+  assert.deepEqual([await reads("index.lock", "objects/ab/cd", "refs/heads/main.lock"), await reads("logs/HEAD")], [false, false]);
+  r.git("commit", "-qm", "second");
+  assert.deepEqual([await reads("refs/heads/main"), p.has(r.git("rev-parse", "HEAD").trim())], [true, true]);
+  for (const path of ["HEAD", "packed-refs", "MERGE_HEAD"]) assert.equal(await reads(path), true, path);
+});
+
+test("a page that is shown reads every 15 seconds, also where nothing tells it of its folder", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const p = await open();
+  const pass = async () => { for (const { ms, fn } of p.ticks) if (ms === 15000) fn(cx); await wait(20); await p.rest(); };
+  r.write("a.txt", lines(9, { 5: "five" }));
+  await pass();
+  assert.equal(p.has("head-a.txt"), true);
+  await p.press("tab-history");
+  r.git("commit", "-qam", "second");
+  await pass();
+  assert.equal(p.has(r.git("rev-parse", "HEAD").trim()), true);
+});
+
+test("where git cannot read the repo History says so, and not that it reads, be it opened there or turned to later", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  const fails = async (command) => { if (command === "/bin/sh") throw new Error("git is gone"); };
+  const told = (p) => ["This folder could not be read", "Reading…", "git is gone"].filter((words) => p.says(words));
+  const first = await open();
+  host.hold = fails;
+  await first.press("tab-history");
+  assert.deepEqual(told(first), ["This folder could not be read", "git is gone"]);
+  quit(first);
+  const p = await open();
+  assert.deepEqual(told(p), ["This folder could not be read", "git is gone"]);
+  host.hold = null;
+  await p.read();
+  assert.deepEqual([told(p), p.has(r.git("rev-parse", "HEAD").trim())], [[], true]);
+});
+
+test("a commit takes the staged file alone where one is staged, and every change where none is", async () => {
+  const r = setup({ "a.txt": lines(9), "b.txt": lines(9) });
+  for (const name of ["a.txt", "b.txt"]) r.write(name, lines(9, { 5: "five" }));
+  const p = await open();
+  await p.press("head-a.txt-stage");
+  for (const [words, left] of [["one", " M b.txt\n"], ["all", ""]]) {
+    p.page.message.focus();
+    p.type(words);
+    await p.press("commit");
+    assert.deepEqual([r.git("log", "-1", "--format=%s").trim(), r.git("status", "--porcelain")], [words, left]);
+  }
+});
+
+test("the button of a staged file unstages that one alone, and stages it again", async () => {
+  const r = setup({ "a.txt": "a\n", "b.txt": "b\n" });
+  for (const name of ["a.txt", "b.txt"]) r.write(name, "more\n");
+  r.git("add", "-A");
+  const p = await open();
+  for (const index of [" M a.txt\nM  b.txt\n", "M  a.txt\nM  b.txt\n"]) {
+    await p.press("head-a.txt-stage");
+    assert.equal(r.git("status", "--porcelain"), index);
+  }
+});
+
+test("an Undo that failed is there to be pressed again", async () => {
+  const r = setup({ "a.txt": lines(9) });
+  r.write("new.txt", "mine\n");
+  const p = await open();
+  await p.press("head-new.txt-drop");
+  r.write("new.txt", "theirs\n");
+  await p.press("undo");
+  assert.deepEqual([p.says("there is a file by that name again"), p.has("undo"), r.text("new.txt")], [true, true, "theirs\n"]);
+  rmSync(join(r.root, "new.txt"));
+  await p.press("undo");
+  assert.deepEqual([p.has("undo"), r.text("new.txt")], [false, "mine\n"]);
+});
+
+test("after a commit and after going to another branch nothing is left to put back", async () => {
+  const r = setup({ "a.txt": lines(40), "b.txt": "b\n" });
+  r.git("branch", "side");
+  const p = await open();
+  const discard = async () => { r.write("a.txt", lines(40, { 5: "five" })); await p.read(); await p.press("head-a.txt-drop"); assert.equal(p.has("undo"), true); };
+  await discard();
+  r.write("b.txt", "c\n");
+  await p.read();
+  p.page.message.focus();
+  p.type("one");
+  await p.press("commit");
+  assert.equal(p.has("undo"), false);
+  await discard();
+  await p.press("branch");
+  await p.press("branch-side");
+  assert.deepEqual([r.git("branch", "--show-current").trim(), p.has("undo")], ["side", false]);
+});
+
 test("a double click discards one change, and so does a second click before the page has read again", async () => {
   const r = setup({ "a.txt": lines(60) });
   r.write("a.txt", lines(60, { 5: "five", 25: "x", 45: "y" }));
@@ -1178,7 +1534,7 @@ test("a double click discards one change, and so does a second click before the 
   let go;
   host.hold = async (_command, args) => { if (args.includes("work")) await new Promise((done) => { go = done; }); };
   p.click("gap-g:a.txt:0-drop");
-  while (!go) await wait(5);
+  await until(() => go);
   p.click("gap-g:a.txt:0-drop");
   host.hold = null;
   go();
@@ -1236,7 +1592,7 @@ test("a comment changed while it is being sent is one that was not sent yet", as
   let go;
   host.hold = async (command) => { if (command === "hc") await new Promise((done) => { go = done; }); };
   p.click("send");
-  while (!go) await wait(5);
+  await until(() => go);
   const [{ id }] = p.page.unsent();
   await p.press(`say-${id}-edit`);
   p.page.box.set_value("one, and two");

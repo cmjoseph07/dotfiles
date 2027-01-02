@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { drawn, grown, hiddenBefore, marksOf, pairLines, patchOf, readPatch, unquote, wordMarks } from "./diff.js";
+import { PLAIN, drawn, grown, hiddenBefore, marksOf, pairLines, patchOf, readPatch, seen, sizeOf, unquote, wordMarks } from "./diff.js";
 
 const made = [];
 after(() => { for (const folder of made) rmSync(folder, { recursive: true, force: true }); });
@@ -156,6 +156,13 @@ test("each character of that kind is seen where it is the only one of its line",
     "\u00ad", "\u034f", "\u115f", "\u180e", ...between(0x200b, 0x200d), "\u2028", "\u2029", ...between(0x2060, 0x2064), "\u3164", ...between(0xfe00, 0xfe0f), "\ufeff", "\uffa0", "\ufff9", "\u{e0001}", "\u{e0061}", "\u{e007f}", "\u{e0100}"];
   for (const letter of hidden) assert.match(drawn(`a${letter}b`), /^a[\u2400-\u2426]b$/, letter.codePointAt(0).toString(16));
   assert.equal(drawn("👩\u200d run 👩\ufe0f\ufe0f"), "👩␦ run 👩\ufe0f␦");
+});
+
+test("no letter that another sign is drawn for is taken for a plain one, and each weighs as ten, as one that is two wide does", () => {
+  const letters = Array.from({ length: 0x10000 }, (_, code) => String.fromCharCode(code));
+  assert.deepEqual(letters.filter((letter) => PLAIN.test(letter) && seen(letter) !== letter), []);
+  const weight = (letter) => sizeOf({ path: "a", hunks: [{ lines: [{ text: letter }] }] }).letters;
+  assert.deepEqual(["x", "\u00e9", "\u2500", "\u6f22", "\u25fd", "\u25fe", "\u007f", "\u0085", "\u00ad", "\u200b"].map(weight), [1, 1, 1, 10, 10, 10, 10, 10, 10, 10]);
 });
 
 test("a tab is filled to its next stop, and a line without end is cut", () => {

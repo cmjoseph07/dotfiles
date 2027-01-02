@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { freshFile, traitsOf } from "./git.js";
 import { pairLines, readPatch } from "./diff.js";
 import { printOf } from "./git.js";
-import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, entryOf, hangOf, inOneLine, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, scopesOf, settle, splitPath, squaresOf, stepScope, viewOfFile, wrapAt } from "./model.js";
+import { HEIGHT, agoOf, codeAt, colorsAt, columnsOf, commitWords, emptyWords, entryOf, hangOf, inOneLine, isFolded, isUncovered, keepPlace, keyboardFor, layoutOf, leftAt, marksNow, messageOf, nameOf, nextToView, noteOf, overviewOf, piecesAt, piecesOf, readColors, rowAt, scopesOf, settle, splitPath, squaresOf, stepScope, viewOfFile, wrapAt } from "./model.js";
 
 const patch = `diff --git a/a.js b/a.js
 --- a/a.js
@@ -87,6 +87,23 @@ test("a viewed file folds and opens again once it changed, and what the person f
   assert.equal(nextToView([a, lock], { "a.js": a.print }, "a.js").path, "b.lock");
   assert.equal(nextToView([a, lock], { "a.js": a.print }, "b.lock").path, "b.lock");
   assert.equal(nextToView([a], { "a.js": a.print }, "a.js"), null);
+});
+
+test("the mark of a new file goes along as its print becomes another with the same text, and no other mark does", () => {
+  const file = (print, text, more = {}) => ({ path: "a", status: "A", print, hunks: [{ lines: [{ kind: "+", text, bare: text.endsWith("!") }] }], ...more });
+  const now = (mark, before, after) => marksNow({ a: mark }, new Map([["a", after]]), true, new Map(before && [["a", before]])).a;
+  const [fresh, staged] = [file("x", "one\r"), file("x1", "one")];
+  assert.deepEqual([now("x", fresh, staged), now("x1", staged, fresh), now("x", fresh, fresh)], ["x1", "x", "x"]);
+  assert.deepEqual([now("x", undefined, staged), now("old", fresh, staged), now("x", fresh, file("x1", "two")), now("x", fresh, file("x1", "one", { hunks: [...staged.hunks, ...staged.hunks] })), now("x", file("x", "one!"), file("x1", "one!", { hunks: [{ lines: [{ kind: "+", text: "one!" }] }] }))], ["x", "old", "x", "x", "x"]);
+  const unread = { path: "a", status: "A", print: "x", get hunks() { return assert.fail("a text is compared though it has the same print"); } };
+  assert.equal(now("x", unread, unread), "x");
+  for (const other of [{ status: "M" }, { binary: true }, { late: true }]) assert.deepEqual([now("x", fresh, file("x1", "one", other)), now("x", file("x", "one", other), staged)], ["x", "x"]);
+});
+
+test("a mark whose file has no change left goes, but for one of the branch", () => {
+  const marks = { a: "x", b: "y" };
+  const files = new Map([["a", { path: "a", print: "x" }]]);
+  assert.deepEqual([marksNow(marks, files, true, files), marksNow(marks, files, false, files)], [{ a: "x" }, marks]);
 });
 
 test("a comment and the box one is written in stand under their last line", () => {

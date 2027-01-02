@@ -1,4 +1,4 @@
-import { PLAIN, drawnOf, hiddenBefore, marksOf, plain, seen } from "./diff.js";
+import { PLAIN, drawnOf, hiddenBefore, marksOf, plain, seen, unended } from "./diff.js";
 import { colorHunk, languageOf } from "./tokens.js";
 
 export const HEIGHT = { file: 38, gap: 28, note: 40, end: 14, space: 8, write: 128, pad: 8 };
@@ -117,9 +117,20 @@ export const entryOf = (files, { path, side }) => {
 
 const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
 
-export const isFolded = (file, { folded, viewed }) => own(folded, keyOf(file)) ?? (own(viewed, keyOf(file)) === file.print || file.generated || file.add + file.del > 1500);
+export const viewOfFile = (file, viewed) => { const mark = own(viewed, keyOf(file)); return mark === undefined ? null : mark === file.print ? "viewed" : "changed"; };
 
-export const viewOfFile = (file, viewed) => { const print = own(viewed, keyOf(file)); return print === undefined ? null : print === file.print ? "viewed" : "changed"; };
+const isNewText = ({ status, binary, late }) => status === "A" && !binary && !late;
+const linesIn = ({ hunks }) => hunks.flatMap(({ lines }) => lines);
+const isSameText = (was, is) => was.length === is.length && was.every(({ text, bare }, n) => unended(text) === unended(is[n].text) && bare === is[n].bare);
+const isStill = (was, is) => isNewText(was) && isNewText(is) && isSameText(linesIn(was), linesIn(is));
+
+export const marksNow = (marks, files, isWork, before) => Object.fromEntries(Object.entries(marks).flatMap(([key, mark]) => {
+  const [was, is] = [before.get(key), files.get(key)];
+  if (!is) return isWork ? [] : [[key, mark]];
+  return [[key, mark !== is.print && mark === was?.print && isStill(was, is) ? is.print : mark]];
+}));
+
+export const isFolded = (file, { folded, viewed }) => own(folded, keyOf(file)) ?? (viewOfFile(file, viewed) === "viewed" || file.generated || file.add + file.del > 1500);
 
 export const noteOf = (file) => {
   if (file.late) return "A large change, not read yet.";

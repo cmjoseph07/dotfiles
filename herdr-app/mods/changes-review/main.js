@@ -4,7 +4,7 @@ import { agents, checking, exec, home, nextCommand, notify, panes, props, readTe
 import { repoOf } from "./git.js";
 import { fits, grown, roomIn, seen } from "./diff.js";
 import { branchesBy, historyOf, isBranchName, pushOf } from "./history.js";
-import { HEIGHT, codeAt, commitWords, emptyWords, entryOf, inOneLine, isFolded, isUncovered, keepPlace, keyOf, keyboardFor, layoutOf, leftAt, messageOf, nameOf, nextToView, overviewOf, plural, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
+import { HEIGHT, codeAt, commitWords, emptyWords, entryOf, inOneLine, isFolded, isUncovered, keepPlace, keyOf, keyboardFor, layoutOf, leftAt, marksNow, messageOf, nameOf, nextToView, overviewOf, plural, readColors, rowAt, scopesOf, settle, stepScope, viewOfFile } from "./model.js";
 import { branchList, history, remoteKeys } from "./panel.js";
 import { ICONS, button, comment, fileHead, fileList, gap, inks, line, menu, note, overview, stop, strip, tail, write } from "./parts.js";
 
@@ -142,7 +142,7 @@ export default class Changes extends View {
 
   async complete(got, cx) {
     const old = this.byKey();
-    for (const file of got.files) file.sign = JSON.stringify([file.print, got.between.from, file.hunks.map((hunk) => [hunk.old, hunk.now])]);
+    for (const file of got.files) file.sign = JSON.stringify([file.print, file.fresh, got.between.from, file.hunks.map((hunk) => [hunk.old, hunk.now])]);
     for (const [i, file] of got.files.entries()) {
       const before = old.get(keyOf(file));
       if (file.late && before?.size && before.sign !== file.sign) got.files[i] = await this.repo.whole(file, got).catch(() => file);
@@ -172,7 +172,7 @@ export default class Changes extends View {
     if (this.writing) [this.writing] = settle([this.writing], got.files);
     const files = this.byKey();
     if (this.picked && files.get(this.picked.key)?.sign !== old.get(this.picked.key)?.sign) this.picked = null;
-    if (this.scope.kind === "work") this.setMarks((marks) => Object.fromEntries(Object.entries(marks).filter(([key]) => files.has(key))));
+    if (this.scope.kind !== "commit") this.setMarks((marks) => marksNow(marks, files, this.scope.kind === "work", old));
     this.lay();
     this.restore(cx);
     got.face = face;
@@ -287,15 +287,14 @@ export default class Changes extends View {
 
   at() {
     const { heads, tops, rows } = this.page;
-    if (this.here !== null) { const head = heads.find((head) => keyOf(rows[head].file) === this.here); if (head !== undefined) return head; }
-    return heads.findLast((head) => tops[head] <= this.top + 2) ?? heads[0];
+    const isInSight = (head, i) => tops[head] < this.top + this.room() && tops[heads[i + 1] ?? rows.length] > this.top + 2;
+    return heads.find((head, i) => keyOf(rows[head].file) === this.here && isInSight(head, i)) ?? heads.findLast((head) => tops[head] <= this.top + 2) ?? heads[0];
   }
   current() { return this.page?.heads.length ? this.page.rows[this.at()].file : null; }
 
   hunkRow() {
     const { rows, tops } = this.page;
-    const from = this.top + HEIGHT.file;
-    let i = rowAt(this.page, from + 1);
+    let i = Math.max(this.at(), rowAt(this.page, this.top + HEIGHT.file + 1));
     if (this.atHunk && rows.some((row) => row.key === this.atHunk && tops[rows.indexOf(row)] < this.top + this.room())) return rows.find((row) => row.key === this.atHunk);
     for (; i < rows.length && tops[i] < this.top + this.room(); i++) {
       if (rows[i].kind === "gap") return rows[i];
@@ -320,20 +319,21 @@ export default class Changes extends View {
     if (!heads.length) return;
     const at = this.at();
     const i = heads.indexOf(at);
-    const to = by < 0 && this.here === null && this.top > tops[at] + 2 ? i : Math.max(0, Math.min(heads.length - 1, i + by));
+    const to = by < 0 && this.top > tops[at] + 2 ? i : Math.max(0, Math.min(heads.length - 1, i + by));
     this.go(rows[heads[to]].file, cx);
   }
   stepHunk(by, cx) {
     const { rows, tops } = this.page;
-    const hunks = rows.map((row, i) => (row.kind === "gap" ? i : -1)).filter((i) => i >= 0);
     const now = this.hunkRow();
-    const at = now ? hunks.indexOf(rows.indexOf(now)) : -1;
-    const next = hunks[Math.max(0, Math.min(hunks.length - 1, at + by))];
-    if (next === undefined) return;
+    const at = now?.file === this.current() ? rows.indexOf(now) : Math.max(this.at(), rowAt(this.page, this.top));
+    const isNext = (row, i) => row.kind === "gap" && (by > 0 ? i > at : i < at);
+    const found = by > 0 ? rows.findIndex(isNext) : rows.findLastIndex(isNext);
+    const next = found < 0 ? at : found;
+    if (rows[next]?.kind !== "gap") return;
     const { file, key } = rows[next];
     this.move(tops[next] - HEIGHT.file, cx);
     this.atHunk = key;
-    if (this.current() !== file) this.here = keyOf(file);
+    this.here = keyOf(file);
     cx.notify();
   }
 
@@ -868,9 +868,10 @@ export default class Changes extends View {
     return v_flex().flex_none().children(bars);
   }
 
+  unread(ink) { return this.trouble ? said(ink, this.isNoRepo() ? "Not a git repository" : "This folder could not be read", seen(this.dir)) : said(ink, "Reading…", ""); }
   empty(ink) {
     if (!this.dir) return said(ink, "No folder", "Open this pane from the Changes button.");
-    if (!this.got) return this.trouble ? said(ink, this.isNoRepo() ? "Not a git repository" : "This folder could not be read", seen(this.dir)) : said(ink, "Reading…", "");
+    if (!this.got) return this.unread(ink);
     const { commits, got: { dropped } } = this;
     return v_flex().size_full().items_center().justify_center().gap(6)
       .when(!dropped, (el) => el.child(svg(`${ICONS}/circle-check.svg`).size(22).text_color(ink.come)))
@@ -882,8 +883,7 @@ export default class Changes extends View {
 
   graph(ink) {
     const { rows, width } = this.log;
-    if (!this.got) return this.empty(ink);
-    if (!rows.length) return said(ink, "Reading…", "");
+    if (!rows.length) return this.unread(ink);
     return history(ink, { rows, list: this.rowsList, acts: this, width, lit: this.scopeKey(), roomy: this.whole.width >= 640, work: this.uncommitted ? plural(this.uncommitted, "file") : "none", now: Date.now() / 1000, font: settings().font_family ?? "monospace" }).w_full().h(this.whole.height);
   }
 

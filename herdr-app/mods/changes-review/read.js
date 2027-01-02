@@ -1,4 +1,4 @@
-export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false", "-c", "safe.bareRepository=explicit", "-c", "core.quotePath=false"];
+export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "diff.autoRefreshIndex=false", "-c", "safe.bareRepository=explicit", "-c", "core.quotePath=false"];
 export const SHAPE = ["--no-color", "--full-index", "--no-abbrev", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", "--submodule=short", "--ignore-submodules=dirty", "--diff-algorithm=histogram", "-M"];
 export const STATUS = ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=dirty"];
 export const PATCH = ["-U3", "--inter-hunk-context=0"];

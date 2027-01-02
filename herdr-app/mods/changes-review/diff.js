@@ -10,7 +10,7 @@ export const seen = (text) => {
   return `${ODD.test(start) ? start.replace(HIDDEN, picture) : start}${text.length > LONGEST ? "…" : ""}`;
 };
 
-const unended = (text) => (text.endsWith("\r") ? text.slice(0, -1) : text);
+export const unended = (text) => (text.endsWith("\r") ? text.slice(0, -1) : text);
 export const plain = (text) => seen(unended(text));
 
 export const drawn = (text) => {
@@ -22,7 +22,7 @@ export const drawn = (text) => {
 export const drawnOf = (line) => (line.drawn ??= drawn(line.text));
 export const drawAll = ({ hunks }) => { for (const { lines } of hunks) for (const line of lines) drawnOf(line); };
 
-export const PLAIN = /^[\u0020-\u024f\u2010-\u2027\u2190-\u21ff\u2500-\u25ff]*$/;
+export const PLAIN = /^[\u0020-\u007e\u00a0-\u00ac\u00ae-\u024f\u2010-\u2027\u2190-\u21ff\u2500-\u25fc\u25ff]*$/;
 const USUAL_PATH = 200;
 const ODD_COSTS = 10;
 const weightOf = ({ text }) => {
@@ -201,6 +201,16 @@ export const changedSpan = (hunk) => {
 };
 
 export const givenOf = (hunk) => hunk.given ?? hunk;
+
+export const asOnDisk = (hunk, rows) => {
+  const has = ({ now, text }, end) => now !== null && rows[now - hunk.now] === text + end;
+  if (!hunk.lines.every((line) => line.now === null || has(line, "") || has(line, "\r"))) return null;
+  const ended = (kind) => hunk.lines.filter((line) => line.kind === kind && !line.bare);
+  const beside = ended(" ").length ? ended(" ") : ended("+");
+  const isTurned = 2 * beside.filter((line) => has(line, "\r")).length > beside.length;
+  const end = (line) => (has(line, "\r") || (line.now === null && isTurned && !line.bare && !line.text.endsWith("\r")) ? "\r" : "");
+  return { ...hunk, lines: hunk.lines.map((line) => ({ ...line, text: line.text + end(line) })) };
+};
 
 export const patchOf = (file, shown) => {
   const hunks = shown.map(givenOf);

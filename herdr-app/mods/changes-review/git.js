@@ -1,4 +1,4 @@
-import { blankFile, changedSpan, drawAll, fits, givenOf, pairLines, patchOf, readPatch, roomIn, seen, sizeOf, without } from "./diff.js";
+import { asOnDisk, blankFile, changedSpan, drawAll, fits, givenOf, pairLines, patchOf, readPatch, roomIn, seen, sizeOf, without } from "./diff.js";
 import { complaintOf, isCommitId, readPast } from "./history.js";
 import { KEPT, MOST_LETTERS, MOST_LINES, MOST_NEW, PATCH, READ, ROOM, SHAPE, STATUS, isLossless, readAll } from "./read.js";
 import { languageOf } from "./tokens.js";
@@ -7,6 +7,7 @@ const MS_A_TURN = 50;
 const MOST_SAID = 100000;
 const MOST_BODY = 6;
 const MOST_HEAD = 40000;
+const MOST_TIME = { timeout: 600000 };
 const MOST_PATH = 4096;
 const MOST_COMMAND = 16000;
 const MOST_ROWS = 2 * ROOM.lines + 20;
@@ -294,22 +295,47 @@ export const repoOf = ({ exec, read, folder }) => {
     for (const batch of batchesOf(paths)) await must([...words, "--", ...batch]);
   };
 
-  const KEEPS_THE_REST = `letters() { LC_ALL=C tr -d '\\r' | git hash-object --stdin; }
-[ ! -f "$path" ] || [ -L "$path" ] || {
-  id=$(git -c core.safecrlf=false hash-object -w --path="$path" -- "$path" 2> /dev/null) && [ "$(git cat-file --filters --path="$path" "$id" | letters)" = "$(letters < "./$path")" ]
-} || { echo "Git would also write the rest of this file in other letters, as .gitattributes has it, so nothing was done." >&2; exit 1; }`;
-  const TAKE_OUT = `path=$4; ${KEEPS_THE_REST}
+  const NO_RULE = "* -text -ident !filter !working-tree-encoding";
+  const WRITES = `idOnDisk() { [ ! -f "$path" ] || [ -L "$path" ] || git hash-object --no-filters -- "$path"; }
+index() { [ ! -f "$f.staged" ] || git ${READ.join(" ")} apply --cached --whitespace=nowarn "$@" "$f.staged"; }
+writes() {
+  if grep -q '^deleted file mode ' "$f"; then git apply --whitespace=nowarn "$@" "$f" && idOnDisk > "$f.back"; return; fi
+  [ ! -f "$path" ] || [ -L "$path" ] || cp -p "./$path" "$f.was" || { rm -f "$f.was"; return 1; }
+  git init -q --bare --template= "$f.git" && mkdir -p "$f.git/info" && echo '${NO_RULE}' > "$f.git/info/attributes" && git --git-dir="$f.git" --work-tree=. apply --whitespace=nowarn "$@" "$f"
+  code=$?; rm -rf "\${f:?}.git"
+  [ "$code" = 0 ] || [ ! -f "$f.was" ] || cmp -s "$f.was" "./$path" || { echo "The file as it was is kept as $f.was."; return 1; }
+  rm -f "$f.was"; return "$code"
+}`;
+  const TAKE_OUT = `path=$4; ${WRITES}
 set -e; f=$(umask 077; mkdir -p "$1"; mktemp "$1/$(date +%Y%m%d-%H%M%S).XXXXXX"); printf %s "$2" > "$f"
 [ -z "$3" ] || (umask 077; printf %s "$3" > "$f.staged")
 drop() { rm -f "$f" "$f.staged"; exit 1; }
-[ -z "$3" ] || git apply -R --cached --whitespace=nowarn "$f.staged" || drop
-git apply -R --whitespace=nowarn "$f" || { [ -z "$3" ] || git apply --cached --whitespace=nowarn "$f.staged"; drop; }
+index -R || drop
+writes -R || { index; drop; }
 printf %s "$f"`;
+  const PUT_BACK = `f=\${1:?} path=$2; ${WRITES}
+[ ! -f "$f.back" ] || [ "$(idOnDisk)" = "$(cat "$f.back")" ] || { echo "The file has changed since it came back, so it is not removed again."; exit 1; }
+index || exit 1
+writes || { index -R; exit 1; }`;
+  const LOOK = `[ ! -f "$1" ] || [ -L "$1" ] || { git ${READ.join(" ")} check-attr -z working-tree-encoding filter -- "$1" && LC_ALL=C sed -n "$2" "./$1"; }`;
 
-  const PUT_BACK = `path=$2; ${KEEPS_THE_REST}
-exec git apply --whitespace=nowarn "$1"`;
-  const TAKE_AWAY = `set -e; f=$(umask 077; mkdir -p "$1"; mktemp -d "$1/$(date +%Y%m%d-%H%M%S).XXXXXX"); mv -- "$2" "$f/file"; printf %s "$f/file"`;
-  const BRING_BACK = `set -e; [ ! -e "$2" ] && [ ! -L "$2" ] || { echo "there is a file by that name again" >&2; exit 1; }; mkdir -p "$(dirname -- "$2")"; mv -- "$1" "$2"; rmdir -- "$(dirname -- "$1")"`;
+  const onDiskNow = async (path, hunks) => {
+    const { code, stdout, stderr } = await shell(LOOK, [path, hunks.filter(({ nows }) => nows).map(({ now, nows }) => `${now},${now + nows - 1}p`).join("\n")]);
+    if (code !== 0) throw new Error(stderr.trim() || "The file could not be read.");
+    if (!stdout) return hunks;
+    const [, , encoding, , , filter, ...rest] = stdout.split("\0");
+    if (!/^(un(set|specified)|utf-?8)$/i.test(encoding) || !/^un(set|specified)$/.test(filter)) throw new Error(".gitattributes has an encoding or a filter for this file, so its changes cannot be discarded here.");
+    const texts = rest.join("\0").split("\n");
+    const own = hunks.map((hunk) => asOnDisk(hunk, texts.splice(0, hunk.nows)));
+    if (own.includes(null)) throw new Error("Git shows this change in other letters than the file has, so it cannot be discarded here.");
+    return own;
+  };
+  const TAKE_AWAY = `set -e; f=$(umask 077; mkdir -p "$1"; mktemp -d "$1/$(date +%Y%m%d-%H%M%S).XXXXXX"); mv -- "./$2" "$f/file"; printf %s "$f/file"`;
+  const BRING_BACK = `set -e; path=./$2 on=./$2
+while on=$(dirname -- "$on"); [ "$on" != . ]; do [ ! -L "$on" ] || { echo "A folder on its way is a link now, so it is not put back."; exit 1; }; done
+[ ! -e "$path" ] && [ ! -L "$path" ] || { echo "there is a file by that name again"; exit 1; }
+mkdir -p "$(dirname -- "$path")"; mv -- "$1" "$path"; rmdir -- "$(dirname -- "$1")"`;
+  const saidBy = ({ stdout, stderr }) => `${stdout}${stderr}`.trim();
 
   const patchesOf = async (file, hunks) => {
     const from = await last();
@@ -318,21 +344,20 @@ exec git apply --whitespace=nowarn "$1"`;
     if (mark(current) !== mark(file)) throw new Error(`${file.name} has changed since it was read, so nothing was discarded.`);
     const spans = hunks.map(givenOf).map(changedSpan);
     const same = staged?.hunks.filter((hunk) => { const [start, end] = changedSpan(hunk); return hunks.length === file.hunks.length || spans.some(([from, to]) => start <= to && from <= end); }) ?? [];
-    return [patchOf(file, hunks), same.length ? patchOf(staged, same) : ""];
+    return [patchOf(current, await onDiskNow(file.path, hunks.map(givenOf))), same.length ? patchOf(staged, same) : ""];
   };
 
   const takeOut = async (file, hunks, keep) => {
     const path = named(file.path);
     const patches = file.fresh ? [] : await patchesOf(file, hunks);
     if (!patches.every(isLossless)) throw new Error("This change is not UTF-8 text, so it cannot be discarded here.");
-    const { code, stdout, stderr } = await (file.fresh ? shell(TAKE_AWAY, [keep, `${root}/${path}`]) : shell(TAKE_OUT, [keep, ...patches, path]));
-    if (code !== 0) throw new Error(stderr.trim() || "It could not be discarded.");
-    return { saved: stdout, path, fresh: file.fresh === true, staged: Boolean(patches[1]) };
+    const done = await shell(file.fresh ? TAKE_AWAY : TAKE_OUT, [keep, ...patches, path], MOST_TIME);
+    if (done.code !== 0) throw new Error(saidBy(done) || "It could not be discarded.");
+    return { saved: done.stdout, path, fresh: file.fresh === true };
   };
-  const putBack = async ({ saved, path, fresh, staged }) => {
-    const { code, stderr } = await (fresh ? shell(BRING_BACK, [saved, `${root}/${path}`]) : shell(PUT_BACK, [saved, path]));
-    if (code !== 0) throw new Error(stderr.trim() || "It could not be put back.");
-    if (staged) await run(["apply", "--cached", "--whitespace=nowarn", `${saved}.staged`]);
+  const putBack = async ({ saved, path, fresh }) => {
+    const done = await shell(fresh ? BRING_BACK : PUT_BACK, [saved, path], MOST_TIME);
+    if (done.code !== 0) throw new Error(saidBy(done) || "It could not be put back.");
   };
 
   const ignored = async (paths) => {
@@ -343,13 +368,13 @@ exec git apply --whitespace=nowarn "$1"`;
   const commit = async (message, all) => {
     if (all && (await must([...READ, "ls-files", "--unmerged"]))) throw new Error("A file is in conflict. Settle it and stage it first.");
     if (all) await must(["add", "-A"]);
-    await must(["commit", "-q", "-m", message], { timeout: 600000 });
+    await must(["commit", "-q", "-m", message], MOST_TIME);
     return ask(["log", "-1", "--format=%h"]);
   };
 
   const ASKS_NOTHING = 'export GIT_TERMINAL_PROMPT=0; exec git "$@"';
   const turn = async (args, status) => {
-    const { code, stdout, stderr } = await shell(ASKS_NOTHING, args, { timeout: 600000 });
+    const { code, stdout, stderr } = await shell(ASKS_NOTHING, args, MOST_TIME);
     if (code !== 0) throw new Error(complaintOf(`${endOf(stderr)}\n${endOf(stdout)}`, status) || `git ended with ${code}`);
   };
   const fetch = (status) => turn(["fetch", "--all", "--prune"], status);
